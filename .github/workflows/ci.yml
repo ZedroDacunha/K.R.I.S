@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+# Cancela execuções anteriores da mesma ref (push e PR atualizados rapidamente).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          # Este workflow assume `package-lock.json` commitado (gerado por
+          # `npm install`): cache npm + `npm ci` (instalação determinística).
+          # SEM lockfile (subida direta no repositório), troque para:
+          #   package-manager-cache: false
+          # e use `npm install` (em vez de `npm ci`) no passo abaixo.
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint (type-check do projeto e dos testes)
+        run: npm run lint
+
+      - name: Testes
+        run: npm test
+
+      - name: Build
+        run: npm run build
