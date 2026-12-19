@@ -25,6 +25,7 @@ export function AcaoConta() {
   }
   return (
     <div className="flex items-center gap-2">
+      <Link href="/conta" className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Minha conta</Link>
       <span className="hidden max-w-40 truncate text-xs text-muted-foreground sm:inline" title={email}>{email}</span>
       <button type="button" onClick={() => void sair()} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Sair</button>
     </div>
