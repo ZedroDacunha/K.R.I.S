@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FormularioAutenticacao } from "@/components/auth/FormularioAutenticacao";
 
 export default function PaginaLogin() {
@@ -8,6 +9,9 @@ export default function PaginaLogin() {
         <h1 className="mt-2 text-2xl font-bold">Entrar na sua conta</h1>
         <p className="mb-6 mt-2 text-sm text-muted-foreground">Entre para acessar suas fichas e as áreas protegidas da aplicação.</p>
         <FormularioAutenticacao modo="entrar" />
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          <Link href="/recuperar-senha" className="font-medium text-accent underline-offset-4 hover:underline">Esqueci minha senha</Link>
+        </p>
       </section>
     </main>
   );
