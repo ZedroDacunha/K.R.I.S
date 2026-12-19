@@ -42,6 +42,7 @@ Ao publicar, atualize a Site URL para o domínio público.
 - Renovação de sessão no `proxy.ts` com `auth.getClaims()`.
 - Rotas privadas por padrão; usuário não autenticado é enviado para `/login`.
 - Após login, retorno à rota privada originalmente solicitada.
+- Página `/conta` para consultar o e-mail e atualizar o nome de exibição.
 - Tabela `public.perfis`, criada por trigger após o cadastro, com RLS para que cada pessoa consulte e altere somente o próprio perfil.
 
 ## Executar localmente
@@ -59,6 +60,7 @@ políticas RLS das futuras tabelas de agentes/campanhas são etapas separadas.
 
 - O proxy valida os claims do JWT; não usa `getSession()` como verificação de identidade no servidor.
 - As políticas RLS de `perfis` usam `auth.uid()`; usuários anônimos não têm acesso à tabela.
+- A atualização do perfil usa a sessão do usuário e as políticas RLS; não há chave administrativa no frontend.
 - Nenhuma chave administrativa é enviada ao frontend.
 - O alerta do banco sobre `public.rls_auto_enable()` foi tratado revogando EXECUTE de `PUBLIC`, `anon` e `authenticated`; a função continua disponível para o mecanismo interno de event triggers.
 - Antes de publicar, habilite confirmação de e-mail e configure SMTP confiável no painel do Supabase.
