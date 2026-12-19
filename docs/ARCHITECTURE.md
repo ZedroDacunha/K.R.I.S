@@ -21,7 +21,6 @@ K.R.I.S/
 ├── next.config.ts
 ├── package.json                  # gerenciador: npm
 ├── tsconfig.json
-├── tailwind.config.ts
 ├── vitest.config.ts
 ├── docs/
 │   ├── RULES_SPEC.md             # matemática da base da 1ª edição (op-1e)
@@ -140,7 +139,11 @@ Fonte de verdade executável: `src/schemas/ficha.ts` (Zod). O JSON abaixo é o c
   "jogador": "Nome do Jogador",
   "classe": "combatente",                    // "combatente" | "especialista" | "ocultista"
   "origem": "Exemplo Genérico",              // nome livre/fictício da origem
+  "subclasse": null,                         // string | null — trilha/especialização (opcional)
+  "avatarUrl": null,                         // string | null — avatar (Fase 2: Storage)
   "referenciaPagina": null,                  // OPCIONAL: página do material do próprio usuário
+  "patente": "Recruta",                      // livre/editável; sem bloqueio automático na Fase 1 (RULES_SPEC §14)
+  "prestigio": 0,                            // inteiro >= 0; livre/editável (RULES_SPEC §14)
 
   // Atributos (inteiros >= 0). Criação: base 1, 4 pontos, máx. 3 (RULES_SPEC §3)
   "atributos": {
@@ -157,24 +160,36 @@ Fonte de verdade executável: `src/schemas/ficha.ts` (Zod). O JSON abaixo é o c
     "passo": 7,                // derivado do NEX (1-based)
     "g": 6,                    // derivado: aumentos após 5%
     "limitePePorTurno": 7,     // derivado: floor(nex/5); 20 em nex 99
-    "niveisTranscender": [30]  // subconjunto dos passos; efeito em n <= nex
+    "niveisTranscender": [30]  // apenas passos >= 10 (exclui 5%); efeito em n <= nex
+  },
+
+  // Deslocamento e modificadores — entradas explícitas das fórmulas (RULES_SPEC §6, §7, §10)
+  "deslocamento": 9,                         // metros (padrão 9 = 6 quadrados)
+  "modificadores": {
+    "defesa": 0,
+    "dtRitual": 0,
+    "cargaBonus": 0,
+    "deslocamento": 0                        // todos inteiro, padrão 0
   },
 
   // Estados vitais (RULES_SPEC §8, §9, §10)
   "vitais": {
     "pv": {
-      "atual": 48,             // valor corrente (int >= 0)
-      "max": 48,               // máximo efetivo (sobrescreverMax ?? calculado)
+      "atual": 65,             // valor corrente (int >= 0)
+      "max": 65,               // máximo efetivo (sobrescreverMax ?? calculado)
+      "temporario": 0,         // inteiro >= 0; NÃO altera max nem sobrescreverMax (RULES_SPEC §10)
       "sobrescreverMax": null  // OPCIONAL: override manual (int >= 0) p/ homebrew
     },
     "pe": {
-      "atual": 28,
-      "max": 28,
+      "atual": 21,
+      "max": 21,
+      "temporario": 0,
       "sobrescreverMax": null
     },
     "sanidade": {
-      "atual": 36,
-      "max": 36,               // já desconta niveisTranscender aplicados
+      "atual": 27,
+      "max": 27,               // já desconta niveisTranscender aplicados; piso 0 (RULES_SPEC §9)
+      "temporario": 0,
       "sobrescreverMax": null
     }
   },
@@ -183,7 +198,7 @@ Fonte de verdade executável: `src/schemas/ficha.ts` (Zod). O JSON abaixo é o c
   "pericias": {
     "pontaria": {
       "grau": "treinado",       // "destreinado" | "treinado" | "veterano" | "expert"
-      "atributo": "agi",        // vínculo padrão da tabela; SOBRESCRITÁVEL (§10)
+      "atributo": "agi",        // vínculo padrão da tabela; SOBRESCREVÍVEL (§10)
       "bonus": 0                // bônus extras livres (int; pode ser negativo)
     },
     "investigacao": { "grau": "treinado", "atributo": "int", "bonus": 0 },
@@ -198,6 +213,7 @@ Fonte de verdade executável: `src/schemas/ficha.ts` (Zod). O JSON abaixo é o c
       "nome": "Exemplo Genérico de Arma",
       "dano": "1d8+3",          // parser de expressão; inválido -> erro Zod
       "critico": "19-20",       // texto livre do período crítico
+      "multiplicadorCritico": 2, // inteiro >= 2 (opcional, padrão 2); multiplica só a quantidade de dados N (RULES_SPEC §4.4)
       "alcance": "Corpo a corpo",
       "observacao": ""
     }
@@ -216,7 +232,13 @@ Fonte de verdade executável: `src/schemas/ficha.ts` (Zod). O JSON abaixo é o c
   // Inventário (RULES_SPEC §7): espacosMax derivado de `for`
   "inventario": {
     "itens": [
-      { "id": "uuid", "nome": "Item Exemplo", "espacos": 1, "categoria": "geral", "observacao": "" }
+      {
+        "id": "uuid",
+        "nome": "Item Exemplo",
+        "espacos": 1,           // número >= 0 (ex.: 0, 0.5, 1) — RULES_SPEC §7
+        "categoria": "geral",
+        "observacao": ""
+      }
     ],
     "nota": ""                  // observações livres de carga
   },
@@ -318,6 +340,15 @@ create table public.campanha_membros (
   primary key (campanha_id, usuario_id)
 );
 
+-- Vínculo ficha <-> campanha (quais agentes pertencem à mesa)
+create table public.campanha_atribuicoes (
+  campanha_id uuid not null references public.campanhas(id) on delete cascade,
+  agente_id uuid not null references public.agentes(id) on delete cascade,
+  primary key (campanha_id, agente_id)
+);
+
+alter table public.campanha_atribuicoes enable row level security;
+
 -- Link público somente-leitura de ficha (compartilhamento)
 create table public.compartilhamentos (
   id uuid primary key default gen_random_uuid(),
@@ -370,20 +401,44 @@ create policy "membro vê fichas da campanha" on public.agentes
     )
   );
 
--- Link público somente-leitura (sem sessão): leitura por token
-create policy "leitura pública por token" on public.compartilhamentos
-  for select using (true);  -- expor apenas view/token, nunca dados sensíveis
+-- compartilhamentos: acesso apenas ao dono (sem leitura aberta — impede enumerar tokens)
+alter table public.compartilhamentos enable row level security;
+
+create policy "dono lê os próprios compartilhamentos" on public.compartilhamentos
+  for select using (auth.uid() = dono_id);
+create policy "dono insere os próprios compartilhamentos" on public.compartilhamentos
+  for insert with check (auth.uid() = dono_id);
+create policy "dono remove os próprios compartilhamentos" on public.compartilhamentos
+  for delete using (auth.uid() = dono_id);
+
+-- Leitura pública somente-leitura NÃO vem de policy aberta: usa função RPC SECURITY DEFINER
+-- que valida o token exato e retorna apenas a ficha correspondente (nada de enumerar tokens)
+create or replace function public.obter_ficha_por_token(p_token text)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+  select a.dados
+  from public.compartilhamentos c
+  join public.agentes a on a.id = c.agente_id
+  where c.token = p_token
+  limit 1;
+$$;
+
+revoke all on function public.obter_ficha_por_token(text) from public;
+grant execute on function public.obter_ficha_por_token(text) to anon, authenticated;
 ```
 
   Políticas complementares: `perfis` (dono escreve; leitura mínima), `campanhas`/`campanha_membros` (só membros), `homebrew_pacotes` (dono), `sessoes_escudo` (membros da campanha leem/escrevem). **Padrão: negar tudo, liberar por policy explícita.**
 
-- **Storage:** bucket `avatares` (público de leitura, escrita apenas do próprio usuário: `storage.objects` policy `bucket_id = 'avatares' and owner = auth.uid()`), com limite de tamanho e tipos de imagem na aplicação.
+- **Storage:** bucket `avatares` (público de leitura, escrita apenas do próprio usuário: `storage.objects` policy `bucket_id = 'avatares' and owner_id = (select auth.uid()::text)` — ou validação de pasta `(storage.foldername(name))[1] = (select auth.uid()::text)`), com limite de tamanho e tipos de imagem na aplicação.
 - **Realtime (Fase 3):** `alter publication supabase_realtime add table public.sessoes_escudo;` — usado pelo Escudo do Mestre e pela janela `/portrait/[id]` (OBS) para atualizar iniciativa/ameaças ao vivo.
 - **Env:** variáveis em `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_APP_URL`). Sem valores reais no repositório.
 
 ## 7. Tokens CSS — tema escuro e cor de destaque
 
-`src/app/globals.css` define tokens semânticos (padrão shadcn/ui adaptado ao PT-BR):
+`src/app/globals.css` define tokens semânticos (padrão shadcn/ui adaptado ao PT-BR). O projeto usa **Tailwind CSS v4** (padrão atual do `create-next-app`): **não existe `tailwind.config.ts`** — o mapeamento dos tokens de `:root` para os utilitários Tailwind é feito via **`@theme inline`** em `src/app/globals.css`:
 
 ```css
 :root {
@@ -396,7 +451,7 @@ create policy "leitura pública por token" on public.compartilhamentos
   --card: 222 18% 8%;              /* cartões */
   --ring: 0 0% 80%;                /* foco */
 
-  /* Cor de destaque — PERSONALIZÁVEL PELO USUÁRÍO (padrão) */
+  /* Cor de destaque — PERSONALIZÁVEL PELO USUÁRIO (padrão) */
   --accent: 168 70% 45%;
   --accent-foreground: 222 20% 5%;
 
@@ -411,10 +466,11 @@ create policy "leitura pública por token" on public.compartilhamentos
   --elemento-sangue: 0 65% 50%;
   --elemento-medo: 280 40% 60%;
   --elemento-generico: 168 30% 55%;
-}
+  --elemento-energia: 185 85% 55%;
 
-/* Estado de sobrecarga do inventário */
---estado-sobrecarga: 30 90% 55%;   /* alerta âmbar sutil */
+  /* Estado de sobrecarga do inventário */
+  --estado-sobrecarga: 30 90% 55%;   /* alerta âmbar sutil */
+}
 ```
 
 Regras de uso:

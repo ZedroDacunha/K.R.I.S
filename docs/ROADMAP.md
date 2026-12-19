@@ -35,14 +35,14 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
   - [ ] `progressao.ts`: passo, G, limitePePorTurno (borda `NEX 99%` explícita)
   - [ ] `teste.ts`: `Nd20kh1` / `2d20kl1` (atributo 0), graus de treinamento com trava de NEX (35%/70%)
   - [ ] `rng.ts`: PRNG via `crypto.getRandomValues`, injetável nos testes
-  - [ ] `expressoes.ts`: parser de dano/crítico (`2d6+4`) com erros em PT-BR
+  - [ ] `expressoes.ts`: parser de dano/crítico (`2d6+4`) com multiplicador crítico (multiplica só a quantidade de dados `N`) e erros em PT-BR
   - [ ] `classes.ts` + `transcender.ts`: PV/PE/Sanidade por classe, `niveisTranscender`, `sobrescreverMax`
   - [ ] `defesa.ts`: `10 + agi`, DT `10 + limitePePorTurno + pre`, deslocamento 9 m / 6 quadros
   - [ ] `inventario.ts`: carga `5 * for` (borda `for === 0` → 2), sobrecarga até o dobro sem travar
 - [ ] **Tabelas de dados** (`src/lib/dados/`): 28 perícias com `somenteTreinada`, atributos, classes, passos de NEX
 - [ ] **Registro multi-edição** (`src/lib/edicoes/`): adaptador `op-1e` registrado; resolverEdicao com erro PT-BR
 - [ ] **Testes Vitest** cobrindo todos os casos de borda e os 3 exemplos validados à mão do `RULES_SPEC`
-- [ ] **Schemas Zod** da ficha (`versaoSchema: "1.0.0"`, `edicaoId: "op-1e"`) + validação de importação
+- [ ] **Schemas Zod** da ficha (`versaoSchema: "1.0.0"`, `edicaoId: "op-1e"`) incluindo `subclasse`, `avatarUrl`, `patente`/`prestigio`, `deslocamento`, `modificadores`, `temporario` nos vitais + validação de importação
 - [ ] **Persistência local**: Dexie (fichas, homebrew, preferências)
 - [ ] **Wizard de criação** (`/agentes/novo`): atributos (4 pontos, máx. 3, redução 1→0), classe, origem, perícias iniciais
 - [ ] **Ficha interativa** (`/agentes/[id]`): vitais, atributos, perícias, ataques, habilidades, rituais, inventário, condições, notas, campo opcional `referenciaPagina`
@@ -68,10 +68,10 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 
 - [ ] Provisionar projeto Supabase gratuito e configurar `.env` local (nunca commitar chaves)
 - [ ] Auth por `@supabase/ssr` (client/server/middleware de sessão)
-- [ ] Migrações SQL: `perfis`, `agentes`, `campanhas`, `campanha_membros`, `compartilhamentos`, `homebrew_pacotes`
+- [ ] Migrações SQL: `perfis`, `agentes`, `campanhas`, `campanha_membros`, `campanha_atribuicoes`, `compartilhamentos`, `homebrew_pacotes`
 - [ ] Políticas RLS: padrão negar tudo + policies explícitas por tabela (testar com usuário anônimo/logado)
 - [ ] Sincronização de fichas: local (Dexie) continua fonte do MVP; nuvem como espelho/opcional com resolução de conflitos simples (última escrita)
-- [ ] **Links públicos** de ficha (somente-leitura) via `compartilhamentos`
+- [ ] **Links públicos** de ficha (somente-leitura) via `compartilhamentos` + função RPC `obter_ficha_por_token` (`SECURITY DEFINER`) — sem leitura direta aberta
 - [ ] Storage `avatares` com política de escrita apenas do dono
 - [ ] **Homebrew em pacotes JSON**: exportar/importar Compêndio/Homebrew (validação Zod, merge/append)
 - [ ] Página `/homebrew` completa
@@ -85,7 +85,7 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 5. Modo offline continua funcionando (Fase 1 não regride) sem Supabase configurado.
 6. `npm run lint`, `npm test`, `npm run build` verdes.
 
-> ⚠️ **Aviso do plano gratuito do Supabase:** projetos no plano gratuito podem ser **pausados após ~1 semana sem uso**. Ao retomar, o provisioning pode levar alguns minutos e exigir reenvio do `.env` (as chaves públicas permanecem as mesmas, mas o projeto precisa ser reativado no painel). Considerar isso em testes prolongados e na documentação de contribuição.
+> ⚠️ **Aviso do plano gratuito do Supabase:** projetos gratuitos são **pausados após ~1 semana sem uso**; basta **reativá-los no painel** — normalmente **não** é necessário reenviar o `.env` (só atualizar se novas chaves forem geradas). A reativação pode levar alguns minutos. Considerar isso em testes prolongados e na documentação de contribuição.
 
 ---
 
@@ -113,7 +113,7 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 - [ ] **Portrait OBS transparente** (`/portrait/[id]`): fundo transparente, CSS/temas editáveis, leitura via Realtime
 - [ ] **PDF** por `@media print` / impressão estilizada da ficha
 - [ ] **Regras opcionais/suplementos** (escopo futuro do `RULES_SPEC`): Pontos de Determinação, mecânicas de terror/medo, recursos contados — cada uma com especificação própria antes da implementação
-- [ ] **Arquitetura multi-edição madura**: segunda edição registrada como prova de conceito do adaptador (somente se houver definição lim-room própria)
+- [ ] **Arquitetura multi-edição madura**: segunda edição registrada como prova de conceito do adaptador (somente se houver definição clean-room própria)
 - [ ] Tema claro opcional (tokens já preparados)
 - [ ] Patente/Prestígio com limites de categoria opcionais (se a especificação assim definir; padrão continua livre)
 

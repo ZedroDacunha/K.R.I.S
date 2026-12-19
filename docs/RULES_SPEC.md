@@ -41,13 +41,13 @@ Regras de criação:
 
 1. Todos os atributos começam em **`1`**.
 2. O jogador distribui **`4`** pontos entre os atributos.
-3. **Máximo inicial: `3`** por atributo (valor na criação; progressão posterior é governada por G, §5).
+3. **Máximo inicial: `3`** por atributo — validação que se aplica **apenas na criação**. O `G` (§5) governa **PV, PE e Sanidade**, não atributos: aumentos de atributos após a criação (por NEX, poderes ou homebrew) ficam **livres para edição na ficha** e **fora** desta validação inicial.
 4. É permitido **reduzir um atributo de `1` para `0`** para ganhar **`+1`** ponto extra. Cada atributo pode sofrer essa redução **no máximo uma vez** (só existe um ponto a tirar), e cada redução concede exatamente `+1` ponto.
-5. Todos os valores são **inteiros não negativos**. Validar: `soma(atributos) === 5 + 4 + númeroDeReduções` (base 5 + 4 pontos + 1 por redução).
+5. Na criação, cada atributo deve ser um **inteiro no intervalo `[0, 3]`** e a soma deve ser **`soma(atributos) === 9`**. A redução de `1` para `0` remove 1 ponto do total e devolve 1 ponto à reserva — **efeito líquido zero na soma** (base 5 + 4 pontos distribuídos = 9). Ex.: `[3, 3, 2, 1, 0]` soma `9`, e `[3, 2, 2, 1, 1]` também soma `9`.
 
 ## 4. Rolagem de teste
 
-### 4.1 Renda de dados por atributo
+### 4.1 Rolagem de dados por atributo
 
 - Se `atributo >= 1`: rola **`N` dados `d20`** (onde `N` = valor do atributo) e mantém o **maior** — notação `Nd20kh1`.
   - Ex.: atributo `3` → `3d20kh1`.
@@ -85,6 +85,7 @@ As expressões de dano e crítico (ex.: `2d6+4`) seguem esta gramática:
 - Cada termo é um **inteiro** (ex.: `4`) ou um **lançamento** na forma `NdF` (ex.: `2d6`, `1d20`), com `N >= 1` e `F >= 2`.
 - Espaços em branco são ignorados entre termos.
 - Limites de segurança: `N <= 100` por termo, `F <= 1000` por termo, no máximo `20` termos.
+- **Multiplicador crítico:** multiplica **apenas a quantidade de dados `N`** de cada termo `NdF` — **nunca** termos numéricos fixos. Ex.: `2d6+4` com multiplicador `2` → `4d6+4`; com `3` → `6d6+4` (o `+4` permanece `+4`). Os limites de segurança são reavaliados sobre o **total resultante** após a multiplicação; exceder qualquer limite → erro claro em PT-BR.
 - Expressão inválida → erro em PT-BR (ex.: `Expressão inválida: "2x6"`). A UI nunca quebra por expressão malformada.
 - Exemplos válidos: `2d6+4`, `1d8-1`, `3d6+1d4+2`, `d6+2` (equivale a `1d6+2`).
 
@@ -135,14 +136,14 @@ Validações de fronteira do motor: NEX fora da lista → erro em PT-BR. Exemplo
 
 ## 6. Defesa, DT de Rituais e deslocamento
 
-- **Defesa:** `10 + agi + modificadores` (modificadores = soma livre de bônus do usuário).
-- **DT de Rituais:** `10 + limitePePorTurno + pre + modificadores`.
-- **Deslocamento padrão:** **`9` metros** (**`6` quadrados** de 1,5 m). Editável como modificador, sem alterar o padrão da especificação.
+- **Defesa:** `10 + agi + modificadores.defesa` (objeto `modificadores` documentado na §10; padrão `0`).
+- **DT de Rituais:** `10 + limitePePorTurno + pre + modificadores.dtRitual` (padrão `0`).
+- **Deslocamento padrão:** **`9` metros + `modificadores.deslocamento`** (padrão `0`) = **`6` quadrados** de 1,5 m. Editável como modificador, sem alterar o padrão da especificação.
 
 ## 7. Carga máxima e sobrecarga (Inventário)
 
-- **Carga máxima:** `5 * for` espaços.
-  - **Caso de borda `for === 0`: `2` espaços.**
+- **Carga máxima:** `5 * for` espaços (+ `modificadores.cargaBonus`, padrão `0` — ver §10).
+  - **Caso de borda `for === 0`: `2` espaços** (+ `modificadores.cargaBonus`).
 - Estados de carga (calculados, exibidos como alerta visual):
 
 | Estado | Condição | Comportamento Fase 1 |
@@ -151,8 +152,8 @@ Validações de fronteira do motor: NEX fora da lista → erro em PT-BR. Exemplo
 | **Sobrecarga** | `espacosMax < usado <= 2 * espacosMax` | alerta visual; **não trava** a adição de itens |
 | Excedido | `usado > 2 * espacosMax` | alerta visual mais forte; **não trava** a adição de itens (Fase 1 é organização livre) |
 
-- `espacosMax` é sempre o valor base (`5 * for` ou `2`); a sobrecarga **não** aumenta o teto exibido.
-- Cada item ocupa `espacos` (inteiro `>= 1`, padrão `1`); `usado = soma(espacos dos itens)`.
+- `espacosMax` é o valor base já somado com `cargaBonus` (`5 * for + cargaBonus`, ou `2 + cargaBonus` na borda `for === 0`); a sobrecarga **não** aumenta o teto exibido.
+- Cada item ocupa `espacos` (**número `>= 0`**, padrão `1`): aceita `0` (item sem peso), `0.5` (item leve) e inteiros. `usado = soma(espacos dos itens)`. Como `espacos` aceita valores fracionários, `usado` é um número de ponto flutuante: **antes de comparar com `espacosMax`, arredondar `usado` a 2 casas decimais** (precisão fixa documentada no motor) para evitar erros de precisão (ex.: `0.1 + 0.2`).
 
 ## 8. Classes — PV, PE, Sanidade e perícias iniciais
 
@@ -186,10 +187,11 @@ Validações de fronteira do motor: NEX fora da lista → erro em PT-BR. Exemplo
 - Cálculo final:
 
 ```
-sanidadeMax = (fórmula da classe §8) - Σ (penalidade da classe para cada n em niveisTranscender com n <= NEX)
+sanidadeMax = max(0, (fórmula da classe §8) - Σ (penalidade da classe para cada n em niveisTranscender com n <= NEX))
 ```
 
-- `niveisTranscender` deve conter apenas valores da lista de passos (§5.1); valores repetidos ou fora da lista → erro de validação Zod em PT-BR.
+- **Piso mínimo `0`:** se o resultado ficar negativo, vale `sanidadeMax = 0` — a Sanidade máxima **nunca** fica negativa.
+- `niveisTranscender` deve conter apenas passos de **aumento de NEX (`>= 10`)** da lista (§5.1): o passo `5%` é a criação inicial, **não** um aumento, e é **excluído**. **Sem valores repetidos**; valores repetidos, `5` ou valores fora da lista → erro de validação Zod em PT-BR.
 
 ## 10. Overrides manuais (homebrew/poderes)
 
@@ -201,6 +203,12 @@ maxEfetivo = sobrescreverMax ?? maxCalculado
 
   - A UI exibe o valor calculado como referência e marca o campo como "sobrescrito".
   - `sobrescreverMax` aceita inteiro `>= 0`; `null`/ausente = sem override.
+- **`temporario`** (em **PV**, **PE** e **Sanidade**): inteiro `>= 0`, padrão `0`. Valor temporário (dano ou bônus corrente) fica **separado** do máximo: **não** altera `max` nem `sobrescreverMax` — é apenas um campo adicional exibido ao lado do atual.
+- **`modificadores`**: objeto de entrada **explícito** das fórmulas da §6 e da §7, com chaves `defesa`, `dtRitual`, `cargaBonus` e `deslocamento` — todas inteiros com padrão `0`:
+  - `defesa` → Defesa = `10 + agi + modificadores.defesa` (§6);
+  - `dtRitual` → DT = `10 + limitePePorTurno + pre + modificadores.dtRitual` (§6);
+  - `cargaBonus` → carga máxima = `5 * for + modificadores.cargaBonus` (borda `for === 0`: `2 + modificadores.cargaBonus`) (§7);
+  - `deslocamento` → deslocamento = `9 + modificadores.deslocamento` metros (§6).
 - **`atributo` sobrescrevível em cada perícia**: cada perícia da ficha tem o atributo vinculado (tabela §11) e pode ser **sobrescrito** individualmente para outro atributo válido (ex.: uma perícia de origem usando `pre` em vez de `int`). A chave padrão da tabela permanece como documentação do vínculo canônico.
 
 ## 11. As 28 perícias (chaves PT-BR)
@@ -283,6 +291,8 @@ maxEfetivo = sobrescreverMax ?? maxCalculado
 
 ## 13. Exemplos de cálculo validados à mão
 
+> **Observação de escopo:** os Exemplos A (`soma = 6`), B (`soma = 7`) e C (`soma = 7`) **validam apenas as fórmulas de vitais, derivados e progressão** — **não** a regra de criação de atributos `soma === 9` da §3. Nos testes unitários de **criação de atributos**, usar sempre casos com `soma === 9`.
+
 ### Exemplo A — Combatente NEX 5% (VIG 2, PRE 1, AGI 1, INT 1, FOR 1, sem Transcender)
 
 - Progressão: passo `1`, **G = 0**, **limitePePorTurno = 1**
@@ -296,7 +306,7 @@ maxEfetivo = sobrescreverMax ?? maxCalculado
 - **Perícias**: 1 de (`luta`|`pontaria`) + 1 de (`fortitude`|`reflexos`) + `1 + 1` = 2 à escolha → **4 escolhas de classe** + 2 da Origem
 - Graus liberados: Destreinado e Treinado apenas (NEX 5 < 35)
 
-### Exemplo B — Especialista NEX 35% com 1 Transcender (INT 2, VIG 2, PRE 1, AGI 1; `niveisTranscender = [30]`)
+### Exemplo B — Especialista NEX 35% com 1 Transcender (INT 2, VIG 2, PRE 1, AGI 1, FOR 1; `niveisTranscender = [30]`)
 
 - Progressão: passo `7`, **G = 6**, **limitePePorTurno = 7** (confere com a tabela: `floor(35/5) = 7`)
 - **PV** = `(16 + 2) + 6 * (3 + 2)` = `18 + 30` = **`48`**
