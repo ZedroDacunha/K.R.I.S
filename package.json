@@ -1,0 +1,14 @@
+{
+  "name": "k-r-i-s",
+  "version": "0.1.0",
+  "private": true,
+  "description": "K.R.I.S — fichas digitais e gestão de mesas para RPG investigativo paranormal. Projeto de fã não oficial, gratuito e sem monetização; contém material gerado/assistido por inteligência artificial.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  }
+}

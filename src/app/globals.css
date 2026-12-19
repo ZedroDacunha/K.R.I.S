@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/*
+ * Tokens do tema escuro do K.R.I.S (valores HSL sem o wrapper "hsl()").
+ * Cor de destaque personalizável pelo usuário via --accent (temaStore, Fase 1).
+ * Tema claro = evolução futura opcional (redeclarar os mesmos tokens).
+ */
+:root {
+  /* Superfícies e texto */
+  --background: 222 20% 5%; /* fundo principal */
+  --foreground: 0 0% 95%; /* texto principal */
+  --muted: 222 15% 12%; /* superfície suave */
+  --muted-foreground: 0 0% 65%; /* texto secundário */
+  --border: 222 15% 18%; /* bordas */
+  --card: 222 18% 8%; /* cartões */
+  --ring: 0 0% 80%; /* foco */
+
+  /* Cor de destaque — personalizável pelo usuário (padrão) */
+  --accent: 168 70% 45%;
+  --accent-foreground: 222 20% 5%;
+
+  /* Estados vitais (cores sutis) */
+  --vital-pv: 0 70% 55%; /* PV */
+  --vital-pe: 210 80% 55%; /* PE */
+  --vital-sanidade: 270 50% 60%; /* Sanidade */
+
+  /* Categorias / elementos de rituais (ajustáveis) */
+  --elemento-morte: 0 0% 70%;
+  --elemento-conhecimento: 210 60% 60%;
+  --elemento-sangue: 0 65% 50%;
+  --elemento-energia: 185 85% 55%;
+  --elemento-medo: 280 40% 60%;
+  --elemento-generico: 168 30% 55%;
+
+  /* Estado de sobrecarga do inventário */
+  --estado-sobrecarga: 30 90% 55%; /* alerta âmbar sutil */
+}
+
+/*
+ * Mapeamento dos tokens para utilitários Tailwind (ex.: bg-background, text-accent).
+ * Tailwind CSS v4: sem tailwind.config.ts — tudo aqui via @theme inline.
+ */
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-border: hsl(var(--border));
+  --color-card: hsl(var(--card));
+  --color-ring: hsl(var(--ring));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-vital-pv: hsl(var(--vital-pv));
+  --color-vital-pe: hsl(var(--vital-pe));
+  --color-vital-sanidade: hsl(var(--vital-sanidade));
+  --color-elemento-morte: hsl(var(--elemento-morte));
+  --color-elemento-conhecimento: hsl(var(--elemento-conhecimento));
+  --color-elemento-sangue: hsl(var(--elemento-sangue));
+  --color-elemento-energia: hsl(var(--elemento-energia));
+  --color-elemento-medo: hsl(var(--elemento-medo));
+  --color-elemento-generico: hsl(var(--elemento-generico));
+  --color-estado-sobrecarga: hsl(var(--estado-sobrecarga));
+}
+
+@layer base {
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+}

@@ -1,0 +1,510 @@
+/**
+ * Schema Zod da ficha — formato `1.0.0` (edição padrão `op-1e`).
+ * Fonte de verdade executável do contrato documentado em docs/ARCHITECTURE.md §4.
+ * Projeto de fã não oficial, gratuito e sem monetização; material gerado/assistido por IA.
+ */
+import { z } from "zod";
+
+import {
+  ATRIBUTOS,
+  MAX_INICIAL_ATRIBUTO,
+  MIN_INICIAL_ATRIBUTO,
+  SOMA_CRIACAO_ATRIBUTOS,
+} from "@/lib/dados/atributos";
+import type { ChaveAtributo } from "@/lib/dados/atributos";
+import { CLASSES } from "@/lib/dados/classes";
+import type { ChaveClasse } from "@/lib/dados/classes";
+import { GRAUS_TREINAMENTO, PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/nex";
+import type { GrauTreinamento } from "@/lib/dados/nex";
+import { PERICIAS } from "@/lib/dados/pericias";
+import type { ChavePericia } from "@/lib/dados/pericias";
+
+/** Versão atual do formato JSON da ficha. */
+export const VERSAO_SCHEMA_ATUAL = "1.0.0" as const;
+
+/** Edição de regras padrão registrada (base da 1ª edição). */
+export const EDICAO_PADRAO_ID = "op-1e" as const;
+
+// ---------------------------------------------------------------------------
+// Helpers compartilhados
+// ---------------------------------------------------------------------------
+
+const REGEX_ISO_8601 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/** Data/hora ISO 8601 (ex.: 2026-12-19T00:00:00.000Z). */
+export const dataIsoSchema = z
+  .string()
+  .regex(REGEX_ISO_8601, {
+    message: "Deve ser uma data/hora ISO 8601 válida (ex.: 2026-12-19T00:00:00.000Z)",
+  });
+
+/** Página opcional do material do próprio usuário (nunca texto do livro). */
+export const referenciaPaginaSchema = z.string().nullable();
+
+const CHAVES_ATRIBUTO = ATRIBUTOS.map((atributo) => atributo.chave) as [
+  ChaveAtributo,
+  ...ChaveAtributo[],
+];
+const CHAVES_CLASSE = CLASSES.map((classe) => classe.chave) as [
+  ChaveClasse,
+  ...ChaveClasse[],
+];
+const CHAVES_GRAU = GRAUS_TREINAMENTO.map((grau) => grau.chave) as [
+  GrauTreinamento,
+  ...GrauTreinamento[],
+];
+const CHAVES_PERICIA = PERICIAS.map((pericia) => pericia.chave) as [
+  ChavePericia,
+  ...ChavePericia[],
+];
+
+/** Elementos de rituais aceitos na versão 1.0.0. */
+export const elementoSchema = z.enum(
+  ["morte", "conhecimento", "sangue", "energia", "medo", "generico"],
+  {
+    message: "elemento deve ser um de: morte, conhecimento, sangue, energia, medo ou generico",
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Blocos da ficha
+// ---------------------------------------------------------------------------
+
+/** Atributos livres (pós-criação podem exceder 3). */
+export const atributosSchema = z
+  .object({
+    agi: z
+      .number()
+      .int({ message: "Agilidade (agi) deve ser um número inteiro" })
+      .min(0, { message: "Agilidade (agi) deve ser maior ou igual a 0" }),
+    for: z
+      .number()
+      .int({ message: "Força (for) deve ser um número inteiro" })
+      .min(0, { message: "Força (for) deve ser maior ou igual a 0" }),
+    int: z
+      .number()
+      .int({ message: "Intelecto (int) deve ser um número inteiro" })
+      .min(0, { message: "Intelecto (int) deve ser maior ou igual a 0" }),
+    pre: z
+      .number()
+      .int({ message: "Presença (pre) deve ser um número inteiro" })
+      .min(0, { message: "Presença (pre) deve ser maior ou igual a 0" }),
+    vig: z
+      .number()
+      .int({ message: "Vigor (vig) deve ser um número inteiro" })
+      .min(0, { message: "Vigor (vig) deve ser maior ou igual a 0" }),
+  })
+  .strict();
+
+/**
+ * Validação de criação de atributos (RULES_SPEC §3):
+ * cada atributo inteiro em [0, 3] e soma exatamente 9.
+ */
+export const atributosCriacaoSchema = z
+  .object({
+    agi: z
+      .number()
+      .int({ message: "Agilidade (agi) deve ser um número inteiro" })
+      .min(MIN_INICIAL_ATRIBUTO, {
+        message: "Na criação, Agilidade (agi) não pode ser negativa",
+      })
+      .max(MAX_INICIAL_ATRIBUTO, {
+        message: "Na criação, Agilidade (agi) não pode passar de 3",
+      }),
+    for: z
+      .number()
+      .int({ message: "Força (for) deve ser um número inteiro" })
+      .min(MIN_INICIAL_ATRIBUTO, { message: "Na criação, Força (for) não pode ser negativa" })
+      .max(MAX_INICIAL_ATRIBUTO, {
+        message: "Na criação, Força (for) não pode passar de 3",
+      }),
+    int: z
+      .number()
+      .int({ message: "Intelecto (int) deve ser um número inteiro" })
+      .min(MIN_INICIAL_ATRIBUTO, { message: "Na criação, Intelecto (int) não pode ser negativo" })
+      .max(MAX_INICIAL_ATRIBUTO, {
+        message: "Na criação, Intelecto (int) não pode passar de 3",
+      }),
+    pre: z
+      .number()
+      .int({ message: "Presença (pre) deve ser um número inteiro" })
+      .min(MIN_INICIAL_ATRIBUTO, { message: "Na criação, Presença (pre) não pode ser negativa" })
+      .max(MAX_INICIAL_ATRIBUTO, {
+        message: "Na criação, Presença (pre) não pode passar de 3",
+      }),
+    vig: z
+      .number()
+      .int({ message: "Vigor (vig) deve ser um número inteiro" })
+      .min(MIN_INICIAL_ATRIBUTO, { message: "Na criação, Vigor (vig) não pode ser negativo" })
+      .max(MAX_INICIAL_ATRIBUTO, { message: "Na criação, Vigor (vig) não pode passar de 3" }),
+  })
+  .strict()
+  .refine(
+    (atributos) =>
+      atributos.agi +
+        atributos.for +
+        atributos.int +
+        atributos.pre +
+        atributos.vig ===
+      SOMA_CRIACAO_ATRIBUTOS,
+    {
+      message: `Na criação, a soma dos 5 atributos deve ser exatamente ${SOMA_CRIACAO_ATRIBUTOS}`,
+    }
+  );
+
+/** Modificadores explícitos das fórmulas de Defesa, DT, carga e deslocamento (RULES_SPEC §10). */
+export const modificadoresSchema = z
+  .object({
+    defesa: z
+      .number()
+      .int({ message: "modificadores.defesa deve ser um número inteiro" })
+      .default(0),
+    dtRitual: z
+      .number()
+      .int({ message: "modificadores.dtRitual deve ser um número inteiro" })
+      .default(0),
+    cargaBonus: z
+      .number()
+      .int({ message: "modificadores.cargaBonus deve ser um número inteiro" })
+      .default(0),
+    deslocamento: z
+      .number()
+      .int({ message: "modificadores.deslocamento deve ser um número inteiro" })
+      .default(0),
+  })
+  .strict();
+
+/** Progressão de NEX (RULES_SPEC §5 e §9). */
+export const progressaoSchema = z
+  .object({
+    nex: z
+      .number()
+      .refine((valor) => (PASSOS_NEX as readonly number[]).includes(valor), {
+        message: "NEX deve ser um passo válido: 5 a 95 de 5 em 5, ou 99",
+      }),
+    passo: z
+      .number()
+      .int({ message: "passo deve ser um número inteiro" })
+      .min(1, { message: "passo deve ser maior ou igual a 1" }),
+    g: z
+      .number()
+      .int({ message: "g deve ser um número inteiro" })
+      .min(0, { message: "g deve ser maior ou igual a 0" }),
+    limitePePorTurno: z
+      .number()
+      .int({ message: "limitePePorTurno deve ser um número inteiro" })
+      .min(1, { message: "limitePePorTurno deve ser maior ou igual a 1" }),
+    niveisTranscender: z
+      .array(
+        z.number().refine((valor) => (PASSOS_TRANSCENDER as readonly number[]).includes(valor), {
+          message:
+            "Cada nível de Transcender deve ser um passo de aumento de NEX (>= 10); o passo 5 (criação) não é válido",
+        })
+      )
+      .refine((niveis) => new Set(niveis).size === niveis.length, {
+        message: "niveisTranscender não pode conter valores repetidos",
+      }),
+  })
+  .strict();
+
+/** Estado de um recurso vital (PV, PE ou Sanidade). */
+export const estadoVitalSchema = z
+  .object({
+    atual: z
+      .number()
+      .int({ message: "valor atual deve ser um número inteiro" })
+      .min(0, { message: "valor atual deve ser maior ou igual a 0" }),
+    max: z
+      .number()
+      .int({ message: "valor máximo deve ser um número inteiro" })
+      .min(0, { message: "valor máximo deve ser maior ou igual a 0" }),
+    temporario: z
+      .number()
+      .int({ message: "valor temporário deve ser um número inteiro" })
+      .min(0, { message: "valor temporário deve ser maior ou igual a 0" })
+      .default(0),
+    sobrescreverMax: z
+      .number()
+      .int({ message: "sobrescreverMax deve ser um número inteiro ou null" })
+      .min(0, { message: "sobrescreverMax deve ser maior ou igual a 0 ou null" })
+      .nullable(),
+  })
+  .strict();
+
+/** Estados vitais da ficha. */
+export const vitaisSchema = z
+  .object({
+    pv: estadoVitalSchema,
+    pe: estadoVitalSchema,
+    sanidade: estadoVitalSchema,
+  })
+  .strict();
+
+/** Estado de uma perícia na ficha (atributo sobrescrevível, RULES_SPEC §10). */
+export const periciaFichaSchema = z
+  .object({
+    grau: z.enum(CHAVES_GRAU, {
+      message: "grau deve ser destreinado, treinado, veterano ou expert",
+    }),
+    atributo: z.enum(CHAVES_ATRIBUTO, {
+      message: "atributo deve ser agi, for, int, pre ou vig",
+    }),
+    bonus: z
+      .number()
+      .int({ message: "bonus deve ser um número inteiro" })
+      .default(0),
+  })
+  .strict();
+
+/**
+ * Mapa parcial de perícias: chave PT-BR conhecida -> estado.
+ * Chaves desconhecidas são rejeitadas com mensagem em PT-BR.
+ */
+export const periciasSchema = z.record(
+  z
+    .string()
+    .refine((chave): chave is ChavePericia => (CHAVES_PERICIA as readonly string[]).includes(chave), {
+      message: "Chave de perícia desconhecida (use uma das 28 chaves PT-BR da tabela)",
+    }),
+  periciaFichaSchema
+);
+
+/** Ataque da ficha (expressões conforme RULES_SPEC §4.4). */
+export const ataqueSchema = z
+  .object({
+    id: z.string().min(1, { message: "ataque: id é obrigatório" }),
+    nome: z.string().min(1, { message: "ataque: nome é obrigatório" }),
+    dano: z.string().min(1, { message: "ataque: dano é obrigatório (ex.: 1d8+3)" }),
+    critico: z.string(),
+    multiplicadorCritico: z
+      .number()
+      .int({ message: "multiplicadorCritico deve ser um número inteiro" })
+      .min(2, { message: "multiplicadorCritico deve ser um inteiro maior ou igual a 2" })
+      .default(2),
+    alcance: z.string(),
+    observacao: z.string(),
+  })
+  .strict();
+
+/** Habilidade da classe/origem (textos do usuário; nunca texto do livro). */
+export const habilidadeSchema = z
+  .object({
+    id: z.string().min(1, { message: "habilidade: id é obrigatório" }),
+    nome: z.string().min(1, { message: "habilidade: nome é obrigatório" }),
+    descricao: z.string(),
+    custo: z
+      .number()
+      .int({ message: "habilidade.custo deve ser um número inteiro ou null" })
+      .min(0, { message: "habilidade.custo deve ser maior ou igual a 0 ou null" })
+      .nullable(),
+    referenciaPagina: referenciaPaginaSchema,
+  })
+  .strict();
+
+/** Ritual da ficha (DT derivada em runtime, RULES_SPEC §6). */
+export const ritualSchema = z
+  .object({
+    id: z.string().min(1, { message: "ritual: id é obrigatório" }),
+    nome: z.string().min(1, { message: "ritual: nome é obrigatório" }),
+    elemento: elementoSchema,
+    custoPe: z
+      .number()
+      .int({ message: "ritual.custoPe deve ser um número inteiro" })
+      .min(0, { message: "ritual.custoPe deve ser maior ou igual a 0" }),
+    descricao: z.string(),
+    referenciaPagina: referenciaPaginaSchema,
+  })
+  .strict();
+
+/** Item do inventário (RULES_SPEC §7: espacos aceita número >= 0, padrão 1). */
+export const itemInventarioSchema = z
+  .object({
+    id: z.string().min(1, { message: "item de inventário: id é obrigatório" }),
+    nome: z.string().min(1, { message: "item de inventário: nome é obrigatório" }),
+    espacos: z
+      .number()
+      .min(0, { message: "espacos deve ser um número maior ou igual a 0 (aceita 0 e 0.5)" })
+      .default(1),
+    categoria: z.string(),
+    observacao: z.string(),
+  })
+  .strict();
+
+/** Inventário da ficha. */
+export const inventarioSchema = z
+  .object({
+    itens: z.array(itemInventarioSchema),
+    nota: z.string(),
+  })
+  .strict();
+
+/** Condição/estado aplicado ao personagem (textos livres). */
+export const condicaoSchema = z
+  .object({
+    id: z.string().min(1, { message: "condição: id é obrigatório" }),
+    nome: z.string().min(1, { message: "condição: nome é obrigatório" }),
+    descricao: z.string(),
+    duracao: z.string().nullable(),
+  })
+  .strict();
+
+// ---------------------------------------------------------------------------
+// Documento completo da ficha
+// ---------------------------------------------------------------------------
+
+/** Schema estrito do documento da ficha — formato `1.0.0`. */
+export const fichaSchema = z
+  .object({
+    versaoSchema: z.literal(VERSAO_SCHEMA_ATUAL, {
+      message: `versaoSchema deve ser "${VERSAO_SCHEMA_ATUAL}"`,
+    }),
+    edicaoId: z.string().min(1, { message: "edicaoId é obrigatório" }),
+    id: z.string().min(1, { message: "id é obrigatório" }),
+    criadoEm: dataIsoSchema,
+    atualizadoEm: dataIsoSchema,
+    nome: z.string().min(1, { message: "nome do personagem é obrigatório" }),
+    jogador: z.string(),
+    classe: z.enum(CHAVES_CLASSE, {
+      message: "classe deve ser combatente, especialista ou ocultista",
+    }),
+    subclasse: z.string().nullable(),
+    origem: z.string(),
+    avatarUrl: z.string().nullable(),
+    patente: z
+      .string()
+      .default("Recruta"),
+    prestigio: z
+      .number()
+      .int({ message: "prestigio deve ser um número inteiro" })
+      .min(0, { message: "prestigio deve ser maior ou igual a 0" })
+      .default(0),
+    deslocamento: z
+      .number()
+      .min(0, { message: "deslocamento deve ser um número maior ou igual a 0" })
+      .default(9),
+    referenciaPagina: referenciaPaginaSchema,
+    modificadores: modificadoresSchema,
+    atributos: atributosSchema,
+    progressao: progressaoSchema,
+    vitais: vitaisSchema,
+    pericias: periciasSchema,
+    ataques: z.array(ataqueSchema),
+    habilidades: z.array(habilidadeSchema),
+    rituais: z.array(ritualSchema),
+    inventario: inventarioSchema,
+    condicoes: z.array(condicaoSchema),
+    notas: z.string(),
+  })
+  .strict();
+
+// ---------------------------------------------------------------------------
+// Tipos inferidos
+// ---------------------------------------------------------------------------
+
+export type Ficha = z.infer<typeof fichaSchema>;
+export type Atributos = z.infer<typeof atributosSchema>;
+export type Modificadores = z.infer<typeof modificadoresSchema>;
+export type Progressao = z.infer<typeof progressaoSchema>;
+export type EstadoVital = z.infer<typeof estadoVitalSchema>;
+export type Vitais = z.infer<typeof vitaisSchema>;
+export type PericiaFicha = z.infer<typeof periciaFichaSchema>;
+export type Ataque = z.infer<typeof ataqueSchema>;
+export type Habilidade = z.infer<typeof habilidadeSchema>;
+export type Ritual = z.infer<typeof ritualSchema>;
+export type ItemInventario = z.infer<typeof itemInventarioSchema>;
+export type Condicao = z.infer<typeof condicaoSchema>;
+
+// ---------------------------------------------------------------------------
+// Exemplo fictício coerente (para testes e demonstração)
+// ---------------------------------------------------------------------------
+
+/**
+ * Exemplo fictício padrão — Combatente NEX 35%:
+ * atributos { agi 2, for 1, int 2, pre 1, vig 3 } (soma 9), `niveisTranscender: [30]`,
+ * derivados: passo 7, G 6, limitePe 7; PV 65, PE 21, Sanidade 27.
+ * Nenhum texto de livro — apenas campos estruturais e exemplos genéricos.
+ */
+export function criarExemploFichaPadrao(): Ficha {
+  const instante = "2026-12-19T00:00:00.000Z";
+
+  const exemplo = {
+    versaoSchema: VERSAO_SCHEMA_ATUAL,
+    edicaoId: EDICAO_PADRAO_ID,
+    id: "exemplo-ficha-padrao",
+    criadoEm: instante,
+    atualizadoEm: instante,
+    nome: "Exemplo Fictício",
+    jogador: "Nome do Jogador",
+    classe: "combatente",
+    subclasse: null,
+    origem: "Exemplo Genérico",
+    avatarUrl: null,
+    patente: "Recruta",
+    prestigio: 0,
+    deslocamento: 9,
+    referenciaPagina: null,
+    modificadores: { defesa: 0, dtRitual: 0, cargaBonus: 0, deslocamento: 0 },
+    atributos: { agi: 2, for: 1, int: 2, pre: 1, vig: 3 },
+    progressao: {
+      nex: 35,
+      passo: 7,
+      g: 6,
+      limitePePorTurno: 7,
+      niveisTranscender: [30],
+    },
+    vitais: {
+      pv: { atual: 65, max: 65, temporario: 0, sobrescreverMax: null },
+      pe: { atual: 21, max: 21, temporario: 0, sobrescreverMax: null },
+      sanidade: { atual: 27, max: 27, temporario: 0, sobrescreverMax: null },
+    },
+    pericias: {
+      // Grupos da classe: pontaria (com luta) e reflexos (com fortitude)
+      pontaria: { grau: "treinado", atributo: "agi", bonus: 0 },
+      reflexos: { grau: "treinado", atributo: "agi", bonus: 0 },
+      // Escolhas livres (1 + int 2 = 3)
+      investigacao: { grau: "treinado", atributo: "int", bonus: 0 },
+      percepcao: { grau: "treinado", atributo: "pre", bonus: 0 },
+      vontade: { grau: "treinado", atributo: "pre", bonus: 0 },
+      // 2 perícias da Origem
+      furtividade: { grau: "treinado", atributo: "agi", bonus: 0 },
+      intuicao: { grau: "destreinado", atributo: "pre", bonus: 0 },
+    },
+    ataques: [
+      {
+        id: "exemplo-ataque-1",
+        nome: "Exemplo Genérico de Arma",
+        dano: "1d8+3",
+        critico: "19-20",
+        multiplicadorCritico: 2,
+        alcance: "Corpo a corpo",
+        observacao: "",
+      },
+    ],
+    habilidades: [
+      {
+        id: "exemplo-habilidade-1",
+        nome: "Habilidade Exemplo",
+        descricao: "",
+        custo: null,
+        referenciaPagina: null,
+      },
+    ],
+    rituais: [],
+    inventario: {
+      itens: [
+        {
+          id: "exemplo-item-1",
+          nome: "Item Exemplo",
+          espacos: 1,
+          categoria: "geral",
+          observacao: "",
+        },
+      ],
+      nota: "",
+    },
+    condicoes: [],
+    notas: "",
+  };
+
+  return fichaSchema.parse(exemplo);
+}
