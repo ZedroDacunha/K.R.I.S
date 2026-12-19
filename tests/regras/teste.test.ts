@@ -4,6 +4,7 @@ import {
   bonusGrauTreinamento,
   calcularResultadoTeste,
   grauLiberadoParaNex,
+  grauPermitidoParaNex,
   rolarDadosAtributo,
 } from "@/lib/regras/teste";
 import { criarRngSequencia, rngCriptografico } from "@/lib/regras/rng";
@@ -204,6 +205,23 @@ describe("rngCriptografico (PRNG real, sem aleatoriedade nos testes)", () => {
       expect(Number.isInteger(valor)).toBe(true);
       expect(valor).toBeGreaterThanOrEqual(1);
       expect(valor).toBeLessThanOrEqual(20);
+    }
+  });
+});
+
+describe("grau permitido para um NEX (reajuste de perícias)", () => {
+  it("devolve o maior grau liberado pela tabela", () => {
+    expect(grauPermitidoParaNex(5)).toBe("treinado");
+    expect(grauPermitidoParaNex(34)).toBe("treinado");
+    expect(grauPermitidoParaNex(35)).toBe("veterano");
+    expect(grauPermitidoParaNex(69)).toBe("veterano");
+    expect(grauPermitidoParaNex(70)).toBe("expert");
+    expect(grauPermitidoParaNex(99)).toBe("expert");
+  });
+
+  it("nunca devolve um grau acima do liberado para o mesmo NEX", () => {
+    for (const nex of [5, 20, 35, 50, 70, 99]) {
+      expect(grauLiberadoParaNex(grauPermitidoParaNex(nex), nex)).toBe(true);
     }
   });
 });

@@ -157,13 +157,13 @@ export function Cartao({
 // Campos de formulário
 // ---------------------------------------------------------------------------
 
-const CLASSES_CAMPO =
+export const CLASSES_CAMPO =
   "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground " +
   "placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 " +
   "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
   "disabled:cursor-not-allowed disabled:opacity-60";
 
-const CLASSES_CAMPO_INVALIDO = "border-vital-pv/60 focus-visible:ring-vital-pv";
+export const CLASSES_CAMPO_INVALIDO = "border-vital-pv/60 focus-visible:ring-vital-pv";
 
 interface PropsRotuloBase {
   /** `id` do controle — obrigatório para associar o rótulo. */

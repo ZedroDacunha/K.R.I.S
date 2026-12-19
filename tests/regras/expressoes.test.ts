@@ -194,3 +194,30 @@ describe("expressões inválidas lançam erro em PT-BR", () => {
     expect(() => parseExpressao("2x6")).toThrow(/Caractere inesperado/);
   });
 });
+
+describe("detalhes por termo (Roll Drawer)", () => {
+  it("guarda dados individuais, sinal e subtotal de cada termo", () => {
+    const r = avaliarExpressao("3d6+1d4+2", { rng: criarRngSequencia([6, 6, 6, 4]) });
+
+    expect(r.detalhes).toEqual([
+      { rotulo: "3d6", sinal: 1, rolados: [6, 6, 6], subtotal: 18 },
+      { rotulo: "1d4", sinal: 1, rolados: [4], subtotal: 4 },
+      { rotulo: "2", sinal: 1, rolados: [], subtotal: 2 },
+    ]);
+    expect(r.total).toBe(24);
+  });
+
+  it("aplica o crítico ao rótulo/dados e preserva o sinal negativo do termo fixo", () => {
+    const r = avaliarExpressao("1d8-1", {
+      rng: criarRngSequencia([8, 5]),
+      multiplicadorCritico: 2,
+    });
+
+    expect(r.expressaoAvaliada).toBe("2d8-1");
+    expect(r.detalhes.map((detalhe) => detalhe.rotulo)).toEqual(["2d8", "1"]);
+    expect(r.detalhes[0].rolados).toEqual([8, 5]);
+    expect(r.detalhes[1].sinal).toBe(-1);
+    expect(r.detalhes[1].rolados).toEqual([]);
+    expect(r.total).toBe(12); // 13 - 1 (o bônus fixo não é multiplicado)
+  });
+});
