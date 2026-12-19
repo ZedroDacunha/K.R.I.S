@@ -1,0 +1,60 @@
+# Supabase Auth — configuração do K.R.I.S
+
+A autenticação usa Supabase Auth com sessões em cookies via `@supabase/ssr`.
+As rotas da aplicação são privadas por padrão. Somente `/login`, `/cadastro` e
+`/auth/callback` ficam públicas.
+
+## Variáveis de ambiente
+
+Copie `.env.example` para `.env.local` e preencha:
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://mpbsyuhhxzpyjbyjxgld.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
+
+A chave publishable é própria para o cliente. Nunca coloque uma chave `secret`
+ou `service_role` em variáveis `NEXT_PUBLIC_*`, no navegador ou no Git.
+
+No ambiente de produção, configure as mesmas variáveis no provedor de hospedagem,
+substituindo `NEXT_PUBLIC_APP_URL` pela URL pública real.
+
+## URLs de redirecionamento no Supabase
+
+No painel do Supabase, abra **Authentication → URL Configuration** e configure:
+
+- Site URL: `http://localhost:3000` durante o desenvolvimento.
+- Redirect URLs: `http://localhost:3000/auth/callback` e a URL de produção terminando em `/auth/callback`.
+
+Se usar outro host ou porta local, adicione a URL exata à lista de Redirect URLs.
+Ao publicar, atualize a Site URL para o domínio público.
+
+## Fluxo implementado
+
+- Cadastro por e-mail e senha, com nome armazenado nos metadados do usuário.
+- Confirmação de e-mail pelo callback PKCE do Supabase.
+- Login por e-mail e senha.
+- Renovação de sessão no `proxy.ts` com `auth.getClaims()`.
+- Rotas privadas por padrão; usuário não autenticado é enviado para `/login`.
+- Após login, retorno à rota privada originalmente solicitada.
+- Botão de sair no cabeçalho.
+- Tabela `public.perfis`, criada por trigger após o cadastro, com RLS para que cada pessoa consulte e altere somente o próprio perfil.
+
+## Executar localmente
+
+```bash
+npm install
+npm run dev
+```
+
+As fichas continuam persistidas no IndexedDB. A autenticação protege a entrada na
+aplicação, mas não migra nem sincroniza fichas locais para a nuvem. Sincronização e
+políticas RLS das futuras tabelas de agentes/campanhas são etapas separadas.
+
+## Segurança
+
+- O proxy valida os claims do JWT; não usa `getSession()` como verificação de identidade no servidor.
+- As políticas RLS de `perfis` usam `auth.uid()`; usuários anônimos não têm acesso à tabela.
+- Nenhuma chave administrativa é enviada ao frontend.
+- Antes de publicar, habilite confirmação de e-mail e configure SMTP confiável no painel do Supabase.

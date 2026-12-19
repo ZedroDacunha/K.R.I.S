@@ -1,0 +1,1 @@
+revoke execute on function public.criar_perfil_apos_cadastro() from public, anon, authenticated;
