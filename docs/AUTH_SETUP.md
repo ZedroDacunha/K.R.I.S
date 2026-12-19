@@ -60,4 +60,5 @@ políticas RLS das futuras tabelas de agentes/campanhas são etapas separadas.
 - O proxy valida os claims do JWT; não usa `getSession()` como verificação de identidade no servidor.
 - As políticas RLS de `perfis` usam `auth.uid()`; usuários anônimos não têm acesso à tabela.
 - Nenhuma chave administrativa é enviada ao frontend.
+- O alerta do banco sobre `public.rls_auto_enable()` foi tratado revogando EXECUTE de `PUBLIC`, `anon` e `authenticated`; a função continua disponível para o mecanismo interno de event triggers.
 - Antes de publicar, habilite confirmação de e-mail e configure SMTP confiável no painel do Supabase.
