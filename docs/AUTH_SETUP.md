@@ -1,8 +1,9 @@
 # Supabase Auth — configuração do K.R.I.S
 
 A autenticação usa Supabase Auth com sessões em cookies via `@supabase/ssr`.
-As rotas da aplicação são privadas por padrão. Somente `/login`, `/cadastro` e
-`/auth/callback` ficam públicas.
+As rotas da aplicação são privadas por padrão. Somente `/login`, `/cadastro`,
+`/recuperar-senha` e `/auth/callback` ficam públicas. A tela `/redefinir-senha`
+exige uma sessão válida criada pelo link de recuperação.
 
 ## Variáveis de ambiente
 
@@ -28,17 +29,19 @@ No painel do Supabase, abra **Authentication → URL Configuration** e configure
 - Redirect URLs: `http://localhost:3000/auth/callback` e a URL de produção terminando em `/auth/callback`.
 
 Se usar outro host ou porta local, adicione a URL exata à lista de Redirect URLs.
+O fluxo de recuperação também usa o callback com `?next=/redefinir-senha`.
 Ao publicar, atualize a Site URL para o domínio público.
 
-## Fluxo implementado
+## Fluxos implementados
 
 - Cadastro por e-mail e senha, com nome armazenado nos metadados do usuário.
 - Confirmação de e-mail pelo callback PKCE do Supabase.
-- Login por e-mail e senha.
+- Login e logout por e-mail e senha.
+- Recuperação de senha por e-mail, com resposta neutra para não revelar se um endereço está cadastrado.
+- Redefinição de senha somente após retorno pelo link válido do Supabase.
 - Renovação de sessão no `proxy.ts` com `auth.getClaims()`.
 - Rotas privadas por padrão; usuário não autenticado é enviado para `/login`.
 - Após login, retorno à rota privada originalmente solicitada.
-- Botão de sair no cabeçalho.
 - Tabela `public.perfis`, criada por trigger após o cadastro, com RLS para que cada pessoa consulte e altere somente o próprio perfil.
 
 ## Executar localmente
