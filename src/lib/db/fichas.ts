@@ -12,6 +12,7 @@
 import type { ZodError } from "zod";
 
 import { recalcularFicha } from "@/lib/regras/motor";
+import { validarAvatarUrl } from "@/lib/utils/avatar";
 import { fichaSchema } from "@/schemas/ficha";
 import type { Ficha } from "@/schemas/ficha";
 
@@ -88,6 +89,13 @@ export async function obterFichaPorId(id: string): Promise<Ficha | null> {
  */
 export async function salvarFicha(ficha: Ficha): Promise<Ficha> {
   const validada = validarFichaOuLancar(ficha);
+
+  // `avatarUrl` aceita apenas http(s) ou Data URL de imagem até 500 KB.
+  const problemaAvatar = validarAvatarUrl(validada.avatarUrl);
+  if (problemaAvatar) {
+    throw new Error(`Avatar inválido: ${problemaAvatar}`);
+  }
+
   const recalculada = recalcularFicha(validada);
 
   const registro: Ficha = { ...recalculada, atualizadoEm: criarInstanteAgora() };

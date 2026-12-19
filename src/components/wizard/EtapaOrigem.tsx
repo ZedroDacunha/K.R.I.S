@@ -25,18 +25,10 @@ import {
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { PERICIAS } from "@/lib/dados/pericias";
 import type { ChavePericia } from "@/lib/dados/pericias";
+import { normalizarTexto } from "@/lib/utils/texto";
 
 import { PERICIAS_DA_ORIGEM, validarEtapaOrigem } from "./estadoWizard";
 import type { PropsEtapaWizard } from "./estadoWizard";
-
-/** Normaliza texto para busca sem acentos e sem caixa. */
-function normalizar(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
 
 /** Etapa 2 — origem livre, habilidade opcional e as 2 perícias da Origem. */
 export function EtapaOrigem({ rascunho, atualizar }: PropsEtapaWizard) {
@@ -44,14 +36,14 @@ export function EtapaOrigem({ rascunho, atualizar }: PropsEtapaWizard) {
   const validacao = validarEtapaOrigem(rascunho);
 
   const periciasFiltradas = useMemo(() => {
-    const termo = normalizar(busca);
+    const termo = normalizarTexto(busca);
     if (termo.length === 0) return PERICIAS;
     return PERICIAS.filter((pericia) => {
       const atributo = ATRIBUTOS.find((item) => item.chave === pericia.atributoPadrao);
       return (
-        normalizar(pericia.nome).includes(termo) ||
-        normalizar(pericia.chave).includes(termo) ||
-        normalizar(atributo?.rotulo ?? "").includes(termo)
+        normalizarTexto(pericia.nome).includes(termo) ||
+        normalizarTexto(pericia.chave).includes(termo) ||
+        normalizarTexto(atributo?.rotulo ?? "").includes(termo)
       );
     });
   }, [busca]);

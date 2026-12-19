@@ -22,15 +22,18 @@ import {
   Cartao,
 } from "@/components/ui/controles";
 import { PERICIAS_POR_CHAVE } from "@/lib/dados/pericias";
+import {
+  TAMANHO_MAXIMO_AVATAR,
+  TIPOS_AVATAR_ACEITOS,
+  validarArquivoAvatar,
+} from "@/lib/utils/avatar";
+import { iniciaisDeNome } from "@/lib/utils/texto";
 
 import { CartaoDerivados } from "./CartaoDerivados";
 import {
   chavesPericiasEscolhidas,
   PATENTE_PADRAO,
-  TAMANHO_MAXIMO_AVATAR,
-  TIPOS_AVATAR_ACEITOS,
   rotuloDaClasse,
-  validarArquivoAvatar,
   validarEtapaIdentidade,
 } from "./estadoWizard";
 import type { PropsEtapaWizard } from "./estadoWizard";
@@ -65,11 +68,7 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
     leitor.readAsDataURL(arquivo);
   };
 
-  const iniciais = (rascunho.nome.trim() || "Agente")
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((parte) => parte.charAt(0).toUpperCase())
-    .join("");
+  const iniciais = iniciaisDeNome(rascunho.nome);
 
   return (
     <div className="space-y-5">
@@ -144,6 +143,8 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
               <img
                 src={rascunho.avatarUrl}
                 alt={`Prévia do avatar de ${rascunho.nome.trim() || "agente"}`}
+                width={64}
+                height={64}
                 className="h-16 w-16 rounded-full border border-border object-cover"
               />
             ) : (
@@ -151,7 +152,7 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
                 aria-hidden="true"
                 className="flex h-16 w-16 items-center justify-center rounded-full border border-border bg-muted text-sm font-semibold text-muted-foreground"
               >
-                {iniciais || "AG"}
+                {iniciais}
               </div>
             )}
             {rascunho.avatarUrl.trim().length > 0 ? (

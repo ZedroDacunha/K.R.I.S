@@ -38,10 +38,15 @@ export interface PropsModalConfirmacao {
   /** Sufixo dos ids do diálogo (evita colisão com outros modais). */
   idBase?: string;
   /**
-   * Ações adicionais na mesma linha do botão de confirmação
-   * (ex.: escolher entre "importar como cópia" e "substituir").
+   * Ações adicionais exibidas em uma linha própria, acima dos botões
+   * principais (ex.: "Substituir ficha existente" no conflito de importação).
    */
   acoesExtras?: ReactNode;
+  /**
+   * Onde colocar o foco ao abrir. Padrão `"cancelar"` (ação segura);
+   * use `"confirmar"` quando a ação primária for a recomendada.
+   */
+  focoInicial?: "cancelar" | "confirmar";
 }
 
 const SELETOR_FOCAVEIS =
@@ -61,6 +66,7 @@ export function ModalConfirmacao({
   onCancelar,
   idBase = "modal-confirmacao",
   acoesExtras,
+  focoInicial = "cancelar",
 }: PropsModalConfirmacao) {
   const idGerado = useId();
   const idTitulo = `${idBase}-titulo-${idGerado}`;
@@ -68,6 +74,7 @@ export function ModalConfirmacao({
 
   const caixaRef = useRef<HTMLDivElement | null>(null);
   const botaoCancelarRef = useRef<HTMLButtonElement | null>(null);
+  const botaoConfirmarRef = useRef<HTMLButtonElement | null>(null);
 
   // Foco inicial, trava do scroll e atalhos de teclado.
   useEffect(() => {
@@ -76,7 +83,9 @@ export function ModalConfirmacao({
     const elementoAnterior = document.activeElement as HTMLElement | null;
     const overflowAnterior = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    botaoCancelarRef.current?.focus();
+    const alvoInicial =
+      focoInicial === "confirmar" ? botaoConfirmarRef.current : botaoCancelarRef.current;
+    alvoInicial?.focus();
 
     const aoPressionarTecla = (evento: KeyboardEvent) => {
       if (evento.key === "Escape") {
@@ -110,7 +119,7 @@ export function ModalConfirmacao({
       document.body.style.overflow = overflowAnterior;
       elementoAnterior?.focus();
     };
-  }, [aberto, onCancelar]);
+  }, [aberto, onCancelar, focoInicial]);
 
   if (!aberto) return null;
 
@@ -155,23 +164,28 @@ export function ModalConfirmacao({
 
         {children ? <div className="mt-3 text-sm text-muted-foreground">{children}</div> : null}
 
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Botao
-            ref={botaoCancelarRef}
-            variante="contorno"
-            onClick={onCancelar}
-            disabled={carregando}
-          >
-            {rotuloCancelar}
-          </Botao>
-          {acoesExtras}
-          <Botao
-            variante={varianteConfirmar}
-            onClick={onConfirmar}
-            carregando={carregando}
-          >
-            {rotuloConfirmar}
-          </Botao>
+        <div className="mt-5 space-y-2">
+          {acoesExtras ? (
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">{acoesExtras}</div>
+          ) : null}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Botao
+              ref={botaoCancelarRef}
+              variante="contorno"
+              onClick={onCancelar}
+              disabled={carregando}
+            >
+              {rotuloCancelar}
+            </Botao>
+            <Botao
+              ref={botaoConfirmarRef}
+              variante={varianteConfirmar}
+              onClick={onConfirmar}
+              carregando={carregando}
+            >
+              {rotuloConfirmar}
+            </Botao>
+          </div>
         </div>
       </div>
     </div>

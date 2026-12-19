@@ -204,11 +204,17 @@ export function ImportarFichaJson({
         }
         rotuloConfirmar="Importar como cópia (novo ID)"
         rotuloCancelar="Cancelar"
+        focoInicial="confirmar"
         carregando={ocupado}
         onConfirmar={() => {
           void resolverConflito("nova-copia");
         }}
         onCancelar={() => setPendente(null)}
+        children={
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            “Substituir” descarta a versão salva neste navegador. “Cópia” mantém as duas fichas.
+          </p>
+        }
         acoesExtras={
           <Botao
             variante="perigo"

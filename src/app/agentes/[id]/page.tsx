@@ -27,6 +27,7 @@ import { PERICIAS_POR_CHAVE } from "@/lib/dados/pericias";
 import { baixarFichaJson } from "@/lib/db/exportar";
 import { calcularResumoDerivados } from "@/lib/regras/motor";
 import { bonusGrauTreinamento } from "@/lib/regras/teste";
+import { iniciaisDeNome } from "@/lib/utils/texto";
 import { useFichaStore } from "@/store/fichaStore";
 
 type Situacao = "carregando" | "pronta" | "ausente";
@@ -150,6 +151,8 @@ export default function PaginaAgentePorId() {
           <img
             src={ficha.avatarUrl}
             alt={`Avatar de ${ficha.nome}`}
+            width={80}
+            height={80}
             className="h-20 w-20 shrink-0 rounded-full border border-border object-cover"
           />
         ) : (
@@ -157,12 +160,7 @@ export default function PaginaAgentePorId() {
             aria-hidden="true"
             className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-lg font-semibold text-muted-foreground"
           >
-            {ficha.nome
-              .trim()
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((parte) => parte.charAt(0).toUpperCase())
-              .join("") || "AG"}
+            {iniciaisDeNome(ficha.nome)}
           </span>
         )}
 

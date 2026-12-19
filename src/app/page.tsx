@@ -17,12 +17,8 @@ import { ImportarFichaJson } from "@/components/ficha/ImportarFichaJson";
 import { AvisoEstado, Badge, Cartao } from "@/components/ui/controles";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import { listarFichas } from "@/lib/db/fichas";
+import { formatarDataHora } from "@/lib/utils/data";
 import type { Ficha } from "@/schemas/ficha";
-
-const FORMATADOR_DATA = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-});
 
 export default function PaginaInicial() {
   const [fichas, setFichas] = useState<Ficha[]>([]);
@@ -110,7 +106,7 @@ export default function PaginaInicial() {
                         </span>
                       </span>
                       <span className="shrink-0 text-[11px] text-muted-foreground">
-                        {FORMATADOR_DATA.format(new Date(ficha.atualizadoEm))}
+                        {formatarDataHora(ficha.atualizadoEm)}
                       </span>
                     </Link>
                   </li>
