@@ -20,6 +20,7 @@ import { criarInstanteAgora, gerarIdentificadorUnico } from "@/lib/db/fichas";
 import { calcularPericiasIniciais } from "@/lib/regras/classes";
 import { calcularProgressao } from "@/lib/regras/progressao";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
+import { validarAvatarUrl } from "@/lib/utils/avatar";
 import { EDICAO_PADRAO_ID, VERSAO_SCHEMA_ATUAL } from "@/schemas/ficha";
 import type { Ficha, PericiaFicha } from "@/schemas/ficha";
 
@@ -35,12 +36,6 @@ export const PATENTE_PADRAO = "Recruta";
 
 /** Quantidade de perícias concedidas pela Origem. */
 export const PERICIAS_DA_ORIGEM = 2;
-
-/** Limite de tamanho do avatar enviado por upload (500 KB). */
-export const TAMANHO_MAXIMO_AVATAR = 500 * 1024;
-
-/** Tipos de imagem aceitos no upload de avatar. */
-export const TIPOS_AVATAR_ACEITOS = ["image/png", "image/jpeg", "image/webp"] as const;
 
 // ---------------------------------------------------------------------------
 // Tipos
@@ -400,27 +395,8 @@ export function validarEtapaIdentidade(rascunho: RascunhoAgente): ValidacaoEtapa
     erros.push("Prestígio deve ser um número inteiro maior ou igual a 0.");
   }
 
-  const avatar = rascunho.avatarUrl.trim();
-  if (avatar.length > 0 && !avatar.startsWith("data:")) {
-    if (!/^https?:\/\//i.test(avatar)) {
-      erros.push("O avatar deve ser uma URL iniciada por http:// ou https://, ou uma imagem enviada.");
-    }
-  }
+  const problemaAvatar = validarAvatarUrl(rascunho.avatarUrl);
+  if (problemaAvatar) erros.push(problemaAvatar);
 
   return { valido: erros.length === 0, erros };
-}
-
-/**
- * Valida um arquivo de avatar: tipo aceito e tamanho máximo.
- * Retorna `null` quando o arquivo é válido, ou a mensagem em PT-BR.
- */
-export function validarArquivoAvatar(arquivo: Pick<File, "type" | "size" | "name">): string | null {
-  if (!(TIPOS_AVATAR_ACEITOS as readonly string[]).includes(arquivo.type)) {
-    return `Formato de imagem não suportado em "${arquivo.name}". Use PNG, JPEG ou WebP.`;
-  }
-  if (arquivo.size > TAMANHO_MAXIMO_AVATAR) {
-    const kb = Math.ceil(arquivo.size / 1024);
-    return `A imagem "${arquivo.name}" tem ${kb} KB e passa do limite de 500 KB.`;
-  }
-  return null;
 }

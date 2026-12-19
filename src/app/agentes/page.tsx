@@ -30,6 +30,8 @@ import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import type { ChaveClasse } from "@/lib/dados/classes";
 import { baixarFichaJson } from "@/lib/db/exportar";
 import { duplicarFicha, excluirFicha, listarFichas } from "@/lib/db/fichas";
+import { formatarDataHora } from "@/lib/utils/data";
+import { iniciaisDeNome, normalizarTexto } from "@/lib/utils/texto";
 import type { Ficha } from "@/schemas/ficha";
 
 type FiltroClasse = "todas" | ChaveClasse;
@@ -45,30 +47,6 @@ const OPCOES_CLASSE: readonly OpcaoFiltro[] = [
   { valor: "especialista", rotulo: "Especialista" },
   { valor: "ocultista", rotulo: "Ocultista" },
 ];
-
-const FORMATADOR_DATA = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-});
-
-/** Normaliza texto para busca sem acentos e sem caixa. */
-function normalizar(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
-
-/** Iniciais do nome do agente (para o avatar de reserva). */
-function iniciaisDe(nome: string): string {
-  return nome
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((parte) => parte.charAt(0).toUpperCase())
-    .join("");
-}
 
 export default function PaginaAgentes() {
   const [fichas, setFichas] = useState<Ficha[]>([]);
@@ -98,7 +76,7 @@ export default function PaginaAgentes() {
   }, [recarregar]);
 
   const filtradas = useMemo(() => {
-    const termo = normalizar(busca);
+    const termo = normalizarTexto(busca);
 
     return fichas.filter((ficha) => {
       if (filtroClasse !== "todas" && ficha.classe !== filtroClasse) return false;
@@ -111,7 +89,7 @@ export default function PaginaAgentes() {
         ficha.subclasse ?? "",
         CLASSES_POR_CHAVE[ficha.classe].rotulo,
       ];
-      return campos.some((campo) => normalizar(campo).includes(termo));
+      return campos.some((campo) => normalizarTexto(campo).includes(termo));
     });
   }, [fichas, busca, filtroClasse]);
 
@@ -249,7 +227,7 @@ export default function PaginaAgentes() {
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filtradas.map((ficha) => {
             const classe = CLASSES_POR_CHAVE[ficha.classe];
-            const editadoEm = FORMATADOR_DATA.format(new Date(ficha.atualizadoEm));
+            const editadoEm = formatarDataHora(ficha.atualizadoEm);
 
             return (
               <li key={ficha.id}>
@@ -259,6 +237,8 @@ export default function PaginaAgentes() {
                       <img
                         src={ficha.avatarUrl}
                         alt={`Avatar de ${ficha.nome}`}
+                        width={48}
+                        height={48}
                         className="h-12 w-12 shrink-0 rounded-full border border-border object-cover"
                       />
                     ) : (
@@ -269,7 +249,7 @@ export default function PaginaAgentes() {
                           "border border-border bg-muted text-sm font-semibold text-muted-foreground"
                         )}
                       >
-                        {iniciaisDe(ficha.nome) || "AG"}
+                        {iniciaisDeNome(ficha.nome)}
                       </span>
                     )}
 

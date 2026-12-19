@@ -16,6 +16,7 @@
  */
 import { listarEdicoesRegistradas, resolverEdicao } from "@/lib/edicoes/registro";
 import { recalcularFicha } from "@/lib/regras/motor";
+import { validarAvatarUrl } from "@/lib/utils/avatar";
 import { fichaSchema, VERSAO_SCHEMA_ATUAL } from "@/schemas/ficha";
 import type { Ficha } from "@/schemas/ficha";
 
@@ -222,12 +223,20 @@ export function prepararImportacaoFicha(conteudoJson: string): ResultadoPreparac
     ]);
   }
 
-  // 5. Derivados: o motor manda
-  const fichaDoArquivo = validacao.data;
+  // 5. Avatar: formato/tamanho validados; fora do padrão é descartado com aviso
+  const problemaAvatar = validarAvatarUrl(validacao.data.avatarUrl);
+  const fichaDoArquivo: Ficha = problemaAvatar
+    ? { ...validacao.data, avatarUrl: null }
+    : validacao.data;
+
+  // 6. Derivados: o motor manda
   const ficha = recalcularFicha(fichaDoArquivo);
   const divergenciasDerivados = coletarDivergenciasDerivados(fichaDoArquivo, ficha);
 
   const avisos: string[] = [];
+  if (problemaAvatar) {
+    avisos.push(`O avatar do arquivo foi ignorado: ${problemaAvatar}`);
+  }
   if (divergenciasDerivados.length > 0) {
     avisos.push(
       "Valores derivados do arquivo foram recalculados pelo motor de regras (passo, G, limite de PE por turno e máximos vitais)."

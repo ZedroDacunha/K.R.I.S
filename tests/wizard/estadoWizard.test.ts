@@ -1,0 +1,371 @@
+import { describe, expect, it } from "vitest";
+
+import type { RascunhoAgente } from "@/components/wizard/estadoWizard";
+import {
+  chavesPericiasEscolhidas,
+  criarRascunhoInicial,
+  montarFicha,
+  reconciliarRascunho,
+  validarEtapaClasse,
+  validarEtapaIdentidade,
+  validarEtapaOrigem,
+} from "@/components/wizard/estadoWizard";
+import { validarCriacaoAtributos } from "@/lib/regras/atributos";
+import { fichaSchema } from "@/schemas/ficha";
+
+/**
+ * Rascunho coerente com o exemplo fictício da Parte 1A:
+ * Combatente NEX 35%, atributos { agi 2, for 1, int 2, pre 1, vig 3 },
+ * Transcender em 30% → PV 65, PE 21, Sanidade 27.
+ */
+function rascunhoExemplo(): RascunhoAgente {
+  return {
+    ...criarRascunhoInicial(),
+    atributos: { agi: 2, for: 1, int: 2, pre: 1, vig: 3 },
+    origem: "Origem Exemplo",
+    referenciaPaginaOrigem: "pág. XX",
+    habilidadeOrigem: { nome: "Habilidade Exemplo", descricao: "Texto fictício", custo: "2" },
+    periciasOrigem: ["furtividade", "intuicao"],
+    classe: "combatente",
+    nex: 35,
+    niveisTranscender: [30],
+    escolhasGrupo: ["pontaria", "reflexos"],
+    periciasClasse: ["investigacao", "percepcao", "vontade"],
+    nome: "  Exemplo Fictício  ",
+    jogador: "Jogador Exemplo",
+    patente: "Recruta",
+    prestigio: 5,
+    notas: "Notas fictícias",
+    avatarUrl: "",
+  };
+}
+
+describe("estadoWizard — estado inicial", () => {
+  it("inicia os 5 atributos em 1 (soma 5, reserva de 4 pontos)", () => {
+    const rascunho = criarRascunhoInicial();
+    const validacao = validarCriacaoAtributos(rascunho.atributos);
+
+    expect(rascunho.atributos).toEqual({ agi: 1, for: 1, int: 1, pre: 1, vig: 1 });
+    expect(validacao.soma).toBe(5);
+    expect(validacao.pontosRestantes).toBe(4);
+    expect(validacao.valido).toBe(false);
+  });
+
+  it("começa em Combatente, NEX 5% e sem perícias escolhidas", () => {
+    const rascunho = criarRascunhoInicial();
+
+    expect(rascunho.classe).toBe("combatente");
+    expect(rascunho.nex).toBe(5);
+    expect(rascunho.periciasOrigem).toEqual([]);
+    expect(rascunho.periciasClasse).toEqual([]);
+    expect(rascunho.niveisTranscender).toEqual([]);
+    expect(rascunho.patente).toBe("Recruta");
+    expect(rascunho.prestigio).toBe(0);
+  });
+});
+
+describe("estadoWizard — montarFicha", () => {
+  it("gera documento válido em fichaSchema com derivados do motor", () => {
+    const ficha = montarFicha(rascunhoExemplo());
+
+    expect(fichaSchema.safeParse(ficha).success).toBe(true);
+    expect(ficha.versaoSchema).toBe("1.0.0");
+    expect(ficha.edicaoId).toBe("op-1e");
+    expect(ficha.progressao).toMatchObject({
+      nex: 35,
+      passo: 7,
+      g: 6,
+      limitePePorTurno: 7,
+      niveisTranscender: [30],
+    });
+  });
+
+  it("aplica PV 65, PE 21 e Sanidade 27 (Combatente NEX 35% com Transcender)", () => {
+    const ficha = montarFicha(rascunhoExemplo());
+
+    expect(ficha.vitais.pv.max).toBe(65);
+    expect(ficha.vitais.pe.max).toBe(21);
+    expect(ficha.vitais.sanidade.max).toBe(27);
+    expect(ficha.vitais.pv.atual).toBe(65);
+    expect(ficha.vitais.pv.temporario).toBe(0);
+    expect(ficha.vitais.pv.sobrescreverMax).toBeNull();
+  });
+
+  it("sem Transcender a Sanidade máxima volta a 30", () => {
+    const ficha = montarFicha({ ...rascunhoExemplo(), niveisTranscender: [] });
+
+    expect(ficha.vitais.sanidade.max).toBe(30);
+    expect(ficha.progressao.niveisTranscender).toEqual([]);
+  });
+
+  it("marca as 7 perícias como treinado no atributo padrão de cada uma", () => {
+    const ficha = montarFicha(rascunhoExemplo());
+
+    expect(Object.keys(ficha.pericias).sort()).toEqual(
+      ["furtividade", "intuicao", "investigacao", "percepcao", "pontaria", "reflexos", "vontade"].sort()
+    );
+    expect(ficha.pericias.luta).toBeUndefined();
+    expect(ficha.pericias.pontaria).toEqual({ grau: "treinado", atributo: "agi", bonus: 0 });
+    expect(ficha.pericias.vontade).toEqual({ grau: "treinado", atributo: "pre", bonus: 0 });
+  });
+
+  it("converte a habilidade da Origem em item de ficha.habilidades", () => {
+    const ficha = montarFicha(rascunhoExemplo());
+
+    expect(ficha.habilidades).toHaveLength(1);
+    expect(ficha.habilidades[0]).toMatchObject({
+      nome: "Habilidade Exemplo",
+      descricao: "Texto fictício",
+      custo: 2,
+      referenciaPagina: "pág. XX",
+    });
+  });
+
+  it("não cria habilidade quando o nome está vazio", () => {
+    const rascunho = rascunhoExemplo();
+    const ficha = montarFicha({
+      ...rascunho,
+      habilidadeOrigem: { nome: "   ", descricao: "ignorada", custo: "" },
+    });
+
+    expect(ficha.habilidades).toEqual([]);
+  });
+
+  it("normaliza nome, subclasse, avatar e patente vazios", () => {
+    const ficha = montarFicha({
+      ...rascunhoExemplo(),
+      nome: "   ",
+      subclasse: "  ",
+      avatarUrl: "   ",
+      patente: " ",
+      prestigio: -3,
+    });
+
+    expect(ficha.nome).toBe("Agente sem nome");
+    expect(ficha.subclasse).toBeNull();
+    expect(ficha.avatarUrl).toBeNull();
+    expect(ficha.patente).toBe("Recruta");
+    expect(ficha.prestigio).toBe(0);
+  });
+
+  it("usa deslocamento padrão de 9 m e inventário vazio", () => {
+    const ficha = montarFicha(rascunhoExemplo());
+
+    expect(ficha.deslocamento).toBe(9);
+    expect(ficha.inventario).toEqual({ itens: [], nota: "" });
+    expect(ficha.ataques).toEqual([]);
+    expect(ficha.rituais).toEqual([]);
+    expect(ficha.condicoes).toEqual([]);
+    expect(ficha.modificadores).toEqual({ defesa: 0, dtRitual: 0, cargaBonus: 0, deslocamento: 0 });
+  });
+});
+
+describe("estadoWizard — chavesPericiasEscolhidas", () => {
+  it("ordena Origem → obrigatórias → grupos → livres e remove repetidas", () => {
+    const rascunho: RascunhoAgente = {
+      ...criarRascunhoInicial(),
+      classe: "ocultista",
+      periciasOrigem: ["vontade", "furtividade"],
+      escolhasGrupo: [],
+      periciasClasse: [],
+    };
+
+    // "vontade" é origem e também obrigatória do Ocultista: aparece uma única vez.
+    expect(chavesPericiasEscolhidas(rascunho)).toEqual(["vontade", "furtividade", "ocultismo"]);
+  });
+});
+
+describe("estadoWizard — reconciliarRascunho", () => {
+  it("remove níveis de Transcender acima do NEX atual", () => {
+    const rascunho = reconciliarRascunho({
+      ...rascunhoExemplo(),
+      nex: 20,
+      niveisTranscender: [30, 10],
+    });
+
+    expect(rascunho.niveisTranscender).toEqual([10]);
+  });
+
+  it("descarta escolhas livres que repetem perícia da Origem ou de grupo", () => {
+    const rascunho = reconciliarRascunho({
+      ...rascunhoExemplo(),
+      periciasClasse: ["pontaria", "furtividade", "investigacao"],
+    });
+
+    expect(rascunho.periciasClasse).toEqual(["investigacao"]);
+  });
+
+  it("descarta perícia obrigatória da classe escolhida como livre", () => {
+    const rascunho = reconciliarRascunho({
+      ...criarRascunhoInicial(),
+      classe: "ocultista",
+      atributos: { agi: 1, for: 1, int: 1, pre: 1, vig: 5 },
+      escolhasGrupo: [],
+      periciasClasse: ["ocultismo", "investigacao"],
+    });
+
+    expect(rascunho.periciasClasse).toEqual(["investigacao"]);
+  });
+
+  it("limita as escolhas livres ao total permitido pela classe e pelo INT", () => {
+    // Especialista com INT 1 → 7 + 1 = 8 escolhas livres.
+    const rascunho = reconciliarRascunho({
+      ...criarRascunhoInicial(),
+      classe: "especialista",
+      atributos: { agi: 1, for: 1, int: 1, pre: 3, vig: 3 },
+      escolhasGrupo: [],
+      periciasClasse: [
+        "acrobacia",
+        "atletismo",
+        "atualidades",
+        "ciencias",
+        "medicina",
+        "percepcao",
+        "religiao",
+        "tatica",
+        "tecnologia",
+      ],
+    });
+
+    expect(rascunho.periciasClasse).toHaveLength(8);
+  });
+
+  it("ao trocar para uma classe sem grupos, zera as escolhas de grupo", () => {
+    const rascunho = reconciliarRascunho({
+      ...rascunhoExemplo(),
+      classe: "ocultista",
+    });
+
+    expect(rascunho.escolhasGrupo).toEqual([]);
+  });
+
+  it("preserva escolhas de grupo válidas da classe atual", () => {
+    const rascunho = reconciliarRascunho(rascunhoExemplo());
+
+    expect(rascunho.escolhasGrupo).toEqual(["pontaria", "reflexos"]);
+  });
+});
+
+describe("estadoWizard — validarEtapaClasse", () => {
+  it("aceita um rascunho completo", () => {
+    expect(validarEtapaClasse(rascunhoExemplo())).toEqual({ valido: true, erros: [] });
+  });
+
+  it("acusa grupo de escolha única pendente", () => {
+    const validacao = validarEtapaClasse({
+      ...rascunhoExemplo(),
+      escolhasGrupo: ["pontaria", null],
+    });
+
+    expect(validacao.valido).toBe(false);
+    expect(validacao.erros.join(" ")).toContain("Escolha obrigatória da classe pendente");
+    expect(validacao.erros.join(" ")).toContain("Fortitude ou Reflexos");
+  });
+
+  it("acusa escolhas livres faltando", () => {
+    const validacao = validarEtapaClasse({
+      ...rascunhoExemplo(),
+      periciasClasse: ["investigacao"],
+    });
+
+    expect(validacao.valido).toBe(false);
+    expect(validacao.erros.join(" ")).toContain("Faltam 2 escolha(s) livre(s)");
+  });
+
+  it("acusa NEX fora dos passos válidos", () => {
+    const validacao = validarEtapaClasse({ ...rascunhoExemplo(), nex: 12 });
+
+    expect(validacao.valido).toBe(false);
+    expect(validacao.erros.join(" ")).toContain("NEX inválido");
+  });
+
+  it("acusa níveis de Transcender acima do NEX", () => {
+    const validacao = validarEtapaClasse({ ...rascunhoExemplo(), niveisTranscender: [40] });
+
+    expect(validacao.valido).toBe(false);
+    expect(validacao.erros.join(" ")).toContain("acima do NEX atual");
+  });
+});
+
+describe("estadoWizard — validarEtapaOrigem", () => {
+  it("aceita origem nomeada com exatamente 2 perícias", () => {
+    expect(validarEtapaOrigem(rascunhoExemplo())).toEqual({ valido: true, erros: [] });
+  });
+
+  it("exige o nome da Origem", () => {
+    const validacao = validarEtapaOrigem({ ...rascunhoExemplo(), origem: "   " });
+
+    expect(validacao.valido).toBe(false);
+    expect(validacao.erros.join(" ")).toContain("Informe o nome da Origem");
+  });
+
+  it("exige exatamente 2 perícias da Origem", () => {
+    const comUma = validarEtapaOrigem({ ...rascunhoExemplo(), periciasOrigem: ["furtividade"] });
+    const comTres = validarEtapaOrigem({
+      ...rascunhoExemplo(),
+      periciasOrigem: ["furtividade", "intuicao", "vontade"],
+    });
+
+    expect(comUma.erros.join(" ")).toContain("exatamente 2 perícias");
+    expect(comTres.valido).toBe(false);
+  });
+
+  it("recusa custo de habilidade que não é inteiro positivo", () => {
+    const validacao = validarEtapaOrigem({
+      ...rascunhoExemplo(),
+      habilidadeOrigem: { nome: "X", descricao: "", custo: "1,5" },
+    });
+
+    expect(validacao.valido).toBe(false);
+    expect(validacao.erros.join(" ")).toContain("custo da habilidade");
+  });
+
+  it("aceita custo vazio (habilidade sem custo)", () => {
+    const validacao = validarEtapaOrigem({
+      ...rascunhoExemplo(),
+      habilidadeOrigem: { nome: "", descricao: "", custo: "" },
+    });
+
+    expect(validacao.valido).toBe(true);
+  });
+});
+
+describe("estadoWizard — validarEtapaIdentidade", () => {
+  it("aceita identidade completa", () => {
+    expect(validarEtapaIdentidade(rascunhoExemplo())).toEqual({ valido: true, erros: [] });
+  });
+
+  it("exige o nome do agente", () => {
+    const validacao = validarEtapaIdentidade({ ...rascunhoExemplo(), nome: "  " });
+
+    expect(validacao.erros).toContain("O nome do agente é obrigatório.");
+  });
+
+  it("exige prestígio inteiro maior ou igual a 0", () => {
+    expect(validarEtapaIdentidade({ ...rascunhoExemplo(), prestigio: -1 }).valido).toBe(false);
+    expect(validarEtapaIdentidade({ ...rascunhoExemplo(), prestigio: 1.5 }).valido).toBe(false);
+  });
+
+  it("aceita avatar http(s) e Data URL de imagem", () => {
+    expect(
+      validarEtapaIdentidade({ ...rascunhoExemplo(), avatarUrl: "https://exemplo.local/a.png" })
+        .valido
+    ).toBe(true);
+    expect(
+      validarEtapaIdentidade({
+        ...rascunhoExemplo(),
+        avatarUrl: "data:image/png;base64,iVBORw0KGgo=",
+      }).valido
+    ).toBe(true);
+  });
+
+  it("recusa avatar com esquema não permitido", () => {
+    const validacao = validarEtapaIdentidade({
+      ...rascunhoExemplo(),
+      avatarUrl: "javascript:alert(1)",
+    });
+
+    expect(validacao.valido).toBe(false);
+    expect(validacao.erros.join(" ")).toContain("http:// ou https://");
+  });
+});
