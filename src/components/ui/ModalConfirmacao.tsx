@@ -37,6 +37,11 @@ export interface PropsModalConfirmacao {
   onCancelar: () => void;
   /** Sufixo dos ids do diálogo (evita colisão com outros modais). */
   idBase?: string;
+  /**
+   * Ações adicionais na mesma linha do botão de confirmação
+   * (ex.: escolher entre "importar como cópia" e "substituir").
+   */
+  acoesExtras?: ReactNode;
 }
 
 const SELETOR_FOCAVEIS =
@@ -55,6 +60,7 @@ export function ModalConfirmacao({
   onConfirmar,
   onCancelar,
   idBase = "modal-confirmacao",
+  acoesExtras,
 }: PropsModalConfirmacao) {
   const idGerado = useId();
   const idTitulo = `${idBase}-titulo-${idGerado}`;
@@ -158,6 +164,7 @@ export function ModalConfirmacao({
           >
             {rotuloCancelar}
           </Botao>
+          {acoesExtras}
           <Botao
             variante={varianteConfirmar}
             onClick={onConfirmar}
