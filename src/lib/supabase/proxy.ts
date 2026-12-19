@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const ROTAS_PUBLICAS = ["/login", "/cadastro", "/auth/callback"];
+const ROTAS_PUBLICAS = ["/login", "/cadastro", "/recuperar-senha", "/auth/callback"];
 
 function copiarCookies(origem: NextResponse, destino: NextResponse) {
   origem.cookies.getAll().forEach((cookie) => destino.cookies.set(cookie));
@@ -17,7 +17,6 @@ export async function atualizarSessao(request: NextRequest) {
   const caminho = request.nextUrl.pathname;
   const rotaPublica = ROTAS_PUBLICAS.some((rota) => caminho === rota || caminho.startsWith(`${rota}/`));
 
-  // Sem credenciais, o app falha fechado: somente as telas de autenticação ficam acessíveis.
   if (!url || !chave) {
     if (rotaPublica) return NextResponse.next({ request });
     const destino = request.nextUrl.clone();
@@ -41,7 +40,6 @@ export async function atualizarSessao(request: NextRequest) {
     },
   });
 
-  // getClaims valida a assinatura do JWT; não confiar em getSession() no servidor.
   const { data } = await supabase.auth.getClaims();
   const autenticado = Boolean(data?.claims);
 
@@ -54,7 +52,7 @@ export async function atualizarSessao(request: NextRequest) {
     return redirecionamento;
   }
 
-  if (autenticado && (caminho === "/login" || caminho === "/cadastro")) {
+  if (autenticado && (caminho === "/login" || caminho === "/cadastro" || caminho === "/recuperar-senha")) {
     const solicitado = request.nextUrl.searchParams.get("next");
     const seguro = solicitado?.startsWith("/") && !solicitado.startsWith("//") ? solicitado : "/";
     const destino = new URL(seguro, request.url);
