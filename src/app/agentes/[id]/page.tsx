@@ -1,55 +1,98 @@
 "use client";
 
 /**
- * Prévia da ficha salva (rota `/agentes/[id]`).
+ * Ficha interativa (`/agentes/[id]`).
  *
- * Carrega a ficha do IndexedDB pelo `id` via `fichaStore` e mostra um resumo
- * legível. A edição interativa completa e o Roll Drawer chegam na próxima
- * etapa; esta tela garante que criar → abrir funcione sem 404.
+ * Carrega a ficha do IndexedDB pelo `id` (`fichaStore.carregarFicha`), aplica
+ * autosave com debounce de 500 ms e monta as abas da Fase 1:
+ * Perícias, Combate, Habilidades, Rituais, Inventário e Condições & Notas.
  *
- * Os derivados vêm de `calcularResumoDerivados` (motor puro).
+ * Regras deste arquivo:
+ *  - nenhuma fórmula de regra: derivados vêm de `calcularResumoDerivados` e os
+ *    máximos vitais de `calcularVitaisMaximos` (motor puro);
+ *  - o estado em memória nunca é descartado por falha de validação/gravação —
+ *    o erro aparece em PT-BR e o usuário pode salvar de novo;
+ *  - abas acessíveis (`role="tablist"`/`tab`/`tabpanel`, setas do teclado);
+ *  - apenas tokens CSS, sem radix/shadcn.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ArrowLeft, Download } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Backpack,
+  ScrollText,
+  Sparkles,
+  StickyNote,
+  Swords,
+  Target,
+} from "lucide-react";
 
-import { BarraVital } from "@/components/ficha/BarraVital";
-import { AvisoEstado, Badge, Botao, Cartao } from "@/components/ui/controles";
-import { ATRIBUTOS } from "@/lib/dados/atributos";
-import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
-import type { EstadoCarga } from "@/lib/edicoes/registro";
-import { GRAUS_TREINAMENTO } from "@/lib/dados/nex";
-import { PERICIAS_POR_CHAVE } from "@/lib/dados/pericias";
+import { AbaCombate } from "@/components/ficha/AbaCombate";
+import { AbaHabilidades } from "@/components/ficha/AbaHabilidades";
+import { AbaInventario } from "@/components/ficha/AbaInventario";
+import { AbaNotasCondicoes } from "@/components/ficha/AbaNotasCondicoes";
+import { AbaPericias } from "@/components/ficha/AbaPericias";
+import { AbaRituais } from "@/components/ficha/AbaRituais";
+import { CabecalhoFicha } from "@/components/ficha/CabecalhoFicha";
+import type { StatusSalvamento } from "@/components/ficha/CabecalhoFicha";
+import { PainelAtributosProgressao } from "@/components/ficha/PainelAtributosProgressao";
+import { RollDrawer } from "@/components/roll/RollDrawer";
+import { AvisoEstado, Botao, Cartao, cn } from "@/components/ui/controles";
+import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { baixarFichaJson } from "@/lib/db/exportar";
+import { excluirFicha } from "@/lib/db/fichas";
 import { calcularResumoDerivados } from "@/lib/regras/motor";
-import { bonusGrauTreinamento } from "@/lib/regras/teste";
-import { iniciaisDeNome } from "@/lib/utils/texto";
+import { calcularVitaisMaximos } from "@/lib/regras/vitais";
 import { useFichaStore } from "@/store/fichaStore";
+import { useRolagemStore } from "@/store/rolagemStore";
 
 type Situacao = "carregando" | "pronta" | "ausente";
 
-const ROTULO_CARGA: Record<EstadoCarga, string> = {
-  normal: "Normal",
-  sobrecarga: "Sobrecarga",
-  excedido: "Excedido",
-};
+const ABAS = [
+  { id: "pericias", rotulo: "Perícias", Icone: Target },
+  { id: "combate", rotulo: "Combate", Icone: Swords },
+  { id: "habilidades", rotulo: "Habilidades", Icone: Sparkles },
+  { id: "rituais", rotulo: "Rituais", Icone: ScrollText },
+  { id: "inventario", rotulo: "Inventário", Icone: Backpack },
+  { id: "notas", rotulo: "Condições & Notas", Icone: StickyNote },
+] as const;
 
+type IdAba = (typeof ABAS)[number]["id"];
+
+/** Espera do autosave (ms). */
+const ESPERA_AUTOSAVE = 500;
+
+/** Ficha interativa completa. */
 export default function PaginaAgentePorId() {
   const parametros = useParams<{ id: string | string[] }>();
   const id = Array.isArray(parametros.id) ? parametros.id[0] : parametros.id;
+  const router = useRouter();
+
+  const idBase = useId();
+  const botoesAbaRef = useRef<Array<HTMLButtonElement | null>>([]);
 
   const ficha = useFichaStore((estado) => estado.ficha);
+  const salva = useFichaStore((estado) => estado.salva);
+  const salvando = useFichaStore((estado) => estado.salvando);
+  const erro = useFichaStore((estado) => estado.erro);
   const carregarFicha = useFichaStore((estado) => estado.carregarFicha);
+  const atualizarFicha = useFichaStore((estado) => estado.atualizarFicha);
+  const salvarFichaAtual = useFichaStore((estado) => estado.salvarFichaAtual);
   const limparFicha = useFichaStore((estado) => estado.limparFicha);
-  const erroStore = useFichaStore((estado) => estado.erro);
+
+  const abrirGaveta = useRolagemStore((estado) => estado.abrirGaveta);
 
   const [situacao, setSituacao] = useState<Situacao>("carregando");
-  const [erroExportacao, setErroExportacao] = useState<string | null>(null);
+  const [abaAtiva, setAbaAtiva] = useState<IdAba>("pericias");
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+  const [erroAcao, setErroAcao] = useState<string | null>(null);
 
+  // Carrega a ficha do banco local.
   useEffect(() => {
     let ativo = true;
     setSituacao("carregando");
@@ -61,18 +104,112 @@ export default function PaginaAgentePorId() {
 
     return () => {
       ativo = false;
-      limparFicha();
     };
-  }, [id, carregarFicha, limparFicha]);
+  }, [id, carregarFicha]);
+
+  // Autosave com debounce: qualquer alteração pendente grava sozinha.
+  useEffect(() => {
+    if (!ficha || salva) return;
+    const temporizador = setTimeout(() => {
+      void salvarFichaAtual();
+    }, ESPERA_AUTOSAVE);
+
+    return () => clearTimeout(temporizador);
+  }, [ficha, salva, salvarFichaAtual]);
+
+  // Grava alterações pendentes ao sair da página (navegação/unmount).
+  useEffect(() => {
+    return () => {
+      const estado = useFichaStore.getState();
+      if (estado.ficha && !estado.salva) {
+        void estado.salvarFichaAtual();
+      }
+    };
+  }, []);
+
+  // Aviso nativo só quando existe alteração pendente.
+  useEffect(() => {
+    const aoSair = (evento: BeforeUnloadEvent) => {
+      if (useFichaStore.getState().salva) return;
+      evento.preventDefault();
+      evento.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", aoSair);
+    return () => window.removeEventListener("beforeunload", aoSair);
+  }, []);
+
+  const derivados = useMemo(
+    () => (ficha ? calcularResumoDerivados(ficha) : null),
+    [ficha]
+  );
+
+  const vitaisCalculados = useMemo(() => {
+    if (!ficha) return null;
+    return calcularVitaisMaximos({
+      classe: ficha.classe,
+      atributos: ficha.atributos,
+      nex: ficha.progressao.nex,
+      niveisTranscender: ficha.progressao.niveisTranscender,
+      overrides: {
+        pv: ficha.vitais.pv.sobrescreverMax,
+        pe: ficha.vitais.pe.sobrescreverMax,
+        sanidade: ficha.vitais.sanidade.sobrescreverMax,
+      },
+    });
+  }, [ficha]);
+
+  const statusSalvamento: StatusSalvamento = salvando
+    ? "salvando"
+    : erro
+      ? "erro"
+      : salva
+        ? "salvo"
+        : "pendente";
 
   const exportar = () => {
     if (!ficha) return;
     try {
       baixarFichaJson(ficha);
-      setErroExportacao(null);
+      setErroAcao(null);
     } catch (causa) {
-      setErroExportacao(causa instanceof Error ? causa.message : String(causa));
+      setErroAcao(causa instanceof Error ? causa.message : String(causa));
     }
+  };
+
+  const confirmarExclusao = async () => {
+    if (!ficha) return;
+    setExcluindo(true);
+    try {
+      await excluirFicha(ficha.id);
+      limparFicha();
+      setConfirmandoExclusao(false);
+      router.push("/agentes");
+    } catch (causa) {
+      setConfirmandoExclusao(false);
+      setErroAcao(
+        `Não foi possível excluir a ficha: ${
+          causa instanceof Error ? causa.message : String(causa)
+        }`
+      );
+    } finally {
+      setExcluindo(false);
+    }
+  };
+
+  const navegarAbas = (evento: React.KeyboardEvent<HTMLButtonElement>, indice: number) => {
+    const total = ABAS.length;
+    let destino: number | null = null;
+
+    if (evento.key === "ArrowRight") destino = (indice + 1) % total;
+    if (evento.key === "ArrowLeft") destino = (indice - 1 + total) % total;
+    if (evento.key === "Home") destino = 0;
+    if (evento.key === "End") destino = total - 1;
+    if (destino === null) return;
+
+    evento.preventDefault();
+    setAbaAtiva(ABAS[destino].id);
+    botoesAbaRef.current[destino]?.focus();
   };
 
   if (situacao === "carregando") {
@@ -85,7 +222,7 @@ export default function PaginaAgentePorId() {
     );
   }
 
-  if (situacao === "ausente" || !ficha) {
+  if (situacao === "ausente" || !ficha || !derivados || !vitaisCalculados) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-16">
         <Cartao titulo="Ficha não encontrada" descricao={`Nenhuma ficha local com o id "${id}".`}>
@@ -93,9 +230,7 @@ export default function PaginaAgentePorId() {
             Ela pode ter sido excluída ou o link pertence a outro navegador. As fichas da Fase 1
             ficam apenas no IndexedDB deste dispositivo.
           </p>
-          {erroStore ? (
-            <p className="mt-3 text-xs text-muted-foreground">Detalhe: {erroStore}</p>
-          ) : null}
+          {erro ? <p className="mt-3 text-xs text-muted-foreground">Detalhe: {erro}</p> : null}
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
               href="/agentes"
@@ -116,229 +251,123 @@ export default function PaginaAgentePorId() {
     );
   }
 
-  const classe = CLASSES_POR_CHAVE[ficha.classe];
-  const derivados = calcularResumoDerivados(ficha);
-  const entradasPericias = Object.entries(ficha.pericias).filter(
-    ([, dados]) => dados.grau !== "destreinado"
-  );
-
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href="/agentes"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-          Voltar para Agentes
-        </Link>
-        <Botao variante="contorno" tamanho="sm" onClick={exportar}>
-          <Download aria-hidden="true" className="h-3.5 w-3.5" />
-          Exportar JSON
-        </Botao>
-      </div>
-
-      {erroExportacao ? (
-        <div className="mb-4">
-          <AvisoEstado variante="erro" titulo="Não foi possível exportar">
-            {erroExportacao}
+    <div className="mx-auto w-full max-w-5xl px-4 py-6 pb-24">
+      {erroAcao ? (
+        <div className="mb-3">
+          <AvisoEstado variante="erro" titulo="Ação não concluída">
+            {erroAcao}
           </AvisoEstado>
         </div>
       ) : null}
 
-      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start">
-        {ficha.avatarUrl ? (
-          <img
-            src={ficha.avatarUrl}
-            alt={`Avatar de ${ficha.nome}`}
-            width={80}
-            height={80}
-            className="h-20 w-20 shrink-0 rounded-full border border-border object-cover"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-lg font-semibold text-muted-foreground"
-          >
-            {iniciaisDeNome(ficha.nome)}
-          </span>
-        )}
+      <div className="space-y-4">
+        <CabecalhoFicha
+          ficha={ficha}
+          resumoDerivados={derivados}
+          vitaisCalculados={vitaisCalculados}
+          statusSalvamento={statusSalvamento}
+          erroSalvamento={erro}
+          onAtualizar={atualizarFicha}
+          onSalvarManual={() => void salvarFichaAtual()}
+          onExportarJson={exportar}
+          onAbrirExclusao={() => setConfirmandoExclusao(true)}
+          onAbrirRolagens={abrirGaveta}
+        />
 
-        <div className="min-w-0 space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">{ficha.nome}</h1>
-          <p className="text-sm text-muted-foreground">
-            {classe.rotulo}
-            {ficha.subclasse ? ` · ${ficha.subclasse}` : ""}
-            {ficha.origem.trim().length > 0 ? ` · Origem: ${ficha.origem}` : ""}
-          </p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variante="destaque">NEX {ficha.progressao.nex}%</Badge>
-            <Badge variante="neutro">Patente: {ficha.patente}</Badge>
-            <Badge variante="neutro">Prestígio {ficha.prestigio}</Badge>
-            {ficha.jogador.trim().length > 0 ? (
-              <Badge variante="neutro">Jogador: {ficha.jogador}</Badge>
+        <PainelAtributosProgressao ficha={ficha} onAtualizar={atualizarFicha} />
+
+        <div>
+          <div
+            role="tablist"
+            aria-label="Seções da ficha"
+            className="flex gap-1 overflow-x-auto scroll-smooth border-b border-border"
+          >
+            {ABAS.map((aba, indice) => {
+              const selecionada = abaAtiva === aba.id;
+              return (
+                <button
+                  key={aba.id}
+                  ref={(elemento) => {
+                    botoesAbaRef.current[indice] = elemento;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`${idBase}-aba-${aba.id}`}
+                  aria-selected={selecionada}
+                  aria-controls={`${idBase}-painel-${aba.id}`}
+                  tabIndex={selecionada ? 0 : -1}
+                  onClick={() => setAbaAtiva(aba.id)}
+                  onKeyDown={(evento) => navegarAbas(evento, indice)}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                    selecionada
+                      ? "border-accent text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <aba.Icone aria-hidden="true" className="h-3.5 w-3.5" />
+                  {aba.rotulo}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="tabpanel"
+            id={`${idBase}-painel-${abaAtiva}`}
+            aria-labelledby={`${idBase}-aba-${abaAtiva}`}
+            tabIndex={0}
+            className="pt-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            {abaAtiva === "pericias" ? (
+              <AbaPericias ficha={ficha} onAtualizar={atualizarFicha} />
+            ) : null}
+            {abaAtiva === "combate" ? (
+              <AbaCombate ficha={ficha} onAtualizar={atualizarFicha} />
+            ) : null}
+            {abaAtiva === "habilidades" ? (
+              <AbaHabilidades ficha={ficha} onAtualizar={atualizarFicha} />
+            ) : null}
+            {abaAtiva === "rituais" ? (
+              <AbaRituais
+                ficha={ficha}
+                onAtualizar={atualizarFicha}
+                resumoDerivados={derivados}
+              />
+            ) : null}
+            {abaAtiva === "inventario" ? (
+              <AbaInventario
+                ficha={ficha}
+                onAtualizar={atualizarFicha}
+                resumoDerivados={derivados}
+              />
+            ) : null}
+            {abaAtiva === "notas" ? (
+              <AbaNotasCondicoes ficha={ficha} onAtualizar={atualizarFicha} />
             ) : null}
           </div>
         </div>
-      </header>
-
-      <div className="mb-6">
-        <AvisoEstado variante="info" titulo="Prévia de leitura">
-          Esta é uma visualização dos dados salvos. A edição interativa completa (perícias, vitais,
-          inventário) e o Roll Drawer serão ativados na próxima etapa da Fase 1.
-        </AvisoEstado>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Cartao titulo="Recursos vitais" espacamento="compacto">
-          <div className="space-y-3">
-            <BarraVital
-              rotulo="PV"
-              atual={ficha.vitais.pv.atual}
-              maximo={ficha.vitais.pv.max}
-              temporario={ficha.vitais.pv.temporario}
-              variante="pv"
-            />
-            <BarraVital
-              rotulo="PE"
-              atual={ficha.vitais.pe.atual}
-              maximo={ficha.vitais.pe.max}
-              temporario={ficha.vitais.pe.temporario}
-              variante="pe"
-            />
-            <BarraVital
-              rotulo="Sanidade"
-              atual={ficha.vitais.sanidade.atual}
-              maximo={ficha.vitais.sanidade.max}
-              temporario={ficha.vitais.sanidade.temporario}
-              variante="sanidade"
-            />
-          </div>
-          {ficha.progressao.niveisTranscender.length > 0 ? (
-            <p className="mt-3 text-[11px] leading-snug text-muted-foreground">
-              Transcender: {ficha.progressao.niveisTranscender.map((n) => `${n}%`).join(", ")} —
-              desconto de {classe.penalidadeTranscender} de Sanidade por nível (aplicado no máximo).
-            </p>
-          ) : null}
-        </Cartao>
+      <RollDrawer />
 
-        <Cartao titulo="Derivados" espacamento="compacto">
-          <dl className="grid grid-cols-2 gap-2">
-            <Item rotulo="Defesa" valor={String(derivados.defesa)} />
-            <Item rotulo="DT de Rituais" valor={String(derivados.dtRitual)} />
-            <Item
-              rotulo="Deslocamento"
-              valor={`${derivados.deslocamento.metros} m · ${derivados.deslocamento.quadrados} q`}
-            />
-            <Item
-              rotulo="Carga"
-              valor={`${derivados.carga.usado}/${derivados.carga.espacosMax}`}
-              descricao={ROTULO_CARGA[derivados.carga.estado]}
-            />
-            <Item rotulo="Limite de PE/turno" valor={String(ficha.progressao.limitePePorTurno)} />
-            <Item rotulo="Passo / G" valor={`${ficha.progressao.passo} / ${ficha.progressao.g}`} />
-          </dl>
-        </Cartao>
-
-        <Cartao titulo="Atributos" espacamento="compacto">
-          <dl className="grid grid-cols-5 gap-2">
-            {ATRIBUTOS.map(({ chave, rotulo }) => (
-              <div
-                key={chave}
-                className="rounded-lg border border-border bg-background p-2 text-center"
-              >
-                <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                  {rotulo.slice(0, 3)}
-                </dt>
-                <dd className="text-lg font-semibold tabular-nums">{ficha.atributos[chave]}</dd>
-              </div>
-            ))}
-          </dl>
-        </Cartao>
-
-        <Cartao
-          titulo={`Perícias treinadas (${entradasPericias.length})`}
-          espacamento="compacto"
-        >
-          {entradasPericias.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma perícia treinada registrada.</p>
-          ) : (
-            <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-              {entradasPericias.map(([chave, dados]) => {
-                const definicao = PERICIAS_POR_CHAVE[chave as keyof typeof PERICIAS_POR_CHAVE];
-                const grau = GRAUS_TREINAMENTO.find((item) => item.chave === dados.grau);
-                return (
-                  <li
-                    key={chave}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-2 py-1 text-sm"
-                  >
-                    <span className="truncate">{definicao?.nome ?? chave}</span>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">
-                      {grau?.rotulo ?? dados.grau} (+{bonusGrauTreinamento(dados.grau)})
-                      {dados.bonus !== 0 ? ` · extra ${dados.bonus}` : ""}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Cartao>
-
-        {ficha.habilidades.length > 0 ? (
-          <Cartao titulo="Habilidades" espacamento="compacto">
-            <ul className="space-y-2">
-              {ficha.habilidades.map((habilidade) => (
-                <li key={habilidade.id} className="rounded-lg border border-border bg-background p-2">
-                  <p className="text-sm font-medium">
-                    {habilidade.nome}
-                    {habilidade.custo !== null ? (
-                      <span className="ml-2 text-[11px] text-muted-foreground">
-                        custo {habilidade.custo} PE
-                      </span>
-                    ) : null}
-                  </p>
-                  {habilidade.descricao.trim().length > 0 ? (
-                    <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                      {habilidade.descricao}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </Cartao>
-        ) : null}
-
-        <Cartao titulo="Notas" espacamento="compacto">
-          {ficha.notas.trim().length > 0 ? (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-              {ficha.notas}
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">Sem notas registradas.</p>
-          )}
-        </Cartao>
-      </div>
-    </div>
-  );
-}
-
-/** Item de derivado em formato rótulo/valor. */
-function Item({
-  rotulo,
-  valor,
-  descricao,
-}: {
-  rotulo: string;
-  valor: string;
-  descricao?: string;
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-background p-2.5">
-      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">{rotulo}</dt>
-      <dd className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">{valor}</dd>
-      {descricao ? (
-        <p className="text-[11px] text-muted-foreground">{descricao}</p>
-      ) : null}
+      <ModalConfirmacao
+        idBase={`${idBase}-excluir-ficha`}
+        aberto={confirmandoExclusao}
+        titulo="Excluir esta ficha"
+        descricao={`A ficha "${ficha.nome}" será removida deste dispositivo. Esta ação não pode ser desfeita — exporte o JSON antes se quiser guardar uma cópia.`}
+        rotuloConfirmar="Excluir ficha"
+        rotuloCancelar="Manter ficha"
+        varianteConfirmar="perigo"
+        carregando={excluindo}
+        onConfirmar={() => void confirmarExclusao()}
+        onCancelar={() => setConfirmandoExclusao(false)}
+      >
+        Dica: o botão <strong className="text-foreground">Exportar JSON</strong> no cabeçalho baixa
+        uma cópia completa antes da exclusão.
+      </ModalConfirmacao>
     </div>
   );
 }

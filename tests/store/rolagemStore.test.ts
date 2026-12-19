@@ -75,7 +75,11 @@ describe("rolagemStore — registro do histórico", () => {
 
     const historico = useRolagemStore.getState().historico;
     expect(historico).toHaveLength(LIMITE_HISTORICO_ROLAGENS);
+    // As 5 mais antigas (Rolagem 0..4) são descartadas: o topo é a 55ª e a
+    // última posição é a 6ª entrada registrada.
     expect(historico[0].titulo).toBe(`Rolagem ${LIMITE_HISTORICO_ROLAGENS + 4}`);
+    expect(historico[historico.length - 1].titulo).toBe("Rolagem 5");
+    expect(historico.some((item) => item.titulo === "Rolagem 0")).toBe(false);
   });
 });
 
