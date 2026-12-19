@@ -46,6 +46,19 @@ export function nexMinimoGrau(grau: GrauTreinamento): PassoNex {
 }
 
 /**
+ * Maior grau **liberado** para um NEX, lido da tabela `GRAUS_TREINAMENTO`
+ * (nenhuma fórmula nova): 5→treinado, 35→veterano, 70→expert.
+ * Usado para reajustar perícias quando o NEX da ficha é reduzido.
+ */
+export function grauPermitidoParaNex(nex: number): GrauTreinamento {
+  let permitido: GrauTreinamento = GRAUS_TREINAMENTO[0].chave;
+  for (const grau of GRAUS_TREINAMENTO) {
+    if (nex >= grau.nexMinimo) permitido = grau.chave;
+  }
+  return permitido;
+}
+
+/**
  * Rola os dados de um atributo:
  * - `atributo >= 1`: rola `atributo` d20 e mantém o **maior** (`Nd20kh1`);
  * - `atributo === 0`: rola `2d20` e mantém o **menor** (`2d20kl1`).

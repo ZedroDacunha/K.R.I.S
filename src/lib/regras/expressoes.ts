@@ -137,22 +137,45 @@ export interface OpcoesAvaliacaoExpressao {
   multiplicadorCritico?: number;
 }
 
+/**
+ * Detalhe de um termo já sorteado — usado pelo Roll Drawer para mostrar cada
+ * dado rolado sem reimplementar nenhuma conta na interface.
+ */
+export interface DetalheTermoAvaliado {
+  /** Notação do termo com o crítico aplicado (ex.: "4d6") ou o inteiro ("4"). */
+  rotulo: string;
+  /** Sinal na expressão: 1 (`+`) ou -1 (`-`). */
+  sinal: 1 | -1;
+  /** Dados sorteados no termo, na ordem (vazio em termos inteiros). */
+  rolados: number[];
+  /** Soma dos dados do termo, sem aplicar o sinal. */
+  subtotal: number;
+}
+
 /** Resultado completo da avaliação (para o Roll Drawer). */
 export interface ResultadoAvaliacaoExpressao {
   expressaoOriginal: string;
   /** Expressão reescrita com o crítico aplicado (ex.: "4d6+4"). */
   expressaoAvaliada: string;
   termos: readonly TermoExpressao[];
+  /** Detalhe termo a termo (mesma ordem de `termos`). */
+  detalhes: readonly DetalheTermoAvaliado[];
   total: number;
 }
 
-function sortearTermo(termo: TermoExpressao, rng: GeradorAleatorio): number {
-  if (termo.tipo === "inteiro") return termo.valor;
-  let soma = 0;
-  for (let i = 0; i < termo.quantidade; i += 1) {
-    soma += rng(termo.faces);
+/** Sorteia um termo devolvendo os dados individuais e a soma (sem sinal). */
+function sortearTermo(
+  termo: TermoExpressao,
+  rng: GeradorAleatorio
+): { rolados: number[]; subtotal: number } {
+  if (termo.tipo === "inteiro") {
+    return { rolados: [], subtotal: termo.valor };
   }
-  return soma;
+  const rolados: number[] = [];
+  for (let i = 0; i < termo.quantidade; i += 1) {
+    rolados.push(rng(termo.faces));
+  }
+  return { rolados, subtotal: rolados.reduce((soma, valor) => soma + valor, 0) };
 }
 
 function descreverExpressao(termos: readonly TermoExpressao[], sinais: readonly number[]): string {
@@ -182,14 +205,24 @@ export function avaliarExpressao(
       : aplicarMultiplicadorCritico(parseada.termos, multiplicadorCritico);
 
   let total = 0;
+  const detalhes: DetalheTermoAvaliado[] = [];
   termos.forEach((termo, i) => {
-    total += parseada.sinais[i] * sortearTermo(termo, rng);
+    const sinal = parseada.sinais[i] === -1 ? -1 : 1;
+    const { rolados, subtotal } = sortearTermo(termo, rng);
+    total += sinal * subtotal;
+    detalhes.push({
+      rotulo: termo.tipo === "inteiro" ? String(termo.valor) : `${termo.quantidade}d${termo.faces}`,
+      sinal,
+      rolados,
+      subtotal,
+    });
   });
 
   return {
     expressaoOriginal: expressao,
     expressaoAvaliada: descreverExpressao(termos, parseada.sinais),
     termos,
+    detalhes,
     total,
   };
 }
