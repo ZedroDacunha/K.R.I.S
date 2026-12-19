@@ -1,0 +1,344 @@
+# RULES_SPEC.md — Especificação de regras: base da 1ª edição (`op-1e`)
+
+> Documento técnico **normativo**. Qualquer implementação em `src/lib/regras/` deve corresponder exatamente a este documento; divergência entre código, testes e este arquivo é bug (atualizar os três no mesmo PR).
+>
+> Aviso: projeto de fã **não oficial**, gratuito e sem monetização, com material gerado/assistido por IA. Este documento contém **apenas matemática parametrizada e nomes estruturais** — nenhum texto do livro de regras.
+
+## 1. Identificação e versionamento
+
+| Campo | Valor na Fase 1 |
+| --- | --- |
+| `versaoSchema` | `"1.0.0"` (versão do formato JSON da ficha) |
+| `edicaoId` | `"op-1e"` (base da 1ª edição) |
+
+- O schema e o motor nascem **versionados e multi-edição**: todas as funções de cálculo resolvem pelo `edicaoId` via registro/adaptador (ver `docs/ARCHITECTURE.md`, §5).
+- Mudanças **aditivas** no JSON incrementam o dígito menor de `versaoSchema`; mudanças **incompatíveis** incrementam o dígito maior e exigem migração documentada.
+- Regras opcionais/suplementos ficam fora desta especificação (ver §15).
+
+## 2. Escopo desta especificação
+
+**Incluído (base da 1ª edição):**
+
+- Criação de atributos; rolagem de teste; graus de treinamento; progressão de NEX; limite de PE por turno; Defesa; DT de Rituais; deslocamento; carga máxima e sobrecarga; PV/PE/Sanidade iniciais por Classe; perícias iniciais por Classe; regra de Transcender; overrides manuais; tabela das 28 perícias.
+
+**Livre e editável (sem bloqueio automático na Fase 1):**
+
+- **Patente**, **Prestígio** e **limites de itens por categoria**: a Fase 1 apenas **exibe e organiza visualmente** esses valores (campos editáveis pelo usuário). Nenhum cálculo bloqueia, avisa ou valida por esses limites.
+
+## 3. Atributos
+
+Os 5 atributos e suas chaves:
+
+| Chave | Nome exibido |
+| --- | --- |
+| `agi` | Agilidade |
+| `for` | Força |
+| `int` | Intelecto |
+| `pre` | Presença |
+| `vig` | Vigor |
+
+Regras de criação:
+
+1. Todos os atributos começam em **`1`**.
+2. O jogador distribui **`4`** pontos entre os atributos.
+3. **Máximo inicial: `3`** por atributo (valor na criação; progressão posterior é governada por G, §5).
+4. É permitido **reduzir um atributo de `1` para `0`** para ganhar **`+1`** ponto extra. Cada atributo pode sofrer essa redução **no máximo uma vez** (só existe um ponto a tirar), e cada redução concede exatamente `+1` ponto.
+5. Todos os valores são **inteiros não negativos**. Validar: `soma(atributos) === 5 + 4 + númeroDeReduções` (base 5 + 4 pontos + 1 por redução).
+
+## 4. Rolagem de teste
+
+### 4.1 Renda de dados por atributo
+
+- Se `atributo >= 1`: rola **`N` dados `d20`** (onde `N` = valor do atributo) e mantém o **maior** — notação `Nd20kh1`.
+  - Ex.: atributo `3` → `3d20kh1`.
+- Se `atributo === 0`: rola **`2d20`** e mantém o **menor** — notação `2d20kl1`.
+
+### 4.2 Grau de treinamento
+
+| Grau | Bônus | Requisito de NEX |
+| --- | --- | --- |
+| Destreinado | `+0` | nenhum |
+| Treinado | `+5` | nenhum |
+| Veterano | `+10` | liberado a partir de **NEX `35%`** |
+| Expert | `+15` | liberado a partir de **NEX `70%`** |
+
+- Um grau acima do liberado para o NEX atual é **inválido**: a UI deve impedir a seleção e o motor deve rejeitar o cálculo (erro em PT-BR).
+- O resultado final do teste é:
+
+```
+resultado = rolagem (§4.1) + bônusDoGrau + bônusExtras
+```
+
+`bônusExtras` soma bônus livres do usuário (itens, condições, poderes), sem teto definido por esta especificação.
+
+### 4.3 PRNG
+
+- Rolagens usam **PRNG criptográfico**: `crypto.getRandomValues` (Web Crypto).
+- A implementação de sorteio uniforme deve evitar viés de módulo (rejection sampling).
+- A função de RNG deve ser **injetável** como parâmetro para permitir testes determinísticos.
+
+### 4.4 Parser de expressões de dano/crítico
+
+As expressões de dano e crítico (ex.: `2d6+4`) seguem esta gramática:
+
+- Uma expressão é uma soma de **termos** separados por `+` ou `-` (primeiro termo opcionalmente precedido de `-`).
+- Cada termo é um **inteiro** (ex.: `4`) ou um **lançamento** na forma `NdF` (ex.: `2d6`, `1d20`), com `N >= 1` e `F >= 2`.
+- Espaços em branco são ignorados entre termos.
+- Limites de segurança: `N <= 100` por termo, `F <= 1000` por termo, no máximo `20` termos.
+- Expressão inválida → erro em PT-BR (ex.: `Expressão inválida: "2x6"`). A UI nunca quebra por expressão malformada.
+- Exemplos válidos: `2d6+4`, `1d8-1`, `3d6+1d4+2`, `d6+2` (equivale a `1d6+2`).
+
+## 5. Progressão de NEX
+
+### 5.1 Passos de NEX
+
+A sequência de passos é: **`5%, 10%, 15%, …, 95%`** (incrementos de `5`) **mais o passo final `99%`**.
+
+Define-se:
+
+- **`passo`**: índice **1-based** do passo na sequência ordenada — `5%` = passo 1, `10%` = passo 2, …, `95%` = passo 19, **`99%` = passo 20**.
+- **`G`** (quantidade de aumentos **após** `5%`):
+  - Para NEX de `5` a `95`: **`G = (NEX / 5) - 1`**.
+  - **Caso de borda `NEX === 99%`: `G = 19` e `passo = 20`** (tratar explicitamente; `99/5` não é inteiro, nunca usar a fórmula nesse caso).
+- **`limitePePorTurno`** (limite de PE por turno):
+  - Para NEX de `5` a `95`: **`floor(NEX / 5)`**.
+  - Para **`NEX === 99%`: `20`**.
+
+Observação de consistência: para NEX de `5` a `95`, `limitePePorTurno = passo = G + 1`; em `99%`, `G = 19` e `limitePePorTurno = 20`.
+
+### 5.2 Tabela completa
+
+| NEX | passo | G | limitePePorTurno |
+| --- | --- | --- | --- |
+| 5% | 1 | 0 | 1 |
+| 10% | 2 | 1 | 2 |
+| 15% | 3 | 2 | 3 |
+| 20% | 4 | 3 | 4 |
+| 25% | 5 | 4 | 5 |
+| 30% | 6 | 5 | 6 |
+| 35% | 7 | 6 | 7 |
+| 40% | 8 | 7 | 8 |
+| 45% | 9 | 8 | 9 |
+| 50% | 10 | 9 | 10 |
+| 55% | 11 | 10 | 11 |
+| 60% | 12 | 11 | 12 |
+| 65% | 13 | 12 | 13 |
+| 70% | 14 | 13 | 14 |
+| 75% | 15 | 14 | 15 |
+| 80% | 16 | 15 | 16 |
+| 85% | 17 | 16 | 17 |
+| 90% | 18 | 17 | 18 |
+| 95% | 19 | 18 | 19 |
+| **99%** | **20** | **19** | **20** |
+
+Validações de fronteira do motor: NEX fora da lista → erro em PT-BR. Exemplos exigidos pelos testes: `1` no 5%, `7` no 35%, `10` no 50%, `20` no 99%.
+
+## 6. Defesa, DT de Rituais e deslocamento
+
+- **Defesa:** `10 + agi + modificadores` (modificadores = soma livre de bônus do usuário).
+- **DT de Rituais:** `10 + limitePePorTurno + pre + modificadores`.
+- **Deslocamento padrão:** **`9` metros** (**`6` quadrados** de 1,5 m). Editável como modificador, sem alterar o padrão da especificação.
+
+## 7. Carga máxima e sobrecarga (Inventário)
+
+- **Carga máxima:** `5 * for` espaços.
+  - **Caso de borda `for === 0`: `2` espaços.**
+- Estados de carga (calculados, exibidos como alerta visual):
+
+| Estado | Condição | Comportamento Fase 1 |
+| --- | --- | --- |
+| Normal | `usado <= espacosMax` | sem alerta |
+| **Sobrecarga** | `espacosMax < usado <= 2 * espacosMax` | alerta visual; **não trava** a adição de itens |
+| Excedido | `usado > 2 * espacosMax` | alerta visual mais forte; **não trava** a adição de itens (Fase 1 é organização livre) |
+
+- `espacosMax` é sempre o valor base (`5 * for` ou `2`); a sobrecarga **não** aumenta o teto exibido.
+- Cada item ocupa `espacos` (inteiro `>= 1`, padrão `1`); `usado = soma(espacos dos itens)`.
+
+## 8. Classes — PV, PE, Sanidade e perícias iniciais
+
+`G` conforme §5. Fórmulas (valores máximos iniciais calculados):
+
+| Classe | PV | PE | Sanidade |
+| --- | --- | --- | --- |
+| **Combatente** | `(20 + vig) + G * (4 + vig)` | `(2 + pre) + G * (2 + pre)` | `12 + G * 3` |
+| **Especialista** | `(16 + vig) + G * (3 + vig)` | `(3 + pre) + G * (3 + pre)` | `16 + G * 4` |
+| **Ocultista** | `(12 + vig) + G * (2 + vig)` | `(4 + pre) + G * (4 + pre)` | `20 + G * 5` |
+
+### 8.1 Perícias iniciais por Classe (além das 2 perícias da Origem)
+
+| Classe | Perícias iniciais |
+| --- | --- |
+| **Combatente** | (`luta` OU `pontaria`) + (`fortitude` OU `reflexos`) + **`(1 + int)`** à escolha |
+| **Especialista** | **`(7 + int)`** à escolha |
+| **Ocultista** | `ocultismo` + `vontade` + **`(3 + int)`** à escolha |
+
+- A quantidade "à escolha" é o **número de perícias** que o jogador pode marcar como treinadas na criação; a escolha de **quais** é livre (respeitando `somenteTreinada`, §11).
+- Sempre somam-se **2 perícias da Origem** a essas escolhas de classe.
+
+## 9. Regra de Transcender
+
+- A ficha mantém o array **`niveisTranscender`** (ex.: `[15, 30]`), contendo passos de NEX (§5.1) que o personagem escolheu transcender.
+- **Para cada nível `n` em `niveisTranscender` com `n <= NEX atual`, subtrair uma única vez** o ganho de Sanidade daquele aumento, conforme a classe:
+  - **Combatente: `-3`**
+  - **Especialista: `-4`**
+  - **Ocultista: `-5`**
+- Níveis **acima** do NEX atual (`n > NEX`) estão **pendentes**: **nenhum** efeito na Sanidade até o NEX alcançá-los.
+- Cálculo final:
+
+```
+sanidadeMax = (fórmula da classe §8) - Σ (penalidade da classe para cada n em niveisTranscender com n <= NEX)
+```
+
+- `niveisTranscender` deve conter apenas valores da lista de passos (§5.1); valores repetidos ou fora da lista → erro de validação Zod em PT-BR.
+
+## 10. Overrides manuais (homebrew/poderes)
+
+- **`sobrescreverMax`** (opcional, em **PV**, **PE** e **Sanidade**): quando presente e não `null`, **substitui** o máximo calculado. Efeito efetivo:
+
+```
+maxEfetivo = sobrescreverMax ?? maxCalculado
+```
+
+  - A UI exibe o valor calculado como referência e marca o campo como "sobrescrito".
+  - `sobrescreverMax` aceita inteiro `>= 0`; `null`/ausente = sem override.
+- **`atributo` sobrescrevível em cada perícia**: cada perícia da ficha tem o atributo vinculado (tabela §11) e pode ser **sobrescrito** individualmente para outro atributo válido (ex.: uma perícia de origem usando `pre` em vez de `int`). A chave padrão da tabela permanece como documentação do vínculo canônico.
+
+## 11. As 28 perícias (chaves PT-BR)
+
+`somenteTreinada: true` = marcada com `*` (só pode ser usada se treinada; grau Destreinado inaplicável).
+
+### Agilidade (7)
+
+| Chave | Nome | `somenteTreinada` |
+| --- | --- | --- |
+| `acrobacia` | Acrobacia | `false` |
+| `crime` | Crime | **`true`** |
+| `furtividade` | Furtividade | `false` |
+| `iniciativa` | Iniciativa | `false` |
+| `pilotagem` | Pilotagem | **`true`** |
+| `pontaria` | Pontaria | `false` |
+| `reflexos` | Reflexos | `false` |
+
+### Força (2)
+
+| Chave | Nome | `somenteTreinada` |
+| --- | --- | --- |
+| `atletismo` | Atletismo | `false` |
+| `luta` | Luta | `false` |
+
+### Intelecto (9)
+
+| Chave | Nome | `somenteTreinada` |
+| --- | --- | --- |
+| `atualidades` | Atualidades | `false` |
+| `ciencias` | Ciências | **`true`** |
+| `investigacao` | Investigação | `false` |
+| `medicina` | Medicina | `false` |
+| `ocultismo` | Ocultismo | **`true`** |
+| `profissao` | Profissão | **`true`** |
+| `sobrevivencia` | Sobrevivência | `false` |
+| `tatica` | Tática | **`true`** |
+| `tecnologia` | Tecnologia | **`true`** |
+
+### Presença (9)
+
+| Chave | Nome | `somenteTreinada` |
+| --- | --- | --- |
+| `adestramento` | Adestramento | **`true`** |
+| `artes` | Artes | **`true`** |
+| `diplomacia` | Diplomacia | `false` |
+| `enganacao` | Enganação | `false` |
+| `intimidacao` | Intimidação | `false` |
+| `intuicao` | Intuição | `false` |
+| `percepcao` | Percepção | `false` |
+| `religiao` | Religião | **`true`** |
+| `vontade` | Vontade | `false` |
+
+### Vigor (1)
+
+| Chave | Nome | `somenteTreinada` |
+| --- | --- | --- |
+| `fortitude` | Fortitude | `false` |
+
+**Total: 28 perícias** (7 + 2 + 9 + 9 + 1). Grupos por atributo: Agilidade 7, Força 2, Intelecto 9, Presença 9, Vigor 1.
+
+## 12. Motor de dados — contrato de implementação
+
+- **Dados estáticos** (`src/lib/dados/`): tabela das 28 perícias (chave, nome, atributo padrão, `somenteTreinada`), atributos, classes, lista de passos de NEX (§5.1).
+- **Funções puras** (`src/lib/regras/`), todas sem efeitos colaterais e com RNG injetável:
+
+| Função (sugestão) | Responsabilidade | Referência |
+| --- | --- | --- |
+| `calcularProgressao(nex)` | `passo`, `G`, `limitePePorTurno` (borda 99% explícita) | §5 |
+| `rolarTeste(atributo, rng)` | `Nd20kh1` ou `2d20kl1` | §4.1 |
+| `calcularResultadoTeste(...)` | rolagem + grau + extras, validando grau×NEX | §4.2 |
+| `calcularDefesa(...)`, `calcularDtRitual(...)` | fórmulas da §6 | §6 |
+| `calcularCarga(for)` / `estadoCarga(...)` | carga e sobrecarga | §7 |
+| `calcularVitais(classe, atributos, nex, niveisTranscender, overrides)` | PV/PE/Sanidade (§8 + §9 + §10) | §8–§10 |
+| `periciasIniciais(classe, int)` | quantidades de escolha por classe | §8.1 |
+| `parseExpressao(expr)` / `avaliarExpressao(expr, rng)` | dano/crítico | §4.4 |
+
+- **Registro de edições** (`src/lib/edicoes/`): o adaptador da edição `op-1e` exporta as funções acima sob o `edicaoId`; o app resolve a edição uma única vez e usa só o adaptador (ver `docs/ARCHITECTURE.md` §5).
+- **Validação de fronteiras** (todas com erro em PT-BR): NEX fora da lista; grau acima do NEX; `niveisTranscender` inválido; atributos fora da faixa; expressão malformada.
+
+## 13. Exemplos de cálculo validados à mão
+
+### Exemplo A — Combatente NEX 5% (VIG 2, PRE 1, AGI 1, INT 1, FOR 1, sem Transcender)
+
+- Progressão: passo `1`, **G = 0**, **limitePePorTurno = 1**
+- **PV** = `(20 + 2) + 0 * (4 + 2)` = `22 + 0` = **`22`**
+- **PE** = `(2 + 1) + 0 * (2 + 1)` = `3 + 0` = **`3`**
+- **Sanidade** = `12 + 0 * 3` = `12`; `niveisTranscender = []` → **`12`**
+- **Defesa** = `10 + 1` = **`11`**
+- **DT de Rituais** = `10 + 1 + 1` = **`12`**
+- **Deslocamento** = **`9` m (6 quadrados)**
+- **Carga** = `5 * 1` = **`5` espaços**
+- **Perícias**: 1 de (`luta`|`pontaria`) + 1 de (`fortitude`|`reflexos`) + `1 + 1` = 2 à escolha → **4 escolhas de classe** + 2 da Origem
+- Graus liberados: Destreinado e Treinado apenas (NEX 5 < 35)
+
+### Exemplo B — Especialista NEX 35% com 1 Transcender (INT 2, VIG 2, PRE 1, AGI 1; `niveisTranscender = [30]`)
+
+- Progressão: passo `7`, **G = 6**, **limitePePorTurno = 7** (confere com a tabela: `floor(35/5) = 7`)
+- **PV** = `(16 + 2) + 6 * (3 + 2)` = `18 + 30` = **`48`**
+- **PE** = `(3 + 1) + 6 * (3 + 1)` = `4 + 24` = **`28`**
+- **Sanidade** base = `16 + 6 * 4` = `40`; Transcender: `30 <= 35` → `-4` (Especialista) → **`36`**
+- **Defesa** = `10 + 1` = **`11`**
+- **DT de Rituais** = `10 + 7 + 1` = **`18`**
+- **Carga** = `5 * 1` = **`5` espaços**
+- **Perícias**: `7 + 2` = **9 escolhas** de classe + 2 da Origem
+- Graus liberados: Veterano liberado (NEX 35 ≥ 35); Expert não (35 < 70)
+
+### Exemplo C — Ocultista NEX 99% (VIG 1, PRE 3, INT 2, AGI 1, FOR 0; `niveisTranscender = [15, 30]`)
+
+- Progressão (**borda**): **passo = 20**, **G = 19**, **limitePePorTurno = 20** (não usar `99/5`)
+- **PV** = `(12 + 1) + 19 * (2 + 1)` = `13 + 57` = **`70`**
+- **PE** = `(4 + 3) + 19 * (4 + 3)` = `7 + 133` = **`140`**
+- **Sanidade** base = `20 + 19 * 5` = `115`; Transcender: `15 <= 99` → `-5` e `30 <= 99` → `-5` (Ocultista) → `115 - 10` = **`105`**
+- **Defesa** = `10 + 1` = **`11`**
+- **DT de Rituais** = `10 + 20 + 3` = **`43`**
+- **Carga** = **`2` espaços** (borda `for === 0`)
+- **Perícias**: `ocultismo` + `vontade` obrigatórias + `3 + 2` = 5 escolhas + 2 da Origem → **9 perícias treináveis**
+- Graus liberados: Expert liberado (NEX 99 ≥ 70)
+
+### Exemplo D — rolagens
+
+- Atributo `3` → `3d20kh1`: sorteio `{20, 7, 14}` → mantém **`20`**. Com Treinado (`+5`) e bônus extra `+2` → resultado **`27`**.
+- Atributo `0` → `2d20kl1`: sorteio `{4, 17}` → mantém **`4`**. Destreinado → resultado **`4`**.
+- Perícia com `somenteTreinada: true` e grau Destreinado → **erro** ("perícia somente treinada não pode ser destreinada").
+
+## 14. Patente, Prestígio e limites de itens por categoria
+
+- Valores **livres e editáveis** pelo usuário em todas as fases.
+- **Fase 1: sem bloqueio automático.** A aplicação apenas **exibe e organiza visualmente** (ex.: agrupar inventário por categoria, exibir Patente/Prestígio como campos da ficha).
+- Nenhum cálculo, validação ou alerta de excedente pode depender desses valores na Fase 1.
+
+## 15. Regras fora do escopo atual (escopo futuro)
+
+Listadas apenas como planejamento — **não implementar** sem nova especificação:
+
+- Pontos de Determinação.
+- Mecânicas de terror/medo.
+- Recursos contados.
+- Qualquer suplemento/regra opcional da 1ª edição.
+- Qualquer edição diferente de `op-1e` (o motor já deve suportar, o conteúdo não).
+- Patente/Prestígio com bloqueio automático e limites de categoria impostos.
