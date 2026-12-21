@@ -1,6 +1,6 @@
 "use client";
 
-import type { SVGProps } from "react";
+import type { ReactNode, SVGProps } from "react";
 
 export type ElementoKris = "padrao" | "sangue" | "morte" | "conhecimento" | "energia" | "medo" | "realidade";
 
@@ -14,7 +14,7 @@ export const METADADOS_ELEMENTOS: Record<ElementoKris, { rotulo: string; cor: st
   realidade: { rotulo: "Realidade", cor: "hsl(var(--elemento-generico))", descricao: "O limite entre o normal e o paranormal." },
 };
 
-const CAMINHOS: Record<ElementoKris, React.ReactNode> = {
+const CAMINHOS: Record<ElementoKris, ReactNode> = {
   padrao: <><path d="M12 2.8 20.2 7.5v9L12 21.2 3.8 16.5v-9L12 2.8Z" /><path d="m12 6.2 5.2 3v5.6l-5.2 3-5.2-3V9.2l5.2-3Z" /><path d="m12 2.8 0 18.4M3.8 7.5l16.4 9M20.2 7.5l-16.4 9" /></>,
   sangue: <><path d="M12 2.8S5.2 10 5.2 14.7a6.8 6.8 0 0 0 13.6 0C18.8 10 12 2.8 12 2.8Z" /><path d="M8.8 15.5c.3 1.8 1.4 2.7 3.2 3" /></>,
   morte: <><circle cx="12" cy="12" r="8.8" /><path d="M12 3.2v17.6M3.2 12h17.6M5.8 5.8l12.4 12.4M18.2 5.8 5.8 18.2" /></>,
