@@ -1,4 +1,3 @@
-"use client";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
@@ -7,7 +6,7 @@ import "./globals.css";
 
 const corpo = Inter({ subsets: ["latin"], display: "swap", variable: "--font-corpo", fallback: ["Arial", "sans-serif"] });
 const titulo = Space_Grotesk({ subsets: ["latin"], display: "swap", variable: "--font-titulo", fallback: ["Arial", "sans-serif"] });
-const mono = JetBrains_Mono({ subsets: ["latin"], display: "swap", variable: "--font-mono", fallback: ["ui-monospace", "monospace"] });
+const mono = JetBrains_Mono({ subsets: ["latin"], display: "swap", variable: "--font-jetbrains", fallback: ["ui-monospace", "monospace"] });
 
 export const metadata: Metadata = {
   applicationName: "K.R.I.S",
