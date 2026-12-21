@@ -67,9 +67,9 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2 print:block">
         <CartaoImpressao titulo="Atributos">
-          <div className="grid grid-cols-5 gap-1 text-center">
+          <div className="grid grid-cols-5 gap-1 text-center print:grid-cols-5">
             {ATRIBUTOS.map((atributo) => (
               <div key={atributo.chave} className="rounded border border-gray-300 p-1">
                 <div className="font-bold">{atributo.chave.toUpperCase()}</div>
@@ -80,7 +80,7 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
           </div>
         </CartaoImpressao>
         <CartaoImpressao titulo="Recursos vitais">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 print:grid-cols-3">
             {(["pv", "pe", "sanidade"] as const).map((chave) => {
               const vital = vitais[chave];
               const rotulo = chave === "pv" ? "PV" : chave === "pe" ? "PE" : "Sanidade";
@@ -98,7 +98,7 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
       </div>
 
       <CartaoImpressao titulo="Derivados">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 md:grid-cols-5">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1 md:grid-cols-5 print:block">
           <p><strong>Defesa:</strong> {derivados.defesa}</p>
           <p><strong>Deslocamento:</strong> {numero(derivados.deslocamento.metros)} m / {numero(derivados.deslocamento.quadrados)} q</p>
           <p><strong>Limite PE/turno:</strong> {fichaRecalculada.progressao.limitePePorTurno}</p>
@@ -111,7 +111,7 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
       </CartaoImpressao>
 
       <CartaoImpressao titulo="Perícias">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 md:grid-cols-3 print:grid-cols-2">
           {pericias.map((pericia) => (
             <div key={pericia.chave} className="flex items-baseline justify-between gap-2 border-b border-gray-200 py-0.5">
               <span className="min-w-0">{pericia.nome}{pericia.somenteTreinada ? "*" : ""}{pericia.atributoAlterado ? " · Alt." : ""}</span>

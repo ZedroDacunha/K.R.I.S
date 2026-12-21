@@ -1,39 +1,31 @@
-/**
- * Barra sutil de recurso vital (PV, PE ou Sanidade).
- *
- * Usa exclusivamente os tokens de estado vital de `src/app/globals.css`
- * (`--vital-pv`, `--vital-pe`, `--vital-sanidade` mapeados no `@theme inline`)
- * — nenhuma cor é escrita diretamente no componente.
- *
- * Projeto de fã não oficial, gratuito e sem monetização;
- * contém material gerado/assistido por inteligência artificial.
- */
+"use client";
+
+import { useId, useState } from "react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
+
 import { cn } from "@/components/ui/controles";
 
-/** Variantes de recurso vital disponíveis. */
 export type VarianteVital = "pv" | "pe" | "sanidade";
 
-const CLASSES_VITAL: Record<VarianteVital, { barra: string; texto: string }> = {
-  pv: { barra: "bg-vital-pv", texto: "text-vital-pv" },
-  pe: { barra: "bg-vital-pe", texto: "text-vital-pe" },
-  sanidade: { barra: "bg-vital-sanidade", texto: "text-vital-sanidade" },
+const CLASSES_VITAL: Record<VarianteVital, { barra: string; texto: string; rotulo: string }> = {
+  pv: { barra: "bg-vital-pv", texto: "text-vital-pv", rotulo: "VIDA" },
+  pe: { barra: "bg-vital-pe", texto: "text-vital-pe", rotulo: "ESFORÇO" },
+  sanidade: { barra: "bg-vital-sanidade", texto: "text-vital-sanidade", rotulo: "SANIDADE" },
 };
 
 export interface PropsBarraVital {
-  /** Rótulo curto em PT-BR (ex.: "PV"). */
   rotulo: string;
-  /** Valor atual do recurso. */
   atual: number;
-  /** Valor máximo (já recalculado pelo motor). */
   maximo: number;
-  /** Valor temporário, exibido à parte e nunca somado ao máximo. */
   temporario?: number;
   variante: VarianteVital;
-  /** Versão compacta (usada nos cartões da lista de agentes). */
   compacta?: boolean;
+  sobrescreverMax?: number | null;
+  onAlterarAtual?: (valor: number) => void;
+  onAlterarTemporario?: (valor: number) => void;
+  onAlterarMaximo?: (valor: number | null) => void;
 }
 
-/** Barra de recurso vital com valor atual, máximo e temporário. */
 export function BarraVital({
   rotulo,
   atual,
@@ -41,36 +33,129 @@ export function BarraVital({
   temporario = 0,
   variante,
   compacta = false,
+  sobrescreverMax = null,
+  onAlterarAtual,
+  onAlterarTemporario,
+  onAlterarMaximo,
 }: PropsBarraVital) {
+  const id = useId();
+  const [ajustesAbertos, setAjustesAbertos] = useState(false);
+  const [editandoAtual, setEditandoAtual] = useState(false);
+  const [rascunhoAtual, setRascunhoAtual] = useState(String(atual));
+  const [rascunhoTemporario, setRascunhoTemporario] = useState(String(temporario));
+  const [rascunhoMaximo, setRascunhoMaximo] = useState(sobrescreverMax === null ? "" : String(sobrescreverMax));
   const classes = CLASSES_VITAL[variante];
   const maximoSeguro = Math.max(0, maximo);
-  const percentual =
-    maximoSeguro > 0 ? Math.min(100, Math.max(0, (atual / maximoSeguro) * 100)) : 0;
+  const percentual = maximoSeguro > 0 ? Math.min(100, Math.max(0, (atual / maximoSeguro) * 100)) : 0;
+  const editavel = Boolean(onAlterarAtual);
+  const critico = atual <= 0;
+  const machucado = variante === "pv" && maximoSeguro > 0 && atual > 0 && atual <= maximoSeguro / 2;
+  const enlouquecendo = variante === "sanidade" && maximoSeguro > 0 && atual > 0 && atual <= maximoSeguro / 2;
+  const efeito = critico
+    ? variante === "pv" ? "fx-morrendo" : variante === "sanidade" ? "fx-enlouquecendo" : ""
+    : machucado ? "fx-machucado" : enlouquecendo ? "fx-enlouquecendo" : "";
+
+  const confirmarAtual = () => {
+    const valor = Number(rascunhoAtual);
+    if (Number.isFinite(valor)) onAlterarAtual?.(Math.max(0, Math.min(maximoSeguro, Math.trunc(valor))));
+    setEditandoAtual(false);
+  };
+
+  const ajustar = (delta: number) => onAlterarAtual?.(Math.max(0, Math.min(maximoSeguro, atual + delta)));
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className={cn("font-semibold uppercase tracking-wide", classes.texto)}>{rotulo}</span>
-        <span className="tabular-nums text-muted-foreground">
-          {atual} / {maximoSeguro}
-          {temporario > 0 ? (
-            <span className={cn("ml-1 font-medium", classes.texto)}>+{temporario} temp.</span>
-          ) : null}
-        </span>
+    <section className={cn("min-w-0 space-y-1.5", compacta && "space-y-1")} aria-label={rotulo}>
+      <div className="flex min-h-5 items-center justify-between gap-2">
+        <span className={cn("text-[10px] font-semibold uppercase tracking-[0.16em]", classes.texto)}>{classes.rotulo}</span>
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          {critico && variante === "pv" ? <span className="rounded-full border border-vital-pv/30 px-1.5 py-0.5 text-[9px] text-vital-pv">0 PV — Crítico</span> : null}
+          {critico && variante === "sanidade" ? <span className="rounded-full border border-vital-sanidade/30 px-1.5 py-0.5 text-[9px] text-vital-sanidade">0 SAN — Crítico</span> : null}
+          {machucado ? <span className="rounded-full border border-vital-pv/25 px-1.5 py-0.5 text-[9px] text-vital-pv">Machucado</span> : null}
+          {enlouquecendo ? <span className="rounded-full border border-vital-sanidade/25 px-1.5 py-0.5 text-[9px] text-vital-sanidade">Baixa</span> : null}
+          {sobrescreverMax !== null ? <span className="rounded-full border border-border px-1.5 py-0.5 text-[9px] text-muted-foreground">Sobrescrito</span> : null}
+        </div>
       </div>
-      <div
-        role="progressbar"
-        aria-label={`${rotulo}: ${atual} de ${maximoSeguro}`}
-        aria-valuemin={0}
-        aria-valuemax={maximoSeguro}
-        aria-valuenow={Math.min(atual, maximoSeguro)}
-        className={cn("w-full overflow-hidden rounded-full bg-muted", compacta ? "h-1.5" : "h-2")}
-      >
-        <div
-          className={cn("h-full rounded-full transition-all", classes.barra)}
-          style={{ width: `${percentual}%` }}
-        />
+
+      <div className={cn("relative flex min-h-11 items-center overflow-hidden rounded-lg border border-border bg-muted/70", compacta && "min-h-8")}>
+        <div className="pointer-events-none absolute inset-0">
+          <div className={cn("vital-barra-fill h-full rounded-r-md opacity-35", classes.barra, efeito)} style={{ width: `${percentual}%` }} />
+        </div>
+        {editavel ? (
+          <>
+            <button type="button" aria-label={`Diminuir ${rotulo} em 5`} onClick={() => ajustar(-5)} className="btn-tatil z-10 min-h-10 min-w-9 text-sm text-muted-foreground hover:text-foreground">«</button>
+            <button type="button" aria-label={`Diminuir ${rotulo} em 1`} onClick={() => ajustar(-1)} className="btn-tatil z-10 min-h-10 min-w-8 text-sm text-muted-foreground hover:text-foreground">‹</button>
+          </>
+        ) : null}
+        <div className="z-10 min-w-0 flex-1 text-center">
+          {editandoAtual ? (
+            <input
+              autoFocus
+              aria-label={`Valor atual de ${rotulo}`}
+              type="number"
+              min={0}
+              max={maximoSeguro}
+              value={rascunhoAtual}
+              onChange={(evento) => setRascunhoAtual(evento.target.value)}
+              onBlur={confirmarAtual}
+              onKeyDown={(evento) => {
+                if (evento.key === "Enter") confirmarAtual();
+                if (evento.key === "Escape") setEditandoAtual(false);
+              }}
+              className="w-20 border-b border-accent bg-transparent text-center font-[var(--font-mono)] text-sm font-semibold tabular-nums outline-none"
+            />
+          ) : (
+            <button
+              type="button"
+              disabled={!editavel}
+              onClick={() => { setRascunhoAtual(String(atual)); setEditandoAtual(true); }}
+              aria-label={`Editar valor atual de ${rotulo}: ${atual} de ${maximoSeguro}`}
+              className="font-[var(--font-mono)] text-sm font-semibold tabular-nums text-foreground disabled:cursor-default"
+            >
+              {atual} <span className="text-muted-foreground">/ {maximoSeguro}</span>
+              {temporario > 0 ? <span className="ml-1 text-[10px] text-muted-foreground">+{temporario} temp.</span> : null}
+            </button>
+          )}
+        </div>
+        {editavel ? (
+          <>
+            <button type="button" aria-label={`Aumentar ${rotulo} em 1`} onClick={() => ajustar(1)} className="btn-tatil z-10 min-h-10 min-w-8 text-sm text-muted-foreground hover:text-foreground">›</button>
+            <button type="button" aria-label={`Aumentar ${rotulo} em 5`} onClick={() => ajustar(5)} className="btn-tatil z-10 min-h-10 min-w-9 text-sm text-muted-foreground hover:text-foreground">»</button>
+          </>
+        ) : null}
       </div>
-    </div>
+
+      <div role="progressbar" aria-label={`${rotulo}: ${atual} de ${maximoSeguro}`} aria-valuemin={0} aria-valuemax={maximoSeguro} aria-valuenow={Math.min(atual, maximoSeguro)} className="h-1 overflow-hidden rounded-full bg-muted">
+        <div className={cn("vital-barra-fill h-full rounded-full", classes.barra, efeito)} style={{ width: `${percentual}%` }} />
+      </div>
+
+      {onAlterarTemporario || onAlterarMaximo ? (
+        <div className="pt-0.5">
+          <button type="button" aria-expanded={ajustesAbertos} aria-controls={`${id}-ajustes`} onClick={() => setAjustesAbertos((valor) => !valor)} className="tab-link inline-flex min-h-9 items-center gap-1.5 text-[10px] text-muted-foreground hover:text-foreground">
+            <SlidersHorizontal aria-hidden="true" className="h-3 w-3" />
+            Ajustes finos
+            <ChevronDown aria-hidden="true" className={cn("seta-acordeao h-3 w-3", ajustesAbertos && "rotate-180")} />
+          </button>
+          <div id={`${id}-ajustes`} data-aberto={ajustesAbertos} className="acordeao">
+            <div className="acordeao-conteudo">
+              <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-background p-2">
+                {onAlterarTemporario ? (
+                  <label className="space-y-1 text-[10px] text-muted-foreground">
+                    Temporário
+                    <input type="number" min={0} value={rascunhoTemporario} onChange={(evento) => setRascunhoTemporario(evento.target.value)} onBlur={() => { const valor = Number(rascunhoTemporario); if (Number.isFinite(valor)) onAlterarTemporario(Math.max(0, Math.trunc(valor))); }} className="input-linha min-h-9 w-full font-[var(--font-mono)] text-xs tabular-nums text-foreground" />
+                  </label>
+                ) : null}
+                {onAlterarMaximo ? (
+                  <label className="space-y-1 text-[10px] text-muted-foreground">
+                    Sobrescrever máximo
+                    <input type="number" min={0} value={rascunhoMaximo} onChange={(evento) => setRascunhoMaximo(evento.target.value)} onBlur={() => { const valor = rascunhoMaximo.trim() === "" ? null : Number(rascunhoMaximo); if (valor === null || Number.isFinite(valor)) onAlterarMaximo(valor === null ? null : Math.max(0, Math.trunc(valor))); }} className="input-linha min-h-9 w-full font-[var(--font-mono)] text-xs tabular-nums text-foreground" />
+                  </label>
+                ) : null}
+                {onAlterarMaximo && sobrescreverMax !== null ? <button type="button" onClick={() => { setRascunhoMaximo(""); onAlterarMaximo(null); }} className="btn-tatil col-span-2 min-h-9 rounded-md border border-border px-2 text-xs text-muted-foreground hover:text-foreground">Restaurar automático</button> : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </section>
   );
 }

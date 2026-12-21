@@ -23,6 +23,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  Activity,
   Backpack,
   ScrollText,
   Sparkles,
@@ -59,12 +60,13 @@ import { useRolagemStore } from "@/store/rolagemStore";
 type Situacao = "carregando" | "pronta" | "ausente";
 
 const ABAS = [
+  { id: "atributos", rotulo: "Atributos", Icone: Activity },
   { id: "pericias", rotulo: "Perícias", Icone: Target },
   { id: "combate", rotulo: "Combate", Icone: Swords },
   { id: "habilidades", rotulo: "Habilidades", Icone: Sparkles },
   { id: "rituais", rotulo: "Rituais", Icone: ScrollText },
   { id: "inventario", rotulo: "Inventário", Icone: Backpack },
-  { id: "notas", rotulo: "Condições & Notas", Icone: StickyNote },
+  { id: "notas", rotulo: "Descrição", Icone: StickyNote },
 ] as const;
 
 type IdAba = (typeof ABAS)[number]["id"];
@@ -93,7 +95,7 @@ export default function PaginaAgentePorId() {
   const abrirGaveta = useRolagemStore((estado) => estado.abrirGaveta);
 
   const [situacao, setSituacao] = useState<Situacao>("carregando");
-  const [abaAtiva, setAbaAtiva] = useState<IdAba>("pericias");
+  const [abaAtiva, setAbaAtiva] = useState<IdAba>("combate");
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
@@ -322,22 +324,14 @@ export default function PaginaAgentePorId() {
           modoReservaAlternativa={regrasEfetivas.exibirModoReservaAlternativa}
         />
 
-        <PainelAtributosProgressao ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />
-
-        <div>
-          <div
-            role="tablist"
-            aria-label="Seções da ficha"
-            className="flex gap-1 overflow-x-auto scroll-smooth border-b border-border"
-          >
+        <div className="lg:hidden">
+          <div role="tablist" aria-label="Seções da ficha" className="flex gap-4 overflow-x-auto border-b border-border pb-2">
             {ABAS.map((aba, indice) => {
               const selecionada = abaAtiva === aba.id;
               return (
                 <button
                   key={aba.id}
-                  ref={(elemento) => {
-                    botoesAbaRef.current[indice] = elemento;
-                  }}
+                  ref={(elemento) => { botoesAbaRef.current[indice] = elemento; }}
                   type="button"
                   role="tab"
                   id={`${idBase}-aba-${aba.id}`}
@@ -346,56 +340,65 @@ export default function PaginaAgentePorId() {
                   tabIndex={selecionada ? 0 : -1}
                   onClick={() => setAbaAtiva(aba.id)}
                   onKeyDown={(evento) => navegarAbas(evento, indice)}
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                    selecionada
-                      ? "border-accent text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
-                  )}
+                  className={cn("tab-link min-h-11 shrink-0 whitespace-nowrap px-1 text-sm", selecionada && "tab-ativa text-accent")}
                 >
-                  <aba.Icone aria-hidden="true" className="h-3.5 w-3.5" />
+                  <aba.Icone aria-hidden="true" className="mr-1 inline h-4 w-4" />
                   {aba.rotulo}
                 </button>
               );
             })}
           </div>
-
-          <div
-            role="tabpanel"
-            id={`${idBase}-painel-${abaAtiva}`}
-            aria-labelledby={`${idBase}-aba-${abaAtiva}`}
-            tabIndex={0}
-            className="pt-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            {abaAtiva === "pericias" ? (
-              <AbaPericias ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />
-            ) : null}
-            {abaAtiva === "combate" ? (
-              <AbaCombate ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />
-            ) : null}
-            {abaAtiva === "habilidades" ? (
-              <AbaHabilidades ficha={fichaExibida} onAtualizar={atualizarFicha} />
-            ) : null}
-            {abaAtiva === "rituais" ? (
-              <AbaRituais
-                ficha={fichaExibida}
-                onAtualizar={atualizarFicha}
-                resumoDerivados={derivados}
-              />
-            ) : null}
-            {abaAtiva === "inventario" ? (
-              <AbaInventario
-                ficha={fichaExibida}
-                onAtualizar={atualizarFicha}
-                resumoDerivados={derivados}
-                regrasOpcionais={regrasEfetivas}
-              />
-            ) : null}
-            {abaAtiva === "notas" ? (
-              <AbaNotasCondicoes ficha={ficha} onAtualizar={atualizarFicha} />
-            ) : null}
+          <div role="tabpanel" id={`${idBase}-painel-${abaAtiva}`} aria-labelledby={`${idBase}-aba-${abaAtiva}`} tabIndex={0} className="anim-entrada min-w-0 pt-4">
+            {abaAtiva === "atributos" ? <PainelAtributosProgressao ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} resumoDerivados={derivados} /> : null}
+            {abaAtiva === "pericias" ? <AbaPericias ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} /> : null}
+            {abaAtiva === "combate" ? <AbaCombate ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} /> : null}
+            {abaAtiva === "habilidades" ? <AbaHabilidades ficha={fichaExibida} onAtualizar={atualizarFicha} /> : null}
+            {abaAtiva === "rituais" ? <AbaRituais ficha={fichaExibida} onAtualizar={atualizarFicha} resumoDerivados={derivados} /> : null}
+            {abaAtiva === "inventario" ? <AbaInventario ficha={fichaExibida} onAtualizar={atualizarFicha} resumoDerivados={derivados} regrasOpcionais={regrasEfetivas} /> : null}
+            {abaAtiva === "notas" ? <AbaNotasCondicoes ficha={ficha} onAtualizar={atualizarFicha} /> : null}
           </div>
+        </div>
+
+        <div className="hidden items-start gap-4 lg:grid lg:grid-cols-[minmax(300px,340px)_minmax(340px,1fr)_minmax(320px,1.05fr)] xl:gap-5">
+          <aside className="min-w-0 space-y-4">
+            <PainelAtributosProgressao ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} resumoDerivados={derivados} />
+          </aside>
+          <section className="min-w-0" aria-label="Perícias sempre visíveis">
+            <AbaPericias ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />
+          </section>
+          <section className="min-w-0">
+            <div role="tablist" aria-label="Ações da ficha" className="flex gap-4 overflow-x-auto border-b border-border pb-2">
+              {ABAS.filter((aba) => aba.id !== "atributos" && aba.id !== "pericias").map((aba) => {
+                const indice = ABAS.indexOf(aba);
+                const selecionada = abaAtiva === aba.id;
+                return (
+                  <button
+                    key={aba.id}
+                    ref={(elemento) => { botoesAbaRef.current[indice] = elemento; }}
+                    type="button"
+                    role="tab"
+                    id={`${idBase}-desktop-aba-${aba.id}`}
+                    aria-selected={selecionada}
+                    aria-controls={`${idBase}-desktop-painel-${aba.id}`}
+                    tabIndex={selecionada ? 0 : -1}
+                    onClick={() => setAbaAtiva(aba.id)}
+                    onKeyDown={(evento) => navegarAbas(evento, indice)}
+                    className={cn("tab-link min-h-11 shrink-0 whitespace-nowrap px-1 text-sm", selecionada && "tab-ativa text-accent")}
+                  >
+                    <aba.Icone aria-hidden="true" className="mr-1 inline h-4 w-4" />
+                    {aba.rotulo}
+                  </button>
+                );
+              })}
+            </div>
+            <div role="tabpanel" id={`${idBase}-desktop-painel-${abaAtiva}`} aria-labelledby={`${idBase}-desktop-aba-${abaAtiva}`} tabIndex={0} className="anim-entrada min-w-0 pt-4">
+              {abaAtiva === "combate" ? <AbaCombate ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} /> : null}
+              {abaAtiva === "habilidades" ? <AbaHabilidades ficha={fichaExibida} onAtualizar={atualizarFicha} /> : null}
+              {abaAtiva === "rituais" ? <AbaRituais ficha={fichaExibida} onAtualizar={atualizarFicha} resumoDerivados={derivados} /> : null}
+              {abaAtiva === "inventario" ? <AbaInventario ficha={fichaExibida} onAtualizar={atualizarFicha} resumoDerivados={derivados} regrasOpcionais={regrasEfetivas} /> : null}
+              {abaAtiva === "notas" ? <AbaNotasCondicoes ficha={ficha} onAtualizar={atualizarFicha} /> : null}
+            </div>
+          </section>
         </div>
       </div>
 

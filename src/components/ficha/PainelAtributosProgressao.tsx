@@ -18,7 +18,7 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useId, useState } from "react";
-import { ChevronDown, ChevronRight, Dices } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil, Shield } from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import {
@@ -35,7 +35,8 @@ import type { ChaveClasse } from "@/lib/dados/classes";
 import { PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/nex";
 import { resolverEdicao } from "@/lib/edicoes/registro";
 import { calcularPenalidadeTranscender } from "@/lib/regras/transcender";
-import { calcularResultadoTeste, grauLiberadoParaNex, grauPermitidoParaNex } from "@/lib/regras/teste";
+import { bonusGrauTreinamento, calcularResultadoTeste, grauLiberadoParaNex, grauPermitidoParaNex } from "@/lib/regras/teste";
+import type { ResumoDerivados } from "@/lib/regras/motor";
 import { useRolagemStore } from "@/store/rolagemStore";
 import type { Atributos, Ficha, Modificadores } from "@/schemas/ficha";
 import type { RegrasOpcionais } from "@/lib/regras/opcionais";
@@ -46,6 +47,7 @@ export interface PropsPainelAtributosProgressao {
   ficha: Ficha;
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
   regrasOpcionais?: RegrasOpcionais;
+  resumoDerivados: ResumoDerivados;
 }
 
 const MODIFICADORES: readonly { chave: ChaveModificador; rotulo: string; dica: string }[] = [
@@ -77,11 +79,12 @@ function alterarModificador(
 }
 
 /** Atributos, NEX/Transcender e modificadores manuais. */
-export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais }: PropsPainelAtributosProgressao) {
+export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais, resumoDerivados }: PropsPainelAtributosProgressao) {
   const idBase = useId();
   const idConteudo = `${idBase}-conteudo`;
 
   const [aberto, setAberto] = useState(true);
+  const [editarAtributos, setEditarAtributos] = useState(false);
   const [erroRolagem, setErroRolagem] = useState<string | null>(null);
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
@@ -218,61 +221,46 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais 
               <code className="rounded bg-muted px-1">Nd20kh1</code> e atributo 0 usa{" "}
               <code className="rounded bg-muted px-1">2d20kl1</code>.
             </p>
-            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-5">
-              {ATRIBUTOS.map(({ chave, rotulo }) => {
-                const valor = ficha.atributos[chave];
-                return (
-                  <div key={chave} className="rounded-lg border border-border bg-background p-2">
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                      {rotulo}
-                    </p>
-                    <div className="mt-1 flex items-center justify-between gap-1">
-                      <Botao
-                        variante="contorno"
-                        tamanho="sm"
-                        aria-label={`Diminuir ${rotulo}`}
-                        disabled={valor <= 0}
-                        onClick={() =>
-                          onAtualizar((atual) => ({
-                            ...atual,
-                            atributos: alterarAtributo(
-                              atual.atributos,
-                              chave,
-                              Math.max(0, valor - 1)
-                            ),
-                          }))
-                        }
-                      >
-                        −
-                      </Botao>
-                      <span className="text-lg font-semibold tabular-nums">{valor}</span>
-                      <Botao
-                        variante="contorno"
-                        tamanho="sm"
-                        aria-label={`Aumentar ${rotulo}`}
-                        onClick={() =>
-                          onAtualizar((atual) => ({
-                            ...atual,
-                            atributos: alterarAtributo(atual.atributos, chave, valor + 1),
-                          }))
-                        }
-                      >
-                        +
-                      </Botao>
+            <div className="relative mx-auto mt-3 aspect-[240/210] w-full max-w-[280px]">
+              <svg viewBox="0 0 240 210" role="img" aria-label="Pentágono dos cinco atributos" className="absolute inset-0 h-full w-full overflow-visible">
+                <g className="anel-sigilo-horario" fill="none" stroke="currentColor" strokeWidth="0.7" opacity="0.2">
+                  <circle cx="120" cy="105" r="96" strokeDasharray="2 7" />
+                  <circle cx="120" cy="105" r="88" strokeDasharray="20 8 3 8" />
+                  <path d="M120 4 V18 M120 192 V206 M19 105 H33 M207 105 H221 M49 34 L59 44 M181 166 L191 176 M49 176 L59 166 M181 44 L191 34" />
+                </g>
+                <g className="anel-sigilo-antihorario" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.16">
+                  <circle cx="120" cy="105" r="76" strokeDasharray="42 9 5 9" />
+                  <path d="M120 29 L126 42 L120 48 L114 42 Z M196 105 L183 111 L177 105 L183 99 Z M120 181 L114 168 L120 162 L126 168 Z M44 105 L57 99 L63 105 L57 111 Z" />
+                </g>
+                <path d="M120 18 L205 78 L175 178 L65 178 L35 78 Z" fill="none" stroke="hsl(var(--accent) / .6)" strokeWidth="1.5" />
+                <path d="M120 18 L175 178 L35 78 L205 78 L65 178 Z" fill="none" stroke="currentColor" strokeWidth="0.7" opacity="0.24" />
+                <circle cx="120" cy="105" r="30" fill="hsl(var(--card))" stroke="hsl(var(--accent) / .35)" />
+                <text x="120" y="102" textAnchor="middle" fill="currentColor" fontSize="9" letterSpacing="1.5">K.R.I.S</text>
+                <text x="120" y="114" textAnchor="middle" fill="currentColor" opacity=".55" fontSize="6">ATRIBUTOS</text>
+              </svg>
+              <button type="button" onClick={() => setEditarAtributos((valor) => !valor)} aria-label={editarAtributos ? "Concluir edição dos atributos" : "Editar atributos"} aria-pressed={editarAtributos} className="btn-tatil absolute right-0 top-0 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-accent">
+                <Pencil aria-hidden="true" className="h-4 w-4" />
+              </button>
+              {([
+                { chave: "agi", rotulo: "AGI", x: 50, y: 9 },
+                { chave: "int", rotulo: "INT", x: 85, y: 37 },
+                { chave: "vig", rotulo: "VIG", x: 73, y: 85 },
+                { chave: "pre", rotulo: "PRE", x: 27, y: 85 },
+                { chave: "for", rotulo: "FOR", x: 15, y: 37 },
+              ] as const).map(({ chave, rotulo, x, y }) => (
+                <div key={chave} className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${x}%`, top: `${y}%` }}>
+                  <button type="button" onClick={() => rolarAtributo(chave, rotulo)} aria-label={`Rolar atributo ${rotulo}, valor ${ficha.atributos[chave]}`} className="card-interativo flex min-h-14 min-w-14 flex-col items-center justify-center rounded-xl border border-accent/35 bg-card/95 px-2 shadow-lg">
+                    <span className="font-[var(--font-mono)] text-2xl font-bold leading-none tabular-nums">{ficha.atributos[chave]}</span>
+                    <span className="mt-1 text-[9px] font-semibold tracking-widest text-muted-foreground">{rotulo}</span>
+                  </button>
+                  {editarAtributos ? (
+                    <div className="mt-1 flex items-center gap-1">
+                      <button type="button" disabled={ficha.atributos[chave] <= 0} aria-label={`Diminuir ${rotulo}`} onClick={() => onAtualizar((atual) => ({ ...atual, atributos: alterarAtributo(atual.atributos, chave, Math.max(0, atual.atributos[chave] - 1)) }))} className="btn-tatil min-h-8 min-w-8 rounded-md border border-border bg-card text-sm disabled:opacity-40">−</button>
+                      <button type="button" aria-label={`Aumentar ${rotulo}`} onClick={() => onAtualizar((atual) => ({ ...atual, atributos: alterarAtributo(atual.atributos, chave, atual.atributos[chave] + 1) }))} className="btn-tatil min-h-8 min-w-8 rounded-md border border-border bg-card text-sm">+</button>
                     </div>
-                    <Botao
-                      variante="fantasma"
-                      tamanho="sm"
-                      larguraTotal
-                      className="mt-1"
-                      onClick={() => rolarAtributo(chave, rotulo)}
-                    >
-                      <Dices aria-hidden="true" className="h-3.5 w-3.5" />
-                      Rolar
-                    </Botao>
-                  </div>
-                );
-              })}
+                  ) : null}
+                </div>
+              ))}
             </div>
           </div>
 
@@ -315,6 +303,56 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais 
               dica="Passos de 5 em 5, mais 99%."
             />
           </div>
+
+          <section className="space-y-3 rounded-xl border border-border/70 bg-background/50 p-3" aria-label="Defesa e valores derivados do motor">
+            <div className="flex items-center gap-3">
+              <div className="relative flex h-20 w-16 shrink-0 items-center justify-center">
+                <Shield aria-hidden="true" className="absolute h-20 w-16 text-accent/45" strokeWidth={1.2} />
+                <span className="relative mt-1 font-[var(--font-mono)] text-2xl font-bold tabular-nums">{resumoDerivados.defesa}</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Defesa</p>
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  {(["fortitude", "reflexos"] as const).map((chave) => {
+                    const dados = ficha.pericias[chave];
+                    const treinada = Boolean(dados && dados.grau !== "destreinado");
+                    const bonus = treinada && dados ? bonusGrauTreinamento(dados.grau) + dados.bonus : 0;
+                    const valor = chave === "fortitude" ? bonus : treinada ? resumoDerivados.defesa + bonus : null;
+                    return (
+                      <div key={chave} className="rounded-lg border border-border bg-card/70 px-2 py-1.5" title={chave === "fortitude" ? "Referência: bônus de Fortitude treinada" : "Referência: Defesa + Reflexos treinado"}>
+                        <p className="text-[9px] uppercase tracking-wide text-muted-foreground">{chave === "fortitude" ? "Bloqueio" : "Esquiva"}</p>
+                        <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{valor === null ? "—" : chave === "fortitude" && valor >= 0 ? "+" + valor : valor}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="rounded-lg border border-border bg-card/70 px-2 py-1.5">
+                <p className="text-[9px] uppercase tracking-wide text-muted-foreground">DT Rituais</p>
+                <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{resumoDerivados.dtRitual}</p>
+              </div>
+              <div className="rounded-lg border border-border bg-card/70 px-2 py-1.5">
+                <p className="text-[9px] uppercase tracking-wide text-muted-foreground">PE / turno</p>
+                <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{ficha.progressao.limitePePorTurno}</p>
+              </div>
+              <div className="col-span-2 rounded-lg border border-border bg-card/70 px-2 py-1.5 sm:col-span-1">
+                <p className="text-[9px] uppercase tracking-wide text-muted-foreground">Deslocamento</p>
+                <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{resumoDerivados.deslocamento.metros} m / {resumoDerivados.deslocamento.quadrados} q</p>
+              </div>
+            </div>
+            <div className="rounded-lg border border-border bg-card/70 px-2.5 py-2">
+              <div className="flex items-center justify-between gap-2 text-[10px]">
+                <span className="uppercase tracking-wide text-muted-foreground">Carga</span>
+                <span className={cn("font-[var(--font-mono)] tabular-nums", resumoDerivados.carga.estado === "normal" ? "text-foreground" : "text-estado-sobrecarga")}>{resumoDerivados.carga.usado} / {resumoDerivados.carga.espacosMax}</span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className={cn("vital-barra-fill h-full rounded-full", resumoDerivados.carga.estado === "normal" ? "bg-accent" : "bg-estado-sobrecarga")} style={{ width: String(resumoDerivados.carga.espacosMax > 0 ? Math.min(100, (resumoDerivados.carga.usado / resumoDerivados.carga.espacosMax) * 100) : 0) + "%" }} />
+              </div>
+              {resumoDerivados.carga.estado !== "normal" ? <p className="mt-1 text-[10px] font-medium text-estado-sobrecarga">{resumoDerivados.carga.estado === "excedido" ? "Carga excedida" : "Sobrecarga"}</p> : null}
+            </div>
+          </section>
 
           {/* Transcender */}
           <div>
