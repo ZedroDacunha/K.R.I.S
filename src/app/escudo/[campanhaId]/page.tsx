@@ -214,6 +214,7 @@ export default function PaginaEscudo() {
           aoMudarStatus(status) {
             setStatusCanal(status);
             definirStatusConexao(status);
+            if (status === "conectado") { void recarregarAmeacas(); void recarregarAgentes(); }
           },
         });
         if (!ativo) {
@@ -250,11 +251,11 @@ export default function PaginaEscudo() {
   useEffect(() => {
     if (estadoAcesso !== "pronto") return;
     function aoMudarVisibilidade() {
-      if (document.visibilityState === "visible") void recarregarAmeacas();
+      if (document.visibilityState === "visible") { void recarregarAmeacas(); void recarregarAgentes(); }
     }
     document.addEventListener("visibilitychange", aoMudarVisibilidade);
     return () => document.removeEventListener("visibilitychange", aoMudarVisibilidade);
-  }, [estadoAcesso, recarregarAmeacas]);
+  }, [estadoAcesso, recarregarAmeacas, recarregarAgentes]);
 
   async function salvar(parcial: Partial<Pick<SessaoEscudo, "rodadaAtual" | "turnoAtual" | "iniciativa">>) {
     if (!sessao || !ehMestre) return;
