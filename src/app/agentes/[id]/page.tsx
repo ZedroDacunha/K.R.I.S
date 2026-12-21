@@ -95,7 +95,7 @@ export default function PaginaAgentePorId() {
   const abrirGaveta = useRolagemStore((estado) => estado.abrirGaveta);
 
   const [situacao, setSituacao] = useState<Situacao>("carregando");
-  const [abaAtiva, setAbaAtiva] = useState<IdAba>("atributos");
+  const [abaAtiva, setAbaAtiva] = useState<IdAba>("combate");
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
