@@ -24,6 +24,7 @@ interface PropsPainelAmeacasEscudo {
   onRemoverAmeaca: (ameacaId: string) => void;
   onAdicionarNaIniciativa: (item: ItemIniciativa) => Promise<void>;
   onEnviarRolagem: (registro: RegistroRolagem, ocultaMestre: boolean) => Promise<void>;
+  aoOcultarAmeaca?: (ameacaId: string) => void;
 }
 
 type FiltroAmeacas = "todas" | "visiveis" | "ocultas";
@@ -93,6 +94,7 @@ export function PainelAmeacasEscudo({
   onRemoverAmeaca,
   onAdicionarNaIniciativa,
   onEnviarRolagem,
+  aoOcultarAmeaca,
 }: PropsPainelAmeacasEscudo) {
   const dadosVazios = useMemo(() => DADOS_AMEACA_VAZIOS(), []);
   const mestreAutenticado = ehMestre && usuarioId.length > 0;
@@ -142,8 +144,10 @@ export function PainelAmeacasEscudo({
     if (!mestreAutenticado) return;
     setErroLocal(null);
     const resultado = await alternarVisibilidadeAmeaca(ameaca.id, !ameaca.visivelJogadores);
-    if (resultado.ok) onUpsertAmeaca(resultado.dados);
-    else setErroLocal(resultado.erro);
+    if (resultado.ok) {
+      onUpsertAmeaca(resultado.dados);
+      if (!resultado.dados.visivelJogadores) aoOcultarAmeaca?.(resultado.dados.id);
+    } else setErroLocal(resultado.erro);
   }
 
   async function ajustarPv(ameaca: Ameaca, delta: number) {
@@ -251,7 +255,7 @@ export function PainelAmeacasEscudo({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <h2 id="titulo-ameacas" className="text-lg font-semibold">Ameaças / NPCs</h2>
-          <p className="text-sm text-muted-foreground">Consulte e gerencie os registros de ameaça desta campanha.</p>
+          <p className="text-sm text-muted-foreground">As alterações chegam em tempo real; use a atualização manual como alternativa.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Botao variante="contorno" tamanho="sm" onClick={() => void onAtualizarAmeacas()} carregando={carregando}>
