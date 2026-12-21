@@ -61,6 +61,7 @@ export function EtapaOrigem({ rascunho, atualizar }: PropsEtapaWizard) {
   return (
     <div className="space-y-5">
       <Cartao
+        className="card-interativo"
         titulo="Etapa 2 — Origem"
         descricao="A Origem é descrita por você: nenhum nome, trilha ou texto de livro vem embutido no aplicativo."
       >
