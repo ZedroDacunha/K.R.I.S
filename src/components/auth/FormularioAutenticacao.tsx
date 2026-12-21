@@ -9,6 +9,15 @@ interface PropsFormularioAutenticacao {
   modo: "entrar" | "cadastrar";
 }
 
+function obterOrigemAplicacao(): string {
+  const origemAtual = typeof window !== "undefined" ? window.location.origin : "";
+  const origem = (origemAtual || process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/+$/, "");
+  if (!origem) {
+    throw new Error("A origem pública da aplicação não está configurada.");
+  }
+  return origem;
+}
+
 export function FormularioAutenticacao({ modo }: PropsFormularioAutenticacao) {
   const router = useRouter();
   const [nome, setNome] = useState("");
@@ -36,7 +45,7 @@ export function FormularioAutenticacao({ modo }: PropsFormularioAutenticacao) {
           password: senha,
           options: {
             data: { nome: nome.trim() },
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            emailRedirectTo: `${obterOrigemAplicacao()}/auth/callback`,
           },
         });
         if (error) throw error;
