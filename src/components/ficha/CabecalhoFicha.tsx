@@ -694,124 +694,29 @@ const AJUSTES_RAPIDOS = [-5, -1, 1, 5] as const;
 /** Barra vital com controles rápidos, temporário e override de máximo. */
 function BlocoVital({ chave, rotulo, variante, estado, vital, onPatch }: PropsBlocoVital) {
   const idBase = useId();
-  const idPainelMaximo = `${idBase}-maximo`;
-  const [ajustandoMaximo, setAjustandoMaximo] = useState(false);
-
-  const metadeDoMaximo = Math.floor(vital.maxEfetivo / 2);
-  const critico = estado.atual === 0;
-  const reduzido = estado.atual > 0 && estado.atual <= metadeDoMaximo;
-
-  const rotuloCritico = chave === "sanidade" ? "0 SAN — Crítico" : `0 ${rotulo} — Crítico`;
-  const rotuloReduzido = chave === "sanidade" ? "Baixa" : "Machucado";
-  const mostrarBadges = chave === "pv" || chave === "sanidade";
+  const maximoCalculado = vital.calculado;
 
   return (
-    <div className="rounded-xl border border-border bg-background p-3">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          {rotulo}
-        </span>
-        <span className="flex flex-wrap items-center gap-1">
-          {vital.sobrescrito ? <Badge variante="destaque">Sobrescrito</Badge> : null}
-          {mostrarBadges && critico ? <Badge variante="erro">{rotuloCritico}</Badge> : null}
-          {mostrarBadges && reduzido ? <Badge variante="alerta">{rotuloReduzido}</Badge> : null}
-        </span>
-      </div>
-
+    <div className="card-interativo min-w-0 rounded-xl border border-border/80 bg-card/70 p-3">
       <BarraVital
         rotulo={rotulo}
         atual={estado.atual}
         maximo={vital.maxEfetivo}
         temporario={estado.temporario}
         variante={variante}
+        sobrescreverMax={estado.sobrescreverMax}
+        onAlterarAtual={(valor) => onPatch({ atual: valor })}
+        onAlterarTemporario={(valor) => onPatch({ temporario: valor })}
+        onAlterarMaximo={(valor) => onPatch({ sobrescreverMax: valor })}
       />
-
-      <div className="mt-2 flex flex-wrap items-end gap-2">
-        <div className="flex gap-1" role="group" aria-label={`Ajustes rápidos de ${rotulo}`}>
-          {AJUSTES_RAPIDOS.map((delta) => (
-            <Botao
-              key={delta}
-              variante="contorno"
-              tamanho="sm"
-              aria-label={`${delta > 0 ? "Somar" : "Subtrair"} ${Math.abs(delta)} em ${rotulo}`}
-              onClick={() => onPatch({ atual: Math.max(0, estado.atual + delta) })}
-            >
-              {delta > 0 ? `+${delta}` : delta}
-            </Botao>
-          ))}
-        </div>
-
-        <CampoNumeroFicha
-          id={`${idBase}-atual`}
-          rotulo="Atual"
-          valor={estado.atual}
-          minimo={0}
-          onValor={(valor) => onPatch({ atual: valor })}
-          rotuloOculto
-          className="w-20"
-        />
-
-        <CampoNumeroFicha
-          id={`${idBase}-temporario`}
-          rotulo="Temporário"
-          valor={estado.temporario}
-          minimo={0}
-          onValor={(valor) => onPatch({ temporario: valor })}
-          rotuloOculto
-          className="w-20"
-        />
-      </div>
-
       <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
-        Máximo do motor: {vital.calculado}
+        Máximo do motor: <span className="font-[var(--font-mono)] tabular-nums">{maximoCalculado}</span>
         {vital.sobrescrito ? ` · em uso: ${vital.maxEfetivo}` : ""} · temporário não altera o máximo
       </p>
-
-      <button
-        type="button"
-        onClick={() => setAjustandoMaximo((valor) => !valor)}
-        aria-expanded={ajustandoMaximo}
-        aria-controls={idPainelMaximo}
-        className={cn(
-          "mt-2 inline-flex items-center gap-1 text-[11px] text-muted-foreground underline-offset-4",
-          "hover:text-foreground hover:underline focus-visible:outline-none",
-          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          "focus-visible:ring-offset-background"
-        )}
-      >
-        Ajustar máximo
-        <span aria-hidden="true">{ajustandoMaximo ? "▾" : "▸"}</span>
-      </button>
-
-      {ajustandoMaximo ? (
-        <div id={idPainelMaximo} className="mt-2 space-y-2 rounded-lg border border-border p-2">
-          <p className="text-[11px] leading-snug text-muted-foreground">
-            O motor calcula {vital.calculado}. Um valor manual (inclusive 0) substitui esse máximo;
-            restaurar volta ao automático.
-          </p>
-          <CampoNumeroFicha
-            id={`${idBase}-override`}
-            rotulo="Máximo manual"
-            valor={vital.sobrescreverMax ?? vital.calculado}
-            minimo={0}
-            onValor={(valor) => onPatch({ sobrescreverMax: valor })}
-          />
-          <Botao
-            variante="contorno"
-            tamanho="sm"
-            larguraTotal
-            onClick={() => onPatch({ sobrescreverMax: null })}
-            disabled={!vital.sobrescrito}
-          >
-            Restaurar automático
-          </Botao>
-        </div>
-      ) : null}
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
 // Item de derivado
 // ---------------------------------------------------------------------------
 
