@@ -113,12 +113,12 @@ export function PainelConvites({ campanhaId, campanhaNome, ehMestre }: PropsPain
       {erro ? <div className="mb-3"><AvisoEstado variante="erro" titulo="Não foi possível concluir">{erro}</AvisoEstado></div> : null}
       {sucesso ? <div className="mb-3"><AvisoEstado variante="sucesso">{sucesso}</AvisoEstado></div> : null}
       {carregando ? <p className="py-4 text-sm text-muted-foreground">Carregando convites…</p> : (
-        <div className="space-y-4">
-          <section className="space-y-2">
+        <div className="divide-y divide-border">
+          <section className="space-y-2 py-3 first:pt-0">
             <div className="flex items-center gap-2"><h3 className="text-sm font-semibold">Ativos</h3><Badge variante="sucesso">{ativos.length}</Badge></div>
             {ativos.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum convite ativo. Gere um código para começar.</p> : ativos.map((convite) => (
               <div key={convite.id} className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3 sm:flex-row sm:items-center">
-                <code className="min-w-0 flex-1 break-all font-mono text-sm tracking-wide">{convite.codigo}</code>
+                <code className="min-w-0 flex-1 break-all font-[var(--font-mono)] tabular-nums text-sm tracking-wide">{convite.codigo}</code>
                 <div className="flex shrink-0 gap-2">
                   <Botao variante="contorno" tamanho="sm" onClick={() => void copiar(convite)}>{copiadoId === convite.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{copiadoId === convite.id ? "Copiado" : "Copiar"}</Botao>
                   <Botao variante="perigo" tamanho="sm" carregando={revogandoId === convite.id} onClick={() => void revogar(convite)}><X className="h-3.5 w-3.5" />Revogar</Botao>

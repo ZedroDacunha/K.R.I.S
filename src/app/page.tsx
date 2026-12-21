@@ -11,10 +11,12 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, Download, FileJson, Plus, ScrollText, Users } from "lucide-react";
+import { ArrowRight, Plus, Users, Sparkles } from "lucide-react";
+import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
+import { TEMAS_ELEMENTAIS, useTemaStore } from "@/store/temaStore";
+import { supabaseEstaConfigurado } from "@/lib/supabase/client";
 
-import { ImportarFichaJson } from "@/components/ficha/ImportarFichaJson";
-import { AvisoEstado, Badge, Cartao } from "@/components/ui/controles";
+import { AvisoEstado, Badge } from "@/components/ui/controles";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import { listarFichas } from "@/lib/db/fichas";
 import { formatarDataHora } from "@/lib/utils/data";
@@ -44,145 +46,45 @@ export default function PaginaInicial() {
 
   const recentes = useMemo(() => fichas.slice(0, 3), [fichas]);
 
+  const tema = useTemaStore((estado) => estado.tema);
+  const selecionarTema = useTemaStore((estado) => estado.selecionarTema);
+  const nuvemConfigurada = supabaseEstaConfigurado();
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-10 md:py-14">
-      <header className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">
-          Projeto de fã não oficial · gratuito e sem monetização
-        </p>
-        <h1 className="text-4xl font-bold tracking-tight md:text-5xl">K.R.I.S</h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Fichas digitais e gestão de mesas para RPG investigativo paranormal. Nome de trabalho
-          temporário; foco em legibilidade durante as sessões.
-        </p>
-      </header>
-
-      {erro ? (
-        <AvisoEstado variante="erro" titulo="Não foi possível ler o banco local">
-          {erro}
-        </AvisoEstado>
-      ) : null}
-
-      <Cartao
-        titulo="Fase 1 — dados salvos neste navegador"
-        descricao="As fichas vivem no IndexedDB do seu dispositivo. Não há conta, servidor nem sincronização nesta fase."
-        acoes={<Badge variante="destaque">offline-first</Badge>}
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-lg border border-border bg-background p-4">
-            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-              Fichas salvas
-            </p>
-            <p className="mt-1 text-3xl font-semibold tabular-nums text-foreground">
-              {carregando ? "—" : fichas.length}
-            </p>
-            <p className="text-[11px] text-muted-foreground">
-              {carregando ? "Lendo o banco local…" : "somente neste navegador"}
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-border bg-background p-4 sm:col-span-2">
-            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-              Últimos agentes editados
-            </p>
-            {carregando ? (
-              <p className="mt-1 text-sm text-muted-foreground">Carregando…</p>
-            ) : recentes.length === 0 ? (
-              <p className="mt-1 text-sm text-muted-foreground">
-                Nenhuma ficha ainda — crie a primeira ou importe um arquivo JSON.
-              </p>
-            ) : (
-              <ul className="mt-2 space-y-1.5">
-                {recentes.map((ficha) => (
-                  <li key={ficha.id}>
-                    <Link
-                      href={`/agentes/${ficha.id}`}
-                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <span className="min-w-0 truncate">
-                        <span className="font-medium text-foreground">{ficha.nome}</span>
-                        <span className="ml-2 text-xs text-muted-foreground">
-                          {CLASSES_POR_CHAVE[ficha.classe].rotulo} · NEX {ficha.progressao.nex}%
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">
-                        {formatarDataHora(ficha.atualizadoEm)}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-10 md:py-14">
+      <header className="anim-entrada relative overflow-hidden rounded-3xl border border-border bg-card px-6 py-10 sm:px-10 md:py-14">
+        <div className="pointer-events-none absolute -right-10 -top-16 opacity-[0.07]"><EmblemaElemento elemento="padrao" className="h-80 w-80" /></div>
+        <div className="relative max-w-3xl space-y-5">
+          <div className="flex items-center gap-3"><span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-[var(--font-mono)] text-[10px] tracking-widest text-accent">v1.0.0</span><span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Arquivo paranormal</span></div>
+          <h1 className="font-[var(--font-titulo)] text-5xl font-bold tracking-tight sm:text-6xl">K.R.I.S<span className="text-accent">.</span></h1>
+          <p className="max-w-xl text-base leading-relaxed text-muted-foreground">Fichas digitais e ferramentas de mesa para organizar suas investigações paranormais.</p>
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Link href="/agentes" className="btn-tatil inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-foreground"><Users className="h-4 w-4" />Acessar Agentes</Link>
+            <Link href="/agentes/novo" className="btn-tatil inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-5 text-sm font-medium hover:bg-muted"><Plus className="h-4 w-4" />Novo Agente</Link>
+            <Link href="/campanhas" className="btn-tatil inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-5 text-sm font-medium hover:bg-muted"><Sparkles className="h-4 w-4" />Campanhas</Link>
           </div>
         </div>
-      </Cartao>
+      </header>
 
-      <section aria-labelledby="acoes-rapidas" className="space-y-3">
-        <h2 id="acoes-rapidas" className="text-lg font-semibold">
-          Ações rápidas
-        </h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <Link
-            href="/agentes"
-            className="group rounded-xl border border-border bg-card p-5 transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Users aria-hidden="true" className="h-5 w-5 text-accent" />
-            <h3 className="mt-2 font-semibold group-hover:text-accent">Meus Agentes</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Lista, busca por classe e ações de duplicar, exportar e excluir.
-            </p>
-            <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent">
-              Abrir /agentes <ArrowRight aria-hidden="true" className="h-3 w-3" />
-            </span>
-          </Link>
-
-          <Link
-            href="/agentes/novo"
-            className="group rounded-xl border border-border bg-card p-5 transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Plus aria-hidden="true" className="h-5 w-5 text-accent" />
-            <h3 className="mt-2 font-semibold group-hover:text-accent">Novo Agente</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Wizard em 4 etapas: atributos, origem, classe/NEX e identidade.
-            </p>
-            <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent">
-              Abrir /agentes/novo <ArrowRight aria-hidden="true" className="h-3 w-3" />
-            </span>
-          </Link>
-
-          <div className="rounded-xl border border-border bg-card p-5">
-            <FileJson aria-hidden="true" className="h-5 w-5 text-accent" />
-            <h3 className="mt-2 font-semibold">Importar JSON</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Valida versão, edição e campos; o motor recalcula os derivados.
-            </p>
-            <div className="mt-3">
-              <ImportarFichaJson aoImportar={() => void recarregar()} tamanho="sm" />
-            </div>
-          </div>
+      <section className="anim-entrada space-y-4" aria-labelledby="temas-elementos">
+        <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">Personalização</p><h2 id="temas-elementos" className="font-[var(--font-titulo)] text-xl font-semibold">Temas dos Elementos</h2></div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {TEMAS_ELEMENTAIS.map((opcao) => <button key={opcao.id} type="button" onClick={() => void selecionarTema(opcao.id)} aria-pressed={tema === opcao.id}
+            className={tema === opcao.id ? "card-interativo flex min-h-16 items-center gap-3 rounded-xl border border-accent bg-accent/10 px-3 text-left shadow-[0_0_22px_-12px_var(--accent)]" : "card-interativo flex min-h-16 items-center gap-3 rounded-xl border border-border bg-card px-3 text-left hover:border-accent/50"}>
+            <EmblemaElemento elemento={opcao.id} className="h-7 w-7 shrink-0 text-accent" /><span className="min-w-0"><span className="block text-sm font-medium">{opcao.id === "padrao" ? "Padrão" : opcao.nome}</span><span className="block truncate text-[10px] text-muted-foreground">{tema === opcao.id ? "Ativo" : opcao.descricao}</span></span>
+          </button>)}
         </div>
       </section>
 
-      <Cartao espacamento="compacto" className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        <ScrollText aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
-        <div className="space-y-1 text-xs leading-relaxed text-muted-foreground">
-          <p className="flex items-center gap-1.5 font-medium text-foreground">
-            <Download aria-hidden="true" className="h-3.5 w-3.5" />
-            Nenhum dado sai do dispositivo na Fase 1
-          </p>
-          <p>
-            Limpar os dados do navegador apaga as fichas. Exporte um backup <code>.json</code> em{" "}
-            <Link href="/agentes" className="text-accent underline-offset-4 hover:underline">
-              Meus Agentes
-            </Link>{" "}
-            sempre que terminar uma sessão.
-          </p>
-          <p>
-            Projeto de fã não oficial, gratuito e sem monetização; contém material gerado/assistido
-            por inteligência artificial.
-          </p>
-        </div>
-      </Cartao>
-    </div>
+      {erro ? <AvisoEstado variante="erro" titulo="Não foi possível ler o banco local">{erro}</AvisoEstado> : null}
+      <section className="anim-entrada space-y-4" aria-labelledby="agentes-recentes">
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">Seu arquivo</p><h2 id="agentes-recentes" className="font-[var(--font-titulo)] text-xl font-semibold">Agentes recentes</h2></div><Link href="/agentes" className="text-xs font-medium text-accent hover:underline">Ver todos <ArrowRight className="inline h-3 w-3" /></Link></div>
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3"><div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">Fichas salvas neste dispositivo</p><p className="font-[var(--font-titulo)] text-3xl font-semibold tabular-nums">{carregando ? "—" : fichas.length}</p></div><Badge variante="destaque">{nuvemConfigurada ? "Nuvem disponível" : "Modo local"}</Badge></div>
+        {carregando ? <p role="status" className="py-5 text-sm text-muted-foreground">Lendo fichas locais…</p> : recentes.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border px-5 py-8 text-center"><EmblemaElemento elemento="padrao" className="mx-auto mb-3 h-8 w-8 text-accent/60" /><p className="text-sm text-muted-foreground">Nenhuma ficha por enquanto.</p><Link href="/agentes/novo" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground"><Plus className="h-4 w-4" />Criar agente</Link></div>
+        ) : <ul className="grid gap-3 md:grid-cols-3">{recentes.map((ficha, indice) => <li key={ficha.id} style={{ "--indice": indice } as import("react").CSSProperties} className="anim-entrada anim-stagger"><Link href={`/agentes/${ficha.id}`} className="card-interativo block rounded-xl border border-border bg-card p-4"><div className="flex items-center gap-3">{ficha.avatarUrl ? <img src={ficha.avatarUrl} alt="" className="h-11 w-11 rounded-lg object-cover" /> : <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-accent/10 font-[var(--font-titulo)] text-sm text-accent">{ficha.nome.slice(0,2).toUpperCase()}</span>}<span className="min-w-0 flex-1"><strong className="block truncate font-[var(--font-titulo)]">{ficha.nome}</strong><span className="block font-[var(--font-mono)] text-[10px] text-muted-foreground">{CLASSES_POR_CHAVE[ficha.classe].rotulo} · NEX {ficha.progressao.nex}%</span></span></div><div className="mt-3 grid grid-cols-3 gap-2 text-[10px] font-[var(--font-mono)] text-muted-foreground">{([{label:"PV",value:ficha.vitais.pv.atual,max:ficha.vitais.pv.max},{label:"PE",value:ficha.vitais.pe.atual,max:ficha.vitais.pe.max},{label:"SAN",value:ficha.vitais.sanidade.atual,max:ficha.vitais.sanidade.max}] as const).map(v=><span key={v.label}>{v.label} <b className="tabular-nums text-foreground">{v.value}/{v.max}</b></span>)}</div><div className="mt-2 h-1 overflow-hidden rounded-full bg-muted"><div className="vital-barra-fill h-full rounded-full bg-accent" style={{width:`${ficha.vitais.pv.max > 0 ? Math.max(0,Math.min(100,ficha.vitais.pv.atual/ficha.vitais.pv.max*100)) : 0}%`}} /></div></Link></li>)}</ul>}
+      </section>
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-[11px] text-muted-foreground"><span>Projeto pessoal e gratuito · fichas locais disponíveis offline.</span><span>{nuvemConfigurada ? "Sincronização em nuvem disponível para recursos compatíveis." : "Modo local/offline · Supabase não configurado."}</span></footer>
+    </main>
   );
 }

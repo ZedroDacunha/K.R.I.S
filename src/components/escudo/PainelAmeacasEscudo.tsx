@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Copy, Eye, EyeOff, Plus, RefreshCw, Shield, Swords, Trash2 } from "lucide-react";
+import { Copy, Eye, EyeOff, Plus, RefreshCw, Search, Shield, Swords, Trash2 } from "lucide-react";
+import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
 
 import { FormularioAmeaca, DADOS_AMEACA_VAZIOS } from "@/components/escudo/FormularioAmeaca";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
@@ -252,6 +253,7 @@ export function PainelAmeacasEscudo({
 
   return (
     <section className="space-y-4" aria-labelledby="titulo-ameacas">
+      <p className="rounded-xl border border-accent/20 bg-accent/5 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">A visibilidade define quais ameaças os jogadores conseguem consultar. As alterações sincronizam em tempo real; use <strong className="font-medium text-foreground">Atualizar ameaças</strong> quando precisar buscar os dados novamente.</p>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <h2 id="titulo-ameacas" className="text-lg font-semibold">Ameaças / NPCs</h2>
@@ -276,18 +278,12 @@ export function PainelAmeacasEscudo({
         </div>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+      <div className="space-y-3">
         <CampoTexto id="busca-ameacas" rotulo="Buscar por nome" placeholder="Digite o nome da ameaça"
           value={busca} onChange={(evento) => setBusca(evento.target.value)} />
         {ehMestre ? (
-          <div className="space-y-1.5">
-            <label htmlFor="filtro-ameacas" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Exibição</label>
-            <select id="filtro-ameacas" className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm"
-              value={filtro} onChange={(evento) => setFiltro(evento.target.value as FiltroAmeacas)}>
-              <option value="todas">Todas</option>
-              <option value="visiveis">Visíveis</option>
-              <option value="ocultas">Ocultas</option>
-            </select>
+          <div role="tablist" aria-label="Filtrar ameaças" className="flex gap-5 overflow-x-auto border-b border-border">
+            {([{ id: "todas", label: "Todas" }, { id: "visiveis", label: "Visíveis" }, { id: "ocultas", label: "Ocultas" }] as const).map((opcao) => <button key={opcao.id} type="button" role="tab" aria-selected={filtro === opcao.id} onClick={() => setFiltro(opcao.id)} className={filtro === opcao.id ? "tab-link tab-ativa min-h-10 whitespace-nowrap text-sm" : "tab-link min-h-10 whitespace-nowrap text-sm"}>{opcao.label}</button>)}
           </div>
         ) : null}
       </div>
@@ -308,7 +304,7 @@ export function PainelAmeacasEscudo({
           const estado = estadoQualitativo(ameaca);
           const percentualPv = dados.pvMax > 0 ? Math.max(0, Math.min(100, (dados.pvAtual / dados.pvMax) * 100)) : 0;
           return (
-            <article key={ameaca.id} className="space-y-4 rounded-xl border border-border bg-card p-4">
+            <article key={ameaca.id} className="card-interativo relative isolate space-y-4 overflow-hidden rounded-xl border border-border bg-card p-4"><EmblemaElemento elemento="sangue" className="pointer-events-none absolute -left-5 -top-5 -z-10 h-28 w-28 text-vital-pv/10" />
               <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-2">
                   <h3 className="break-words text-base font-semibold">{dados.nome}</h3>
@@ -339,7 +335,7 @@ export function PainelAmeacasEscudo({
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`Pontos de vida de ${dados.nome}`}
                       aria-valuemin={0} aria-valuemax={Math.max(1, dados.pvMax)} aria-valuenow={dados.pvAtual}>
-                      <div className="h-full rounded-full bg-vital-pv transition-[width]" style={{ width: `${percentualPv}%` }} />
+                      <div className={`vital-barra-fill h-full rounded-full bg-vital-pv transition-[width] ${dados.pvAtual === 0 ? "fx-morrendo" : dados.pvMax > 0 && dados.pvAtual <= Math.floor(dados.pvMax / 2) ? "fx-machucado" : ""}`} style={{ width: `${percentualPv}%` }} />
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {[-10, -5, -1, 1, 5, 10].map((delta) => (

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, ChevronDown, ChevronUp, Plus, RefreshCw, Swords, Users, X } from "lucide-react";
+import { CalendarDays, ChevronDown, Plus, RefreshCw, Swords, Users, Trash2, Ticket, X } from "lucide-react";
+import { EmblemaElemento, type ElementoKris } from "@/components/tema/EmblemaElemento";
 
 import { PainelAgentesCampanha } from "@/components/campanhas/PainelAgentesCampanha";
 import { PainelConvites } from "@/components/campanhas/PainelConvites";
 import { PainelMembrosCampanha } from "@/components/campanhas/PainelMembrosCampanha";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
-import { AvisoEstado, Badge, Botao, CampoTexto, Cartao } from "@/components/ui/controles";
+import { AvisoEstado, Botao, CampoTexto } from "@/components/ui/controles";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
 import { criarCampanha, entrarPorCodigoConvite, excluirCampanha, listarMinhasCampanhas } from "@/lib/supabase/campanhas";
 import { codigoConviteSchema, criarCampanhaSchema } from "@/schemas/campanha";
@@ -16,11 +17,13 @@ import type { Campanha } from "@/schemas/campanha";
 
 type EstadoAcesso = "carregando" | "offline" | "login" | "pronto" | "erro";
 type PainelAberto = "agentes" | "membros" | "convites";
+const ELEMENTOS_CAPA: ElementoKris[] = ["padrao", "sangue", "conhecimento", "energia", "morte", "medo"];
+function indiceCapa(id: string): number { let hash = 0; for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) | 0; return Math.abs(hash) % ELEMENTOS_CAPA.length; }
 
 function formatarData(data: string): string {
   const valor = new Date(data);
   if (Number.isNaN(valor.getTime())) return "Data indisponível";
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(valor);
+  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" }).format(valor);
 }
 
 export default function PaginaCampanhas() {
@@ -39,6 +42,7 @@ export default function PaginaCampanhas() {
   const [campanhaSelecionada, setCampanhaSelecionada] = useState<string | null>(null);
   const [painelAberto, setPainelAberto] = useState<PainelAberto>("agentes");
   const [paraExcluir, setParaExcluir] = useState<Campanha | null>(null);
+  const [formularioTopo, setFormularioTopo] = useState<"criar" | "entrar" | null>(null);
   const [excluindo, setExcluindo] = useState(false);
 
   const recarregar = useCallback(async () => {
@@ -152,109 +156,71 @@ export default function PaginaCampanhas() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8">
-      <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent">Fase 3 · Gestão de mesas</p>
-          <h1 className="text-3xl font-bold tracking-tight">Campanhas</h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">Crie mesas, convide jogadores e organize as fichas compartilhadas.</p>
+    <main className="mx-auto w-full max-w-7xl px-4 py-8 md:py-10">
+      <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Gestão de mesas</p><h1 className="mt-1 font-[var(--font-titulo)] text-3xl font-bold tracking-tight">Campanhas</h1><p className="mt-1 text-sm text-muted-foreground"><span className="font-[var(--font-titulo)] text-base font-semibold tabular-nums">Campanhas: {campanhas.length}</span></p></div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-tatil inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground" onClick={() => setFormularioTopo(formularioTopo === "criar" ? null : "criar")}><Plus className="h-4 w-4" />Nova Campanha</button>
+          <button type="button" className="btn-tatil inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm hover:bg-muted" onClick={() => setFormularioTopo(formularioTopo === "entrar" ? null : "entrar")}><Ticket className="h-4 w-4" />Entrar com Código</button>
+          <button type="button" aria-label="Atualizar campanhas" className="btn-tatil flex h-10 w-10 items-center justify-center rounded-lg border border-border" onClick={() => void recarregar()} disabled={estadoAcesso !== "pronto" || carregando}><RefreshCw className="h-4 w-4" /></button>
         </div>
-        <Botao variante="contorno" onClick={() => void recarregar()} disabled={estadoAcesso !== "pronto" || carregando}>
-          <RefreshCw className="h-4 w-4" />Atualizar
-        </Botao>
       </header>
 
+      {formularioTopo ? <section data-aberto="true" className="acordeao mb-6 rounded-2xl border border-border bg-card p-4" aria-label={formularioTopo === "criar" ? "Criar campanha" : "Entrar em campanha"}>
+        <div className="mb-3 flex items-center justify-between"><h2 className="font-[var(--font-titulo)] font-semibold">{formularioTopo === "criar" ? "Nova mesa" : "Entrar com código"}</h2><button type="button" className="btn-tatil flex h-10 w-10 items-center justify-center rounded-lg hover:bg-muted" aria-label="Fechar painel" onClick={() => setFormularioTopo(null)}><X className="h-4 w-4" /></button></div>
+        <div className="acordeao-conteudo grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          {formularioTopo === "criar" ? <><CampoTexto id="nova-campanha-nome" rotulo="Nome da campanha" placeholder="Mesa de Teste" value={nome} onChange={(evento) => setNome(evento.target.value)} erro={erroNome} obrigatorio maxLength={100} /><Botao className="self-end" onClick={() => void criar()} carregando={criando}><Plus className="h-4 w-4" />Criar campanha</Botao></> :
+          <><CampoTexto id="campanha-codigo-convite" rotulo="Código de convite" placeholder="Cole o código recebido" value={codigo} onChange={(evento) => setCodigo(evento.target.value)} erro={erroCodigo} obrigatorio autoComplete="off" /><Botao className="self-end" onClick={() => void entrar()} carregando={entrando}><Users className="h-4 w-4" />Entrar na campanha</Botao></>}
+        </div>
+      </section> : null}
+
       {estadoAcesso === "carregando" ? <p role="status" className="py-12 text-center text-sm text-muted-foreground">Verificando conexão e sessão…</p> : null}
-      {estadoAcesso === "offline" ? (
-        <div className="space-y-4">
-          <AvisoEstado variante="alerta" titulo="Campanhas precisam da nuvem">O Supabase não está configurado neste ambiente. As fichas locais continuam disponíveis, mas criação de campanhas, convites e sincronização exigem conexão com o Supabase.</AvisoEstado>
-          <Link href="/agentes" className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-sm font-medium text-foreground hover:bg-muted">Voltar para Agentes</Link>
-        </div>
-      ) : null}
-      {estadoAcesso === "login" ? (
-        <div className="space-y-4">
-          <AvisoEstado variante="info" titulo="Entre para acessar Campanhas">Sua conta conecta suas campanhas e permite participar de mesas compartilhadas.</AvisoEstado>
-          <div className="flex flex-wrap gap-2"><Link href="/login" className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent/90">Entrar na conta</Link><Link href="/cadastro" className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted">Criar conta</Link><Link href="/agentes" className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted">Voltar para Agentes</Link></div>
-        </div>
-      ) : null}
+      {estadoAcesso === "offline" ? <div className="space-y-4"><AvisoEstado variante="alerta" titulo="Campanhas precisam da nuvem">O Supabase não está configurado neste ambiente. As fichas locais continuam disponíveis, mas criação de campanhas, convites e sincronização exigem conexão com o Supabase.</AvisoEstado><Link href="/agentes" className="btn-tatil inline-flex min-h-10 items-center rounded-lg border border-border px-4 text-sm">Voltar para Agentes</Link></div> : null}
+      {estadoAcesso === "login" ? <div className="space-y-4"><AvisoEstado variante="info" titulo="Entre para acessar Campanhas">Sua conta conecta suas campanhas e permite participar de mesas compartilhadas.</AvisoEstado><div className="flex flex-wrap gap-2"><Link href="/login" className="btn-tatil inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground">Entrar na conta</Link><Link href="/cadastro" className="btn-tatil inline-flex min-h-10 items-center rounded-lg border border-border px-4 text-sm">Criar conta</Link><Link href="/agentes" className="btn-tatil inline-flex min-h-10 items-center rounded-lg border border-border px-4 text-sm">Voltar para Agentes</Link></div></div> : null}
       {estadoAcesso === "erro" ? <AvisoEstado variante="erro" titulo="Não foi possível verificar sua conta">Confira a configuração do Supabase e tente novamente.</AvisoEstado> : null}
 
       {estadoAcesso === "pronto" ? <>
-        {erro ? <div className="mb-4"><AvisoEstado variante="erro" titulo="Não foi possível concluir">{erro}</AvisoEstado></div> : null}
-        {sucesso ? <div className="mb-4"><AvisoEstado variante="sucesso">{sucesso}</AvisoEstado></div> : null}
-
-        <section aria-label="Ações de campanha" className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Cartao espacamento="compacto" titulo="Criar campanha" descricao="Abra uma nova mesa e convide seus jogadores.">
-            <div className="space-y-3">
-              <CampoTexto id="nova-campanha-nome" rotulo="Nome da campanha" placeholder="Mesa de Teste" value={nome}
-                onChange={(evento) => setNome(evento.target.value)} erro={erroNome} obrigatorio maxLength={100} />
-              <Botao onClick={() => void criar()} carregando={criando}><Plus className="h-4 w-4" />Criar campanha</Botao>
-            </div>
-          </Cartao>
-          <Cartao espacamento="compacto" titulo="Entrar com código" descricao="Cole o código de convite que recebeu do mestre.">
-            <div className="space-y-3">
-              <CampoTexto id="campanha-codigo-convite" rotulo="Código de convite" placeholder="Cole o código recebido" value={codigo}
-                onChange={(evento) => setCodigo(evento.target.value)} erro={erroCodigo} obrigatorio autoComplete="off" />
-              <Botao onClick={() => void entrar()} carregando={entrando}><Users className="h-4 w-4" />Entrar na campanha</Botao>
-            </div>
-          </Cartao>
-        </section>
-
-        <section aria-label="Minhas campanhas">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div><h2 className="text-xl font-semibold">Minhas campanhas</h2><p className="text-xs text-muted-foreground">{campanhas.length} campanha(s) disponível(is) para sua conta.</p></div>
-            {carregando ? <span className="text-xs text-muted-foreground">Atualizando…</span> : null}
-          </div>
-          {carregando && campanhas.length === 0 ? <p role="status" className="py-10 text-center text-sm text-muted-foreground">Carregando campanhas…</p> : campanhas.length === 0 ? (
-            <Cartao className="py-12 text-center">
-              <div className="mx-auto flex max-w-md flex-col items-center gap-3">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground"><Swords className="h-6 w-6" /></span>
-                <h3 className="text-lg font-semibold">Nenhuma campanha por enquanto</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">Crie sua primeira mesa acima ou cole um código de convite recebido de outro mestre.</p>
-              </div>
-            </Cartao>
-          ) : (
-            <ul className="space-y-4">
-              {campanhas.map((campanha) => {
-                const ehMestre = campanha.mestreId === usuarioId;
-                const painelEstaAberto = campanhaSelecionada === campanha.id;
-                return <li key={campanha.id}>
-                  <Cartao espacamento="compacto" className="space-y-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                      <div className="min-w-0 flex-1">
-                        <div className="mb-1 flex flex-wrap items-center gap-2"><h3 className="text-lg font-semibold">{campanha.nome}</h3><Badge variante={ehMestre ? "destaque" : "neutro"}>{ehMestre ? "Mestre" : "Jogador"}</Badge></div>
-                        <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />Criada em {formatarData(campanha.criadoEm)}</p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link href={"/escudo/" + campanha.id} className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-medium text-accent-foreground transition-colors hover:bg-accent/90"><Swords className="h-4 w-4" />Abrir Escudo</Link>
-                        {ehMestre ? <Botao variante="perigo" tamanho="sm" onClick={() => setParaExcluir(campanha)}><X className="h-3.5 w-3.5" />Excluir</Botao> : null}
-                      </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground">A tela do Escudo será disponibilizada na próxima etapa.</p>
-                    <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-                      <Botao variante={painelEstaAberto && painelAberto === "agentes" ? "secundario" : "contorno"} tamanho="sm" onClick={() => alternarPainel(campanha.id, "agentes")}><Swords className="h-3.5 w-3.5" />Agentes</Botao>
-                      <Botao variante={painelEstaAberto && painelAberto === "membros" ? "secundario" : "contorno"} tamanho="sm" onClick={() => alternarPainel(campanha.id, "membros")}><Users className="h-3.5 w-3.5" />Membros</Botao>
-                      {ehMestre ? <Botao variante={painelEstaAberto && painelAberto === "convites" ? "secundario" : "contorno"} tamanho="sm" onClick={() => alternarPainel(campanha.id, "convites")}><Plus className="h-3.5 w-3.5" />Convites</Botao> : null}
-                      {painelEstaAberto ? <Botao variante="fantasma" tamanho="sm" className="ml-auto" onClick={() => setCampanhaSelecionada(null)}><ChevronUp className="h-3.5 w-3.5" />Fechar painel</Botao> : <span className="ml-auto inline-flex items-center text-xs text-muted-foreground"><ChevronDown className="h-3.5 w-3.5" />Gerenciar</span>}
-                    </div>
-                    {painelEstaAberto ? <div className="space-y-3">
-                      {painelAberto === "agentes" ? <PainelAgentesCampanha campanhaId={campanha.id} usuarioId={usuarioId ?? ""} ehMestre={ehMestre} /> : null}
-                      {painelAberto === "membros" ? <PainelMembrosCampanha campanhaId={campanha.id} mestreId={campanha.mestreId} usuarioId={usuarioId ?? ""} ehMestre={ehMestre} /> : null}
-                      {painelAberto === "convites" && ehMestre ? <PainelConvites campanhaId={campanha.id} campanhaNome={campanha.nome} ehMestre={ehMestre} /> : null}
-                    </div> : null}
-                  </Cartao>
-                </li>;
-              })}
-            </ul>
-          )}
-        </section>
+        {erro ? <div className="mb-3"><AvisoEstado variante="erro" titulo="Não foi possível concluir">{erro}</AvisoEstado></div> : null}
+        {sucesso ? <div className="mb-3"><AvisoEstado variante="sucesso">{sucesso}</AvisoEstado></div> : null}
+        {carregando && campanhas.length === 0 ? <p role="status" className="py-10 text-center text-sm text-muted-foreground">Carregando campanhas…</p> : campanhas.length === 0 ? (
+          <section className="rounded-2xl border border-dashed border-border px-5 py-14 text-center"><Swords className="mx-auto mb-3 h-8 w-8 text-accent/70" /><h2 className="font-[var(--font-titulo)] text-xl font-semibold">Nenhuma campanha por enquanto</h2><p className="mt-2 text-sm text-muted-foreground">Crie uma mesa ou entre com um código de convite.</p></section>
+        ) : <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {campanhas.map((campanha, indice) => {
+            const ehMestre = campanha.mestreId === usuarioId;
+            const painelEstaAberto = campanhaSelecionada === campanha.id;
+            const elemento = ELEMENTOS_CAPA[indiceCapa(campanha.id)];
+            const corElemento = elemento === "padrao" ? "var(--accent)" : `var(--elemento-${elemento})`;
+            return <li key={campanha.id} style={{ "--indice": indice } as import("react").CSSProperties} className="anim-entrada anim-stagger">
+              <article className="card-interativo overflow-hidden rounded-2xl border border-border bg-card">
+                <div className="relative aspect-video overflow-hidden" style={{ background: `radial-gradient(ellipse at 18% 18%, hsl(${corElemento} / .42), transparent 58%), radial-gradient(ellipse at 82% 75%, hsl(var(--accent) / .24), transparent 55%), linear-gradient(135deg, hsl(var(--background)), hsl(var(--card)))` }}>
+                  <EmblemaElemento elemento={elemento} className="absolute -right-5 -top-8 h-48 w-48 text-foreground/10" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-background via-background/15 to-transparent" />
+                  <div className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-background/60 px-2.5 py-1 text-xs backdrop-blur"><Users className="h-3.5 w-3.5" /><span className="tabular-nums">Mesa</span></div>
+                  {ehMestre ? <button type="button" aria-label={`Excluir campanha ${campanha.nome}`} onClick={() => setParaExcluir(campanha)} className="btn-tatil absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-border/50 bg-background/60 text-muted-foreground backdrop-blur hover:text-vital-pv"><Trash2 className="h-4 w-4" /></button> : null}
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
+                    <div className="min-w-0"><h2 className="truncate font-[var(--font-titulo)] text-xl font-semibold">{campanha.nome}</h2><p className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground"><CalendarDays className="h-3 w-3" />Iniciada em {formatarData(campanha.criadoEm)} <span>·</span> {ehMestre ? "Mestre" : "Jogador"}</p></div>
+                    <Link href={"/escudo/" + campanha.id} className="btn-tatil inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground"><Swords className="h-3.5 w-3.5" />Acessar</Link>
+                  </div>
+                </div>
+                <div className="p-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["agentes", "membros", ...(ehMestre ? ["convites"] : [])] as PainelAberto[]).map((painel) => <button key={painel} type="button" aria-expanded={painelEstaAberto && painelAberto === painel} onClick={() => alternarPainel(campanha.id, painel)} className={painelEstaAberto && painelAberto === painel ? "tab-link tab-ativa min-h-10 px-3 text-xs" : "tab-link min-h-10 px-3 text-xs"}>{painel === "agentes" ? "Agentes" : painel === "membros" ? "Membros" : "Convites"}<ChevronDown className={`seta-acordeao ml-1 inline h-3 w-3 ${painelEstaAberto && painelAberto === painel ? "rotate-180" : ""}`} /></button>)}
+                  </div>
+                  {painelEstaAberto ? <div className="acordeao" data-aberto="true"><div className="acordeao-conteudo mt-3 border-t border-border pt-3">
+                    {painelAberto === "agentes" ? <PainelAgentesCampanha campanhaId={campanha.id} usuarioId={usuarioId ?? ""} ehMestre={ehMestre} /> : null}
+                    {painelAberto === "membros" ? <PainelMembrosCampanha campanhaId={campanha.id} mestreId={campanha.mestreId} usuarioId={usuarioId ?? ""} ehMestre={ehMestre} /> : null}
+                    {painelAberto === "convites" && ehMestre ? <PainelConvites campanhaId={campanha.id} campanhaNome={campanha.nome} ehMestre={ehMestre} /> : null}
+                  </div></div> : null}
+                </div>
+              </article>
+            </li>;
+          })}
+        </ul>}
       </> : null}
-
-      <ModalConfirmacao idBase="excluir-campanha" aberto={paraExcluir !== null}
-        titulo="Excluir campanha definitivamente?"
+      <ModalConfirmacao idBase="excluir-campanha" aberto={paraExcluir !== null} titulo="Excluir campanha definitivamente?"
         descricao={paraExcluir ? `A campanha "${paraExcluir.nome}" e seus vínculos serão removidos. Esta ação não pode ser desfeita.` : ""}
         rotuloConfirmar="Excluir campanha" varianteConfirmar="perigo" carregando={excluindo}
         onConfirmar={() => void confirmarExclusao()} onCancelar={() => setParaExcluir(null)} />
-    </div>
+    </main>
   );
 }

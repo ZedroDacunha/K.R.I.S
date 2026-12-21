@@ -139,11 +139,11 @@ export function FormularioAmeaca({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-3" onMouseDown={(evento) => {
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-3 backdrop-blur-sm" onMouseDown={(evento) => {
       if (evento.target === evento.currentTarget && !salvando) onCancelar();
     }}>
       <section role="dialog" aria-modal="true" aria-labelledby="formulario-ameaca-titulo"
-        className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-xl">
+        className="anim-entrada max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl">
         <header className="mb-5 flex items-center justify-between gap-3">
           <h2 id="formulario-ameaca-titulo" className="text-lg font-semibold">{titulo}</h2>
           <Botao variante="fantasma" tamanho="sm" aria-label="Fechar formulário" onClick={onCancelar} disabled={salvando}>
@@ -176,7 +176,7 @@ export function FormularioAmeaca({
           <AreaTexto id="ameaca-notas" rotulo="Notas do mestre" linhas={3} value={rascunho.notas}
             onChange={(evento) => atualizar("notas", evento.target.value)} />
 
-          <section className="space-y-3">
+          <section className="space-y-3 rounded-xl border border-border bg-background/40 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="font-semibold">Ataques livres</h3>
@@ -215,7 +215,7 @@ export function FormularioAmeaca({
               <span className="mt-1 block text-xs text-muted-foreground">Quando ativado, os jogadores poderão consultar a linha da ameaça.</span>
             </span>
           </label>
-          <p className="text-xs text-muted-foreground">Como o RLS libera a linha inteira quando a ameaça está visível, não coloque segredos da trama no campo de notas de uma ameaça marcada como visível.</p>
+          <p className="rounded-lg border border-accent/20 bg-accent/5 px-3 py-2 text-xs leading-relaxed text-muted-foreground">Como o RLS libera a linha inteira quando a ameaça está visível, não coloque segredos da trama no campo de notas de uma ameaça marcada como visível.</p>
 
           {erros.geral ? <p role="alert" className="text-sm text-vital-pv">{erros.geral}</p> : null}
           <footer className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
