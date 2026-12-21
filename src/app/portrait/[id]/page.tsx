@@ -11,7 +11,7 @@ import { recalcularFicha } from "@/lib/regras/motor";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
 import { lerConfigPortrait, CANAL_PORTRAIT_LOCAL, lerMensagemCanalPortrait } from "@/lib/portrait/config";
 import type { ConfigPortrait, RolagemOverlayPortrait } from "@/lib/portrait/config";
-import { inscreverCanalCampanha } from "@/lib/supabase/realtime";
+import { inscreverAgenteRealtime, inscreverCanalCampanha, type StatusConexaoRealtime } from "@/lib/supabase/realtime";
 import { obterFichaCompartilhadaPorToken } from "@/lib/supabase/compartilhamento";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
 import { fichaSchema } from "@/schemas/ficha";
@@ -38,6 +38,7 @@ function ConteudoPortrait() {
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [statusFonte, setStatusFonte] = useState<FontePortrait>(configInicial.token ? "compartilhado" : "local");
   const [ultimaLeitura, setUltimaLeitura] = useState<string | null>(null);
+  const [statusRealtime, setStatusRealtime] = useState<StatusConexaoRealtime>("desconectado");
   const [rolagemAtiva, setRolagemAtiva] = useState<RolagemOverlayPortrait | null>(null);
   const [vitalPreview, setVitalPreview] = useState<{ pv: number; pe: number; san: number } | null>(null);
   const temporizadorRolagem = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -120,7 +121,8 @@ function ConteudoPortrait() {
   }, [config.fundo]);
 
   useEffect(() => {
-    const temporizador = config.atualizarSegundos > 0
+    const usarPolling = statusFonte !== "nuvem" || statusRealtime !== "conectado";
+    const temporizador = usarPolling && config.atualizarSegundos > 0
       ? window.setInterval(() => {
           if (!document.hidden) void atualizarFicha();
         }, config.atualizarSegundos * 1000)
@@ -133,7 +135,29 @@ function ConteudoPortrait() {
       if (temporizador !== null) window.clearInterval(temporizador);
       document.removeEventListener("visibilitychange", aoMudarVisibilidade);
     };
-  }, [atualizarFicha, config.atualizarSegundos]);
+  }, [atualizarFicha, config.atualizarSegundos, statusFonte, statusRealtime]);
+
+  useEffect(() => {
+    if (statusFonte !== "nuvem" || config.token || !supabaseEstaConfigurado() || !id) {
+      setStatusRealtime("desconectado");
+      return;
+    }
+    let ativo = true;
+    const inscricao = inscreverAgenteRealtime(id, (registro) => {
+      if (!ativo) return;
+      const validacao = fichaSchema.safeParse(registro.dados);
+      if (!validacao.success || validacao.data.id !== id) return;
+      try {
+        const atualizada = recalcularFicha(validacao.data);
+        setFicha(atualizada);
+        setUltimaLeitura(new Date().toISOString());
+        setEstado("pronto");
+      } catch {
+        // Payload incompatível é ignorado; o polling de segurança permanece ativo.
+      }
+    }, (status) => { if (ativo) setStatusRealtime(status); });
+    return () => { ativo = false; inscricao.encerrar(); };
+  }, [config.token, id, statusFonte]);
 
   useEffect(() => {
     if (typeof BroadcastChannel === "undefined") return;
