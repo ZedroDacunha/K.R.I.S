@@ -136,7 +136,7 @@ function ConteudoPortrait() {
   }, [atualizarFicha, config.atualizarSegundos]);
 
   useEffect(() => {
-    if (config.token || typeof BroadcastChannel === "undefined") return;
+    if (typeof BroadcastChannel === "undefined") return;
     let canal: BroadcastChannel | null = null;
     try {
       canal = new BroadcastChannel(CANAL_PORTRAIT_LOCAL);
