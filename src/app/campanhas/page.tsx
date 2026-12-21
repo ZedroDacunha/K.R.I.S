@@ -210,7 +210,7 @@ export default function PaginaCampanhas() {
                     {painelAberto === "agentes" ? <PainelAgentesCampanha campanhaId={campanha.id} usuarioId={usuarioId ?? ""} ehMestre={ehMestre} /> : null}
                     {painelAberto === "membros" ? <PainelMembrosCampanha campanhaId={campanha.id} mestreId={campanha.mestreId} usuarioId={usuarioId ?? ""} ehMestre={ehMestre} /> : null}
                     {painelAberto === "convites" && ehMestre ? <PainelConvites campanhaId={campanha.id} campanhaNome={campanha.nome} ehMestre={ehMestre} /> : null}
-                  </div> : null}
+                  </div></div> : null}
                 </div>
               </article>
             </li>;
