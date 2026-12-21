@@ -78,6 +78,18 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
   const limparHistorico = useRolagemStore((estado) => estado.limparHistorico);
 
   const painelRef = useRef<HTMLDivElement | null>(null);
+  const [saindo, setSaindo] = useState(false);
+  const temporizadorFechamentoRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const fecharComAnimacao = () => {
+    if (temporizadorFechamentoRef.current) window.clearTimeout(temporizadorFechamentoRef.current);
+    setSaindo(true);
+    temporizadorFechamentoRef.current = window.setTimeout(() => {
+      fecharComAnimacao();
+      setSaindo(false);
+      temporizadorFechamentoRef.current = null;
+    }, 240);
+  };
 
   const notificarPortrait = (registro: RegistroRolagem) => {
     if (!agenteId) return;
@@ -99,6 +111,14 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
   const [titulo, setTitulo] = useState("");
   const [multiplicador, setMultiplicador] = useState("1");
   const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (aberto) setSaindo(false);
+  }, [aberto]);
+
+  useEffect(() => () => {
+    if (temporizadorFechamentoRef.current) window.clearTimeout(temporizadorFechamentoRef.current);
+  }, []);
 
   // Fecha com Escape e devolve o foco ao fechar.
   useEffect(() => {
@@ -179,14 +199,14 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
         aria-controls={idPainel}
         className={cn(
           "fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full border border-border",
-          "bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-lg transition-colors",
+          "btn-tatil bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-lg transition-colors",
           "hover:border-accent/50 hover:text-accent focus-visible:outline-none",
           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           "focus-visible:ring-offset-background",
           className
         )}
       >
-        <Dices aria-hidden="true" className="h-4 w-4" />
+        <Dices aria-hidden="true" className="dado-icone h-4 w-4" />
         Rolagens
         {historico.length > 0 ? (
           <span
@@ -205,7 +225,7 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
       {/* Overlay apenas no mobile (no desktop a página continua utilizável). */}
       <div
         aria-hidden="true"
-        onClick={fecharGaveta}
+        onClick={fecharComAnimacao}
         className="fixed inset-0 z-40 bg-background/70 backdrop-blur-sm md:hidden"
       />
 
@@ -218,21 +238,22 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
         tabIndex={-1}
         className={cn(
           "fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border bg-card",
-          "shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "shadow-2xl backdrop-blur-md transition-[transform,opacity] duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          saindo ? "translate-x-full opacity-0" : "translate-x-0 opacity-100",
           "sm:max-w-sm"
         )}
       >
         <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
           <div>
             <h2 id={idTitulo} className="flex items-center gap-2 text-base font-semibold">
-              <Dices aria-hidden="true" className="h-4 w-4 text-accent" />
+              <Dices aria-hidden="true" className="dado-icone h-4 w-4 text-accent" />
               Rolagens da sessão
             </h2>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
               {historico.length} de {LIMITE_HISTORICO_ROLAGENS} entradas · nada é gravado no banco
             </p>
           </div>
-          <Botao variante="fantasma" tamanho="sm" onClick={fecharGaveta} aria-label="Fechar rolagens">
+          <Botao variante="fantasma" tamanho="sm" className="btn-tatil min-h-10 min-w-10" onClick={fecharComAnimacao} aria-label="Fechar rolagens">
             <X aria-hidden="true" className="h-4 w-4" />
           </Botao>
         </header>
@@ -292,6 +313,21 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
             ) : null}
           </section>
 
+          {historico[0] ? (
+            <section aria-label="Último resultado" className="anim-entrada rounded-2xl border border-accent/30 bg-background/80 p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Último resultado</p>
+              <div className="mt-1 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-xs text-muted-foreground">{historico[0].titulo}</p>
+                  <p className="font-[var(--font-titulo)] text-4xl font-bold tabular-nums tracking-tight">{historico[0].total}</p>
+                </div>
+                {historico[0].tipo === "teste" ? (
+                  <span className={cn("font-[var(--font-mono)] text-2xl font-bold tabular-nums", historico[0].mantido === 20 ? "fx-d20-critico text-pericia-treinada" : historico[0].mantido === 1 ? "fx-d20-desastre text-vital-pv" : "text-accent")}>{historico[0].mantido}</span>
+                ) : <Dices aria-hidden="true" className="dado-icone h-7 w-7 text-accent" />}
+              </div>
+            </section>
+          ) : null}
+
           <section aria-labelledby={`${idBase}-historico`} className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3
@@ -321,7 +357,7 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
                 {historico.map((registro) => (
                   <li
                     key={registro.id}
-                    className="rounded-xl border border-border bg-background p-3"
+                    className="card-interativo rounded-xl border border-border bg-background p-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <p className="min-w-0 text-xs font-semibold text-foreground">
