@@ -4,6 +4,15 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
 
+function obterOrigemAplicacao(): string {
+  const origemAtual = typeof window !== "undefined" ? window.location.origin : "";
+  const origem = (origemAtual || process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/+$/, "");
+  if (!origem) {
+    throw new Error("A origem pública da aplicação não está configurada.");
+  }
+  return origem;
+}
+
 export function FormularioRecuperacaoSenha() {
   const [email, setEmail] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -22,7 +31,7 @@ export function FormularioRecuperacaoSenha() {
     try {
       const supabase = criarClienteSupabaseNavegador();
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/callback?next=/redefinir-senha`,
+        redirectTo: `${obterOrigemAplicacao()}/auth/callback?next=/redefinir-senha`,
       });
       if (error) throw error;
       // Mensagem neutra para não revelar se o endereço está cadastrado.
