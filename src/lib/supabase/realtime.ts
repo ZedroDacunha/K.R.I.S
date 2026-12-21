@@ -1,9 +1,17 @@
 import type { RealtimeChannel, RealtimePresenceState } from "@supabase/supabase-js";
 
 import { montarTopicoCampanha } from "@/lib/escudo/logica";
+import {
+  criarPayloadAmeacaOculta,
+  EVENTO_BROADCAST_AMEACA_OCULTA,
+  lerPayloadAmeacaOculta,
+} from "@/lib/escudo/realtimeHandlers";
 import { executarComUsuario } from "@/lib/supabase/resultado";
 import type { ResultadoSupabase } from "@/lib/supabase/resultado";
+import { supabaseEstaConfigurado } from "@/lib/supabase/client";
 import type { StatusConexao } from "@/store/sessaoStore";
+
+export type StatusConexaoRealtime = StatusConexao;
 
 export interface OpcoesCanalCampanha {
   campanhaId: string;
@@ -13,10 +21,14 @@ export interface OpcoesCanalCampanha {
   aoAtualizarPresenca?: (presentes: RealtimePresenceState) => void;
   aoBroadcast?: (payload: unknown) => void;
   aoMudarStatus?: (status: StatusConexao) => void;
+  aoAtualizarAmeaca?: (evento: "INSERT" | "UPDATE" | "DELETE", registro: Record<string, unknown>) => void;
+  aoAtualizarAgente?: (registro: Record<string, unknown>) => void;
+  aoOcultarAmeaca?: (ameacaId: string) => void;
 }
 
 export interface CanalCampanha {
   enviarBroadcastPublico: (payload: Record<string, unknown>) => Promise<boolean>;
+  notificarAmeacaOculta: (ameacaId: string) => void;
   atualizarPresenca: (presenca?: Record<string, unknown>) => Promise<boolean>;
   encerrar: () => Promise<void>;
 }
@@ -63,6 +75,32 @@ export async function inscreverCanalCampanha(
         table: "rolagens_sessao",
         filter: `campanha_id=eq.${opcoes.campanhaId}`,
       }, (payload) => opcoes.aoReceberRolagem?.(payload))
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "ameacas",
+        filter: `campanha_id=eq.${opcoes.campanhaId}`,
+      }, (payload) => {
+        const evento = payload.eventType;
+        if (evento !== "INSERT" && evento !== "UPDATE" && evento !== "DELETE") return;
+        const registro = evento === "DELETE" ? payload.old : payload.new;
+        if (registro && typeof registro === "object") {
+          opcoes.aoAtualizarAmeaca?.(evento, registro as Record<string, unknown>);
+        }
+      })
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "agentes",
+      }, (payload) => {
+        if (payload.new && typeof payload.new === "object") {
+          opcoes.aoAtualizarAgente?.(payload.new as Record<string, unknown>);
+        }
+      })
+      .on("broadcast", { event: EVENTO_BROADCAST_AMEACA_OCULTA }, ({ payload }) => {
+        const ameacaId = lerPayloadAmeacaOculta(payload);
+        if (ameacaId) opcoes.aoOcultarAmeaca?.(ameacaId);
+      })
       .on("presence", { event: "sync" }, () => {
         opcoes.aoAtualizarPresenca?.(canal.presenceState());
       })
@@ -84,6 +122,11 @@ export async function inscreverCanalCampanha(
         const resposta = await canal.send({ type: "broadcast", event: "evento-publico", payload });
         return resposta === "ok";
       },
+      notificarAmeacaOculta(ameacaId) {
+        const payload = criarPayloadAmeacaOculta(ameacaId);
+        if (!payload) return;
+        void canal.send({ type: "broadcast", event: EVENTO_BROADCAST_AMEACA_OCULTA, payload });
+      },
       async atualizarPresenca(presenca = {}) {
         const resposta = await canal.track({ ...presenca, userId: opcoes.usuarioId });
         return resposta === "ok";
@@ -97,4 +140,56 @@ export async function inscreverCanalCampanha(
       },
     };
   });
+}
+
+const UUID_VALIDO = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function inscreverAgenteRealtime(
+  agenteId: string,
+  aoAtualizar: (registro: Record<string, unknown>) => void,
+  aoMudarStatus?: (status: StatusConexaoRealtime) => void
+): { encerrar: () => void } {
+  if (!supabaseEstaConfigurado() || !UUID_VALIDO.test(agenteId)) {
+    aoMudarStatus?.("desconectado");
+    return { encerrar: () => undefined };
+  }
+
+  let canalAtual: RealtimeChannel | null = null;
+  let encerrado = false;
+  void executarComUsuario(async (cliente) => {
+    if (encerrado) return;
+    const canal = cliente.channel(`agente-live:${agenteId}`);
+    canal.on("postgres_changes", {
+      event: "UPDATE",
+      schema: "public",
+      table: "agentes",
+      filter: `id=eq.${agenteId}`,
+    }, (payload) => {
+      if (!encerrado && payload.new && typeof payload.new === "object") {
+        aoAtualizar(payload.new as Record<string, unknown>);
+      }
+    }).subscribe((estado) => {
+      const mapa: Record<string, StatusConexaoRealtime> = {
+        SUBSCRIBED: "conectado",
+        CHANNEL_ERROR: "erro",
+        TIMED_OUT: "erro",
+        CLOSED: "desconectado",
+      };
+      aoMudarStatus?.(mapa[estado] ?? "conectando");
+    });
+    canalAtual = canal;
+    if (encerrado) await cliente.removeChannel(canal);
+  }).catch(() => aoMudarStatus?.("erro"));
+
+  return {
+    encerrar() {
+      encerrado = true;
+      if (canalAtual) {
+        const cliente = canalAtual;
+        canalAtual = null;
+        const supabase = executarComUsuario(async (instancia) => instancia.removeChannel(cliente));
+        void supabase;
+      }
+    },
+  };
 }
