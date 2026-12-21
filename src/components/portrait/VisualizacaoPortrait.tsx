@@ -35,7 +35,7 @@ function BarraVitalPortrait({ vital }: { vital: Vital }) {
         <span className="font-semibold text-foreground">{vital.rotulo}</span>
         <span className="flex items-center gap-2 tabular-nums text-foreground">
           {vital.atual} / {vital.maximo}
-          {vital.temporario > 0 ? <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">+{vital.temporario} temporário</span> : null}
+          {vital.temporario > 0 ? <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-foreground/70">+{vital.temporario} temporário</span> : null}
         </span>
       </div>
       <div
@@ -48,7 +48,7 @@ function BarraVitalPortrait({ vital }: { vital: Vital }) {
       >
         <div className="h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${percentual}%`, backgroundColor: vital.cor }} />
       </div>
-      {alerta ? <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{estado === "zerado" ? "Esgotado" : estado === "critico" ? "Estado crítico" : "Estado debilitado"}</p> : null}
+      {alerta ? <p className="text-[10px] uppercase tracking-wider text-foreground/70">{estado === "zerado" ? "Esgotado" : estado === "critico" ? "Estado crítico" : "Estado debilitado"}</p> : null}
     </div>
   );
 }
@@ -71,14 +71,14 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
           {avatar && !falhaAvatar ? (
             <img src={avatar} alt="" onError={() => setFalhaAvatar(true)} className="h-20 w-20 shrink-0 rounded-xl border border-border object-cover" />
           ) : (
-            <div aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-xl font-bold text-muted-foreground">
+            <div aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-xl font-bold text-foreground/70">
               {iniciaisDeNome(ficha.nome)}
             </div>
           )}
           {config.mostrarNome ? (
             <div className="min-w-0">
               <h1 className="break-words text-xl font-bold leading-tight">{ficha.nome}</h1>
-              <p className="mt-1 text-xs text-muted-foreground">{classe.rotulo} · NEX {ficha.progressao.nex}%</p>
+              <p className="mt-1 text-xs text-foreground/70">{classe.rotulo} · NEX {ficha.progressao.nex}%</p>
             </div>
           ) : null}
         </div>
@@ -93,7 +93,7 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
           ))}
         </div>
       ) : null}
-      <p className="mt-2 text-right text-[9px] text-muted-foreground/70">{fonte}</p>
+      <p className="mt-2 text-right text-[9px] text-foreground/60">{fonte}</p>
     </article>
   );
 }
