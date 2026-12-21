@@ -12,6 +12,7 @@
 import type { ZodError } from "zod";
 
 import { recalcularFicha } from "@/lib/regras/motor";
+import { notificarAtualizacaoPortraitLocal } from "@/lib/portrait/config";
 import { validarAvatarUrl } from "@/lib/utils/avatar";
 import { fichaSchema } from "@/schemas/ficha";
 import type { Ficha } from "@/schemas/ficha";
@@ -100,6 +101,7 @@ export async function salvarFicha(ficha: Ficha): Promise<Ficha> {
 
   const registro: Ficha = { ...recalculada, atualizadoEm: criarInstanteAgora() };
   await obterBancoLocal().fichas.put(registro);
+  notificarAtualizacaoPortraitLocal(registro.id);
   return registro;
 }
 
