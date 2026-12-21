@@ -67,7 +67,7 @@ export const PRESETS_TEMA: readonly PresetTema[] = [
 ];
 
 /** Cor de destaque padrão (idêntica ao `--accent` de `:root`). */
-export const COR_DESTAQUE_PADRAO = "268 88% 62%";
+export const COR_DESTAQUE_PADRAO = PRESETS_TEMA[0].hsl;
 
 export type TemaElemento = "padrao" | "sangue" | "morte" | "conhecimento" | "energia" | "medo";
 export interface OpcaoTemaElemento { id: TemaElemento; nome: string; descricao: string; hsl: string; }
@@ -350,7 +350,7 @@ export const useTemaStore = create<EstadoTema>()((set, get) => ({
   },
 
   async restaurarPadrao() {
-    await get().aplicarCorDestaque(COR_DESTAQUE_PADRAO);
+    await get().selecionarTema("padrao");
   },
 
   async carregarTemaLocal() {
