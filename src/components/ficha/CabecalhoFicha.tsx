@@ -689,8 +689,6 @@ interface PropsBlocoVital {
   onPatch: (parcial: Partial<EstadoVital>) => void;
 }
 
-const AJUSTES_RAPIDOS = [-5, -1, 1, 5] as const;
-
 /** Barra vital com controles rápidos, temporário e override de máximo. */
 function BlocoVital({ rotulo, variante, estado, vital, onPatch }: PropsBlocoVital) {
   const maximoCalculado = vital.calculado;
