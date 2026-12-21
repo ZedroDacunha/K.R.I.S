@@ -147,6 +147,7 @@ export function PainelAgentesCampanha({
     () => fichas.filter((ficha) => ficha.donoId === usuarioId && !atribuicoes.includes(ficha.id)),
     [fichas, usuarioId, atribuicoes]
   );
+  const fichaSelecionadaDetalhe = disponiveis.find((ficha) => ficha.id === fichaSelecionada);
   const vinculadas = useMemo(
     () => atribuicoes.map((id) => fichas.find((ficha) => ficha.id === id) ?? {
       id, nome: `Ficha ${id.slice(0, 8)}`, classe: "—", nex: null, donoId: null, local: false,
@@ -225,6 +226,7 @@ export function PainelAgentesCampanha({
               placeholder="Selecione uma ficha"
               opcoes={disponiveis.map((ficha) => ({ valor: ficha.id, rotulo: `${ficha.nome} · ${ROTULOS_CLASSE[ficha.classe] ?? ficha.classe}${ficha.nex !== null ? ` · NEX ${ficha.nex}%` : ""}${ficha.local ? " · Local" : ""}` }))} />
           </div>
+          {fichaSelecionadaDetalhe?.local ? <Badge>Local · será enviada à nuvem</Badge> : null}
           <Botao onClick={() => void vincular()} disabled={!fichaSelecionada || processandoId !== null}
             carregando={processandoId === fichaSelecionada}><UploadCloud className="h-4 w-4" />Vincular à campanha</Botao>
         </div>
