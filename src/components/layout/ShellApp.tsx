@@ -30,7 +30,7 @@ const NAVEGACAO: readonly ItemNavegacao[] = [
   { href: "/agentes", rotulo: "Agentes", descricao: "Fichas salvas neste dispositivo", disponivel: true },
   { href: "/agentes/novo", rotulo: "Novo agente", descricao: "Criação de ficha passo a passo", disponivel: true },
   { href: "/homebrew", rotulo: "Compêndio", descricao: "Pacotes de homebrew em JSON", disponivel: false },
-  { href: "/campanhas", rotulo: "Campanhas", descricao: "Gestão de mesas", disponivel: false },
+  { href: "/campanhas", rotulo: "Campanhas", descricao: "Gestão de mesas", disponivel: true },
 ];
 
 function calcularHrefAtivo(rotaAtual: string): string | null {
