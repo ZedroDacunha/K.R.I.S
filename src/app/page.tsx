@@ -11,7 +11,7 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Users, Sparkles } from "lucide-react";
+import { ArrowRight, Plus, Users, Sparkles } from "lucide-react";
 import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
 import { TEMAS_ELEMENTAIS, useTemaStore } from "@/store/temaStore";
 import { supabaseEstaConfigurado } from "@/lib/supabase/client";
