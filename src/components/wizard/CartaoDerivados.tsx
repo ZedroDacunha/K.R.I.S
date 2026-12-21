@@ -1,3 +1,4 @@
+import { Shield } from "lucide-react";
 /**
  * Prévia dos derivados da ficha durante o Wizard.
  *
@@ -97,7 +98,7 @@ export function CartaoDerivados({
       titulo={titulo}
       descricao="Atualiza a cada alteração. Os valores finais são regravados por recalcularFicha ao salvar."
       espacamento="compacto"
-      className={cn("space-y-4", className)}
+      className={cn("card-interativo space-y-4", className)}
     >
       <div className="space-y-3 rounded-lg border border-border bg-background p-3">
         <BarraVital rotulo="PV" atual={vitais.pv.maxEfetivo} maximo={vitais.pv.maxEfetivo} variante="pv" />
@@ -112,9 +113,9 @@ export function CartaoDerivados({
 
       <dl className="grid grid-cols-2 gap-2">
         {itens.map((item) => (
-          <div key={item.rotulo} className="rounded-lg border border-border bg-background p-2.5">
-            <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">
-              {item.rotulo}
+          <div key={item.rotulo} className="rounded-lg border border-border/70 bg-background/70 p-2.5">
+            <dt className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-muted-foreground">
+              {item.rotulo === "Defesa" ? <Shield aria-hidden="true" className="h-3.5 w-3.5 text-accent" /> : null}{item.rotulo}
             </dt>
             <dd className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">
               {item.valor}
