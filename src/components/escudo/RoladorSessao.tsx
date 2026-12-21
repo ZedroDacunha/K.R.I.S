@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Dices, Send } from "lucide-react";
 
 import { AvisoEstado, Botao } from "@/components/ui/controles";
@@ -20,7 +20,7 @@ export function RoladorSessao({ ehMestre, enviando = false, onEnviar }: PropsRol
   const [erro, setErro] = useState<string | null>(null);
   const [enviada, setEnviada] = useState(false);
 
-  async function rolar(evento: React.FormEvent<HTMLFormElement>) {
+  async function rolar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     setErro(null);
     setEnviada(false);
