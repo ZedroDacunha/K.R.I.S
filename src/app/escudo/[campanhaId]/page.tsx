@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, Radio, RefreshCw, Shield, Users } from "lucide-react";
 
 import { PainelIniciativa } from "@/components/escudo/PainelIniciativa";
@@ -189,7 +189,7 @@ export default function PaginaEscudo() {
     await salvar(posicao);
   }
 
-  const itens = sessao ? ordenarIniciativa(sessao.iniciativa) : [];
+  const itens = useMemo(() => sessao ? ordenarIniciativa(sessao.iniciativa) : [], [sessao]);
   const participanteAtual = itens[sessao?.turnoAtual ?? 0];
 
   return (
