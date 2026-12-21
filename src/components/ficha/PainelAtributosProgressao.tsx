@@ -18,7 +18,7 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useId, useState } from "react";
-import { ChevronDown, ChevronRight, Pencil } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil, Shield } from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import {
@@ -35,7 +35,8 @@ import type { ChaveClasse } from "@/lib/dados/classes";
 import { PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/nex";
 import { resolverEdicao } from "@/lib/edicoes/registro";
 import { calcularPenalidadeTranscender } from "@/lib/regras/transcender";
-import { calcularResultadoTeste, grauLiberadoParaNex, grauPermitidoParaNex } from "@/lib/regras/teste";
+import { bonusGrauTreinamento, calcularResultadoTeste, grauLiberadoParaNex, grauPermitidoParaNex } from "@/lib/regras/teste";
+import type { ResumoDerivados } from "@/lib/regras/motor";
 import { useRolagemStore } from "@/store/rolagemStore";
 import type { Atributos, Ficha, Modificadores } from "@/schemas/ficha";
 import type { RegrasOpcionais } from "@/lib/regras/opcionais";
@@ -46,6 +47,7 @@ export interface PropsPainelAtributosProgressao {
   ficha: Ficha;
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
   regrasOpcionais?: RegrasOpcionais;
+  resumoDerivados: ResumoDerivados;
 }
 
 const MODIFICADORES: readonly { chave: ChaveModificador; rotulo: string; dica: string }[] = [
@@ -77,7 +79,7 @@ function alterarModificador(
 }
 
 /** Atributos, NEX/Transcender e modificadores manuais. */
-export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais }: PropsPainelAtributosProgressao) {
+export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais, resumoDerivados }: PropsPainelAtributosProgressao) {
   const idBase = useId();
   const idConteudo = `${idBase}-conteudo`;
 
@@ -301,6 +303,56 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais 
               dica="Passos de 5 em 5, mais 99%."
             />
           </div>
+
+          <section className="space-y-3 rounded-xl border border-border/70 bg-background/50 p-3" aria-label="Defesa e valores derivados do motor">
+            <div className="flex items-center gap-3">
+              <div className="relative flex h-20 w-16 shrink-0 items-center justify-center">
+                <Shield aria-hidden="true" className="absolute h-20 w-16 text-accent/45" strokeWidth={1.2} />
+                <span className="relative mt-1 font-[var(--font-mono)] text-2xl font-bold tabular-nums">{resumoDerivados.defesa}</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Defesa</p>
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  {(["fortitude", "reflexos"] as const).map((chave) => {
+                    const dados = ficha.pericias[chave];
+                    const treinada = Boolean(dados && dados.grau !== "destreinado");
+                    const bonus = treinada && dados ? bonusGrauTreinamento(dados.grau) + dados.bonus : 0;
+                    const valor = chave === "fortitude" ? bonus : treinada ? resumoDerivados.defesa + bonus : null;
+                    return (
+                      <div key={chave} className="rounded-lg border border-border bg-card/70 px-2 py-1.5" title={chave === "fortitude" ? "Referência: bônus de Fortitude treinada" : "Referência: Defesa + Reflexos treinado"}>
+                        <p className="text-[9px] uppercase tracking-wide text-muted-foreground">{chave === "fortitude" ? "Bloqueio" : "Esquiva"}</p>
+                        <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{valor === null ? "—" : chave === "fortitude" && valor >= 0 ? "+" + valor : valor}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="rounded-lg border border-border bg-card/70 px-2 py-1.5">
+                <p className="text-[9px] uppercase tracking-wide text-muted-foreground">DT Rituais</p>
+                <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{resumoDerivados.dtRitual}</p>
+              </div>
+              <div className="rounded-lg border border-border bg-card/70 px-2 py-1.5">
+                <p className="text-[9px] uppercase tracking-wide text-muted-foreground">PE / turno</p>
+                <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{ficha.progressao.limitePePorTurno}</p>
+              </div>
+              <div className="col-span-2 rounded-lg border border-border bg-card/70 px-2 py-1.5 sm:col-span-1">
+                <p className="text-[9px] uppercase tracking-wide text-muted-foreground">Deslocamento</p>
+                <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{resumoDerivados.deslocamento.metros} m / {resumoDerivados.deslocamento.quadrados} q</p>
+              </div>
+            </div>
+            <div className="rounded-lg border border-border bg-card/70 px-2.5 py-2">
+              <div className="flex items-center justify-between gap-2 text-[10px]">
+                <span className="uppercase tracking-wide text-muted-foreground">Carga</span>
+                <span className={cn("font-[var(--font-mono)] tabular-nums", resumoDerivados.carga.estado === "normal" ? "text-foreground" : "text-estado-sobrecarga")}>{resumoDerivados.carga.usado} / {resumoDerivados.carga.espacosMax}</span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className={cn("vital-barra-fill h-full rounded-full", resumoDerivados.carga.estado === "normal" ? "bg-accent" : "bg-estado-sobrecarga")} style={{ width: String(resumoDerivados.carga.espacosMax > 0 ? Math.min(100, (resumoDerivados.carga.usado / resumoDerivados.carga.espacosMax) * 100) : 0) + "%" }} />
+              </div>
+              {resumoDerivados.carga.estado !== "normal" ? <p className="mt-1 text-[10px] font-medium text-estado-sobrecarga">{resumoDerivados.carga.estado === "excedido" ? "Carga excedida" : "Sobrecarga"}</p> : null}
+            </div>
+          </section>
 
           {/* Transcender */}
           <div>
