@@ -47,6 +47,7 @@ export function EtapaAtributos({ rascunho, atualizar }: PropsEtapaWizard) {
   return (
     <div className="space-y-5">
       <Cartao
+        className="card-interativo"
         titulo="Etapa 1 — Atributos"
         descricao={`Cada atributo começa em 1. Distribua ${SOMA_CRIACAO_ATRIBUTOS - 5} pontos para chegar à soma ${SOMA_CRIACAO_ATRIBUTOS}; reduzir um atributo de 1 para 0 devolve +1 ponto à reserva.`}
       >
