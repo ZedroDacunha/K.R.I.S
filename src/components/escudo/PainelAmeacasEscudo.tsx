@@ -94,6 +94,7 @@ export function PainelAmeacasEscudo({
   onAdicionarNaIniciativa,
   onEnviarRolagem,
 }: PropsPainelAmeacasEscudo) {
+  const dadosVazios = useMemo(() => DADOS_AMEACA_VAZIOS(), []);
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<FiltroAmeacas>("todas");
   const [formularioAberto, setFormularioAberto] = useState(false);
@@ -425,7 +426,7 @@ export function PainelAmeacasEscudo({
       </div>
 
       <FormularioAmeaca aberto={formularioAberto}
-        dados={ameacaEditando?.dados ?? DADOS_AMEACA_VAZIOS()}
+        dados={ameacaEditando?.dados ?? dadosVazios}
         visivelInicial={ameacaEditando?.visivelJogadores ?? false}
         titulo={ameacaEditando ? "Editar ameaça" : "Nova ameaça"}
         salvando={salvando}
