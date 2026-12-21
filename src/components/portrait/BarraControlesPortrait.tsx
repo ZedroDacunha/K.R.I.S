@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Copy, RefreshCw } from "lucide-react";
 
 import { gerarSnippetCssObs, lerConfigPortrait, montarUrlPortrait, validarCorHexSegura, validarUuidSimples } from "@/lib/portrait/config";
@@ -32,6 +32,9 @@ export function BarraControlesPortrait({ agenteId, config, onChange, onAtualizar
   const [erroCopia, setErroCopia] = useState<string | null>(null);
   const [urlManual, setUrlManual] = useState<string | null>(null);
   const [cssCopiado, setCssCopiado] = useState(false);
+  const [campanhaIdTexto, setCampanhaIdTexto] = useState(config.campanhaId ?? "");
+
+  useEffect(() => setCampanhaIdTexto(config.campanhaId ?? ""), [config.campanhaId]);
 
   async function copiarTexto(texto: string): Promise<boolean> {
     try {
@@ -172,7 +175,7 @@ export function BarraControlesPortrait({ agenteId, config, onChange, onAtualizar
       <details className="rounded-lg border border-border p-3">
         <summary className="cursor-pointer font-semibold">Rolagens ao vivo (opcional)</summary>
         <label className="mt-3 block space-y-1 text-xs text-foreground/70">UUID da campanha
-          <input value={config.campanhaId ?? ""} onChange={(evento) => onChange({ campanhaId: validarUuidSimples(evento.target.value) })} placeholder="00000000-0000-4000-8000-000000000000" spellCheck={false} className="h-9 w-full rounded-lg border border-border bg-card px-3 text-foreground" />
+          <input value={campanhaIdTexto} onChange={(evento) => { const valor = evento.target.value; setCampanhaIdTexto(valor); if (validarUuidSimples(valor)) onChange({ campanhaId: valor }); else if (!valor.trim()) onChange({ campanhaId: null }); }} onBlur={() => { if (campanhaIdTexto && !validarUuidSimples(campanhaIdTexto)) setCampanhaIdTexto(config.campanhaId ?? ""); }} placeholder="00000000-0000-4000-8000-000000000000" spellCheck={false} className="h-9 w-full rounded-lg border border-border bg-card px-3 text-foreground" />
         </label>
         <p className="mt-2 text-[11px] leading-relaxed text-foreground/70">Rolagens locais no mesmo navegador funcionam sem login. Rolagens de campanha exigem sessão autenticada e participação autorizada. Rolagens ocultas do mestre nunca aparecem neste overlay.</p>
       </details>
