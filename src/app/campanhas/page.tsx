@@ -96,7 +96,7 @@ export default function PaginaCampanhas() {
     if (resultado.ok) {
       setCampanhas((atuais) => [resultado.dados, ...atuais.filter((item) => item.id !== resultado.dados.id)]);
       setNome("");
-      setSucesso(\`Campanha "\${resultado.dados.nome}" criada.\`);
+      setSucesso(`Campanha "${resultado.dados.nome}" criada.`);
       setCampanhaSelecionada(resultado.dados.id);
       setPainelAberto("agentes");
     } else {
@@ -118,7 +118,7 @@ export default function PaginaCampanhas() {
     const resultado = await entrarPorCodigoConvite(validacao.data);
     if (resultado.ok) {
       setCodigo("");
-      setSucesso(\`Você entrou na campanha "\${resultado.dados.nome}".\`);
+      setSucesso(`Você entrou na campanha "${resultado.dados.nome}".`);
       await recarregar();
     } else {
       setErro(resultado.erro);
@@ -252,7 +252,7 @@ export default function PaginaCampanhas() {
 
       <ModalConfirmacao idBase="excluir-campanha" aberto={paraExcluir !== null}
         titulo="Excluir campanha definitivamente?"
-        descricao={paraExcluir ? \`A campanha "\${paraExcluir.nome}" e seus vínculos serão removidos. Esta ação não pode ser desfeita.\` : ""}
+        descricao={paraExcluir ? `A campanha "${paraExcluir.nome}" e seus vínculos serão removidos. Esta ação não pode ser desfeita.` : ""}
         rotuloConfirmar="Excluir campanha" varianteConfirmar="perigo" carregando={excluindo}
         onConfirmar={() => void confirmarExclusao()} onCancelar={() => setParaExcluir(null)} />
     </div>
