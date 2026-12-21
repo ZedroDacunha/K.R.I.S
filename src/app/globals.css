@@ -74,3 +74,62 @@ html[data-portrait-transparente="true"] body {
   background: transparent !important;
   background-color: transparent !important;
 }
+
+
+/* Impressão limpa em papel; o modo transparente do Portrait permanece intocado. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html:not([data-portrait-transparente="true"]),
+  html:not([data-portrait-transparente="true"]) body,
+  html:not([data-portrait-transparente="true"]) body * {
+    color: #111827 !important;
+    background-color: #ffffff !important;
+    border-color: #d1d5db !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  html:not([data-portrait-transparente="true"]) body {
+    margin: 0;
+    background-image: none !important;
+  }
+
+  .area-impressao {
+    display: block !important;
+    width: 100%;
+    max-width: none !important;
+    color: #111827 !important;
+  }
+
+  .area-impressao-cartao,
+  .break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .area-impressao table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .area-impressao th,
+  .area-impressao td {
+    border: 1px solid #9ca3af !important;
+  }
+
+  main {
+    padding-top: 0 !important;
+  }
+
+  html:not([data-portrait-transparente="true"]) body,
+  html:not([data-portrait-transparente="true"]) #conteudo-principal {
+    min-height: 0 !important;
+  }
+}
