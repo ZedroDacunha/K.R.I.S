@@ -12,7 +12,7 @@ import { listarMinhasCampanhas } from "@/lib/supabase/campanhas";
 import { atualizarSessaoEscudo, obterOuCriarSessaoAtiva, obterSessaoAtiva } from "@/lib/supabase/escudo";
 import { inscreverCanalCampanha } from "@/lib/supabase/realtime";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
-import { sessaoEscudoSchema } from "@/schemas/escudo";
+import { itemIniciativaSchema, sessaoEscudoSchema } from "@/schemas/escudo";
 import type { Campanha } from "@/schemas/campanha";
 import type { ItemIniciativa, SessaoEscudo } from "@/schemas/escudo";
 import { useSessaoStore } from "@/store/sessaoStore";
@@ -169,6 +169,11 @@ export default function PaginaEscudo() {
 
   async function salvarIniciativa(itens: ItemIniciativa[]) {
     const ordenados = ordenarIniciativa(itens);
+    const validacao = itemIniciativaSchema.array().safeParse(ordenados);
+    if (!validacao.success) {
+      setErro(validacao.error.issues[0]?.message ?? "Revise os participantes da iniciativa.");
+      return;
+    }
     await salvar({
       iniciativa: ordenados,
       turnoAtual: Math.min(sessao?.turnoAtual ?? 0, Math.max(0, ordenados.length - 1)),
