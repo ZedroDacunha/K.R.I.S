@@ -31,7 +31,7 @@ function BarraVitalPortrait({ vital, delta, animacoes, preset }: { vital: Vital;
   return (
     <div className={`relative space-y-1.5 rounded-lg border px-3 py-2 ${preset === "flutuante" ? "border-border/50 bg-transparent shadow-[0_1px_3px_rgb(0_0_0/65%)]" : alerta ? "border-[hsl(var(--estado-sobrecarga))] bg-card/80" : "border-border bg-card/70"}`}>
       <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="font-semibold text-foreground">{vital.rotulo}</span>
+        <span className="font-semibold text-foreground tabular-nums">{vital.rotulo}</span>
         <span className="flex items-center gap-2 tabular-nums text-foreground">{vital.atual} / {vital.maximo}
           {vital.temporario > 0 ? <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-foreground/70">+{vital.temporario} temporário</span> : null}
         </span>
@@ -100,8 +100,8 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
           {avatar && !falhaAvatar ? <img data-portrait-avatar="" src={avatar} alt="" onError={() => setFalhaAvatar(true)} className={`h-20 w-20 shrink-0 border border-border object-cover ${config.preset === "dossie" ? "rounded-sm" : "rounded-xl"}`} /> :
             <div data-portrait-avatar="" aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-xl font-bold text-foreground/70">{iniciaisDeNome(ficha.nome)}</div>}
           {config.mostrarNome ? <div className="min-w-0">
-            <h1 data-portrait-nome="" style={{ color: "var(--portrait-cor-destaque, var(--portrait-cor-texto, hsl(var(--foreground))))" }} className={`break-words font-bold leading-tight ${config.preset === "compacto" ? "text-base" : "text-xl"}`}>{ficha.nome}</h1>
-            <p className="mt-1 text-xs text-foreground/70">{classe.rotulo} · NEX {ficha.progressao.nex}%</p>
+            <h1 data-portrait-nome="" style={{ color: "var(--portrait-cor-destaque, var(--portrait-cor-texto, hsl(var(--foreground))))" }} className={`break-words font-[var(--font-titulo)] font-bold leading-tight ${config.preset === "compacto" ? "text-base" : "text-xl"}`}>{ficha.nome}</h1>
+            <p className="mt-1 text-xs font-medium text-foreground/80 tabular-nums">{classe.rotulo} · NEX {ficha.progressao.nex}%</p>
           </div> : null}
         </div>
         <div className="min-w-0 flex-1 space-y-2">{vitais.map((vital) => <BarraVitalPortrait key={vital.chave} vital={vital} delta={deltas[vital.chave]} animacoes={config.animacoes} preset={config.preset} />)}</div>
@@ -111,7 +111,7 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
       </div> : null}
       {config.mostrarDado && rolagemAtiva ? <section data-portrait-dado="" key={rolagemAtiva.id} className={`mt-3 rounded-xl border border-accent/50 bg-card/95 p-3 shadow-xl ${config.animacoes ? "portrait-anim-dado" : ""}`}>
         <div className="flex items-center gap-2 text-xs font-semibold text-foreground"><Dices aria-hidden="true" className="h-4 w-4" />{rolagemAtiva.titulo}</div>
-        <div className="mt-1 flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-xs text-foreground/70">{rolagemAtiva.notacao}</p>
+        <div className="mt-1 flex items-center justify-between gap-3 tabular-nums"><div className="min-w-0"><p className="text-xs text-foreground/70">{rolagemAtiva.notacao}</p>
           {rolagemAtiva.rolados?.length ? <p className="mt-1 text-[11px] text-foreground/70">Dados: {rolagemAtiva.rolados.join(", ")}{rolagemAtiva.mantido !== undefined ? ` · Mantido: ${rolagemAtiva.mantido}` : ""}</p> : null}</div>
           <strong style={{ color: "var(--portrait-cor-destaque, hsl(var(--accent)))" }} className="text-3xl tabular-nums">{rolagemAtiva.total}</strong>
         </div>

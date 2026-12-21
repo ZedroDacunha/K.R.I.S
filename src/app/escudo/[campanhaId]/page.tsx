@@ -8,6 +8,8 @@ import { ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, Radio, Refres
 import { PainelAmeacasEscudo } from "@/components/escudo/PainelAmeacasEscudo";
 import { PainelAgentesEscudo, type AgenteVinculadoEscudo } from "@/components/escudo/PainelAgentesEscudo";
 import { PainelIniciativa } from "@/components/escudo/PainelIniciativa";
+import { RoladorSessao } from "@/components/escudo/RoladorSessao";
+import { FeedRolagens } from "@/components/escudo/FeedRolagens";
 import { AvisoEstado, Badge, Botao, Cartao } from "@/components/ui/controles";
 import { avancarTurno, ordenarIniciativa, voltarTurno } from "@/lib/escudo/logica";
 import { converterRegistroAgenteRealtime, converterRegistroAmeacaRealtime, extrairIdExclusaoRealtime } from "@/lib/escudo/realtimeHandlers";
@@ -16,6 +18,7 @@ import {
   atualizarSessaoEscudo,
   enviarRolagemSessao,
   listarAmeacasCampanha,
+  listarRolagensSessao,
   obterOuCriarSessaoAtiva,
   obterSessaoAtiva,
 } from "@/lib/supabase/escudo";
@@ -78,6 +81,8 @@ export default function PaginaEscudo() {
   const upsertAmeaca = useSessaoStore((estado) => estado.upsertAmeaca);
   const removerAmeaca = useSessaoStore((estado) => estado.removerAmeaca);
   const adicionarRolagem = useSessaoStore((estado) => estado.adicionarRolagem);
+  const rolagens = useSessaoStore((estado) => estado.rolagens);
+  const definirRolagens = useSessaoStore((estado) => estado.definirRolagens);
   const definirStatusConexao = useSessaoStore((estado) => estado.definirStatusConexao);
   const limparSessao = useSessaoStore((estado) => estado.limparSessao);
 
@@ -167,9 +172,10 @@ export default function PaginaEscudo() {
         setEhMestre(mestre);
         definirCampanhaAtiva(campanhaId);
 
-        const [sessaoResultado, ameacasResultado] = await Promise.all([
+        const [sessaoResultado, ameacasResultado, rolagensResultado] = await Promise.all([
           mestre ? obterOuCriarSessaoAtiva(campanhaId) : obterSessaoAtiva(campanhaId),
           listarAmeacasCampanha(campanhaId),
+          listarRolagensSessao(campanhaId),
         ]);
         if (!ativo) return;
         if (!sessaoResultado.ok) {
@@ -177,6 +183,7 @@ export default function PaginaEscudo() {
         } else {
           definirSessao(sessaoResultado.dados);
         }
+        if (rolagensResultado.ok) definirRolagens(rolagensResultado.dados);
         if (ameacasResultado.ok) {
           definirAmeacas(ameacasResultado.dados);
           setErroAmeacas(null);
@@ -207,6 +214,11 @@ export default function PaginaEscudo() {
             if (ameaca && (mestre || ameaca.visivelJogadores)) upsertAmeaca(ameaca);
           },
           aoOcultarAmeaca(ameacaId) { if (!mestre) removerAmeaca(ameacaId); },
+          aoReceberRolagem() {
+            void listarRolagensSessao(campanhaId).then((resultado) => {
+              if (resultado.ok) definirRolagens(resultado.dados);
+            });
+          },
           aoAtualizarPresenca(presenca) {
             const usuariosPresentes = Object.keys(presenca).map((userId) => ({ userId }));
             definirPresentes(usuariosPresentes);
@@ -246,7 +258,7 @@ export default function PaginaEscudo() {
       canalCampanhaRef.current = null;
       limparSessao();
     };
-  }, [campanhaId, definirAmeacas, definirCampanhaAtiva, definirPresentes, definirSessao, definirStatusConexao, limparSessao, recarregarAgentes, recarregarAmeacas, removerAmeaca, upsertAmeaca]);
+  }, [campanhaId, definirAmeacas, definirCampanhaAtiva, definirPresentes, definirRolagens, definirSessao, definirStatusConexao, limparSessao, recarregarAgentes, recarregarAmeacas, removerAmeaca, upsertAmeaca]);
 
   useEffect(() => {
     if (estadoAcesso !== "pronto") return;
@@ -327,14 +339,14 @@ export default function PaginaEscudo() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <header className="anim-entrada mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-border/70 pb-5">
         <div className="space-y-2">
           <Link href="/campanhas" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" />Voltar para campanhas
           </Link>
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-accent">Fase 3 · Mesa em andamento</p>
-            <h1 className="text-3xl font-bold tracking-tight">Escudo</h1>
+            <h1 className="font-[var(--font-titulo)] text-3xl font-bold tracking-tight">Escudo</h1>
             <p className="mt-1 text-sm text-muted-foreground">{campanha?.nome ?? "Carregando campanha…"}</p>
           </div>
         </div>
@@ -343,9 +355,7 @@ export default function PaginaEscudo() {
             <Link href={`/portrait/${encodeURIComponent(participanteAtual.referenciaId)}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-xs hover:bg-muted">Portrait do agente</Link>
           ) : null}
           <Badge variante={ehMestre ? "destaque" : "neutro"}>{ehMestre ? "Mestre" : "Jogador"}</Badge>
-          <Badge variante={statusCanal === "conectado" ? "sucesso" : statusCanal === "erro" ? "erro" : "neutro"}>
-            <Radio className="h-3 w-3" />{statusCanal === "conectado" ? "Ao vivo" : statusCanal === "erro" ? "Sem conexão" : "Conectando"}
-          </Badge>
+          <Badge variante={statusCanal === "conectado" ? "sucesso" : statusCanal === "erro" ? "erro" : "neutro"}><span aria-hidden="true" className={"mr-1.5 inline-block h-2 w-2 rounded-full " + (statusCanal === "conectado" ? "animate-pulse bg-emerald-400" : statusCanal === "erro" ? "bg-red-400" : "animate-pulse bg-amber-400")} /><Radio className="h-3 w-3" />{statusCanal === "conectado" ? "Conectado" : statusCanal === "erro" ? "Erro" : "Conectando..."}</Badge><Badge variante="neutro"><Users className="h-3 w-3" />Online ({presentes.length})</Badge>
         </div>
       </header>
 
@@ -368,16 +378,17 @@ export default function PaginaEscudo() {
         <div className="space-y-5">
           {erro ? <AvisoEstado variante="erro" titulo="Atenção">{erro}</AvisoEstado> : null}
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-            <Cartao titulo="Controle de rodada" descricao="Acompanhe quem está agindo e avance os turnos da mesa.">
+            <Cartao className="card-interativo" titulo="Controle de rodada" descricao="Acompanhe quem está agindo e avance os turnos da mesa.">
               {sessao ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-end gap-6">
-                    <div><p className="text-xs text-muted-foreground">Rodada</p><p className="text-4xl font-bold tabular-nums">{sessao.rodadaAtual}</p></div>
+                    <div><p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Rodada</p><p className="font-[var(--font-mono)] text-4xl font-bold tabular-nums text-accent">{sessao.rodadaAtual}</p></div>
                     <div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">Turno atual</p><p className="truncate text-lg font-semibold">{participanteAtual?.nome ?? "Nenhum participante"}</p></div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Botao variante="contorno" onClick={() => void mudarTurno("voltar")} disabled={!ehMestre || salvando || itens.length === 0}><ArrowLeftToLine className="h-4 w-4" />Voltar turno</Botao>
-                    <Botao onClick={() => void mudarTurno("avancar")} disabled={!ehMestre || salvando || itens.length === 0}><ArrowRight className="h-4 w-4" />Avançar turno</Botao>
+                    <Botao variante="contorno" onClick={() => void mudarTurno("voltar")} disabled={!ehMestre || salvando || itens.length === 0}><ArrowLeftToLine className="h-4 w-4" />Anterior</Botao>
+                    <Botao onClick={() => void mudarTurno("avancar")} disabled={!ehMestre || salvando || itens.length === 0}><ArrowRight className="h-4 w-4" />Próximo turno</Botao>
+                    <Botao variante="contorno" onClick={() => sessao ? void salvarIniciativa(sessao.iniciativa) : undefined} disabled={!ehMestre || salvando || itens.length === 0}><RefreshCw className="h-4 w-4" />Ordenar</Botao>
                   </div>
                   {!ehMestre ? <p className="text-xs text-muted-foreground">Somente o mestre controla a rodada e a ordem de iniciativa.</p> : null}
                 </div>
@@ -398,7 +409,7 @@ export default function PaginaEscudo() {
             </Cartao>
           </section>
 
-          {ehMestre ? <PainelAgentesEscudo agentes={agentesVinculados} carregando={carregandoAgentes} onAtualizar={recarregarAgentes} /> : null}
+          {ehMestre ? <PainelAgentesEscudo agentes={agentesVinculados} carregando={carregandoAgentes} onAtualizar={recarregarAgentes} usuarioId={usuarioId ?? ""} /> : null}
 
           <nav className="flex flex-wrap gap-2 border-b border-border pb-2" aria-label="Seções do Escudo">
             <Botao variante={abaAtiva === "iniciativa" ? "primario" : "contorno"} tamanho="sm"
@@ -414,7 +425,7 @@ export default function PaginaEscudo() {
           {abaAtiva === "iniciativa" ? (
             sessao ? (
               <Cartao>
-                <PainelIniciativa itens={itens} turnoAtual={sessao.turnoAtual} somenteLeitura={!ehMestre}
+                <PainelIniciativa itens={itens} turnoAtual={sessao.turnoAtual} rodadaAtual={sessao.rodadaAtual} somenteLeitura={!ehMestre}
                   salvando={salvando} onSalvar={salvarIniciativa} />
               </Cartao>
             ) : (
@@ -440,6 +451,10 @@ export default function PaginaEscudo() {
               />
             </Cartao>
           )}
+          <div className="grid min-w-0 gap-3 lg:grid-cols-2">
+            <RoladorSessao ehMestre={ehMestre} enviando={salvando} onEnviar={enviarRolagemDeAmeaca} />
+            <FeedRolagens rolagens={rolagens} ehMestre={ehMestre} />
+          </div>
         </div>
       ) : null}
     </div>

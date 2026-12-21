@@ -47,10 +47,11 @@ export function EtapaAtributos({ rascunho, atualizar }: PropsEtapaWizard) {
   return (
     <div className="space-y-5">
       <Cartao
+        className="card-interativo"
         titulo="Etapa 1 — Atributos"
         descricao={`Cada atributo começa em 1. Distribua ${SOMA_CRIACAO_ATRIBUTOS - 5} pontos para chegar à soma ${SOMA_CRIACAO_ATRIBUTOS}; reduzir um atributo de 1 para 0 devolve +1 ponto à reserva.`}
       >
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="relative mx-auto mb-3 grid max-w-sm place-items-center"><svg aria-hidden="true" viewBox="0 0 300 230" className="pointer-events-none col-start-1 row-start-1 w-full opacity-35"><circle cx="150" cy="115" r="91" fill="none" stroke="currentColor" strokeDasharray="3 7" /><circle cx="150" cy="115" r="76" fill="none" stroke="currentColor" strokeDasharray="1 8" /><polygon points="150,22 238,86 204,190 96,190 62,86" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg><div className="col-start-1 row-start-1 z-10 rounded-full border border-accent/30 bg-background/90 px-5 py-3 text-center shadow-lg"><p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Atributos</p><p className="font-[var(--font-mono)] text-2xl font-bold tabular-nums">{validacao.soma} / {SOMA_CRIACAO_ATRIBUTOS}</p><p className="text-[10px] text-muted-foreground">{validacao.pontosRestantes} pontos restantes</p></div></div><ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {ATRIBUTOS.map(({ chave, rotulo }) => {
             const valor = rascunho.atributos[chave];
             const podeAumentar = valor < MAX_INICIAL_ATRIBUTO && validacao.pontosRestantes > 0;

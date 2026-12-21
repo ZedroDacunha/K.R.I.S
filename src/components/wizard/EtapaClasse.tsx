@@ -105,6 +105,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
           <Cartao
+            className="card-interativo"
             titulo="Etapa 3 — Classe, NEX e trilha"
             descricao="O NEX define passo, G e limite de PE por turno; a trilha é um campo livre, sem nomes oficiais embutidos."
           >
@@ -166,7 +167,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                         "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         marcado
-                          ? "border-accent/60 bg-accent/10 text-foreground"
+                          ? "border-pericia-treinada/50 bg-pericia-treinada/10 text-pericia-treinada"
                           : "border-border bg-background text-muted-foreground hover:bg-muted"
                       )}
                     >
@@ -233,7 +234,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             "disabled:cursor-not-allowed disabled:opacity-50",
                             escolhida
-                              ? "border-accent/60 bg-accent/10 text-foreground"
+                              ? "border-pericia-treinada/50 bg-pericia-treinada/10 text-pericia-treinada"
                               : "border-border bg-background text-muted-foreground hover:bg-muted"
                           )}
                         >
@@ -279,7 +280,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             "disabled:cursor-not-allowed disabled:opacity-50",
                             escolhida
-                              ? "border-accent/60 bg-accent/10 text-foreground"
+                              ? "border-pericia-treinada/50 bg-pericia-treinada/10 text-pericia-treinada"
                               : "border-border bg-background text-muted-foreground hover:bg-muted"
                           )}
                         >

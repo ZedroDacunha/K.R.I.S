@@ -137,7 +137,8 @@ export default function PaginaNovoAgente() {
         </p>
       </header>
 
-      <nav aria-label="Progresso da criação" className="mb-6">
+      <nav aria-label="Progresso da criação" className="mb-6 space-y-3">
+        <div className="relative h-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-accent transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${((etapa + 1) / ETAPAS.length) * 100}%` }} /></div>
         <ol className="grid grid-cols-2 gap-2 md:grid-cols-4">
           {ETAPAS.map((definicao, indice) => {
             const atual = indice === etapa;
@@ -168,7 +169,7 @@ export default function PaginaNovoAgente() {
                             : "border-border text-muted-foreground"
                       )}
                     >
-                      {concluida ? <Check className="h-3 w-3" /> : indice + 1}
+                      {concluida ? <Check className="h-3 w-3" /> : String(indice + 1).padStart(2, "0")}
                     </span>
                     <span className={atual ? "text-accent" : "text-muted-foreground"}>
                       {definicao.titulo}

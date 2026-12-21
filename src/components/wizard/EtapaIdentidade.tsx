@@ -73,6 +73,7 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
   return (
     <div className="space-y-5">
       <Cartao
+        className="card-interativo"
         titulo="Etapa 4 — Identidade"
         descricao="Nome é obrigatório; os demais campos são livres e podem ser ajustados depois na ficha."
       >
@@ -133,6 +134,7 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
       </Cartao>
 
       <Cartao
+        className="card-interativo"
         titulo="Avatar (opcional)"
         descricao="Use uma URL http(s) ou envie uma imagem local. O arquivo fica apenas neste navegador."
         espacamento="compacto"
@@ -218,7 +220,7 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
         </div>
       </Cartao>
 
-      <Cartao titulo="Revisão final" descricao="Confira os dados antes de criar o agente.">
+      <Cartao className="card-interativo" titulo="Revisão final" descricao="Confira os dados antes de criar o agente.">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <LinhaResumo rotulo="Nome" valor={rascunho.nome.trim() || "—"} />
