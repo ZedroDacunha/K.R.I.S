@@ -18,6 +18,7 @@ import {
   atualizarSessaoEscudo,
   enviarRolagemSessao,
   listarAmeacasCampanha,
+  listarRolagensSessao,
   obterOuCriarSessaoAtiva,
   obterSessaoAtiva,
 } from "@/lib/supabase/escudo";
@@ -81,6 +82,7 @@ export default function PaginaEscudo() {
   const removerAmeaca = useSessaoStore((estado) => estado.removerAmeaca);
   const adicionarRolagem = useSessaoStore((estado) => estado.adicionarRolagem);
   const rolagens = useSessaoStore((estado) => estado.rolagens);
+  const definirRolagens = useSessaoStore((estado) => estado.definirRolagens);
   const definirStatusConexao = useSessaoStore((estado) => estado.definirStatusConexao);
   const limparSessao = useSessaoStore((estado) => estado.limparSessao);
 
@@ -170,9 +172,10 @@ export default function PaginaEscudo() {
         setEhMestre(mestre);
         definirCampanhaAtiva(campanhaId);
 
-        const [sessaoResultado, ameacasResultado] = await Promise.all([
+        const [sessaoResultado, ameacasResultado, rolagensResultado] = await Promise.all([
           mestre ? obterOuCriarSessaoAtiva(campanhaId) : obterSessaoAtiva(campanhaId),
           listarAmeacasCampanha(campanhaId),
+          listarRolagensSessao(campanhaId),
         ]);
         if (!ativo) return;
         if (!sessaoResultado.ok) {
@@ -180,6 +183,7 @@ export default function PaginaEscudo() {
         } else {
           definirSessao(sessaoResultado.dados);
         }
+        if (rolagensResultado.ok) definirRolagens(rolagensResultado.dados);
         if (ameacasResultado.ok) {
           definirAmeacas(ameacasResultado.dados);
           setErroAmeacas(null);
@@ -210,6 +214,11 @@ export default function PaginaEscudo() {
             if (ameaca && (mestre || ameaca.visivelJogadores)) upsertAmeaca(ameaca);
           },
           aoOcultarAmeaca(ameacaId) { if (!mestre) removerAmeaca(ameacaId); },
+          aoReceberRolagem() {
+            void listarRolagensSessao(campanhaId).then((resultado) => {
+              if (resultado.ok) definirRolagens(resultado.dados);
+            });
+          },
           aoAtualizarPresenca(presenca) {
             const usuariosPresentes = Object.keys(presenca).map((userId) => ({ userId }));
             definirPresentes(usuariosPresentes);
@@ -249,7 +258,7 @@ export default function PaginaEscudo() {
       canalCampanhaRef.current = null;
       limparSessao();
     };
-  }, [campanhaId, definirAmeacas, definirCampanhaAtiva, definirPresentes, definirSessao, definirStatusConexao, limparSessao, recarregarAgentes, recarregarAmeacas, removerAmeaca, upsertAmeaca]);
+  }, [campanhaId, definirAmeacas, definirCampanhaAtiva, definirPresentes, definirRolagens, definirSessao, definirStatusConexao, limparSessao, recarregarAgentes, recarregarAmeacas, removerAmeaca, upsertAmeaca]);
 
   useEffect(() => {
     if (estadoAcesso !== "pronto") return;
