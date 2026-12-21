@@ -110,24 +110,41 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 
 ---
 
-## Fase 4 — PDF + regras opcionais + multi-edição madura
+## Fase 4 — Fechamento v1.0.0
 
-- [x] **Portrait OBS transparente** (`/portrait/[id]`): entregue na Fase 3; refinamentos visuais futuros são incrementais
-- [ ] **PDF** por `@media print` / impressão estilizada da ficha
-- [ ] **Regras opcionais/suplementos** (escopo futuro do `RULES_SPEC`): Pontos de Determinação, mecânicas de terror/medo, recursos contados — cada uma com especificação própria antes da implementação
-- [ ] **Arquitetura multi-edição madura**: segunda edição registrada como prova de conceito do adaptador (somente se houver definição clean-room própria)
-- [ ] Tema claro opcional (tokens já preparados)
-- [ ] Patente/Prestígio com limites de categoria opcionais (se a especificação assim definir; padrão continua livre)
+- [x] **Impressão/PDF A4**: estilos `@media print`, ficha completa e visualização compartilhada.
+- [x] **Portrait OBS avançado**: transparência, presets, variáveis CSS validadas, controles e atualização remota.
+- [x] **Realtime em `public.agentes` e `public.ameacas`**: inscrição e atualização dos dados autorizados em tempo real.
+- [x] **Regras opcionais modulares**: seis opções locais, desligadas por padrão, com substituição por ficha e testes.
+- [x] **PWA, acessibilidade, segurança e documentação v1.0.0**: manifest, ícones SVG originais, robots, cabeçalhos HTTP, fallbacks e atalho de teclado.
+- [x] **Compatibilidade**: `versaoSchema: "1.0.0"` preservado; nenhuma migração SQL ou dependência externa adicionada nesta etapa.
 
-**Critérios de aceite (Fase 4):**
+**Critérios de aceite do fechamento:**
 
-1. A janela de portrait renderiza com fundo transparente aceito pelo OBS e atualiza ao vivo.
-2. A impressão da ficha gera PDF legível em A4 com o tema escuro tratado para impressão.
-3. Regras opcionais estão especificadas em documento próprio e cobertas por testes ao serem implementadas.
-4. O registro de edições continua backwards-compatível (`op-1e` intocado e testado).
-5. `npm run lint`, `npm test`, `npm run build` verdes.
+1. O manifest e o robots são validados por testes automatizados.
+2. A aplicação fornece ícones locais, viewport e cor de tema coerentes com o tema escuro.
+3. Os cabeçalhos HTTP básicos são enviados sem impor uma CSP incompatível com a hidratação ou o Realtime.
+4. O layout oferece link de salto para o conteúdo; 404 e erro inesperado possuem mensagens em PT-BR.
+5. `npm run lint`, `npm test` e `npm run build` passam no commit final.
+6. A auditoria estática de segurança registra os achados e as limitações ainda abertas.
 
----
+## Pós-v1.0.0 — ideias futuras
+
+- Publicar a interface de gerenciamento de pacotes Homebrew em `/homebrew`.
+- Melhorias incrementais de experiência, desempenho e acessibilidade.
+- Expandir testes de integração para cenários de duas contas, OBS e conectividade intermitente.
+- Avaliar novas edições ou variantes somente com especificação clean-room própria.
+
+Toda evolução deve preservar a leitura de fichas existentes em `versaoSchema: "1.0.0"`. Qualquer mudança incompatível exige estratégia explícita de migração e versionamento; preferir extensões opcionais e retrocompatíveis.
+
+## Checkpoint de fechamento — v1.0.0
+
+- [x] Fases 1 a 4 implementadas no repositório, com a pendência de interface `/homebrew` explicitada acima.
+- [x] CI verde no commit final de fechamento: `npm run lint`, `npm test` e `npm run build`.
+- [ ] Teste operacional de instalação PWA em navegador compatível.
+- [ ] Teste manual de login, callback, recuperação de senha e compartilhamento com Supabase configurado.
+- [ ] Teste manual de transparência no OBS e atualização Realtime com duas contas.
+- [ ] Publicar a tag `v1.0.0` após a validação final.
 
 ## Princípios transversais (todas as fases)
 
