@@ -53,10 +53,10 @@ export function FormularioRecuperacaoSenha() {
         <form onSubmit={enviar} className="space-y-5">
           <div className="space-y-2">
             <label htmlFor="email" className="text-sm font-medium">E-mail da sua conta</label>
-            <input id="email" name="email" type="email" autoComplete="email" value={email} onChange={(evento) => setEmail(evento.target.value)} required className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <input id="email" name="email" type="email" autoComplete="email" value={email} onChange={(evento) => setEmail(evento.target.value)} required className="input-linha min-h-11 w-full border-b border-border bg-transparent px-1 py-2.5 text-sm outline-none focus-visible:border-accent focus-visible:ring-0" />
           </div>
           {erro ? <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">{erro}</p> : null}
-          <button type="submit" disabled={carregando} className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={carregando} className="btn-tatil min-h-11 w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
             {carregando ? "Enviando…" : "Enviar link de recuperação"}
           </button>
         </form>
