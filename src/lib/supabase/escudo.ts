@@ -38,6 +38,21 @@ function converterRolagem(linha: LinhaRolagem): RolagemSessao {
   };
 }
 
+export async function obterSessaoAtiva(campanhaId: string) {
+  return executarComUsuario(async (supabase) => {
+    const { data, error } = await supabase
+      .from("sessoes_escudo")
+      .select("id,campanha_id,nome,ativa,rodada_atual,turno_atual,iniciativa,criado_em,atualizado_em")
+      .eq("campanha_id", campanhaId)
+      .eq("ativa", true)
+      .order("criado_em", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(erroDeResposta(error, "Não foi possível consultar a sessão ativa."));
+    return data ? converterSessao(data as LinhaSessao) : null;
+  });
+}
+
 export async function obterOuCriarSessaoAtiva(campanhaId: string, nomePadrao = "Sessão principal") {
   return executarComUsuario(async (supabase) => {
     const { data: existente, error: erroBusca } = await supabase
