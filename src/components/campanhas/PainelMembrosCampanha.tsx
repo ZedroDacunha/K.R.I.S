@@ -65,10 +65,10 @@ export function PainelMembrosCampanha({
       acoes={<Botao variante="contorno" tamanho="sm" onClick={() => void carregar()} disabled={carregando}><RefreshCw className="h-3.5 w-3.5" />Atualizar</Botao>}>
       {erro ? <div className="mb-3"><AvisoEstado variante="erro" titulo="Não foi possível carregar os membros">{erro}</AvisoEstado></div> : null}
       {carregando ? <p className="py-4 text-sm text-muted-foreground">Carregando membros…</p> : (
-        <ul className="space-y-2">
-          <li className="flex items-center gap-3 rounded-lg border border-border bg-background p-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground"><Shield className="h-4 w-4" /></span>
-            <span className="min-w-0 flex-1"><span className="block text-sm font-medium">Mestre <span className="text-muted-foreground">{mestreId === usuarioId ? "(você)" : ""}</span></span><span className="block truncate font-mono text-xs text-muted-foreground">{mestreId.slice(0, 8)}</span></span>
+        <ul className="divide-y divide-border">
+          <li className="flex min-h-14 items-center gap-3 border-b border-border bg-transparent px-2 py-3 last:border-b-0">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground"><Shield className="h-4 w-4" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-medium">Mestre <span className="text-muted-foreground">{mestreId === usuarioId ? "(você)" : ""}</span></span><span className="block truncate font-[var(--font-mono)] tabular-nums text-xs text-muted-foreground">{mestreId.slice(0, 8)}</span></span>
             <Badge variante="destaque">Mestre</Badge>
           </li>
           {jogadores.map((membro) => (
@@ -76,7 +76,7 @@ export function PainelMembrosCampanha({
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground"><UserRound className="h-4 w-4" /></span>
               <span className="min-w-0 flex-1"><span className="block text-sm font-medium">Jogador <span className="text-muted-foreground">{membro.usuarioId === usuarioId ? "(você)" : ""}</span></span><span className="block truncate font-mono text-xs text-muted-foreground">{membro.usuarioId.slice(0, 8)}</span></span>
               <Badge>Jogador</Badge>
-              {ehMestre && membro.usuarioId !== mestreId ? <Botao variante="perigo" tamanho="sm" onClick={() => setRemover(membro)}><UserRoundX className="h-3.5 w-3.5" />Remover</Botao> : null}
+              {ehMestre && membro.usuarioId !== mestreId ? <Botao variante="perigo" tamanho="sm" className="btn-tatil min-h-10" onClick={() => setRemover(membro)}><UserRoundX className="h-3.5 w-3.5" />Remover</Botao> : null}
             </li>
           ))}
           {jogadores.length === 0 ? <li className="py-3 text-center text-sm text-muted-foreground">Ainda não há jogadores nesta campanha.</li> : null}

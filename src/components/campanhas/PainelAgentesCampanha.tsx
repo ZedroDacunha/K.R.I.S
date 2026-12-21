@@ -219,7 +219,7 @@ export function PainelAgentesCampanha({
       {erro ? <div className="mb-3"><AvisoEstado variante="erro" titulo="Não foi possível concluir">{erro}</AvisoEstado></div> : null}
       {sucesso ? <div className="mb-3"><AvisoEstado variante="sucesso">{sucesso}</AvisoEstado></div> : null}
       {carregando ? <p className="py-4 text-sm text-muted-foreground">Carregando fichas…</p> : <>
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-background/60 p-3 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1">
             <SelectCampo id={`ficha-campanha-${campanhaId}`} rotulo="Ficha própria" value={fichaSelecionada}
               onChange={(evento) => setFichaSelecionada(evento.target.value)}
@@ -228,14 +228,14 @@ export function PainelAgentesCampanha({
           </div>
           {fichaSelecionadaDetalhe?.local ? <Badge>Local · será enviada à nuvem</Badge> : null}
           <Botao onClick={() => void vincular()} disabled={!fichaSelecionada || processandoId !== null}
-            carregando={processandoId === fichaSelecionada}><UploadCloud className="h-4 w-4" />Vincular à campanha</Botao>
+            carregando={processandoId === fichaSelecionada}><UploadCloud className="h-4 w-4" />Vincular</Botao>
         </div>
         {disponiveis.length === 0 ? <p className="mb-4 text-xs text-muted-foreground">Não há fichas próprias disponíveis para vincular.</p> : null}
-        <div className="space-y-2">
+        <div className="space-y-2 divide-y divide-border">
           <h3 className="text-sm font-semibold">Fichas vinculadas <Badge>{vinculadas.length}</Badge></h3>
           {vinculadas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma ficha vinculada ainda.</p> : vinculadas.map((ficha) => (
-            <div key={ficha.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground"><UserRound className="h-4 w-4" /></span>
+            <div key={ficha.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-3 transition-colors hover:bg-muted/30">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground"><UserRound className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{ficha.nome}</p>
                 <p className="text-xs text-muted-foreground">{ROTULOS_CLASSE[ficha.classe] ?? ficha.classe}{ficha.nex !== null ? ` · NEX ${ficha.nex}%` : ""} · <code>{ficha.id.slice(0, 8)}</code></p>
