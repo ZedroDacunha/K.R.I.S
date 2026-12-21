@@ -59,10 +59,13 @@ const FONTES_SISTEMA: Record<FontePortrait, string> = {
   display: '"Arial Black", "Segoe UI", system-ui, sans-serif',
 };
 export function obterEstilosCustomPortrait(config: ConfigPortrait): Record<string, string> {
+  const escala = Number.isFinite(config.escala) ? Math.min(1.5, Math.max(0.75, config.escala)) : 1;
+  const raio = Number.isFinite(config.raio) ? Math.min(32, Math.max(0, Math.trunc(config.raio))) : 12;
+  const opacidade = Number.isFinite(config.opacidadeCard) ? Math.min(1, Math.max(0, config.opacidadeCard)) : 0.9;
   const estilos: Record<string, string> = {
-    "--portrait-escala": String(Math.min(1.5, Math.max(0.75, config.escala))),
-    "--portrait-raio": `${Math.min(32, Math.max(0, Math.trunc(config.raio)))}px`,
-    "--portrait-opacidade-card": config.preset === "flutuante" ? "0" : String(Math.min(1, Math.max(0, config.opacidadeCard))),
+    "--portrait-escala": String(escala),
+    "--portrait-raio": `${raio}px`,
+    "--portrait-opacidade-card": config.preset === "flutuante" ? "0" : String(opacidade),
     "--portrait-fonte": FONTES_SISTEMA[config.fonte] ?? FONTES_SISTEMA.padrao,
   };
   const cores: Array<[string, string | null]> = [
@@ -118,16 +121,16 @@ export function lerConfigPortrait(searchParams: Parametros): ConfigPortrait {
     fonte: ["padrao", "serif", "mono", "display"].includes(fonte ?? "") ? fonte as FontePortrait : PADRAO.fonte,
     escala: limitarNumero(obterValor(searchParams, "escala"), 1, 0.75, 1.5),
     raio: limitarNumero(obterValor(searchParams, "raio"), 12, 0, 32, true),
-    opacidadeCard: limitarNumero(obterValor(searchParams, "opacidade"), 0.9, 0, 1),
-    corDestaque: validarCorHexSegura(obterValor(searchParams, "destaque")),
+    opacidadeCard: limitarNumero(obterValor(searchParams, "opacidadeCard") ?? obterValor(searchParams, "opacidade"), 0.9, 0, 1),
+    corDestaque: validarCorHexSegura(obterValor(searchParams, "corDestaque") ?? obterValor(searchParams, "destaque")),
     corPv: validarCorHexSegura(obterValor(searchParams, "corPv")),
     corPe: validarCorHexSegura(obterValor(searchParams, "corPe")),
     corSan: validarCorHexSegura(obterValor(searchParams, "corSan")),
     corTexto: validarCorHexSegura(obterValor(searchParams, "corTexto")),
     corCard: validarCorHexSegura(obterValor(searchParams, "corCard")),
-    mostrarDado: lerBooleano(obterValor(searchParams, "dado"), true),
+    mostrarDado: lerBooleano(obterValor(searchParams, "mostrarDado") ?? obterValor(searchParams, "dado"), true),
     animacoes: lerBooleano(obterValor(searchParams, "animacoes"), true),
-    campanhaId: validarUuidSimples(obterValor(searchParams, "campanha")),
+    campanhaId: validarUuidSimples(obterValor(searchParams, "campanhaId") ?? obterValor(searchParams, "campanha")),
   };
 }
 export function montarUrlPortrait(id: string, config: ConfigPortrait): string {
@@ -146,9 +149,9 @@ export function montarUrlPortrait(id: string, config: ConfigPortrait): string {
   if (config.fonte !== PADRAO.fonte) params.set("fonte", config.fonte);
   if (config.escala !== PADRAO.escala) params.set("escala", String(config.escala));
   if (config.raio !== PADRAO.raio) params.set("raio", String(config.raio));
-  if (config.opacidadeCard !== PADRAO.opacidadeCard) params.set("opacidade", String(config.opacidadeCard));
+  if (config.opacidadeCard !== PADRAO.opacidadeCard) params.set("opacidadeCard", String(config.opacidadeCard));
   const cores: Array<[string, string | null]> = [
-    ["destaque", config.corDestaque], ["corPv", config.corPv], ["corPe", config.corPe],
+    ["corDestaque", config.corDestaque], ["corPv", config.corPv], ["corPe", config.corPe],
     ["corSan", config.corSan], ["corTexto", config.corTexto], ["corCard", config.corCard],
   ];
   for (const [chave, valor] of cores) {
