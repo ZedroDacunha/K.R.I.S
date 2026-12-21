@@ -59,25 +59,25 @@ export function BarraControlesPortrait({
     <section className="mx-auto mt-4 w-full max-w-3xl space-y-3 rounded-xl border border-border bg-card p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Controles do Portrait</h2>
-        <Link href={`/agentes/${encodeURIComponent(agenteId)}`} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Voltar à ficha</Link>
+        <Link href={`/agentes/${encodeURIComponent(agenteId)}`} className="text-xs text-foreground/70 underline underline-offset-4 hover:text-foreground">Voltar à ficha</Link>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <label className="space-y-1 text-xs text-muted-foreground">Fundo
-          <select value={config.fundo} onChange={(evento) => onChange({ fundo: evento.target.value as ConfigPortrait["fundo"] })} className="h-9 w-full rounded-lg border border-border bg-background px-2 text-foreground">
+        <label className="space-y-1 text-xs text-foreground/70">Fundo
+          <select value={config.fundo} onChange={(evento) => onChange({ fundo: evento.target.value as ConfigPortrait["fundo"] })} className="h-9 w-full rounded-lg border border-border bg-card px-2 text-foreground">
             <option value="transparente">Transparente</option>
             <option value="escuro">Escuro</option>
             <option value="tema">Tema</option>
           </select>
         </label>
-        <label className="space-y-1 text-xs text-muted-foreground">Orientação
-          <select value={config.orientacao} onChange={(evento) => onChange({ orientacao: evento.target.value as ConfigPortrait["orientacao"] })} className="h-9 w-full rounded-lg border border-border bg-background px-2 text-foreground">
+        <label className="space-y-1 text-xs text-foreground/70">Orientação
+          <select value={config.orientacao} onChange={(evento) => onChange({ orientacao: evento.target.value as ConfigPortrait["orientacao"] })} className="h-9 w-full rounded-lg border border-border bg-card px-2 text-foreground">
             <option value="horizontal">Horizontal</option>
             <option value="vertical">Vertical</option>
           </select>
         </label>
-        <label className="space-y-1 text-xs text-muted-foreground">Atualização remota
-          <select value={config.atualizarSegundos} onChange={(evento) => onChange({ atualizarSegundos: Number(evento.target.value) })} className="h-9 w-full rounded-lg border border-border bg-background px-2 text-foreground">
+        <label className="space-y-1 text-xs text-foreground/70">Atualização remota
+          <select value={config.atualizarSegundos} onChange={(evento) => onChange({ atualizarSegundos: Number(evento.target.value) })} className="h-9 w-full rounded-lg border border-border bg-card px-2 text-foreground">
             <option value={0}>Manual</option>
             <option value={3}>3s</option>
             <option value={5}>5s</option>
@@ -93,7 +93,7 @@ export function BarraControlesPortrait({
       </div>
 
       <fieldset className="flex flex-wrap gap-x-4 gap-y-2">
-        <legend className="mb-2 text-xs text-muted-foreground">Exibir</legend>
+        <legend className="mb-2 text-xs text-foreground/70">Exibir</legend>
         {([
           ["mostrarNome", "Nome"],
           ["mostrarPv", "PV"],
@@ -108,15 +108,15 @@ export function BarraControlesPortrait({
         ))}
       </fieldset>
 
-      <label className="block space-y-1 text-xs text-muted-foreground">Token de compartilhamento
-        <input value={config.token ?? ""} onChange={(evento) => onChange({ token: evento.target.value.trim() || null })} placeholder="Cole o token somente-leitura" autoComplete="off" spellCheck={false} className="h-9 w-full rounded-lg border border-border bg-background px-3 text-foreground placeholder:text-muted-foreground" />
+      <label className="block space-y-1 text-xs text-foreground/70">Token de compartilhamento
+        <input value={config.token ?? ""} onChange={(evento) => onChange({ token: evento.target.value.trim() || null })} placeholder="Cole o token somente-leitura" autoComplete="off" spellCheck={false} className="h-9 w-full rounded-lg border border-border bg-card px-3 text-foreground placeholder:text-foreground/50" />
       </label>
-      <p className="rounded-lg border border-border bg-muted/50 p-2 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="rounded-lg border border-border bg-muted/50 p-2 text-[11px] leading-relaxed text-foreground/70">
         Sem <code>?token=</code>, a Fonte do OBS precisa de login ou de um token ativo. O IndexedDB é isolado por navegador e o RLS bloqueia leitura anônima de <code>public.agentes</code>.
       </p>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-[11px] text-muted-foreground">
+        <div className="text-[11px] text-foreground/70">
           Origem: <strong className="text-foreground">{origem}</strong>
           {ultimaLeitura ? <span> · Última leitura: {new Date(ultimaLeitura).toLocaleTimeString("pt-BR")}</span> : null}
         </div>
@@ -124,7 +124,7 @@ export function BarraControlesPortrait({
           <Copy className="h-3.5 w-3.5" />{copiado ? "Copiado" : "Copiar URL para OBS"}
         </button>
       </div>
-      {erroCopia ? <p role="status" className="text-xs text-muted-foreground">{erroCopia}</p> : null}
+      {erroCopia ? <p role="status" className="text-xs text-foreground/70">{erroCopia}</p> : null}
     </section>
   );
 }
