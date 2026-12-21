@@ -88,15 +88,15 @@ export function gerarSnippetCssObs(config: ConfigPortrait): string {
     `  border-radius: ${estilo["--portrait-raio"]} !important;`,
     `  font-family: ${estilo["--portrait-fonte"]} !important;`,
     `  color: ${estilo["--portrait-cor-texto"] ?? "inherit"} !important;`,
-    `  background-color: color-mix(in srgb, ${estilo["--portrait-cor-card"] ?? "transparent"} ${Number(estilo["--portrait-opacidade-card"]) * 100}%, transparent) !important;`,
+    `  background-color: color-mix(in srgb, ${estilo["--portrait-cor-card"] ?? "#171b25"} ${Number(estilo["--portrait-opacidade-card"]) * 100}%, transparent) !important;`,
     "}",
     "[data-portrait-avatar] { border-radius: inherit; }",
     "[data-portrait-nome] {",
     `  color: ${estilo["--portrait-cor-destaque"] ?? "inherit"} !important;`,
     "}",
-    '[data-portrait-barra="pv"] {', `  background-color: ${estilo["--portrait-cor-pv"] ?? "currentColor"};`, "}",
-    '[data-portrait-barra="pe"] {', `  background-color: ${estilo["--portrait-cor-pe"] ?? "currentColor"};`, "}",
-    '[data-portrait-barra="san"] {', `  background-color: ${estilo["--portrait-cor-san"] ?? "currentColor"};`, "}",
+    '[data-portrait-barra="pv"] {', `  background-color: ${estilo["--portrait-cor-pv"] ?? "currentColor"} !important;`, "}",
+    '[data-portrait-barra="pe"] {', `  background-color: ${estilo["--portrait-cor-pe"] ?? "currentColor"} !important;`, "}",
+    '[data-portrait-barra="san"] {', `  background-color: ${estilo["--portrait-cor-san"] ?? "currentColor"} !important;`, "}",
     "[data-portrait-condicoes] { text-shadow: 0 1px 2px #000000; }",
     "[data-portrait-dado] { font-weight: 800; }",
   ].join("\n");
@@ -158,10 +158,10 @@ export function montarUrlPortrait(id: string, config: ConfigPortrait): string {
     const cor = validarCorHexSegura(valor);
     if (cor) params.set(chave, cor);
   }
-  if (!config.mostrarDado) params.set("dado", "false");
+  if (!config.mostrarDado) params.set("mostrarDado", "false");
   if (!config.animacoes) params.set("animacoes", "false");
   const campanha = validarUuidSimples(config.campanhaId);
-  if (campanha) params.set("campanha", campanha);
+  if (campanha) params.set("campanhaId", campanha);
   const consulta = params.toString();
   return `/portrait/${encodeURIComponent(id)}${consulta ? `?${consulta}` : ""}`;
 }
