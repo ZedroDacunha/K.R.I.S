@@ -105,6 +105,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
           <Cartao
+            className="card-interativo"
             titulo="Etapa 3 — Classe, NEX e trilha"
             descricao="O NEX define passo, G e limite de PE por turno; a trilha é um campo livre, sem nomes oficiais embutidos."
           >
