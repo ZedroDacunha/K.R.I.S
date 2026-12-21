@@ -1,11 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
-import { resumirVitaisImpressao, montarLinhasPericiasImpressao, formatarSinalNumero } from "@/lib/ficha/resumoImpressao";
+import { resumirVitaisImpressao, montarLinhasPericiasImpressao, formatarSinalNumero, formatarParadaAtributo } from "@/lib/ficha/resumoImpressao";
 import type { Ficha } from "@/schemas/ficha";
 
 interface PropsFichaImpressao {
@@ -39,7 +40,10 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
   const vitais = resumirVitaisImpressao(fichaRecalculada);
   const pericias = montarLinhasPericiasImpressao(fichaRecalculada);
   const classe = CLASSES_POR_CHAVE[fichaRecalculada.classe];
-  const dataGeracao = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date());
+  const [dataGeracao, definirDataGeracao] = useState<string>("");
+  useEffect(() => {
+    definirDataGeracao(new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date()));
+  }, []);
   const transcender = fichaRecalculada.progressao.niveisTranscender;
 
   return (
@@ -70,7 +74,7 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
               <div key={atributo.chave} className="rounded border border-gray-300 p-1">
                 <div className="font-bold">{atributo.chave.toUpperCase()}</div>
                 <div className="text-base font-bold">{fichaRecalculada.atributos[atributo.chave]}</div>
-                <div>{fichaRecalculada.atributos[atributo.chave] <= 0 ? "2d20 (menor)" : `${fichaRecalculada.atributos[atributo.chave]}d20 (maior)`}</div>
+                <div>{formatarParadaAtributo(fichaRecalculada.atributos[atributo.chave])}</div>
               </div>
             ))}
           </div>
@@ -102,7 +106,7 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
           <p><strong>Carga:</strong> {numero(derivados.carga.usado)} / {numero(derivados.carga.espacosMax)} ({derivados.carga.estado})</p>
         </div>
         {transcender.length > 0 ? (
-          <p className="mt-1"><strong>Transcender:</strong> {transcender.join(", ")}% {transcender.length > 1 ? "(níveis ativos/pendentes)" : "(nível ativo/pendente)"}</p>
+          <p className="mt-1"><strong>Níveis de Transcender registrados:</strong> {transcender.map((nivel) => `${nivel}%`).join(", ")}</p>
         ) : null}
       </CartaoImpressao>
 
@@ -112,7 +116,7 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
             <div key={pericia.chave} className="flex items-baseline justify-between gap-2 border-b border-gray-200 py-0.5">
               <span className="min-w-0">{pericia.nome}{pericia.somenteTreinada ? "*" : ""}{pericia.atributoAlterado ? " · Alt." : ""}</span>
               <span className="shrink-0 text-right tabular-nums">
-                {pericia.atributoEfetivo.toUpperCase()} · {pericia.rotuloGrau} · {formatarSinalNumero(pericia.bonusTotal)} · {pericia.parada}
+                {pericia.atributoEfetivo.toUpperCase()} {fichaRecalculada.atributos[pericia.atributoEfetivo]} · {pericia.rotuloGrau} · {formatarSinalNumero(pericia.bonusTotal)} · {pericia.parada}
               </span>
             </div>
           ))}
