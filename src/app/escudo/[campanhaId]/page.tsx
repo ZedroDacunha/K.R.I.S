@@ -293,6 +293,9 @@ export default function PaginaEscudo() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {participanteAtual?.tipo === "agente" && participanteAtual.referenciaId ? (
+            <Link href={`/portrait/${encodeURIComponent(participanteAtual.referenciaId)}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-xs hover:bg-muted">Portrait do agente</Link>
+          ) : null}
           <Badge variante={ehMestre ? "destaque" : "neutro"}>{ehMestre ? "Mestre" : "Jogador"}</Badge>
           <Badge variante={statusCanal === "conectado" ? "sucesso" : statusCanal === "erro" ? "erro" : "neutro"}>
             <Radio className="h-3 w-3" />{statusCanal === "conectado" ? "Ao vivo" : statusCanal === "erro" ? "Sem conexão" : "Conectando"}
