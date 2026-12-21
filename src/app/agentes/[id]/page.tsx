@@ -48,7 +48,7 @@ import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { baixarFichaJson } from "@/lib/db/exportar";
 import { excluirFicha } from "@/lib/db/fichas";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
-import { contarRegrasOpcionaisAtivas, REGRAS_OPCIONAIS_PADRAO } from "@/lib/regras/opcionais";
+import { contarRegrasOpcionaisAtivas, REGRAS_OPCIONAIS_PADRAO, resolverRegrasOpcionaisEfetivas } from "@/lib/regras/opcionais";
 import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 import { carregarRegrasEfetivasFicha } from "@/lib/config/regrasOpcionaisStorage";
 import { notificarRolagemPortraitLocal } from "@/lib/portrait/config";
@@ -407,7 +407,7 @@ export default function PaginaAgentePorId() {
         overrideFicha={overrideRegrasFicha}
         aoFechar={() => setPainelRegrasAberto(false)}
         aoAplicar={(globais, override) => {
-          const efetivas = override === null ? globais : { ...globais, ...override };
+          const efetivas = resolverRegrasOpcionaisEfetivas(globais, override);
           setRegrasGlobais(globais);
           setOverrideRegrasFicha(override);
           setRegrasEfetivas(efetivas);
