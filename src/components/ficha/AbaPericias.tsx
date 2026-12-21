@@ -162,7 +162,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
 
   return (
     <section
-      className="rounded-xl border border-border bg-card"
+      className="min-w-0 rounded-xl border border-border/70 bg-card/40"
       aria-labelledby={`${idBase}-titulo`}
     >
       <div className="space-y-3 p-4">
@@ -259,9 +259,9 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                 {filtradas.map((pericia) => {
                   const dados = dadosDe(pericia);
                   return (
-                    <tr key={pericia.chave} className="border-t border-border align-top">
+                    <tr key={pericia.chave} className={cn("border-b border-border/60 align-middle", dados.grau !== "destreinado" && "bg-pericia-treinada/5")}>
                       <th scope="row" className="px-3 py-2 text-left font-normal">
-                        <span className="text-foreground">{pericia.nome}</span>
+                        <span className={cn("font-medium", dados.grau !== "destreinado" ? "text-pericia-treinada" : "text-foreground")}>{pericia.nome}</span>
                         {pericia.somenteTreinada ? (
                           <span
                             className="ml-1 text-accent"
@@ -333,9 +333,9 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
             {filtradas.map((pericia) => {
               const dados = dadosDe(pericia);
               return (
-                <li key={pericia.chave} className="space-y-2 p-3">
+                <li key={pericia.chave} className={cn("space-y-2 p-3", dados.grau !== "destreinado" && "border-l-2 border-pericia-treinada bg-pericia-treinada/5")}>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-medium text-foreground">{pericia.nome}</span>
+                    <span className={cn("text-sm font-medium", dados.grau !== "destreinado" ? "text-pericia-treinada" : "text-foreground")}>{pericia.nome}</span>
                     {pericia.somenteTreinada ? (
                       <span
                         className="text-accent"
@@ -543,8 +543,8 @@ function BotaoTeste({
         aria-label={`Rolar teste de ${pericia.nome}`}
         title={bloqueada ? "Somente treinada: escolha Treinado ou mais" : undefined}
       >
-        <Dices aria-hidden="true" className="h-3.5 w-3.5" />
-        Rolar
+        <Dices aria-hidden="true" className="dado-icone h-4 w-4" />
+        <span className="sr-only">Rolar teste</span>
       </Botao>
       {bloqueada ? (
         <p className="text-[10px] leading-snug text-estado-sobrecarga">
