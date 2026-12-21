@@ -8,6 +8,7 @@
 import type { EstadoCarga } from "@/lib/edicoes/registro";
 import { resolverEdicao } from "@/lib/edicoes/registro";
 import type { Ficha } from "@/schemas/ficha";
+import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 
 import "@/lib/edicoes/op-1e"; // garante "op-1e" registrada em qualquer ponto de entrada
 
@@ -19,7 +20,7 @@ import { calcularEstadoCarga } from "./inventario";
  * `vitais.*.max` recalculados pelo adaptador da edição da ficha.
  * `atual`, `temporario` e `sobrescreverMax` não são alterados.
  */
-export function recalcularFicha(ficha: Ficha): Ficha {
+export function recalcularFicha(ficha: Ficha, opcionais?: Partial<RegrasOpcionais>): Ficha {
   const edicao = resolverEdicao(ficha.edicaoId);
   const progressao = edicao.progressao.calcular(ficha.progressao.nex);
   const vitais = edicao.vitais.calcular({
@@ -27,6 +28,7 @@ export function recalcularFicha(ficha: Ficha): Ficha {
     atributos: ficha.atributos,
     nex: ficha.progressao.nex,
     niveisTranscender: ficha.progressao.niveisTranscender,
+    desabilitarDescontoTranscender: opcionais?.desabilitarDescontoTranscender,
     sobrescrever: {
       pv: ficha.vitais.pv.sobrescreverMax,
       pe: ficha.vitais.pe.sobrescreverMax,
@@ -62,7 +64,7 @@ export interface ResumoDerivados {
  * Resumo dos derivados da ficha: Defesa, DT de Rituais, Deslocamento
  * (base da ficha + modificador) e Carga (inventário atual).
  */
-export function calcularResumoDerivados(ficha: Ficha): ResumoDerivados {
+export function calcularResumoDerivados(ficha: Ficha, opcionais?: Partial<RegrasOpcionais>): ResumoDerivados {
   const edicao = resolverEdicao(ficha.edicaoId);
   const progressao = edicao.progressao.calcular(ficha.progressao.nex);
   const { defesa, dtRitual } = edicao.defesa.calcular({
@@ -78,7 +80,8 @@ export function calcularResumoDerivados(ficha: Ficha): ResumoDerivados {
   const carga = calcularEstadoCarga(
     ficha.inventario.itens,
     ficha.atributos.for,
-    ficha.modificadores.cargaBonus
+    ficha.modificadores.cargaBonus,
+    { ignorarAlertasSobrecarga: opcionais?.ignorarAlertasSobrecarga }
   );
   return { defesa, dtRitual, deslocamento, carga };
 }
