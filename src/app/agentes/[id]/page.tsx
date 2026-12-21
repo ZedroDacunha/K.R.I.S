@@ -38,6 +38,7 @@ import { AbaNotasCondicoes } from "@/components/ficha/AbaNotasCondicoes";
 import { AbaPericias } from "@/components/ficha/AbaPericias";
 import { AbaRituais } from "@/components/ficha/AbaRituais";
 import { CabecalhoFicha } from "@/components/ficha/CabecalhoFicha";
+import { FichaImpressao } from "@/components/ficha/FichaImpressao";
 import type { StatusSalvamento } from "@/components/ficha/CabecalhoFicha";
 import { PainelAtributosProgressao } from "@/components/ficha/PainelAtributosProgressao";
 import { RollDrawer } from "@/components/roll/RollDrawer";
@@ -252,7 +253,8 @@ export default function PaginaAgentePorId() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 pb-24">
+    <>
+    <div className="print:hidden mx-auto w-full max-w-5xl px-4 py-6 pb-24">
       {erroAcao ? (
         <div className="mb-3">
           <AvisoEstado variante="erro" titulo="Ação não concluída">
@@ -369,5 +371,7 @@ export default function PaginaAgentePorId() {
         uma cópia completa antes da exclusão.
       </ModalConfirmacao>
     </div>
+    <FichaImpressao ficha={ficha} />
+    </>
   );
 }
