@@ -28,7 +28,7 @@ export function BarraControlesPortrait({
   const [erroCopia, setErroCopia] = useState<string | null>(null);
 
   async function copiarUrl() {
-    const url = \`\${window.location.origin}\${montarUrlPortrait(agenteId, { ...config, obs: true })}\`;
+    const url = `${window.location.origin}${montarUrlPortrait(agenteId, { ...config, obs: true })}`;
     setErroCopia(null);
     try {
       if (navigator.clipboard?.writeText) {
@@ -59,7 +59,7 @@ export function BarraControlesPortrait({
     <section className="mx-auto mt-4 w-full max-w-3xl space-y-3 rounded-xl border border-border bg-card p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Controles do Portrait</h2>
-        <Link href={\`/agentes/\${encodeURIComponent(agenteId)}\`} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Voltar à ficha</Link>
+        <Link href={`/agentes/${encodeURIComponent(agenteId)}`} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Voltar à ficha</Link>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
