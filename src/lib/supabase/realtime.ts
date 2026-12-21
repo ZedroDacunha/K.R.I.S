@@ -155,41 +155,48 @@ export function inscreverAgenteRealtime(
   }
 
   let canalAtual: RealtimeChannel | null = null;
+  let clienteAtual: ReturnType<typeof import("@/lib/supabase/client").criarClienteSupabaseNavegador> | null = null;
   let encerrado = false;
-  void executarComUsuario(async (cliente) => {
-    if (encerrado) return;
-    const canal = cliente.channel(`agente-live:${agenteId}`);
-    canal.on("postgres_changes", {
-      event: "UPDATE",
-      schema: "public",
-      table: "agentes",
-      filter: `id=eq.${agenteId}`,
-    }, (payload) => {
-      if (!encerrado && payload.new && typeof payload.new === "object") {
-        aoAtualizar(payload.new as Record<string, unknown>);
-      }
-    }).subscribe((estado) => {
-      const mapa: Record<string, StatusConexaoRealtime> = {
-        SUBSCRIBED: "conectado",
-        CHANNEL_ERROR: "erro",
-        TIMED_OUT: "erro",
-        CLOSED: "desconectado",
-      };
-      aoMudarStatus?.(mapa[estado] ?? "conectando");
+
+  void (async () => {
+    const resultado = await executarComUsuario(async (cliente) => {
+      if (encerrado) return;
+      clienteAtual = cliente;
+      const canal = cliente.channel(`agente-live:${agenteId}`);
+      canal.on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "agentes",
+        filter: `id=eq.${agenteId}`,
+      }, (payload) => {
+        if (!encerrado && payload.new && typeof payload.new === "object") {
+          aoAtualizar(payload.new as Record<string, unknown>);
+        }
+      }).subscribe((estado) => {
+        const mapa: Record<string, StatusConexaoRealtime> = {
+          SUBSCRIBED: "conectado",
+          CHANNEL_ERROR: "erro",
+          TIMED_OUT: "erro",
+          CLOSED: "desconectado",
+        };
+        aoMudarStatus?.(mapa[estado] ?? "conectando");
+      });
+      canalAtual = canal;
+      if (encerrado) await cliente.removeChannel(canal);
     });
-    canalAtual = canal;
-    if (encerrado) await cliente.removeChannel(canal);
-  }).catch(() => aoMudarStatus?.("erro"));
+    if (!resultado.ok && !encerrado) {
+      aoMudarStatus?.("erro");
+    }
+  })().catch(() => {
+    if (!encerrado) aoMudarStatus?.("erro");
+  });
 
   return {
     encerrar() {
       encerrado = true;
-      if (canalAtual) {
-        const cliente = canalAtual;
-        canalAtual = null;
-        const supabase = executarComUsuario(async (instancia) => instancia.removeChannel(cliente));
-        void supabase;
-      }
+      const canal = canalAtual;
+      canalAtual = null;
+      if (canal && clienteAtual) void clienteAtual.removeChannel(canal);
     },
   };
 }
