@@ -8,6 +8,8 @@ import { ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, Radio, Refres
 import { PainelAmeacasEscudo } from "@/components/escudo/PainelAmeacasEscudo";
 import { PainelAgentesEscudo, type AgenteVinculadoEscudo } from "@/components/escudo/PainelAgentesEscudo";
 import { PainelIniciativa } from "@/components/escudo/PainelIniciativa";
+import { RoladorSessao } from "@/components/escudo/RoladorSessao";
+import { FeedRolagens } from "@/components/escudo/FeedRolagens";
 import { AvisoEstado, Badge, Botao, Cartao } from "@/components/ui/controles";
 import { avancarTurno, ordenarIniciativa, voltarTurno } from "@/lib/escudo/logica";
 import { converterRegistroAgenteRealtime, converterRegistroAmeacaRealtime, extrairIdExclusaoRealtime } from "@/lib/escudo/realtimeHandlers";
@@ -78,6 +80,7 @@ export default function PaginaEscudo() {
   const upsertAmeaca = useSessaoStore((estado) => estado.upsertAmeaca);
   const removerAmeaca = useSessaoStore((estado) => estado.removerAmeaca);
   const adicionarRolagem = useSessaoStore((estado) => estado.adicionarRolagem);
+  const rolagens = useSessaoStore((estado) => estado.rolagens);
   const definirStatusConexao = useSessaoStore((estado) => estado.definirStatusConexao);
   const limparSessao = useSessaoStore((estado) => estado.limparSessao);
 
@@ -439,6 +442,10 @@ export default function PaginaEscudo() {
               />
             </Cartao>
           )}
+          <div className="grid min-w-0 gap-3 lg:grid-cols-2">
+            <RoladorSessao ehMestre={ehMestre} enviando={salvando} onEnviar={enviarRolagemDeAmeaca} />
+            <FeedRolagens rolagens={rolagens} ehMestre={ehMestre} />
+          </div>
         </div>
       ) : null}
     </div>
