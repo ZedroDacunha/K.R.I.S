@@ -18,7 +18,7 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useId, useState } from "react";
-import { ChevronDown, ChevronRight, Dices, Pencil } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil } from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import {
