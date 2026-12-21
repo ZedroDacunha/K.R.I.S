@@ -102,13 +102,13 @@ export function CartaoDerivados({
     >
       <div className="space-y-3 rounded-lg border border-border bg-background p-3">
         <BarraVital rotulo="PV" atual={vitais.pv.maxEfetivo} maximo={vitais.pv.maxEfetivo} variante="pv" />
-        <BarraVital rotulo="PE" atual={vitais.pe.maxEfetivo} maximo={vitais.pe.maxEfetivo} variante="pe" />
         <BarraVital
           rotulo="Sanidade"
           atual={vitais.sanidade.maxEfetivo}
           maximo={vitais.sanidade.maxEfetivo}
           variante="sanidade"
         />
+        <BarraVital rotulo="PE" atual={vitais.pe.maxEfetivo} maximo={vitais.pe.maxEfetivo} variante="pe" />
       </div>
 
       <dl className="grid grid-cols-2 gap-2">
