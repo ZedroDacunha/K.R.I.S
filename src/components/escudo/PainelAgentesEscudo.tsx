@@ -51,7 +51,7 @@ export function PainelAgentesEscudo({ agentes, carregando, onAtualizar }: PropsP
       <div className="grid gap-2 sm:grid-cols-2">
         {agentes.map(({ id, ficha }) => {
           const derivados = calcularResumoDerivados(ficha);
-          const avatar = ficha.avatarUrl.trim();
+          const avatar = ficha.avatarUrl?.trim() ?? "";
           return (
             <article key={id} className="card-interativo min-w-0 rounded-xl border border-border/70 bg-background/70 p-3">
               <div className="flex items-center gap-2.5">
