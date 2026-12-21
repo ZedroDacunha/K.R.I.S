@@ -273,6 +273,9 @@ export function CabecalhoFicha({
             <Download aria-hidden="true" className="h-3.5 w-3.5" />
             Exportar JSON
           </Botao>
+          <Link href={`/portrait/${encodeURIComponent(ficha.id)}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            Portrait
+          </Link>
           <Botao variante="contorno" tamanho="sm" onClick={onAbrirRolagens}>
             <Dices aria-hidden="true" className="h-3.5 w-3.5" />
             Rolagens
