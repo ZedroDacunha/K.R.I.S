@@ -374,8 +374,9 @@ export default function PaginaEscudo() {
                     <div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">Turno atual</p><p className="truncate text-lg font-semibold">{participanteAtual?.nome ?? "Nenhum participante"}</p></div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Botao variante="contorno" onClick={() => void mudarTurno("voltar")} disabled={!ehMestre || salvando || itens.length === 0}><ArrowLeftToLine className="h-4 w-4" />Voltar turno</Botao>
-                    <Botao onClick={() => void mudarTurno("avancar")} disabled={!ehMestre || salvando || itens.length === 0}><ArrowRight className="h-4 w-4" />Avançar turno</Botao>
+                    <Botao variante="contorno" onClick={() => void mudarTurno("voltar")} disabled={!ehMestre || salvando || itens.length === 0}><ArrowLeftToLine className="h-4 w-4" />Anterior</Botao>
+                    <Botao onClick={() => void mudarTurno("avancar")} disabled={!ehMestre || salvando || itens.length === 0}><ArrowRight className="h-4 w-4" />Próximo turno</Botao>
+                    <Botao variante="contorno" onClick={() => sessao ? void salvarIniciativa(sessao.iniciativa) : undefined} disabled={!ehMestre || salvando || itens.length === 0}><RefreshCw className="h-4 w-4" />Ordenar</Botao>
                   </div>
                   {!ehMestre ? <p className="text-xs text-muted-foreground">Somente o mestre controla a rodada e a ordem de iniciativa.</p> : null}
                 </div>
