@@ -327,7 +327,7 @@ export function CabecalhoFicha({
           {usuarioAutenticado ? (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-2 py-1">
               <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <input type="checkbox" className="accent-[var(--accent)]" checked={autoEnviarNuvem} onChange={(evento) => alternarAutoEnviar(evento.target.checked)} />
+                <input type="checkbox" className="accent-accent" checked={autoEnviarNuvem} onChange={(evento) => alternarAutoEnviar(evento.target.checked)} />
                 Auto-enviar na nuvem
               </label>
               <Botao variante="contorno" tamanho="sm" onClick={() => void enviarManualmente()} disabled={statusNuvem === "enviando"} carregando={statusNuvem === "enviando"}>Enviar para nuvem</Botao>
