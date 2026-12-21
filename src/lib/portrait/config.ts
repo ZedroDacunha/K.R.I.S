@@ -82,7 +82,7 @@ export function montarUrlPortrait(id: string, config: ConfigPortrait): string {
   const token = config.token?.trim();
   if (token) params.set("token", token);
   const consulta = params.toString();
-  return \`/portrait/\${encodeURIComponent(id)}\${consulta ? \`?\${consulta}\` : ""}\`;
+  return `/portrait/${encodeURIComponent(id)}${consulta ? `?${consulta}` : ""}`;
 }
 
 export function calcularPercentualVital(atual: number, maximo: number): number {
@@ -100,8 +100,8 @@ export function classificarEstadoVital(atual: number, maximo: number): "normal" 
 export function validarUrlAvatarPortrait(url: string | null | undefined): string | null {
   if (!url) return null;
   const valor = url.trim();
-  if (/^https?:\\/\\//i.test(valor)) return valor;
-  if (/^data:image\\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(valor)) return valor;
+  if (/^https?:\/\//i.test(valor)) return valor;
+  if (/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(valor)) return valor;
   return null;
 }
 
