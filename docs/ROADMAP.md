@@ -129,16 +129,6 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 
 ---
 
-## Checkpoint de fechamento — v0.3.0 (Fase 3)
-
-Implementação entregue em branch/PR. Antes de criar a tag estável, concluir a validação operacional:
-
-- [ ] CI verde no commit final: `npm run lint`, `npm test` e `npm run build`, sem `.env`.
-- [ ] Teste local offline: abrir Portrait pela ficha e confirmar atualização após alterar PV/PE/Sanidade.
-- [ ] Teste OBS anônimo: usar token ativo, abrir URL em aba anônima e confirmar ausência de controles/menu e transparência.
-- [ ] Teste com duas contas: convites, revogação, vínculo de ficha, iniciativa, rolagens, visibilidade de ameaças e Presence.
-- [ ] Criar e publicar a tag `v0.3.0` após todos os itens acima.
-
 ## Princípios transversais (todas as fases)
 
 - Clean-room: sem código, layout, CSS, ícones ou arte de terceiros; sem textos do livro; sem nomes protegidos da narrativa.

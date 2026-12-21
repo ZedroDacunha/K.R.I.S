@@ -1,71 +1,97 @@
 # K.R.I.S
 
-Aplicação web **gratuita, pública e não monetizada** de fichas digitais e gestão de mesas para RPG investigativo paranormal.
+**K.R.I.S** é o nome de trabalho temporário de uma aplicação web gratuita para fichas digitais e gestão de mesas de RPG investigativo paranormal.
 
-> **Nome de trabalho.** "K.R.I.S" é um nome de trabalho temporário (nome/sigla definitiva ainda a definir).
+> **Status: v1.0.0 — Fases 1 a 4 concluídas.** O formato JSON de ficha permanece em `versaoSchema: "1.0.0"`.
 
-## Status
+## Recursos entregues
 
-**Fase 0/1** — fundação e MVP local (offline-first). Ver [`docs/ROADMAP.md`](docs/ROADMAP.md) para o checklist completo por fase.
+- Fichas locais *offline-first*, persistidas em IndexedDB por meio de Dexie.
+- Exportação e importação de fichas JSON com validação estrita e compatibilidade de `versaoSchema: "1.0.0"`.
+- Assistente de criação de personagem em quatro etapas.
+- Rolagens com gerador criptográfico e resultados detalhados.
+- Impressão otimizada em papel A4 e exportação para PDF pelo diálogo de impressão do navegador.
+- Autenticação e sincronização opcional na nuvem com Supabase, PostgreSQL e políticas RLS.
+- Links compartilháveis de fichas em modo somente-leitura.
+- Campanhas, convites, membros e atribuição de agentes.
+- Escudo do Mestre com iniciativa, ameaças e atualização em tempo real.
+- Portrait para OBS com transparência, presets, atualização remota, rolagens e variáveis CSS validadas.
+- Regras opcionais modulares, desligadas por padrão e configuráveis globalmente ou por ficha, sem alterar o JSON da ficha.
+- Manifest PWA instalável, ícones SVG locais, páginas de fallback e melhorias de acessibilidade.
 
-| Fase | Escopo | Estado |
-| --- | --- | --- |
-| 0 | Fundação e documentação | em andamento |
-| 1 | MVP local + motor de regras testado + wizard + ficha + roll drawer + JSON import/export | planejada |
-| 2 | Supabase (Auth/DB/RLS) + links públicos + Homebrew em pacotes JSON | Auth inicial implementado; restante planejado |
-| 3 | Campanhas + Escudo do Mestre + Realtime + Iniciativa/Ameaças | planejada |
-| 4 | Portrait OBS + PDF `@media print` + regras opcionais + multi-edição | planejada |
+**Nota de escopo:** a estrutura de dados para pacotes Homebrew em JSON existe, mas a rota de interface `/homebrew` não está presente nesta revisão do repositório. Ela não deve ser considerada uma tela publicada da versão 1.0.0 até ser implementada.
 
-## Stack
+## Tecnologias
 
-- **Gerenciador:** `npm`
-- **Frontend/Fullstack:** Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui
-- **Estado e validação:** Zustand + Zod
-- **Testes:** Vitest
-- **Persistência Fase 1:** IndexedDB via Dexie.js + exportação/importação JSON
-- **Backend Fase 2:** Supabase (PostgreSQL + Auth + RLS + Storage + Realtime)
-- **PDF futuro:** `@media print`
+- **Gerenciador:** npm.
+- **Aplicação:** Next.js App Router, React e TypeScript.
+- **Estilos:** Tailwind CSS com tokens CSS.
+- **Estado e validação:** Zustand e Zod.
+- **Persistência local:** IndexedDB com Dexie.
+- **Serviços opcionais:** Supabase Auth, PostgreSQL, RLS e Realtime.
+- **Testes:** Vitest.
 
-## Rodando localmente
+## Executar localmente
+
+Requisitos: Node.js compatível com a versão definida no workflow de CI e npm.
 
 ```bash
 npm install
 npm run dev
-npm run build
+```
+
+Validação do projeto:
+
+```bash
 npm run lint
 npm test
+npm run build
 ```
 
-Configure o Supabase conforme [`docs/AUTH_SETUP.md`](docs/AUTH_SETUP.md). O arquivo `.env.example` lista as variáveis necessárias; nunca versione `.env.local` nem chaves secret/service_role.
+O armazenamento de fichas é local e offline-first. As funcionalidades de autenticação, sincronização, compartilhamento remoto, campanhas e Realtime dependem da configuração do Supabase. **Atenção:** a auditoria desta revisão identificou que o proxy de autenticação ainda redireciona rotas locais protegidas para `/login` quando as variáveis do Supabase não estão configuradas; portanto, o uso integral de todas as telas sem Supabase ainda requer esse ajuste.
 
-## Estrutura do repositório
+## Variáveis de ambiente
 
-```
-K.R.I.S/
-├── AGENTS.md
-├── README.md
-├── .env.example
-├── docs/
-├── src/
-└── tests/
-```
+Crie `.env.local` a partir de `.env.example` para habilitar recursos remotos. Na Vercel, cadastre as mesmas variáveis nas configurações do projeto:
 
-Detalhes em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+| Variável | Finalidade |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL pública do projeto Supabase. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Chave publicável do Supabase, protegida por RLS. |
+| `NEXT_PUBLIC_APP_URL` | URL pública da aplicação, sem barra final. |
 
-## Contribuindo
+O núcleo de armazenamento local não precisa de credenciais Supabase. Nunca coloque chaves secretas, `service_role` ou credenciais administrativas em variáveis `NEXT_PUBLIC_*`, no navegador ou no repositório. Nunca versione `.env.local`.
 
-1. Leia `AGENTS.md` antes de qualquer alteração — ele contém as regras duras do projeto.
-2. Rode `npm run lint && npm test && npm run build` antes de abrir um PR.
-3. **Nunca abra PR com textos, artes, layouts, ícones ou dados protegidos do livro de regras** (ou de qualquer terceiro): o projeto é **clean-room**. O repositório contém apenas motor de cálculo parametrizado, nomes estruturais, formulários editáveis com campo opcional `referenciaPagina`, exemplos fictícios/genéricos e import/export de pacotes JSON com os dados do próprio usuário.
-4. Domínio em português do Brasil (rotas, chaves de JSON, comentários de regras); inglês apenas para nomes obrigatórios de frameworks/APIs.
-5. Contribuições com IA devem ser identificadas na descrição do PR.
+## Publicação na Vercel
 
-## Avisos importantes
+1. Envie o repositório ao GitHub e importe-o na [Vercel](https://vercel.com/).
+2. Mantenha o framework como Next.js e o comando de build padrão (`npm run build`).
+3. Cadastre `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `NEXT_PUBLIC_APP_URL` nas variáveis de ambiente da Vercel.
+4. Faça o deploy e copie o domínio atribuído, por exemplo `https://seu-site.vercel.app`.
+5. No painel do Supabase, abra **Authentication → URL Configuration** e adicione o domínio de produção às **Redirect URLs**:
+   `https://seu-site.vercel.app/**`
+6. Configure também a URL principal do site para o domínio de produção e valide login, callback, recuperação de senha e links compartilhados.
 
-- **Projeto de fã não oficial.** Este é um projeto independente, gratuito e sem monetização, sem vínculo com autores, editoras, streamers ou quaisquer detentores de direitos do sistema de RPG que o inspira. Não contém material oficial.
-- **Conteúdo gerado/assistido por inteligência artificial.** Este projeto contém material gerado/assistido por IA (requisito da Licença da Comunidade para projetos gratuitos com IA).
-- **Sem monetização.** Nada neste repositório é cobrado, vendido ou condicionado a pagamento/doação.
+## Supabase gratuito
 
-## Licença
+**Aviso prático:** projetos do plano gratuito do Supabase podem ser pausados automaticamente após aproximadamente uma semana sem uso. Antes de uma sessão de RPG, confira o estado do projeto e, se estiver pausado, reative-o pelo painel do Supabase. A reativação pode levar alguns minutos.
 
-Sugestão: adotar **MIT apenas para o código original deste repositório**, sem incluir — e sem grant de — direitos sobre o sistema de RPG, seus textos, artes ou marcas, que permanecem com seus respectivos detentores. A escolha final da licença de código deve ser registrada em `LICENSE` pelo mantenedor antes da primeira publicação ampla.
+## Avisos obrigatórios
+
+> **PROJETO DE FÃ NÃO OFICIAL.** K.R.I.S é independente e não possui vínculo, patrocínio ou aprovação dos autores, editoras, empresas ou detentores dos direitos das obras que possam inspirar seu uso.
+
+> **100% GRATUITO E SEM MONETIZAÇÃO.** O projeto não cobra pelo acesso, não vende recursos e não condiciona funcionalidades a pagamentos ou doações.
+
+> **MODO CLEAN-ROOM.** O repositório não deve conter textos, artes, criaturas, fichas prontas ou código copiados de terceiros. Os exemplos são genéricos e os dados de personagens pertencem aos usuários. A licença MIT é sugerida exclusivamente para o código original deste repositório; ela não concede direitos sobre marcas, sistemas, textos, artes ou propriedades intelectuais de terceiros.
+
+> **USO DE INTELIGÊNCIA ARTIFICIAL.** Este projeto contém código e material gerados ou assistidos por ferramentas de inteligência artificial.
+
+## Estrutura e contribuição
+
+- `src/lib/regras/`: lógica pura e testável do domínio.
+- `src/lib/config/`: configurações locais e persistência de preferências.
+- `src/schemas/`: contratos Zod, incluindo o formato da ficha.
+- `supabase/migrations/`: histórico das migrações já aplicadas.
+- `tests/`: testes automatizados.
+
+Leia `AGENTS.md`, `docs/ARCHITECTURE.md` e `docs/RULES_SPEC.md` antes de propor mudanças. Não altere `src/schemas/ficha.ts` nem a versão do documento de ficha sem uma especificação e autorização próprias. Não introduza dependências sem aprovação. Contribuições assistidas por IA devem ser identificadas na descrição do pull request.

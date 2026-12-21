@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Ícone geométrico K.R.I.S">
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#0a0c10"/>
+  <path d="M256 82 414 173 414 339 256 430 98 339 98 173Z" fill="none" stroke="#53d6bd" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M256 82 256 430M98 173 256 264 414 173M98 339 256 248 414 339" fill="none" stroke="#53d6bd" stroke-width="12" stroke-linejoin="round" opacity=".9"/>
+  <polygon points="256,158 338,206 338,306 256,354 174,306 174,206" fill="#141d24" stroke="#e7f7f3" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M256 158 256 354M174 206 256 254 338 206" fill="none" stroke="#e7f7f3" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="18" fill="#53d6bd"/>
+</svg>

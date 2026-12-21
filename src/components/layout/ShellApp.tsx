@@ -63,8 +63,8 @@ export function ShellApp({ children }: PropsShellApp) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <a href="#conteudo-principal" className="print:hidden sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground">
-        Pular para o conteúdo
+      <a href="#conteudo-principal" className="print:hidden sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+        Ir para o conteúdo principal
       </a>
       <header className="print:hidden fixed inset-x-0 top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4">
@@ -116,7 +116,7 @@ export function ShellApp({ children }: PropsShellApp) {
           </div>
         ) : null}
       </header>
-      <main id="conteudo-principal" className="flex-1 pt-16">{children}</main>
+      <main id="conteudo-principal" tabIndex={-1} className="flex-1 pt-16 focus:outline-none">{children}</main>
       <footer className="print:hidden border-t border-border px-4 py-6 text-center text-xs leading-relaxed text-muted-foreground">
         <p>K.R.I.S — nome de trabalho temporário. Projeto de fã não oficial, gratuito e sem monetização.</p>
         <p>Contém material gerado/assistido por inteligência artificial. Sem vínculo com autores, editoras ou detentores de direitos de quaisquer obras.</p>
