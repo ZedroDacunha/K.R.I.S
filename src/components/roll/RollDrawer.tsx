@@ -79,7 +79,7 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
 
   const painelRef = useRef<HTMLDivElement | null>(null);
   const [saindo, setSaindo] = useState(false);
-  const temporizadorFechamentoRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const temporizadorFechamentoRef = useRef<number | null>(null);
 
   const fecharComAnimacao = () => {
     if (temporizadorFechamentoRef.current) window.clearTimeout(temporizadorFechamentoRef.current);
