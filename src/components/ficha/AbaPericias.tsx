@@ -132,9 +132,6 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
         permitirSomenteTreinadaSemTreino: regrasOpcionais?.permitirPericiaSomenteTreinadaSemTreino,
       });
 
-      if (resultado.aviso) setErroRolagem(resultado.aviso);
-      else setErroRolagem(null);
-
       registrarRolagem({
         tipo: "teste",
         titulo,
@@ -157,7 +154,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
           chavePericia: pericia.chave,
         },
       });
-      setErroRolagem(null);
+      setErroRolagem(resultado.aviso ?? null);
     } catch (causa) {
       setErroRolagem(causa instanceof Error ? causa.message : String(causa));
     }
@@ -218,7 +215,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
         </div>
 
         {erroRolagem ? (
-          <AvisoEstado variante="erro" titulo="Rolagem não realizada">
+          <AvisoEstado variante={erroRolagem.startsWith("Rolagem liberada") ? "info" : "erro"} titulo={erroRolagem.startsWith("Rolagem liberada") ? "Exceção opcional utilizada" : "Rolagem não realizada"}>
             {erroRolagem}
           </AvisoEstado>
         ) : null}
@@ -485,7 +482,7 @@ function SeletorGrau({
         <option
           key={opcao.valor}
           value={opcao.valor}
-          disabled={!grauLiberadoParaNex(opcao.valor, nex, { liberarGrausSemNex: regrasOpcionais?.liberarGrausTreinamentoSemNex })}
+          disabled={!grauLiberadoParaNex(opcao.valor, nex, { liberarGrausSemNex })}
         >
           {opcao.rotulo}
         </option>
