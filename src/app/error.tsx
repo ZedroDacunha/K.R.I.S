@@ -1,5 +1,6 @@
-import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
 "use client";
+
+import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
 
 import Link from "next/link";
 
