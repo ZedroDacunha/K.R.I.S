@@ -33,16 +33,16 @@ export type VarianteBotao = "primario" | "secundario" | "contorno" | "fantasma" 
 export type TamanhoBotao = "sm" | "md" | "lg";
 
 const CLASSES_BASE_BOTAO =
-  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors " +
+  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
   "disabled:cursor-not-allowed disabled:opacity-50";
 
 const CLASSES_VARIANTE_BOTAO: Record<VarianteBotao, string> = {
-  primario: "bg-accent text-accent-foreground hover:bg-accent/90",
-  secundario: "border border-border bg-muted text-foreground hover:bg-muted/80",
-  contorno: "border border-border bg-transparent text-foreground hover:bg-muted",
-  fantasma: "bg-transparent text-foreground hover:bg-muted",
+  primario: "btn-tatil bg-accent text-accent-foreground shadow-lg shadow-accent/15 hover:bg-accent-hover hover:shadow-accent/25",
+  secundario: "border border-border bg-card-elevated text-foreground hover:border-border-forte hover:bg-muted",
+  contorno: "border border-accent/45 bg-transparent text-foreground hover:border-accent hover:bg-accent/10 hover:text-accent",
+  fantasma: "bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
   // "perigo" usa o token de estado vital (PV) em vez de uma cor fixa.
   perigo: "border border-vital-pv/40 bg-vital-pv/15 text-vital-pv hover:bg-vital-pv/25",
 };
@@ -131,7 +131,7 @@ export function Cartao({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-card",
+        "card-interativo rounded-xl border border-border/80 bg-card",
         espacamento === "compacto" ? "p-4" : "p-5 md:p-6",
         className
       )}
@@ -158,8 +158,8 @@ export function Cartao({
 // ---------------------------------------------------------------------------
 
 export const CLASSES_CAMPO =
-  "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground " +
-  "placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 " +
+  "w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-foreground " +
+  "placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:border-accent " +
   "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
   "disabled:cursor-not-allowed disabled:opacity-60";
 
@@ -353,7 +353,7 @@ export function Badge({ variante = "neutro", className, children, ...resto }: Pr
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
+        "inline-flex items-center gap-1 rounded-full border border-transparent px-2 py-0.5 text-[11px] font-medium",
         CLASSES_VARIANTE_BADGE[variante],
         className
       )}
