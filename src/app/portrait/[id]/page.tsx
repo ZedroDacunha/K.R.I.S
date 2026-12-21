@@ -167,18 +167,18 @@ function ConteudoPortrait() {
     ? "bg-transparent"
     : config.fundo === "escuro"
       ? "bg-card"
-      : "bg-background";
+      : "bg-muted";
 
   return (
     <main className={`min-h-screen w-full px-3 py-3 text-foreground ${classeFundo}`}>
       <div className={`mx-auto flex w-full flex-col items-center ${config.orientacao === "vertical" ? "max-w-sm" : "max-w-3xl"}`}>
         {estado === "carregando" ? (
-          <p role="status" className="rounded-lg border border-border bg-card/90 px-4 py-3 text-sm text-muted-foreground">Carregando ficha…</p>
+          <p role="status" className="rounded-lg border border-border bg-card/90 px-4 py-3 text-sm text-foreground/70">Carregando ficha…</p>
         ) : null}
         {estado === "erro" ? (
           <div role="alert" className="w-full rounded-xl border border-border bg-card p-4 text-sm">
             <h1 className="font-semibold">Portrait indisponível</h1>
-            <p className="mt-1 text-muted-foreground">{mensagem}</p>
+            <p className="mt-1 text-foreground/70">{mensagem}</p>
             {!config.obs ? <Link href="/agentes" className="mt-3 inline-block text-xs underline underline-offset-4">Voltar para Agentes</Link> : null}
           </div>
         ) : null}
@@ -202,7 +202,7 @@ function ConteudoPortrait() {
 
 export default function PaginaPortrait() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-transparent p-4 text-sm text-muted-foreground">Carregando Portrait…</main>}>
+    <Suspense fallback={<main className="min-h-screen bg-transparent p-4 text-sm text-foreground/70">Carregando Portrait…</main>}>
       <ConteudoPortrait />
     </Suspense>
   );
