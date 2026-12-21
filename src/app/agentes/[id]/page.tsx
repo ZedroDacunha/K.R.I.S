@@ -375,21 +375,21 @@ export default function PaginaAgentePorId() {
               <AbaCombate ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />
             ) : null}
             {abaAtiva === "habilidades" ? (
-              <AbaHabilidades ficha={ficha} onAtualizar={atualizarFicha} />
+              <AbaHabilidades ficha={fichaExibida} onAtualizar={atualizarFicha} />
             ) : null}
             {abaAtiva === "rituais" ? (
               <AbaRituais
                 ficha={fichaExibida}
                 onAtualizar={atualizarFicha}
                 resumoDerivados={derivados}
-                regrasOpcionais={regrasEfetivas}
               />
             ) : null}
             {abaAtiva === "inventario" ? (
               <AbaInventario
-                ficha={ficha}
+                ficha={fichaExibida}
                 onAtualizar={atualizarFicha}
                 resumoDerivados={derivados}
+                regrasOpcionais={regrasEfetivas}
               />
             ) : null}
             {abaAtiva === "notas" ? (
