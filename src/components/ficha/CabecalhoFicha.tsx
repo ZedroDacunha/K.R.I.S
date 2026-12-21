@@ -157,7 +157,10 @@ export function CabecalhoFicha({
   const ultimoEnvioNuvemRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!supabaseEstaConfigurado()) { setUsuarioAutenticado(false); return; }
+    setUsuarioAutenticado(false);
+    setAutoEnviarNuvem(false);
+    ultimoEnvioNuvemRef.current = null;
+    if (!supabaseEstaConfigurado()) { setStatusNuvem("oculto"); return; }
     let ativo = true;
     void criarClienteSupabaseNavegador().auth.getUser().then(({ data, error }) => {
       if (!ativo) return;
