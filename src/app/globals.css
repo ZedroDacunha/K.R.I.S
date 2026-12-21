@@ -133,3 +133,16 @@ html[data-portrait-transparente="true"] body {
     min-height: 0 !important;
   }
 }
+
+/* Animações discretas do Portrait; respeitam a preferência do sistema. */
+@keyframes portrait-pulso-dano { 0% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(239 68 68 / 0); } 35% { transform: scaleX(1.015); box-shadow: 0 0 0 3px rgb(239 68 68 / 28%); } 100% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(239 68 68 / 0); } }
+@keyframes portrait-pulso-cura { 0% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } 35% { transform: scaleX(1.015); box-shadow: 0 0 0 3px rgb(34 197 94 / 28%); } 100% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } }
+@keyframes portrait-badge-delta { 0% { opacity: 0; transform: translateY(5px) scale(.92); } 15%, 75% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-5px) scale(.96); } }
+@keyframes portrait-dado-entrada { 0% { opacity: 0; transform: translateY(10px) scale(.96); } 70% { opacity: 1; transform: translateY(-2px) scale(1.01); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+.portrait-anim-dano { animation: portrait-pulso-dano 650ms ease-out; }
+.portrait-anim-cura { animation: portrait-pulso-cura 650ms ease-out; }
+.portrait-anim-delta { animation: portrait-badge-delta 1800ms ease-out both; }
+.portrait-anim-dado { animation: portrait-dado-entrada 280ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .portrait-anim-dano, .portrait-anim-cura, .portrait-anim-delta, .portrait-anim-dado { animation: none !important; }
+}
