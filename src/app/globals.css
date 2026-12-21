@@ -91,6 +91,7 @@ html[data-portrait-transparente="true"] body {
     border-color: #d1d5db !important;
     box-shadow: none !important;
     text-shadow: none !important;
+    color-adjust: exact;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
