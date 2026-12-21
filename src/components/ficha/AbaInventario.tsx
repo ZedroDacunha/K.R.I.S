@@ -35,12 +35,14 @@ import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import type { ResumoDerivados } from "@/lib/regras/motor";
 import { normalizarTexto } from "@/lib/utils/texto";
 import type { Ficha, ItemInventario } from "@/schemas/ficha";
+import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 
 export interface PropsAbaInventario {
   ficha: Ficha;
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
   /** Derivados do motor (carga atual). */
   resumoDerivados: ResumoDerivados;
+  regrasOpcionais?: RegrasOpcionais;
 }
 
 interface RascunhoItem {
@@ -135,7 +137,7 @@ function CampoEspacos({
 }
 
 /** Inventário com carga, categorias dinâmicas e nota livre. */
-export function AbaInventario({ ficha, onAtualizar, resumoDerivados }: PropsAbaInventario) {
+export function AbaInventario({ ficha, onAtualizar, resumoDerivados, regrasOpcionais }: PropsAbaInventario) {
   const idBase = useId();
 
   const [busca, setBusca] = useState("");
@@ -297,6 +299,10 @@ export function AbaInventario({ ficha, onAtualizar, resumoDerivados }: PropsAbaI
               style={{ width: `${percentual}%` }}
             />
           </div>
+
+          {regrasOpcionais?.ignorarAlertasSobrecarga ? (
+            <p className="text-[11px] leading-snug text-muted-foreground">Alertas de sobrecarga desativados por regra opcional.</p>
+          ) : null}
 
           {carga.estado !== "normal" ? (
             <p

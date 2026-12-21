@@ -39,10 +39,12 @@ export function classificarEstadoCarga(usado: number, espacosMax: number): Estad
 export function calcularEstadoCarga(
   itens: readonly ItemEspacos[],
   forca: number,
-  cargaBonus = 0
+  cargaBonus = 0,
+  opcoes?: { ignorarAlertasSobrecarga?: boolean }
 ): { usado: number; espacosMax: number; estado: EstadoCarga } {
   const somaBruta = itens.reduce((acc, item) => acc + item.espacos, 0);
   const usado = Math.round(somaBruta * 1000) / 1000;
   const espacosMax = calcularCargaMaxima(forca, cargaBonus);
-  return { usado, espacosMax, estado: classificarEstadoCarga(usado, espacosMax) };
+  const estadoCalculado = classificarEstadoCarga(usado, espacosMax);
+  return { usado, espacosMax, estado: opcoes?.ignorarAlertasSobrecarga === true ? "normal" : estadoCalculado };
 }

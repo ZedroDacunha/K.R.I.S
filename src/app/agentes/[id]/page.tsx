@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 
 import { AbaCombate } from "@/components/ficha/AbaCombate";
+import { PainelRegrasOpcionais } from "@/components/config/PainelRegrasOpcionais";
 import { AbaHabilidades } from "@/components/ficha/AbaHabilidades";
 import { AbaInventario } from "@/components/ficha/AbaInventario";
 import { AbaNotasCondicoes } from "@/components/ficha/AbaNotasCondicoes";
@@ -46,7 +47,10 @@ import { AvisoEstado, Botao, Cartao, cn } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { baixarFichaJson } from "@/lib/db/exportar";
 import { excluirFicha } from "@/lib/db/fichas";
-import { calcularResumoDerivados } from "@/lib/regras/motor";
+import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
+import { contarRegrasOpcionaisAtivas, REGRAS_OPCIONAIS_PADRAO, resolverRegrasOpcionaisEfetivas } from "@/lib/regras/opcionais";
+import type { RegrasOpcionais } from "@/lib/regras/opcionais";
+import { carregarRegrasEfetivasFicha } from "@/lib/config/regrasOpcionaisStorage";
 import { notificarRolagemPortraitLocal } from "@/lib/portrait/config";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
 import { useFichaStore } from "@/store/fichaStore";
@@ -93,6 +97,17 @@ export default function PaginaAgentePorId() {
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
+  const [painelRegrasAberto, setPainelRegrasAberto] = useState(false);
+  const [regrasGlobais, setRegrasGlobais] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
+  const [overrideRegrasFicha, setOverrideRegrasFicha] = useState<RegrasOpcionais | null>(null);
+  const [regrasEfetivas, setRegrasEfetivas] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
+
+  useEffect(() => {
+    const carregadas = carregarRegrasEfetivasFicha(id);
+    setRegrasGlobais(carregadas.globais);
+    setOverrideRegrasFicha(carregadas.overrideFicha);
+    setRegrasEfetivas(carregadas.efetivas);
+  }, [id]);
 
   // Carrega a ficha do banco local.
   useEffect(() => {
@@ -164,25 +179,28 @@ export default function PaginaAgentePorId() {
     return () => window.removeEventListener("beforeunload", aoSair);
   }, []);
 
+  const fichaExibida = useMemo(() => (ficha ? recalcularFicha(ficha, regrasEfetivas) : null), [ficha, regrasEfetivas]);
+
   const derivados = useMemo(
-    () => (ficha ? calcularResumoDerivados(ficha) : null),
-    [ficha]
+    () => (fichaExibida ? calcularResumoDerivados(fichaExibida, regrasEfetivas) : null),
+    [fichaExibida, regrasEfetivas]
   );
 
   const vitaisCalculados = useMemo(() => {
-    if (!ficha) return null;
+    if (!fichaExibida) return null;
     return calcularVitaisMaximos({
-      classe: ficha.classe,
-      atributos: ficha.atributos,
-      nex: ficha.progressao.nex,
-      niveisTranscender: ficha.progressao.niveisTranscender,
+      classe: fichaExibida.classe,
+      atributos: fichaExibida.atributos,
+      nex: fichaExibida.progressao.nex,
+      niveisTranscender: fichaExibida.progressao.niveisTranscender,
+      desabilitarDescontoTranscender: regrasEfetivas.desabilitarDescontoTranscender,
       overrides: {
-        pv: ficha.vitais.pv.sobrescreverMax,
-        pe: ficha.vitais.pe.sobrescreverMax,
-        sanidade: ficha.vitais.sanidade.sobrescreverMax,
+        pv: fichaExibida.vitais.pv.sobrescreverMax,
+        pe: fichaExibida.vitais.pe.sobrescreverMax,
+        sanidade: fichaExibida.vitais.sanidade.sobrescreverMax,
       },
     });
-  }, [ficha]);
+  }, [fichaExibida, regrasEfetivas]);
 
   const statusSalvamento: StatusSalvamento = salvando
     ? "salvando"
@@ -247,7 +265,7 @@ export default function PaginaAgentePorId() {
     );
   }
 
-  if (situacao === "ausente" || !ficha || !derivados || !vitaisCalculados) {
+  if (situacao === "ausente" || !ficha || !fichaExibida || !derivados || !vitaisCalculados) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-16">
         <Cartao titulo="Ficha não encontrada" descricao={`Nenhuma ficha local com o id "${id}".`}>
@@ -289,7 +307,7 @@ export default function PaginaAgentePorId() {
 
       <div className="space-y-4">
         <CabecalhoFicha
-          ficha={ficha}
+          ficha={fichaExibida}
           resumoDerivados={derivados}
           vitaisCalculados={vitaisCalculados}
           statusSalvamento={statusSalvamento}
@@ -299,9 +317,12 @@ export default function PaginaAgentePorId() {
           onExportarJson={exportar}
           onAbrirExclusao={() => setConfirmandoExclusao(true)}
           onAbrirRolagens={abrirGaveta}
+          regrasAtivasCount={contarRegrasOpcionaisAtivas(regrasEfetivas)}
+          aoAbrirRegras={() => setPainelRegrasAberto(true)}
+          modoReservaAlternativa={regrasEfetivas.exibirModoReservaAlternativa}
         />
 
-        <PainelAtributosProgressao ficha={ficha} onAtualizar={atualizarFicha} />
+        <PainelAtributosProgressao ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />
 
         <div>
           <div
@@ -348,26 +369,27 @@ export default function PaginaAgentePorId() {
             className="pt-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             {abaAtiva === "pericias" ? (
-              <AbaPericias ficha={ficha} onAtualizar={atualizarFicha} />
+              <AbaPericias ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />
             ) : null}
             {abaAtiva === "combate" ? (
-              <AbaCombate ficha={ficha} onAtualizar={atualizarFicha} />
+              <AbaCombate ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />
             ) : null}
             {abaAtiva === "habilidades" ? (
-              <AbaHabilidades ficha={ficha} onAtualizar={atualizarFicha} />
+              <AbaHabilidades ficha={fichaExibida} onAtualizar={atualizarFicha} />
             ) : null}
             {abaAtiva === "rituais" ? (
               <AbaRituais
-                ficha={ficha}
+                ficha={fichaExibida}
                 onAtualizar={atualizarFicha}
                 resumoDerivados={derivados}
               />
             ) : null}
             {abaAtiva === "inventario" ? (
               <AbaInventario
-                ficha={ficha}
+                ficha={fichaExibida}
                 onAtualizar={atualizarFicha}
                 resumoDerivados={derivados}
+                regrasOpcionais={regrasEfetivas}
               />
             ) : null}
             {abaAtiva === "notas" ? (
@@ -376,6 +398,21 @@ export default function PaginaAgentePorId() {
           </div>
         </div>
       </div>
+
+      <PainelRegrasOpcionais
+        aberto={painelRegrasAberto}
+        modo="ficha"
+        fichaId={id}
+        globais={regrasGlobais}
+        overrideFicha={overrideRegrasFicha}
+        aoFechar={() => setPainelRegrasAberto(false)}
+        aoAplicar={(globais, override) => {
+          const efetivas = resolverRegrasOpcionaisEfetivas(globais, override);
+          setRegrasGlobais(globais);
+          setOverrideRegrasFicha(override);
+          setRegrasEfetivas(efetivas);
+        }}
+      />
 
       <RollDrawer agenteId={ficha.id} />
 

@@ -45,10 +45,12 @@ import {
 import { normalizarTexto } from "@/lib/utils/texto";
 import { useRolagemStore } from "@/store/rolagemStore";
 import type { Ficha, PericiaFicha } from "@/schemas/ficha";
+import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 
 export interface PropsAbaPericias {
   ficha: Ficha;
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
+  regrasOpcionais?: RegrasOpcionais;
 }
 
 type FiltroGrau = "todas" | "treinadas" | "somenteTreinadas";
@@ -66,7 +68,7 @@ function formatarComSinal(valor: number): string {
 }
 
 /** Aba de perícias com busca, filtros, graus e rolagem. */
-export function AbaPericias({ ficha, onAtualizar }: PropsAbaPericias) {
+export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPericias) {
   const idBase = useId();
 
   const [busca, setBusca] = useState("");
@@ -126,6 +128,8 @@ export function AbaPericias({ ficha, onAtualizar }: PropsAbaPericias) {
         grau: dados.grau,
         nex: ficha.progressao.nex,
         bonusExtras: dados.bonus,
+        liberarGrausSemNex: regrasOpcionais?.liberarGrausTreinamentoSemNex,
+        permitirSomenteTreinadaSemTreino: regrasOpcionais?.permitirPericiaSomenteTreinadaSemTreino,
       });
 
       registrarRolagem({
@@ -150,7 +154,7 @@ export function AbaPericias({ ficha, onAtualizar }: PropsAbaPericias) {
           chavePericia: pericia.chave,
         },
       });
-      setErroRolagem(null);
+      setErroRolagem(resultado.aviso ?? null);
     } catch (causa) {
       setErroRolagem(causa instanceof Error ? causa.message : String(causa));
     }
@@ -211,7 +215,7 @@ export function AbaPericias({ ficha, onAtualizar }: PropsAbaPericias) {
         </div>
 
         {erroRolagem ? (
-          <AvisoEstado variante="erro" titulo="Rolagem não realizada">
+          <AvisoEstado variante={erroRolagem.startsWith("Rolagem liberada") ? "info" : "erro"} titulo={erroRolagem.startsWith("Rolagem liberada") ? "Exceção opcional utilizada" : "Rolagem não realizada"}>
             {erroRolagem}
           </AvisoEstado>
         ) : null}
@@ -276,6 +280,7 @@ export function AbaPericias({ ficha, onAtualizar }: PropsAbaPericias) {
                           pericia={pericia}
                           dados={dados}
                           nex={ficha.progressao.nex}
+                          liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
                           onReajustar={(grau) => alterarPericia(pericia, { grau })}
                         />
                       </th>
@@ -293,6 +298,7 @@ export function AbaPericias({ ficha, onAtualizar }: PropsAbaPericias) {
                           rotulo={pericia.nome}
                           valor={dados.grau}
                           nex={ficha.progressao.nex}
+                          liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
                           onValor={(grau) => alterarPericia(pericia, { grau })}
                         />
                       </td>
@@ -313,7 +319,7 @@ export function AbaPericias({ ficha, onAtualizar }: PropsAbaPericias) {
                           : `${ficha.atributos[dados.atributo]}d20↑`}
                       </td>
                       <td className="px-2 py-2 text-right">
-                        <BotaoTeste pericia={pericia} dados={dados} onRolar={() => rolarPericia(pericia)} />
+                        <BotaoTeste pericia={pericia} dados={dados} onRolar={() => rolarPericia(pericia)} permitirSomenteTreinadaSemTreino={regrasOpcionais?.permitirPericiaSomenteTreinadaSemTreino} />
                       </td>
                     </tr>
                   );
@@ -367,6 +373,7 @@ export function AbaPericias({ ficha, onAtualizar }: PropsAbaPericias) {
                         rotulo={pericia.nome}
                         valor={dados.grau}
                         nex={ficha.progressao.nex}
+                        liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
                         onValor={(grau) => alterarPericia(pericia, { grau })}
                       />
                     </label>
@@ -383,6 +390,7 @@ export function AbaPericias({ ficha, onAtualizar }: PropsAbaPericias) {
                         pericia={pericia}
                         dados={dados}
                         onRolar={() => rolarPericia(pericia)}
+                        permitirSomenteTreinadaSemTreino={regrasOpcionais?.permitirPericiaSomenteTreinadaSemTreino}
                         larguraTotal
                       />
                     </div>
@@ -392,6 +400,7 @@ export function AbaPericias({ ficha, onAtualizar }: PropsAbaPericias) {
                     pericia={pericia}
                     dados={dados}
                     nex={ficha.progressao.nex}
+                    liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
                     onReajustar={(grau) => alterarPericia(pericia, { grau })}
                   />
                 </li>
@@ -453,12 +462,14 @@ function SeletorGrau({
   rotulo,
   valor,
   nex,
+  liberarGrausSemNex = false,
   onValor,
 }: {
   id: string;
   rotulo: string;
   valor: GrauTreinamento;
   nex: number;
+  liberarGrausSemNex?: boolean;
   onValor: (valor: GrauTreinamento) => void;
 }) {
   return (
@@ -473,7 +484,7 @@ function SeletorGrau({
         <option
           key={opcao.valor}
           value={opcao.valor}
-          disabled={!grauLiberadoParaNex(opcao.valor, nex)}
+          disabled={!grauLiberadoParaNex(opcao.valor, nex, { liberarGrausSemNex })}
         >
           {opcao.rotulo}
         </option>
@@ -511,13 +522,15 @@ function BotaoTeste({
   dados,
   onRolar,
   larguraTotal = false,
+  permitirSomenteTreinadaSemTreino = false,
 }: {
   pericia: PericiaDef;
   dados: PericiaFicha;
   onRolar: () => void;
   larguraTotal?: boolean;
+  permitirSomenteTreinadaSemTreino?: boolean;
 }) {
-  const bloqueada = pericia.somenteTreinada && dados.grau === "destreinado";
+  const bloqueada = pericia.somenteTreinada && dados.grau === "destreinado" && !permitirSomenteTreinadaSemTreino;
 
   return (
     <div className={cn("space-y-1", larguraTotal && "w-full")}>
@@ -546,14 +559,16 @@ function AvisoGrau({
   pericia,
   dados,
   nex,
+  liberarGrausSemNex = false,
   onReajustar,
 }: {
   pericia: PericiaDef;
   dados: PericiaFicha;
   nex: number;
+  liberarGrausSemNex?: boolean;
   onReajustar: (grau: GrauTreinamento) => void;
 }) {
-  if (grauLiberadoParaNex(dados.grau, nex)) return null;
+  if (grauLiberadoParaNex(dados.grau, nex, { liberarGrausSemNex })) return null;
 
   const permitido = grauPermitidoParaNex(nex);
 

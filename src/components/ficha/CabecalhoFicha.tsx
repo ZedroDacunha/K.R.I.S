@@ -29,6 +29,7 @@ import {
   Trash2,
   Upload,
   X,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import { BarraVital } from "@/components/ficha/BarraVital";
@@ -73,6 +74,9 @@ export interface PropsCabecalhoFicha {
   onExportarJson: () => void;
   onAbrirExclusao: () => void;
   onAbrirRolagens: () => void;
+  regrasAtivasCount?: number;
+  aoAbrirRegras?: () => void;
+  modoReservaAlternativa?: boolean;
 }
 
 interface RascunhoIdentidade {
@@ -141,6 +145,9 @@ export function CabecalhoFicha({
   onExportarJson,
   onAbrirExclusao,
   onAbrirRolagens,
+  regrasAtivasCount = 0,
+  aoAbrirRegras,
+  modoReservaAlternativa = false,
 }: PropsCabecalhoFicha) {
   const idBase = useId();
   const idPainelIdentidade = `${idBase}-identidade`;
@@ -352,6 +359,13 @@ export function CabecalhoFicha({
           <Link href={`/portrait/${encodeURIComponent(ficha.id)}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Portrait
           </Link>
+          {aoAbrirRegras ? (
+            <Botao variante="contorno" tamanho="sm" onClick={aoAbrirRegras}>
+              <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
+              Regras
+              {regrasAtivasCount > 0 ? <Badge variante="destaque">{regrasAtivasCount}</Badge> : null}
+            </Botao>
+          ) : null}
           <Botao variante="contorno" tamanho="sm" onClick={onAbrirRolagens}>
             <Dices aria-hidden="true" className="h-3.5 w-3.5" />
             Rolagens
@@ -611,6 +625,11 @@ export function CabecalhoFicha({
           onPatch={(parcial) => atualizarVital("sanidade", parcial)}
         />
       </section>
+      {modoReservaAlternativa ? (
+        <p className="text-[11px] leading-snug text-muted-foreground">
+          Modo reserva alternativa ativo (ajuste os máximos manualmente se necessário)
+        </p>
+      ) : null}
 
       {/* Derivados */}
       <section aria-label="Derivados calculados pelo motor" className="grid grid-cols-2 gap-2 md:grid-cols-5">

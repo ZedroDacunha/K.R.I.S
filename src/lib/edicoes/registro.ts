@@ -40,6 +40,8 @@ export interface ParamsVitais {
   atributos: Record<ChaveAtributo, number>;
   nex: number;
   niveisTranscender: readonly number[];
+  /** Variante opcional; ausente preserva o cálculo padrão da edição. */
+  desabilitarDescontoTranscender?: boolean;
   /** Overrides manuais de máximo (homebrew/poderes); ausente = sem override. */
   sobrescrever?: {
     pv?: number | null;
