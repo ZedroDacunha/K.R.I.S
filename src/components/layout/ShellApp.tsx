@@ -36,7 +36,7 @@ export function ShellApp({ children }: PropsShellApp) {
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" aria-label="K.R.I.S — início" className="flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <EmblemaElemento elemento="padrao" className="h-7 w-7 text-accent" />
-            <span className="font-mono text-lg font-bold tracking-[.16em]"><span className="text-[#00e5ff]">K</span><span className="text-[#38ef7d]">.</span><span className="text-[#ffd200]">R</span><span className="text-[#ff6a00]">.</span><span className="text-[#b620e0]">I</span><span className="text-[#5b4bff]">.</span><span className="text-foreground">S</span></span>
+            <span className="wordmark-tema font-mono text-lg font-bold tracking-[.16em]"><span className="text-[#00e5ff]">K</span><span className="text-[#38ef7d]">.</span><span className="text-[#ffd200]">R</span><span className="text-[#ff6a00]">.</span><span className="text-[#b620e0]">I</span><span className="text-[#5b4bff]">.</span><span className="text-foreground">S</span></span>
           </Link>
           <nav aria-label="Navegação principal" className="hidden h-full items-center gap-8 md:flex">
             {NAVEGACAO.map((item) => {
