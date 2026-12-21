@@ -55,6 +55,13 @@ export async function inscreverCanalCampanha(
     const canal: RealtimeChannel = cliente.channel(topico, {
       config: { private: true, presence: { key: opcoes.usuarioId } },
     });
+    let canalPronto = false;
+    const avisosPendentes: string[] = [];
+    const enviarAvisoOculto = (ameacaId: string) => {
+      const payload = criarPayloadAmeacaOculta(ameacaId);
+      if (!payload) return;
+      void canal.send({ type: "broadcast", event: EVENTO_BROADCAST_AMEACA_OCULTA, payload });
+    };
 
     canal
       .on("postgres_changes", {
@@ -108,6 +115,10 @@ export async function inscreverCanalCampanha(
         opcoes.aoBroadcast?.(payload);
       })
       .subscribe((estado) => {
+        canalPronto = estado === "SUBSCRIBED";
+        if (canalPronto && avisosPendentes.length > 0) {
+          for (const ameacaId of avisosPendentes.splice(0)) enviarAvisoOculto(ameacaId);
+        }
         const mapa: Record<string, StatusConexao> = {
           SUBSCRIBED: "conectado",
           CHANNEL_ERROR: "erro",
@@ -123,9 +134,9 @@ export async function inscreverCanalCampanha(
         return resposta === "ok";
       },
       notificarAmeacaOculta(ameacaId) {
-        const payload = criarPayloadAmeacaOculta(ameacaId);
-        if (!payload) return;
-        void canal.send({ type: "broadcast", event: EVENTO_BROADCAST_AMEACA_OCULTA, payload });
+        if (!criarPayloadAmeacaOculta(ameacaId)) return;
+        if (!canalPronto) { avisosPendentes.push(ameacaId); return; }
+        enviarAvisoOculto(ameacaId);
       },
       async atualizarPresenca(presenca = {}) {
         const resposta = await canal.track({ ...presenca, userId: opcoes.usuarioId });
