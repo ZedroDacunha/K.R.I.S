@@ -130,7 +130,7 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
     const aoPressionarTecla = (evento: KeyboardEvent) => {
       if (evento.key !== "Escape") return;
       evento.preventDefault();
-      fecharGaveta();
+      fecharComAnimacao();
     };
 
     document.addEventListener("keydown", aoPressionarTecla);
