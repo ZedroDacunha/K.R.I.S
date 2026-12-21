@@ -349,6 +349,19 @@ Listadas apenas como planejamento — **não implementar** sem nova especificaç
 - Pontos de Determinação.
 - Mecânicas de terror/medo.
 - Recursos contados.
-- Qualquer suplemento/regra opcional da 1ª edição.
+- Regras, fórmulas, textos ou conteúdo de suplementos oficiais pagos.
 - Qualquer edição diferente de `op-1e` (o motor já deve suportar, o conteúdo não).
+
+## 16. Variantes opcionais genéricas de mesa
+
+As variantes abaixo são preferências locais do navegador, independentes do documento da ficha. São desligadas por padrão, não alteram `versaoSchema: "1.0.0"`, não são exportadas no JSON e não são sincronizadas com Supabase. Podem ser definidas globalmente ou substituídas por ficha.
+
+- **Crítico com bônus fixo:** quando ativado, o multiplicador também incide sobre termos inteiros da expressão, preservando o sinal original. Desligado, apenas a quantidade de dados é multiplicada.
+- **Transcender sem desconto automático:** mantém `niveisTranscender` como registro, mas não reduz o máximo de Sanidade.
+- **Graus sem requisito de NEX:** permite selecionar e testar graus de treinamento sem validar o NEX mínimo.
+- **Perícia somente treinada destreinada:** permite a rolagem excepcional no grau Destreinado e apresenta aviso na interface.
+- **Ocultar alertas de sobrecarga:** conserva os valores reais de espaços usados e máximos, mas retorna o estado visual como normal.
+- **Orientação de reserva alternativa:** apenas apresenta uma orientação para ajustar máximos manualmente por `sobrescreverMax`; não acrescenta nem reproduz fórmulas de terceiros.
+
+A implementação vive em `src/lib/regras/opcionais.ts` (funções puras) e `src/lib/config/regrasOpcionaisStorage.ts` (persistência local isolada). Todos os parâmetros adicionados ao motor são opcionais e preservam o comportamento padrão quando omitidos.
 - Patente/Prestígio com bloqueio automático e limites de categoria impostos.
