@@ -282,7 +282,9 @@ function aplicarNoDocumento(hsl: string): void {
 
 export interface EstadoTema {
   /** Cor de destaque atual no formato `"H S% L%"`. */
-  corDestaque: string;\n  tema: TemaElemento;\n  selecionarTema: (tema: TemaElemento) => Promise<void>;
+  corDestaque: string;
+  tema: TemaElemento;
+  selecionarTema: (tema: TemaElemento) => Promise<void>;
   /** `true` depois da leitura inicial das preferências locais. */
   carregado: boolean;
   /** Mensagem de erro em PT-BR (exibida na interface). */
@@ -301,10 +303,22 @@ export interface EstadoTema {
 
 export const useTemaStore = create<EstadoTema>()((set, get) => ({
   corDestaque: COR_DESTAQUE_PADRAO,
+  tema: "padrao",
   carregado: false,
   erro: null,
 
-  async selecionarTema(tema) {\n    const valido = TEMAS_ELEMENTAIS.some((item) => item.id === tema) ? tema : "padrao";\n    const opcao = TEMAS_ELEMENTAIS.find((item) => item.id === valido) ?? TEMAS_ELEMENTAIS[0];\n    if (typeof document !== "undefined") document.documentElement.dataset.tema = valido;\n    aplicarNoDocumento(opcao.hsl);\n    set({ tema: valido, corDestaque: opcao.hsl, erro: null });\n    try { if (typeof window !== "undefined") window.localStorage.setItem(CHAVE_TEMA_LOCAL, valido); }\n    catch { set({ erro: "O tema foi aplicado, mas não foi possível salvá-lo neste dispositivo." }); }\n    try { await salvarPreferencia(CHAVE_PREFERENCIA_TEMA, opcao.hsl); } catch { /* A escolha continua ativa nesta sessão. */ }\n  },\n\n  async aplicarCorDestaque(hsl) {
+  async selecionarTema(tema) {
+    const valido = TEMAS_ELEMENTAIS.some((item) => item.id === tema) ? tema : "padrao";
+    const opcao = TEMAS_ELEMENTAIS.find((item) => item.id === valido) ?? TEMAS_ELEMENTAIS[0];
+    if (typeof document !== "undefined") document.documentElement.dataset.tema = valido;
+    aplicarNoDocumento(opcao.hsl);
+    set({ tema: valido, corDestaque: opcao.hsl, erro: null });
+    try { if (typeof window !== "undefined") window.localStorage.setItem(CHAVE_TEMA_LOCAL, valido); }
+    catch { set({ erro: "O tema foi aplicado, mas não foi possível salvá-lo neste dispositivo." }); }
+    try { await salvarPreferencia(CHAVE_PREFERENCIA_TEMA, opcao.hsl); } catch { /* A escolha continua ativa nesta sessão. */ }
+  },
+
+  async aplicarCorDestaque(hsl) {
     let normalizada: string;
     try {
       normalizada = normalizarHsl(hsl);
@@ -343,16 +357,30 @@ export const useTemaStore = create<EstadoTema>()((set, get) => ({
     if (typeof window === "undefined") return;
 
     try {
-      const salva = await obterPreferencia<string>(CHAVE_PREFERENCIA_TEMA);
-      const hsl = typeof salva === "string" && corHslValida(salva) ? normalizarHsl(salva) : COR_DESTAQUE_PADRAO;
+      const valorSalvo =
+        window.localStorage.getItem(CHAVE_TEMA_LOCAL) ??
+        window.localStorage.getItem("tema") ??
+        window.localStorage.getItem("temaSelecionado");
+      const tema = normalizarTemaSalvo(valorSalvo);
+      const preferenciaCor = await obterPreferencia<string>(CHAVE_PREFERENCIA_TEMA);
+      const opcao = TEMAS_ELEMENTAIS.find((item) => item.id === tema) ?? TEMAS_ELEMENTAIS[0];
+      const hsl = valorSalvo
+        ? opcao.hsl
+        : typeof preferenciaCor === "string" && corHslValida(preferenciaCor)
+          ? normalizarHsl(preferenciaCor)
+          : opcao.hsl;
+
+      document.documentElement.dataset.tema = tema;
       aplicarNoDocumento(hsl);
-      set({ corDestaque: hsl, carregado: true, erro: null });
+      set({ tema, corDestaque: hsl, carregado: true, erro: null });
     } catch {
+      document.documentElement.dataset.tema = "padrao";
       aplicarNoDocumento(COR_DESTAQUE_PADRAO);
       set({
+        tema: "padrao",
         corDestaque: COR_DESTAQUE_PADRAO,
         carregado: true,
-        erro: "Não foi possível ler a cor de destaque salva; usando a cor padrão.",
+        erro: "Não foi possível ler o tema salvo; usando o padrão.",
       });
     }
   },
