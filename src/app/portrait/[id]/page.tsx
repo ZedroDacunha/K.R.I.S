@@ -115,16 +115,17 @@ function ConteudoPortrait() {
   }, [config.fundo]);
 
   useEffect(() => {
-    if (config.atualizarSegundos <= 0) return;
-    const temporizador = window.setInterval(() => {
-      if (!document.hidden) void atualizarFicha();
-    }, config.atualizarSegundos * 1000);
+    const temporizador = config.atualizarSegundos > 0
+      ? window.setInterval(() => {
+          if (!document.hidden) void atualizarFicha();
+        }, config.atualizarSegundos * 1000)
+      : null;
     const aoMudarVisibilidade = () => {
       if (!document.hidden) void atualizarFicha();
     };
     document.addEventListener("visibilitychange", aoMudarVisibilidade);
     return () => {
-      window.clearInterval(temporizador);
+      if (temporizador !== null) window.clearInterval(temporizador);
       document.removeEventListener("visibilitychange", aoMudarVisibilidade);
     };
   }, [atualizarFicha, config.atualizarSegundos]);
