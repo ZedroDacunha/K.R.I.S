@@ -183,7 +183,7 @@ export function EtapaOrigem({ rascunho, atualizar }: PropsEtapaWizard) {
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       "disabled:cursor-not-allowed disabled:opacity-50",
                       selecionada
-                        ? "border-accent/60 bg-accent/10 text-foreground"
+                        ? "border-pericia-treinada/50 bg-pericia-treinada/10 text-pericia-treinada"
                         : "border-border bg-background text-muted-foreground hover:bg-muted"
                     )}
                   >
