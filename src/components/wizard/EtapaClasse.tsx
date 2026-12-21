@@ -166,7 +166,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                         "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         marcado
-                          ? "border-accent/60 bg-accent/10 text-foreground"
+                          ? "border-pericia-treinada/50 bg-pericia-treinada/10 text-pericia-treinada"
                           : "border-border bg-background text-muted-foreground hover:bg-muted"
                       )}
                     >
