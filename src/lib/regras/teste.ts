@@ -31,8 +31,12 @@ function obterGrau(grau: GrauTreinamento): (typeof GRAUS_TREINAMENTO)[number] {
 }
 
 /** `true` se o grau está liberado para o NEX (Veterano ≥ 35%, Expert ≥ 70%). */
-export function grauLiberadoParaNex(grau: GrauTreinamento, nex: number): boolean {
-  return nex >= obterGrau(grau).nexMinimo;
+export function grauLiberadoParaNex(
+  grau: GrauTreinamento,
+  nex: number,
+  opcoes?: { liberarGrausSemNex?: boolean }
+): boolean {
+  return opcoes?.liberarGrausSemNex === true || nex >= obterGrau(grau).nexMinimo;
 }
 
 /** Bônus numérico do grau: +0, +5, +10 ou +15. */
@@ -112,6 +116,8 @@ export interface ParamsCalculoTeste {
   nex: number;
   bonusExtras?: number;
   rng?: GeradorAleatorio;
+  liberarGrausSemNex?: boolean;
+  permitirSomenteTreinadaSemTreino?: boolean;
 }
 
 /** Resultado completo do teste, com todos os detalhes para o Roll Drawer. */
@@ -129,6 +135,7 @@ export interface ResultadoTesteCompleto {
   chavePericia?: ChavePericia;
   somenteTreinada: boolean;
   nex: number;
+  aviso?: string;
 }
 
 /**
@@ -145,14 +152,17 @@ export function calcularResultadoTeste(params: ParamsCalculoTeste): ResultadoTes
     nex,
     bonusExtras = 0,
     rng,
+    liberarGrausSemNex = false,
+    permitirSomenteTreinadaSemTreino = false,
   } = params;
 
-  if (somenteTreinada && grau === "destreinado") {
+  const excecaoSomenteTreinada = somenteTreinada && grau === "destreinado" && permitirSomenteTreinadaSemTreino;
+  if (somenteTreinada && grau === "destreinado" && !permitirSomenteTreinadaSemTreino) {
     const nome = chavePericia ? `A perícia "${chavePericia}"` : "Esta perícia";
     throw new Error(`${nome} é somente treinada e não pode ser usada com o grau Destreinado.`);
   }
 
-  if (!grauLiberadoParaNex(grau, nex)) {
+  if (!grauLiberadoParaNex(grau, nex, { liberarGrausSemNex })) {
     throw new Error(
       `Grau "${grau}" não está liberado para NEX ${nex}%. Mínimo: NEX ${nexMinimoGrau(grau)}%.`
     );
@@ -175,5 +185,6 @@ export function calcularResultadoTeste(params: ParamsCalculoTeste): ResultadoTes
     chavePericia,
     somenteTreinada,
     nex,
+    ...(excecaoSomenteTreinada ? { aviso: "Rolagem liberada por regra opcional: perícia somente treinada usada no grau Destreinado." } : {}),
   };
 }
