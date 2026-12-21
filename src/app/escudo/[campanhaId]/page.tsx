@@ -327,14 +327,14 @@ export default function PaginaEscudo() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <header className="anim-entrada mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-border/70 pb-5">
         <div className="space-y-2">
           <Link href="/campanhas" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" />Voltar para campanhas
           </Link>
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-accent">Fase 3 · Mesa em andamento</p>
-            <h1 className="text-3xl font-bold tracking-tight">Escudo</h1>
+            <h1 className="font-[var(--font-titulo)] text-3xl font-bold tracking-tight">Escudo</h1>
             <p className="mt-1 text-sm text-muted-foreground">{campanha?.nome ?? "Carregando campanha…"}</p>
           </div>
         </div>
@@ -343,9 +343,7 @@ export default function PaginaEscudo() {
             <Link href={`/portrait/${encodeURIComponent(participanteAtual.referenciaId)}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-xs hover:bg-muted">Portrait do agente</Link>
           ) : null}
           <Badge variante={ehMestre ? "destaque" : "neutro"}>{ehMestre ? "Mestre" : "Jogador"}</Badge>
-          <Badge variante={statusCanal === "conectado" ? "sucesso" : statusCanal === "erro" ? "erro" : "neutro"}>
-            <Radio className="h-3 w-3" />{statusCanal === "conectado" ? "Ao vivo" : statusCanal === "erro" ? "Sem conexão" : "Conectando"}
-          </Badge>
+          <Badge variante={statusCanal === "conectado" ? "sucesso" : statusCanal === "erro" ? "erro" : "neutro"}><span aria-hidden="true" className={"mr-1.5 inline-block h-2 w-2 rounded-full " + (statusCanal === "conectado" ? "animate-pulse bg-emerald-400" : statusCanal === "erro" ? "bg-red-400" : "animate-pulse bg-amber-400")} /><Radio className="h-3 w-3" />{statusCanal === "conectado" ? "Conectado" : statusCanal === "erro" ? "Erro" : "Conectando..."}</Badge><Badge variante="neutro"><Users className="h-3 w-3" />Online ({presentes.length})</Badge>
         </div>
       </header>
 
@@ -368,11 +366,11 @@ export default function PaginaEscudo() {
         <div className="space-y-5">
           {erro ? <AvisoEstado variante="erro" titulo="Atenção">{erro}</AvisoEstado> : null}
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-            <Cartao titulo="Controle de rodada" descricao="Acompanhe quem está agindo e avance os turnos da mesa.">
+            <Cartao className="card-interativo" titulo="Controle de rodada" descricao="Acompanhe quem está agindo e avance os turnos da mesa.">
               {sessao ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-end gap-6">
-                    <div><p className="text-xs text-muted-foreground">Rodada</p><p className="text-4xl font-bold tabular-nums">{sessao.rodadaAtual}</p></div>
+                    <div><p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Rodada</p><p className="font-[var(--font-mono)] text-4xl font-bold tabular-nums text-accent">{sessao.rodadaAtual}</p></div>
                     <div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">Turno atual</p><p className="truncate text-lg font-semibold">{participanteAtual?.nome ?? "Nenhum participante"}</p></div>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -414,7 +412,7 @@ export default function PaginaEscudo() {
           {abaAtiva === "iniciativa" ? (
             sessao ? (
               <Cartao>
-                <PainelIniciativa itens={itens} turnoAtual={sessao.turnoAtual} somenteLeitura={!ehMestre}
+                <PainelIniciativa itens={itens} turnoAtual={sessao.turnoAtual} rodadaAtual={sessao.rodadaAtual} somenteLeitura={!ehMestre}
                   salvando={salvando} onSalvar={salvarIniciativa} />
               </Cartao>
             ) : (
