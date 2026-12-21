@@ -100,7 +100,7 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
           {avatar && !falhaAvatar ? <img data-portrait-avatar="" src={avatar} alt="" onError={() => setFalhaAvatar(true)} className={`h-20 w-20 shrink-0 border border-border object-cover ${config.preset === "dossie" ? "rounded-sm" : "rounded-xl"}`} /> :
             <div data-portrait-avatar="" aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-xl font-bold text-foreground/70">{iniciaisDeNome(ficha.nome)}</div>}
           {config.mostrarNome ? <div className="min-w-0">
-            <h1 data-portrait-nome="" className={`break-words font-bold leading-tight ${config.preset === "compacto" ? "text-base" : "text-xl"}`}>{ficha.nome}</h1>
+            <h1 data-portrait-nome="" style={{ color: "var(--portrait-cor-destaque, var(--portrait-cor-texto, hsl(var(--foreground))))" }} className={`break-words font-bold leading-tight ${config.preset === "compacto" ? "text-base" : "text-xl"}`}>{ficha.nome}</h1>
             <p className="mt-1 text-xs text-foreground/70">{classe.rotulo} · NEX {ficha.progressao.nex}%</p>
           </div> : null}
         </div>
