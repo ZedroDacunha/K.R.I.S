@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 
@@ -9,8 +9,9 @@ import { VisualizacaoPortrait } from "@/components/portrait/VisualizacaoPortrait
 import { obterFichaPorId } from "@/lib/db/fichas";
 import { recalcularFicha } from "@/lib/regras/motor";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
-import { lerConfigPortrait, CANAL_PORTRAIT_LOCAL } from "@/lib/portrait/config";
-import type { ConfigPortrait } from "@/lib/portrait/config";
+import { lerConfigPortrait, CANAL_PORTRAIT_LOCAL, lerMensagemCanalPortrait } from "@/lib/portrait/config";
+import type { ConfigPortrait, RolagemOverlayPortrait } from "@/lib/portrait/config";
+import { inscreverCanalCampanha } from "@/lib/supabase/realtime";
 import { obterFichaCompartilhadaPorToken } from "@/lib/supabase/compartilhamento";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
 import { fichaSchema } from "@/schemas/ficha";
@@ -37,6 +38,10 @@ function ConteudoPortrait() {
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [statusFonte, setStatusFonte] = useState<FontePortrait>(configInicial.token ? "compartilhado" : "local");
   const [ultimaLeitura, setUltimaLeitura] = useState<string | null>(null);
+  const [rolagemAtiva, setRolagemAtiva] = useState<RolagemOverlayPortrait | null>(null);
+  const [vitalPreview, setVitalPreview] = useState<{ pv: number; pe: number; san: number } | null>(null);
+  const temporizadorRolagem = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const temporizadorPreview = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => setConfig(configInicial), [configInicial]);
 
@@ -131,18 +136,118 @@ function ConteudoPortrait() {
   }, [atualizarFicha, config.atualizarSegundos]);
 
   useEffect(() => {
-    if (config.token || typeof BroadcastChannel === "undefined") return;
+    if (typeof BroadcastChannel === "undefined") return;
     let canal: BroadcastChannel | null = null;
     try {
       canal = new BroadcastChannel(CANAL_PORTRAIT_LOCAL);
-      canal.onmessage = (evento: MessageEvent<{ agenteId?: string }>) => {
-        if (evento.data?.agenteId === id) void atualizarFicha();
+      canal.onmessage = (evento: MessageEvent<unknown>) => {
+        const mensagem = lerMensagemCanalPortrait(evento.data);
+        if (!mensagem || mensagem.agenteId !== id) return;
+        if (mensagem.tipo === "atualizar") {
+          void atualizarFicha();
+          return;
+        }
+        if (!config.mostrarDado) return;
+        if (temporizadorRolagem.current) clearTimeout(temporizadorRolagem.current);
+        setRolagemAtiva(mensagem.rolagem);
+        temporizadorRolagem.current = setTimeout(() => setRolagemAtiva(null), 5000);
       };
     } catch {
       canal?.close();
     }
     return () => canal?.close();
-  }, [atualizarFicha, config.token, id]);
+  }, [atualizarFicha, config.mostrarDado, config.token, id]);
+
+  useEffect(() => () => {
+    if (temporizadorRolagem.current) clearTimeout(temporizadorRolagem.current);
+    if (temporizadorPreview.current) clearTimeout(temporizadorPreview.current);
+  }, []);
+
+  useEffect(() => {
+    if (!config.campanhaId || !config.mostrarDado || !supabaseEstaConfigurado()) return;
+    let ativo = true;
+    let encerrar: (() => Promise<void>) | null = null;
+    async function assinarRolagens() {
+      try {
+        const cliente = criarClienteSupabaseNavegador();
+        const { data, error } = await cliente.auth.getUser();
+        if (error || !data.user || !ativo) return;
+        const inscricao = await inscreverCanalCampanha({
+          campanhaId: config.campanhaId as string,
+          usuarioId: data.user.id,
+          aoReceberRolagem(payload) {
+            if (!ativo || !payload || typeof payload !== "object") return;
+            const evento = payload as { eventType?: string; new?: Record<string, unknown> };
+            if (evento.eventType && evento.eventType !== "INSERT") return;
+            const linha = evento.new;
+            if (!linha || linha.agente_id !== id || linha.oculta_mestre !== false) return;
+            const resultado = linha.resultado;
+            if (!resultado || typeof resultado !== "object") return;
+            const registro = resultado as Record<string, unknown>;
+            const tipo = registro.tipo;
+            const rolados = tipo === "teste" && Array.isArray(registro.rolados)
+              ? registro.rolados.filter((valor): valor is number => typeof valor === "number" && Number.isFinite(valor))
+              : tipo === "expressao" && Array.isArray(registro.termos)
+                ? registro.termos.flatMap((termo) => termo && typeof termo === "object" && Array.isArray((termo as Record<string, unknown>).rolados)
+                  ? ((termo as Record<string, unknown>).rolados as unknown[]).filter((valor): valor is number => typeof valor === "number" && Number.isFinite(valor))
+                  : [])
+                : [];
+            const notacao = tipo === "teste"
+              ? String(registro.notacao ?? "Teste")
+              : String(registro.expressaoAvaliada ?? registro.expressaoOriginal ?? "Expressão");
+            const total = registro.total;
+            if (typeof total !== "number" || !Number.isFinite(total)) return;
+            const rolagem: RolagemOverlayPortrait = {
+              id: String(linha.id ?? `${linha.criado_em ?? Date.now()}-${total}`),
+              titulo: String(linha.titulo ?? registro.titulo ?? "Rolagem"),
+              notacao,
+              total,
+              rolados,
+              mantido: tipo === "teste" && typeof registro.mantido === "number" ? registro.mantido : undefined,
+              criadoEm: String(linha.criado_em ?? new Date().toISOString()),
+            };
+            if (temporizadorRolagem.current) clearTimeout(temporizadorRolagem.current);
+            setRolagemAtiva(rolagem);
+            temporizadorRolagem.current = setTimeout(() => setRolagemAtiva(null), 5000);
+          },
+        });
+        if (inscricao.ok) {
+          if (!ativo) await inscricao.dados.encerrar();
+          else encerrar = inscricao.dados.encerrar;
+        }
+      } catch {
+        // A ausência de sessão ou de acesso à campanha não afeta o Portrait local.
+      }
+    }
+    void assinarRolagens();
+    return () => {
+      ativo = false;
+      if (encerrar) void encerrar();
+    };
+  }, [config.campanhaId, config.mostrarDado, id]);
+
+  const testarDado = () => {
+    const bytes = new Uint32Array(1);
+    if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    const total = (bytes[0] % 20) + 1;
+    const rolagem: RolagemOverlayPortrait = {
+      id: `previa-${Date.now()}`, titulo: "Dado de prévia", notacao: "1d20", total,
+      rolados: [total], criadoEm: new Date().toISOString(),
+    };
+    if (temporizadorRolagem.current) clearTimeout(temporizadorRolagem.current);
+    setRolagemAtiva(rolagem);
+    temporizadorRolagem.current = setTimeout(() => setRolagemAtiva(null), 5000);
+  };
+
+  const testarVital = (vital: "pv" | "pe" | "san", delta: number) => {
+    if (!ficha) return;
+    const base = vitalPreview ?? {
+      pv: ficha.vitais.pv.atual, pe: ficha.vitais.pe.atual, san: ficha.vitais.sanidade.atual,
+    };
+    setVitalPreview({ ...base, [vital]: Math.max(0, base[vital] + delta) });
+    if (temporizadorPreview.current) clearTimeout(temporizadorPreview.current);
+    temporizadorPreview.current = setTimeout(() => setVitalPreview(null), 2500);
+  };
 
   const vitaisCalculados = useMemo(() => {
     if (!ficha) return null;
@@ -158,6 +263,16 @@ function ConteudoPortrait() {
       },
     });
   }, [ficha]);
+
+  const fichaPreview = useMemo(() => vitalPreview && ficha ? {
+    ...ficha,
+    vitais: {
+      ...ficha.vitais,
+      pv: { ...ficha.vitais.pv, atual: vitalPreview.pv },
+      pe: { ...ficha.vitais.pe, atual: vitalPreview.pe },
+      sanidade: { ...ficha.vitais.sanidade, atual: vitalPreview.san },
+    },
+  } : ficha, [ficha, vitalPreview]);
 
   const alterarConfig = (parcial: Partial<ConfigPortrait>) => {
     setConfig((atual) => ({ ...atual, ...parcial }));
@@ -183,7 +298,7 @@ function ConteudoPortrait() {
           </div>
         ) : null}
         {estado === "pronto" && ficha && vitaisCalculados ? (
-          <VisualizacaoPortrait ficha={ficha} vitaisCalculados={vitaisCalculados} config={config} statusFonte={statusFonte} />
+          <VisualizacaoPortrait ficha={fichaPreview ?? ficha} vitaisCalculados={vitaisCalculados} config={config} statusFonte={statusFonte} rolagemAtiva={rolagemAtiva} />
         ) : null}
         {!config.obs ? (
           <BarraControlesPortrait
@@ -193,6 +308,8 @@ function ConteudoPortrait() {
             onAtualizar={() => void atualizarFicha()}
             statusFonte={statusFonte}
             ultimaLeitura={ultimaLeitura}
+            onTestarDado={testarDado}
+            onTestarVital={testarVital}
           />
         ) : null}
       </div>

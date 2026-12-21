@@ -47,6 +47,7 @@ import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { baixarFichaJson } from "@/lib/db/exportar";
 import { excluirFicha } from "@/lib/db/fichas";
 import { calcularResumoDerivados } from "@/lib/regras/motor";
+import { notificarRolagemPortraitLocal } from "@/lib/portrait/config";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
 import { useFichaStore } from "@/store/fichaStore";
 import { useRolagemStore } from "@/store/rolagemStore";
@@ -127,6 +128,29 @@ export default function PaginaAgentePorId() {
       }
     };
   }, []);
+
+  // Repassa ao Portrait as rolagens originadas em qualquer aba/componente da ficha.
+  useEffect(() => {
+    let ultimoId = useRolagemStore.getState().historico[0]?.id ?? null;
+    const cancelar = useRolagemStore.subscribe((estado) => {
+      const registro = estado.historico[0];
+      if (!registro || registro.id === ultimoId) return;
+      ultimoId = registro.id;
+      const rolados = registro.tipo === "teste"
+        ? registro.rolados
+        : registro.termos.flatMap((termo) => termo.rolados);
+      notificarRolagemPortraitLocal(id, {
+        id: registro.id,
+        titulo: registro.titulo,
+        notacao: registro.tipo === "teste" ? registro.notacao : registro.expressaoAvaliada,
+        total: registro.total,
+        rolados,
+        mantido: registro.tipo === "teste" ? registro.mantido : undefined,
+        criadoEm: registro.criadoEm,
+      });
+    });
+    return cancelar;
+  }, [id]);
 
   // Aviso nativo só quando existe alteração pendente.
   useEffect(() => {
@@ -353,7 +377,7 @@ export default function PaginaAgentePorId() {
         </div>
       </div>
 
-      <RollDrawer />
+      <RollDrawer agenteId={ficha.id} />
 
       <ModalConfirmacao
         idBase={`${idBase}-excluir-ficha`}

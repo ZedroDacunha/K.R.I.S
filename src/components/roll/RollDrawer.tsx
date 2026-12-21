@@ -31,8 +31,10 @@ import {
   cn,
 } from "@/components/ui/controles";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
+import { notificarRolagemPortraitLocal } from "@/lib/portrait/config";
 import { LIMITE_HISTORICO_ROLAGENS, useRolagemStore } from "@/store/rolagemStore";
 import type {
+  RegistroRolagem,
   RegistroRolagemExpressao,
   RegistroRolagemTeste,
   TermoRoladoExpressao,
@@ -58,10 +60,11 @@ const OPCOES_MULTIPLICADOR = [
 
 export interface PropsRollDrawer {
   className?: string;
+  agenteId?: string;
 }
 
 /** Botão flutuante + gaveta com rolador rápido e histórico da sessão. */
-export function RollDrawer({ className }: PropsRollDrawer) {
+export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
   const idBase = useId();
   const idPainel = `${idBase}-painel`;
   const idTitulo = `${idBase}-titulo`;
@@ -75,6 +78,22 @@ export function RollDrawer({ className }: PropsRollDrawer) {
   const limparHistorico = useRolagemStore((estado) => estado.limparHistorico);
 
   const painelRef = useRef<HTMLDivElement | null>(null);
+
+  const notificarPortrait = (registro: RegistroRolagem) => {
+    if (!agenteId) return;
+    const rolados = registro.tipo === "teste"
+      ? registro.rolados
+      : registro.termos.flatMap((termo) => termo.rolados);
+    notificarRolagemPortraitLocal(agenteId, {
+      id: registro.id,
+      titulo: registro.titulo,
+      notacao: registro.tipo === "teste" ? registro.notacao : registro.expressaoAvaliada,
+      total: registro.total,
+      rolados,
+      mantido: registro.tipo === "teste" ? registro.mantido : undefined,
+      criadoEm: registro.criadoEm,
+    });
+  };
 
   const [expressao, setExpressao] = useState("");
   const [titulo, setTitulo] = useState("");
@@ -120,7 +139,7 @@ export function RollDrawer({ className }: PropsRollDrawer) {
       }));
       const tituloFinal = titulo.trim().length > 0 ? titulo.trim() : `Rolagem ${alvo}`;
 
-      registrarRolagem({
+      const registro = registrarRolagem({
         tipo: "expressao",
         titulo: tituloFinal,
         expressaoOriginal: resultado.expressaoOriginal,
@@ -134,6 +153,7 @@ export function RollDrawer({ className }: PropsRollDrawer) {
           multiplicadorCritico: Number(multiplicador),
         },
       });
+      notificarPortrait(registro);
       setErro(null);
       setTitulo("");
     } catch (causa) {
@@ -143,6 +163,10 @@ export function RollDrawer({ className }: PropsRollDrawer) {
 
   const repetir = (id: string) => {
     const resultado = repetirRolagem(id);
+    if (resultado.ok) {
+      const registro = useRolagemStore.getState().historico[0];
+      if (registro) notificarPortrait(registro);
+    }
     setErro(resultado.ok ? null : (resultado.erro ?? "Não foi possível repetir a rolagem."));
   };
 
