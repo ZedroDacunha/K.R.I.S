@@ -396,7 +396,7 @@ export default function PaginaEscudo() {
             </Cartao>
           </section>
 
-          {ehMestre ? <PainelAgentesEscudo agentes={agentesVinculados} carregando={carregandoAgentes} onAtualizar={recarregarAgentes} /> : null}
+          {ehMestre ? <PainelAgentesEscudo agentes={agentesVinculados} carregando={carregandoAgentes} onAtualizar={recarregarAgentes} usuarioId={usuarioId ?? ""} /> : null}
 
           <nav className="flex flex-wrap gap-2 border-b border-border pb-2" aria-label="Seções do Escudo">
             <Botao variante={abaAtiva === "iniciativa" ? "primario" : "contorno"} tamanho="sm"
