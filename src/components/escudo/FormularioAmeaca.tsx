@@ -174,8 +174,7 @@ export function FormularioAmeaca({
           </div>
 
           <AreaTexto id="ameaca-notas" rotulo="Notas do mestre" linhas={3} value={rascunho.notas}
-            onChange={(evento) => atualizar("notas", evento.target.value)}
-            dica="Atenção: o RLS libera a linha inteira quando a ameaça está visível. Não guarde segredos da trama nas notas de uma ameaça visível." />
+            onChange={(evento) => atualizar("notas", evento.target.value)} />
 
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -216,6 +215,7 @@ export function FormularioAmeaca({
               <span className="mt-1 block text-xs text-muted-foreground">Quando ativado, os jogadores poderão consultar a linha da ameaça.</span>
             </span>
           </label>
+          <p className="text-xs text-muted-foreground">Como o RLS libera a linha inteira quando a ameaça está visível, não coloque segredos da trama no campo de notas de uma ameaça marcada como visível.</p>
 
           {erros.geral ? <p role="alert" className="text-sm text-vital-pv">{erros.geral}</p> : null}
           <footer className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
