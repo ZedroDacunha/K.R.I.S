@@ -211,7 +211,10 @@ function ConteudoPortrait() {
             temporizadorRolagem.current = setTimeout(() => setRolagemAtiva(null), 5000);
           },
         });
-        if (inscricao.ok) encerrar = inscricao.dados.encerrar;
+        if (inscricao.ok) {
+          if (!ativo) await inscricao.dados.encerrar();
+          else encerrar = inscricao.dados.encerrar;
+        }
       } catch {
         // A ausência de sessão ou de acesso à campanha não afeta o Portrait local.
       }
