@@ -165,7 +165,7 @@ function ConteudoPortrait() {
   const classeFundo = config.fundo === "transparente"
     ? "bg-transparent"
     : config.fundo === "escuro"
-      ? "bg-background"
+      ? "bg-card"
       : "bg-background";
 
   return (
