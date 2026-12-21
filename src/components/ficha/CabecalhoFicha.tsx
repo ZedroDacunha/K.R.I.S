@@ -329,6 +329,7 @@ export function CabecalhoFicha({
               </label>
               <Botao variante="contorno" tamanho="sm" onClick={() => void enviarManualmente()} disabled={statusNuvem === "enviando"} carregando={statusNuvem === "enviando"}>Enviar para nuvem</Botao>
               <span role="status" aria-live="polite" className="text-[11px] text-muted-foreground">{statusNuvem === "enviando" ? "Enviando…" : statusNuvem === "sincronizado" ? "Sincronizado" : statusNuvem === "erro" ? "Falha no envio" : "Nuvem pronta"}</span>
+              {erroNuvem ? <span role="alert" className="basis-full text-[11px] text-destructive">{erroNuvem}</span> : null}
             </div>
           ) : null}
           <Botao
