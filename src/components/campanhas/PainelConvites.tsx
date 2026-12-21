@@ -104,7 +104,7 @@ export function PainelConvites({ campanhaId, campanhaNome, ehMestre }: PropsPain
   const revogados = convites.filter((convite) => !convite.ativo);
 
   return (
-    <Cartao espacamento="compacto" titulo="Convites" descricao={\`Compartilhe um código para convidar pessoas para \${campanhaNome}.\`}
+    <Cartao espacamento="compacto" titulo="Convites" descricao={`Compartilhe um código para convidar pessoas para ${campanhaNome}.`}
       acoes={<Botao variante="contorno" tamanho="sm" onClick={() => void carregar()} disabled={carregando}><RefreshCw className="h-3.5 w-3.5" />Atualizar</Botao>}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">Códigos ativos podem ser usados por novos jogadores.</p>
