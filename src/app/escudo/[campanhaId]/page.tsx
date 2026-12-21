@@ -246,7 +246,7 @@ export default function PaginaEscudo() {
       canalCampanhaRef.current = null;
       limparSessao();
     };
-  }, [campanhaId, definirAmeacas, definirCampanhaAtiva, definirPresentes, definirSessao, definirStatusConexao, limparSessao, recarregarAgentes, removerAmeaca, upsertAmeaca]);
+  }, [campanhaId, definirAmeacas, definirCampanhaAtiva, definirPresentes, definirSessao, definirStatusConexao, limparSessao, recarregarAgentes, recarregarAmeacas, removerAmeaca, upsertAmeaca]);
 
   useEffect(() => {
     if (estadoAcesso !== "pronto") return;
