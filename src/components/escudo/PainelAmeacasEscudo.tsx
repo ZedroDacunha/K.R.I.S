@@ -335,7 +335,7 @@ export function PainelAmeacasEscudo({
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`Pontos de vida de ${dados.nome}`}
                       aria-valuemin={0} aria-valuemax={Math.max(1, dados.pvMax)} aria-valuenow={dados.pvAtual}>
-                      <div className={`vital-barra-fill h-full rounded-full bg-vital-pv transition-[width] ${dados.pvAtual === 0 ? "fx-morrendo" : dados.pvMax > 0 && dados.pvAtual <= Math.floor(dados.pvMax / 2) ? "fx-machucado" : ""}` style={{ width: `${percentualPv}%` }} />
+                      <div className={`vital-barra-fill h-full rounded-full bg-vital-pv transition-[width] ${dados.pvAtual === 0 ? "fx-morrendo" : dados.pvMax > 0 && dados.pvAtual <= Math.floor(dados.pvMax / 2) ? "fx-machucado" : ""}`} style={{ width: `${percentualPv}%` }} />
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {[-10, -5, -1, 1, 5, 10].map((delta) => (

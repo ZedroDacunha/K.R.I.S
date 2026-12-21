@@ -15,7 +15,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Copy, Download, Eye, Plus, Search, Settings, Trash2 } from "lucide-react";
 import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
 
-import { BarraVital } from "@/components/ficha/BarraVital";
 import { ImportarFichaJson } from "@/components/ficha/ImportarFichaJson";
 import {
   AvisoEstado,
@@ -136,111 +135,7 @@ export default function PaginaAgentes() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8">
-      <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent">Fase 1</p>
-          <h1 className="text-3xl font-bold tracking-tight">Meus Agentes</h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-            {carregando
-              ? "Lendo fichas salvas neste navegador…"
-              : `${fichas.length} ficha(s) salva(s) localmente. Nada é enviado para servidores na Fase 1.`}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Botao variante="contorno" tamanho="sm" onClick={() => setPainelRegrasAberto(true)}>
-            <Settings2 aria-hidden="true" className="h-3.5 w-3.5" />
-            Regras
-            {contarRegrasOpcionaisAtivas(regrasGlobais) > 0 ? <Badge variante="destaque">{contarRegrasOpcionaisAtivas(regrasGlobais)}</Badge> : null}
-          </Botao>
-          <ImportarFichaJson aoImportar={() => void recarregar()} />
-          <Link
-            href="/agentes/novo"
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            <Plus aria-hidden="true" className="h-4 w-4" />
-            Novo Agente
-          </Link>
-        </div>
-      </header>
-
-      {erro ? (
-        <div className="mb-4">
-          <AvisoEstado variante="erro" titulo="Algo deu errado">
-            {erro}
-          </AvisoEstado>
-        </div>
-      ) : null}
-
-      <Cartao espacamento="compacto" className="mb-6">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
-          <CampoTexto
-            id="agentes-busca"
-            rotulo="Buscar"
-            placeholder="Nome, jogador, origem, trilha ou classe"
-            value={busca}
-            onChange={(evento) => setBusca(evento.target.value)}
-          />
-          <SelectCampo
-            id="agentes-filtro-classe"
-            rotulo="Classe"
-            value={filtroClasse}
-            onChange={(evento) => setFiltroClasse(evento.target.value as FiltroClasse)}
-            opcoes={OPCOES_CLASSE.map((opcao) => ({
-              valor: opcao.valor,
-              rotulo: opcao.rotulo,
-            }))}
-          />
-        </div>
-      </Cartao>
-
-      {carregando ? (
-        <p role="status" className="py-12 text-center text-sm text-muted-foreground">
-          Carregando fichas…
-        </p>
-      ) : fichas.length === 0 ? (
-        <Cartao className="py-12 text-center">
-          <div className="mx-auto flex max-w-md flex-col items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground"
-            >
-              <UserRound className="h-6 w-6" />
-            </span>
-            <h2 className="text-lg font-semibold">Nenhum agente salvo ainda</h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Crie o primeiro agente em quatro etapas ou importe um arquivo <code>.json</code>{" "}
-              exportado anteriormente. As fichas ficam apenas neste navegador.
-            </p>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-              <Link
-                href="/agentes/novo"
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              >
-                <Plus aria-hidden="true" className="h-4 w-4" />
-                Criar primeiro agente
-              </Link>
-              <ImportarFichaJson aoImportar={() => void recarregar()} variante="contorno" />
-            </div>
-          </div>
-        </Cartao>
-      ) : filtradas.length === 0 ? (
-        <AvisoEstado variante="info" titulo="Nenhum resultado">
-          Nenhuma ficha corresponde à busca “{busca}”
-          {filtroClasse !== "todas"
-            ? ` e ao filtro de classe ${CLASSES_POR_CHAVE[filtroClasse].rotulo}`
-            : ""}
-          . Ajuste os filtros ou crie um novo agente.
-        </AvisoEstado>
-      ) : (
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtradas.map((ficha) => {
-            const classe = CLASSES_POR_CHAVE[ficha.classe];
-            const editadoEm = formatarDataHora(ficha.atualizadoEm);
-
-            return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-8 md:py-10">
+<main className="mx-auto w-full max-w-7xl px-4 py-8 md:py-10">
       <header className="mb-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
