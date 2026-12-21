@@ -1,72 +1,109 @@
 @import "tailwindcss";
 
-/*
- * Tokens do tema escuro do K.R.I.S (valores HSL sem o wrapper "hsl()").
- * Cor de destaque personalizável pelo usuário via --accent (temaStore, Fase 1).
- * Tema claro = evolução futura opcional (redeclarar os mesmos tokens).
- */
+/* Fundação visual K.R.I.S — tokens HSL sem wrapper para compatibilidade. */
 :root {
-  /* Superfícies e texto */
-  --background: 222 20% 5%; /* fundo principal */
-  --foreground: 0 0% 95%; /* texto principal */
-  --muted: 222 15% 12%; /* superfície suave */
-  --muted-foreground: 0 0% 65%; /* texto secundário */
-  --border: 222 15% 18%; /* bordas */
-  --card: 222 18% 8%; /* cartões */
-  --ring: 0 0% 80%; /* foco */
-
-  /* Cor de destaque — personalizável pelo usuário (padrão) */
-  --accent: 168 70% 45%;
-  --accent-foreground: 222 20% 5%;
-
-  /* Estados vitais (cores sutis) */
-  --vital-pv: 0 70% 55%; /* PV */
-  --vital-pe: 210 80% 55%; /* PE */
-  --vital-sanidade: 270 50% 60%; /* Sanidade */
-
-  /* Categorias / elementos de rituais (ajustáveis) */
-  --elemento-morte: 0 0% 70%;
-  --elemento-conhecimento: 210 60% 60%;
-  --elemento-sangue: 0 65% 50%;
-  --elemento-energia: 185 85% 55%;
-  --elemento-medo: 280 40% 60%;
-  --elemento-generico: 168 30% 55%;
-
-  /* Estado de sobrecarga do inventário */
-  --estado-sobrecarga: 30 90% 55%; /* alerta âmbar sutil */
+  color-scheme: dark;
+  --background: 240 10% 5%;
+  --surface: 240 8% 8%;
+  --card: 240 7% 10%;
+  --card-elevated: 240 7% 13%;
+  --input: 240 6% 14%;
+  --foreground: 0 0% 96%;
+  --muted: 240 8% 12%;
+  --muted-foreground: 240 5% 64%;
+  --border: 240 6% 20%;
+  --border-forte: 240 6% 32%;
+  --accent: 268 88% 62%;
+  --accent-hover: 268 92% 68%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 268 90% 66%;
+  --glow-tema: 268 88% 62%;
+  --linha-topo: linear-gradient(90deg, #00e5ff, #38ef7d, #ffd200, #ff6a00, #ff1e56, #b620e0, #5b4bff, #00e5ff);
+  --vital-pv: 0 74% 48%;
+  --vital-sanidade: 274 52% 46%;
+  --vital-pe: 32 95% 52%;
+  --pericia-treinada: 142 62% 52%;
+  --estado-sobrecarga: 28 92% 55%;
+  --elemento-sangue: 0 82% 52%;
+  --elemento-morte: 240 5% 78%;
+  --elemento-conhecimento: 42 96% 56%;
+  --elemento-energia: 280 92% 64%;
+  --elemento-energia-alt: 186 94% 52%;
+  --elemento-medo: 210 38% 88%;
+  --elemento-generico: 240 8% 58%;
 }
 
-/*
- * Mapeamento dos tokens para utilitários Tailwind (ex.: bg-background, text-accent).
- * Tailwind CSS v4: sem tailwind.config.ts — tudo aqui via @theme inline.
- */
+html[data-tema="padrao"] {
+  --accent: 268 88% 62%; --accent-hover: 268 92% 68%; --ring: 268 90% 66%;
+  --glow-tema: 268 88% 62%;
+  --linha-topo: linear-gradient(90deg, #00e5ff, #38ef7d, #ffd200, #ff6a00, #ff1e56, #b620e0, #5b4bff, #00e5ff);
+}
+html[data-tema="sangue"] {
+  --accent: 0 82% 56%; --accent-hover: 0 88% 63%; --ring: 0 82% 60%; --glow-tema: 0 82% 52%;
+  --linha-topo: linear-gradient(90deg, #7f101b, #ff263d, #ff8a72, #7f101b);
+}
+html[data-tema="morte"] {
+  --accent: 240 5% 78%; --accent-hover: 240 8% 90%; --ring: 240 5% 82%; --glow-tema: 240 5% 78%;
+  --linha-topo: linear-gradient(90deg, #555762, #d9d9df, #858795, #555762);
+}
+html[data-tema="conhecimento"] {
+  --accent: 42 96% 56%; --accent-hover: 44 100% 66%; --ring: 42 96% 60%; --glow-tema: 42 96% 56%;
+  --linha-topo: linear-gradient(90deg, #8b5b00, #ffd43b, #fff0a6, #8b5b00);
+}
+html[data-tema="energia"] {
+  --accent: 280 92% 64%; --accent-hover: 286 100% 72%; --ring: 280 92% 68%; --glow-tema: 280 92% 64%;
+  --linha-topo: linear-gradient(90deg, #8b2cff, #ed4dff, #00e5ff, #8b2cff);
+}
+html[data-tema="medo"] {
+  --accent: 210 38% 88%; --accent-hover: 210 50% 96%; --ring: 210 38% 90%; --glow-tema: 210 38% 88%;
+  --linha-topo: linear-gradient(90deg, #647b91, #e4f2ff, #9fb6ca, #647b91);
+}
+
 @theme inline {
   --color-background: hsl(var(--background));
+  --color-surface: hsl(var(--surface));
   --color-foreground: hsl(var(--foreground));
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
   --color-border: hsl(var(--border));
+  --color-border-forte: hsl(var(--border-forte));
   --color-card: hsl(var(--card));
+  --color-card-elevated: hsl(var(--card-elevated));
+  --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
   --color-accent: hsl(var(--accent));
+  --color-accent-hover: hsl(var(--accent-hover));
   --color-accent-foreground: hsl(var(--accent-foreground));
   --color-vital-pv: hsl(var(--vital-pv));
-  --color-vital-pe: hsl(var(--vital-pe));
   --color-vital-sanidade: hsl(var(--vital-sanidade));
+  --color-vital-pe: hsl(var(--vital-pe));
+  --color-pericia-treinada: hsl(var(--pericia-treinada));
+  --color-estado-sobrecarga: hsl(var(--estado-sobrecarga));
+  --color-elemento-sangue: hsl(var(--elemento-sangue));
   --color-elemento-morte: hsl(var(--elemento-morte));
   --color-elemento-conhecimento: hsl(var(--elemento-conhecimento));
-  --color-elemento-sangue: hsl(var(--elemento-sangue));
   --color-elemento-energia: hsl(var(--elemento-energia));
+  --color-elemento-energia-alt: hsl(var(--elemento-energia-alt));
   --color-elemento-medo: hsl(var(--elemento-medo));
   --color-elemento-generico: hsl(var(--elemento-generico));
-  --color-estado-sobrecarga: hsl(var(--estado-sobrecarga));
+  --font-sans: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-titulo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
+  * { border-color: hsl(var(--border)); }
+  html { scroll-behavior: smooth; }
   body {
-    background-color: hsl(var(--background));
+    min-height: 100vh;
+    background: hsl(var(--background));
     color: hsl(var(--foreground));
+    font-family: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "ss01" on;
   }
+  button, input, select, textarea { font: inherit; }
+  ::selection { color: hsl(var(--accent-foreground)); background: hsl(var(--accent)); }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
 }
 
 html[data-portrait-transparente="true"],
@@ -75,66 +112,82 @@ html[data-portrait-transparente="true"] body {
   background-color: transparent !important;
 }
 
+.linha-espectral {
+  height: 2px;
+  width: 100%;
+  background-image: var(--linha-topo);
+  background-size: 200% 100%;
+  animation: espectral-deslizar 18s linear infinite;
+}
+@keyframes espectral-deslizar { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
 
-/* Impressão limpa em papel; o modo transparente do Portrait permanece intocado. */
+@keyframes anim-entrada-key { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.anim-entrada { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) both; }
+.anim-stagger { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--indice, 0) * 55ms); }
+.card-interativo { transition: transform 260ms cubic-bezier(.22,1,.36,1), border-color 260ms ease, box-shadow 260ms ease, background-color 260ms ease; }
+.card-interativo:hover { transform: translateY(-2px); border-color: hsl(var(--accent) / .5); box-shadow: 0 12px 32px hsl(var(--glow-tema) / .09); }
+.card-interativo:active { transform: scale(.992); }
+.btn-tatil { position: relative; isolation: isolate; overflow: hidden; transition: transform 180ms cubic-bezier(.22,1,.36,1), background-color 180ms ease, box-shadow 180ms ease; }
+.btn-tatil::after { content: ""; position: absolute; z-index: -1; inset: -60% auto -60% -35%; width: 24%; transform: skewX(-20deg) translateX(-180%); background: linear-gradient(90deg, transparent, rgb(255 255 255 / .18), transparent); transition: transform 600ms cubic-bezier(.22,1,.36,1); }
+.btn-tatil:hover::after { transform: skewX(-20deg) translateX(650%); }
+.btn-tatil:active { transform: scale(.97); }
+.tab-link { position: relative; transition: color 180ms ease; }
+.tab-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 2px; background: hsl(var(--accent)); transform: scaleX(0); transform-origin: left; transition: transform 260ms cubic-bezier(.22,1,.36,1); }
+.tab-link:hover::after, .tab-link.tab-ativa::after { transform: scaleX(1); }
+.acordeao { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms cubic-bezier(.22,1,.36,1); }
+.acordeao[data-aberto="true"] { grid-template-rows: 1fr; }
+.acordeao-conteudo { min-height: 0; overflow: hidden; }
+.seta-acordeao { transition: transform 240ms ease; }
+[data-aberto="true"] .seta-acordeao { transform: rotate(180deg); }
+.dado-icone { transform-origin: center; transition: transform 220ms ease, filter 220ms ease; }
+.dado-icone:hover { transform: rotate(-8deg) scale(1.06); filter: drop-shadow(0 0 8px hsl(var(--accent) / .35)); }
+@keyframes dado-rolar { 0% { transform: rotate(0) scale(1); } 65% { transform: rotate(390deg) scale(1.12); } 100% { transform: rotate(360deg) scale(1); } }
+.dado-rolando { animation: dado-rolar 620ms cubic-bezier(.34,1.56,.64,1); }
+.anel-sigilo-horario { animation: sigilo-horario 60s linear infinite; transform-origin: center; }
+.anel-sigilo-antihorario { animation: sigilo-antihorario 44s linear infinite; transform-origin: center; }
+@keyframes sigilo-horario { to { transform: rotate(360deg); } }
+@keyframes sigilo-antihorario { to { transform: rotate(-360deg); } }
+.vital-barra-fill { transition: width 420ms cubic-bezier(.22,1,.36,1); }
+@keyframes fx-machucado { 0%,100% { box-shadow: 0 0 0 0 hsl(var(--vital-pv) / 0); } 45% { box-shadow: 0 0 0 3px hsl(var(--vital-pv) / .2); } }
+@keyframes fx-morrendo { 0%,100% { box-shadow: 0 0 0 0 hsl(var(--vital-pv) / 0); } 50% { box-shadow: 0 0 0 5px hsl(var(--vital-pv) / .3); } }
+@keyframes fx-enlouquecendo { 0%,100% { filter: hue-rotate(0); } 50% { filter: hue-rotate(24deg) saturate(1.25); } }
+.fx-machucado { animation: fx-machucado 1.8s ease-in-out infinite; }
+.fx-morrendo { animation: fx-morrendo 900ms ease-in-out infinite; }
+.fx-enlouquecendo { animation: fx-enlouquecendo 3s ease-in-out infinite; }
+@keyframes fx-d20-impacto { 0% { transform: scale(1); } 35% { transform: scale(1.16) rotate(-5deg); } 100% { transform: scale(1); } }
+.fx-d20-critico { animation: fx-d20-impacto 520ms cubic-bezier(.22,1,.36,1); filter: drop-shadow(0 0 12px hsl(var(--pericia-treinada) / .65)); }
+.fx-d20-desastre { animation: fx-d20-impacto 520ms cubic-bezier(.22,1,.36,1); filter: drop-shadow(0 0 12px hsl(var(--vital-pv) / .7)); }
+.input-linha { border: 0; border-bottom: 1px solid hsl(var(--border-forte)); border-radius: 0; background: transparent; outline: none; }
+.input-linha:focus { border-bottom-color: hsl(var(--accent)); box-shadow: 0 1px 0 hsl(var(--accent)); }
+.input-linha:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: hsl(var(--background)); }
+::-webkit-scrollbar-thumb { background: hsl(var(--border-forte)); border: 2px solid hsl(var(--background)); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
+
 @media print {
-  @page {
-    size: A4;
-    margin: 12mm;
+  @page { size: A4; margin: 12mm; }
+  .linha-espectral, .print\:hidden { display: none !important; }
+  *, *::before, *::after {
+    animation: none !important; transition: none !important; transform: none !important;
+    box-shadow: none !important; text-shadow: none !important; filter: none !important;
   }
-
   html:not([data-portrait-transparente="true"]),
   html:not([data-portrait-transparente="true"]) body,
   html:not([data-portrait-transparente="true"]) body * {
-    color: #111827 !important;
-    background-color: #ffffff !important;
-    border-color: #d1d5db !important;
-    box-shadow: none !important;
-    text-shadow: none !important;
-    color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    color: #111827 !important; background-color: #ffffff !important; border-color: #d1d5db !important;
+    color-adjust: exact; -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
-
-  html:not([data-portrait-transparente="true"]) body {
-    margin: 0;
-    background-image: none !important;
-  }
-
-  .area-impressao {
-    display: block !important;
-    width: 100%;
-    max-width: none !important;
-    color: #111827 !important;
-  }
-
-  .area-impressao-cartao,
-  .break-inside-avoid {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .area-impressao table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  .area-impressao th,
-  .area-impressao td {
-    border: 1px solid #9ca3af !important;
-  }
-
-  main {
-    padding-top: 0 !important;
-  }
-
+  html:not([data-portrait-transparente="true"]) body { margin: 0; background-image: none !important; }
+  .area-impressao { display: block !important; width: 100%; max-width: none !important; color: #111827 !important; }
+  .area-impressao-cartao, .break-inside-avoid { break-inside: avoid; page-break-inside: avoid; }
+  .area-impressao table { width: 100%; border-collapse: collapse; }
+  .area-impressao th, .area-impressao td { border: 1px solid #9ca3af !important; }
+  main { padding-top: 0 !important; }
   html:not([data-portrait-transparente="true"]) body,
-  html:not([data-portrait-transparente="true"]) #conteudo-principal {
-    min-height: 0 !important;
-  }
+  html:not([data-portrait-transparente="true"]) #conteudo-principal { min-height: 0 !important; }
 }
 
-/* Animações discretas do Portrait; respeitam a preferência do sistema. */
 @keyframes portrait-pulso-dano { 0% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(239 68 68 / 0); } 35% { transform: scaleX(1.015); box-shadow: 0 0 0 3px rgb(239 68 68 / 28%); } 100% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(239 68 68 / 0); } }
 @keyframes portrait-pulso-cura { 0% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } 35% { transform: scaleX(1.015); box-shadow: 0 0 0 3px rgb(34 197 94 / 28%); } 100% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } }
 @keyframes portrait-badge-delta { 0% { opacity: 0; transform: translateY(5px) scale(.92); } 15%, 75% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-5px) scale(.96); } }
@@ -144,5 +197,10 @@ html[data-portrait-transparente="true"] body {
 .portrait-anim-delta { animation: portrait-badge-delta 1800ms ease-out both; }
 .portrait-anim-dado { animation: portrait-dado-entrada 280ms ease-out both; }
 @media (prefers-reduced-motion: reduce) {
-  .portrait-anim-dano, .portrait-anim-cura, .portrait-anim-delta, .portrait-anim-dado { animation: none !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  .portrait-anim-dano, .portrait-anim-cura, .portrait-anim-delta, .portrait-anim-dado,
+  .linha-espectral, .anim-entrada, .anim-stagger, .dado-rolando,
+  .anel-sigilo-horario, .anel-sigilo-antihorario, .fx-machucado, .fx-morrendo,
+  .fx-enlouquecendo, .fx-d20-critico, .fx-d20-desastre { animation: none !important; }
+  .card-interativo, .btn-tatil, .tab-link, .acordeao, .vital-barra-fill { transition: none !important; }
 }
