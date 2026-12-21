@@ -115,7 +115,7 @@ export default function PaginaEscudo() {
   }, [campanhaId, ehMestre, definirSessao]);
 
   const recarregarAmeacas = useCallback(async () => {
-    if (!campanhaId || estadoAcesso === "offline" || estadoAcesso === "login") return;
+    if (!campanhaId || !supabaseEstaConfigurado()) return;
     setCarregandoAmeacas(true);
     setErroAmeacas(null);
     const resultado = await listarAmeacasCampanha(campanhaId);
@@ -125,7 +125,7 @@ export default function PaginaEscudo() {
       setErroAmeacas(resultado.erro);
     }
     setCarregandoAmeacas(false);
-  }, [campanhaId, definirAmeacas, estadoAcesso]);
+  }, [campanhaId, definirAmeacas]);
 
   useEffect(() => {
     let ativo = true;
