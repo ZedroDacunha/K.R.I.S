@@ -384,7 +384,7 @@ export function CabecalhoFicha({
       ) : null}
 
       {/* Identidade */}
-      <header className="rounded-2xl border border-border bg-card p-4 md:p-5">
+      <header className="border-b border-border bg-transparent pb-4 pt-1">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
           {ficha.avatarUrl ? (
             <img
@@ -392,12 +392,12 @@ export function CabecalhoFicha({
               alt={`Avatar de ${ficha.nome}`}
               width={72}
               height={72}
-              className="h-16 w-16 shrink-0 rounded-full border border-border object-cover sm:h-[72px] sm:w-[72px]"
+              className={cn("h-16 w-16 shrink-0 rounded-xl border border-border object-cover sm:h-[72px] sm:w-[72px]", ficha.vitais.pv.atual <= 0 ? "shadow-[0_0_22px_hsl(var(--vital-pv)/.28)]" : ficha.vitais.sanidade.atual <= 0 ? "shadow-[0_0_22px_hsl(var(--vital-sanidade)/.28)]" : "shadow-[0_0_18px_hsl(var(--accent)/.12)]")}
             />
           ) : (
             <span
               aria-hidden="true"
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-base font-semibold text-muted-foreground sm:h-[72px] sm:w-[72px]"
+              className={cn("flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-base font-semibold text-muted-foreground sm:h-[72px] sm:w-[72px]", ficha.vitais.pv.atual <= 0 ? "shadow-[0_0_22px_hsl(var(--vital-pv)/.28)]" : ficha.vitais.sanidade.atual <= 0 ? "shadow-[0_0_22px_hsl(var(--vital-sanidade)/.28)]" : "shadow-[0_0_18px_hsl(var(--accent)/.12)]")}
             >
               {iniciaisDeNome(ficha.nome)}
             </span>
@@ -451,7 +451,7 @@ export function CabecalhoFicha({
               evento.preventDefault();
               aplicarIdentidade();
             }}
-            className="mt-4 space-y-3 border-t border-border pt-4"
+            className="anim-entrada mt-4 space-y-3 border-t border-border pt-4"
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <CampoTexto
@@ -504,7 +504,7 @@ export function CabecalhoFicha({
               </div>
             </div>
 
-            <div className="rounded-lg border border-border bg-background p-3">
+            <div className="card-interativo rounded-xl border border-border bg-background/70 p-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 {rascunho.avatarUrl.trim().length > 0 ? (
                   <img
