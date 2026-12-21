@@ -10,6 +10,7 @@ import type { ItemIniciativa, TipoParticipanteIniciativa } from "@/schemas/escud
 interface PropsPainelIniciativa {
   itens: ItemIniciativa[];
   turnoAtual: number;
+  rodadaAtual?: number;
   somenteLeitura: boolean;
   salvando: boolean;
   onSalvar: (itens: ItemIniciativa[]) => Promise<void>;
@@ -28,6 +29,7 @@ function novoId(): string {
 export function PainelIniciativa({
   itens,
   turnoAtual,
+  rodadaAtual = 1,
   somenteLeitura,
   salvando,
   onSalvar,
@@ -82,7 +84,7 @@ export function PainelIniciativa({
     <section className="space-y-4" aria-labelledby="titulo-iniciativa">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="titulo-iniciativa" className="text-lg font-semibold">Ordem de iniciativa</h2>
+          <div><h2 id="titulo-iniciativa" className="text-lg font-semibold">Ordem de iniciativa</h2><p className="mt-1 font-[var(--font-mono)] text-xs font-semibold uppercase tracking-[0.16em] text-accent tabular-nums">Rodada {rodadaAtual}</p></div>
           <p className="text-xs text-muted-foreground">Maior valor age primeiro. Empates são organizados pelo nome.</p>
         </div>
         <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs text-muted-foreground">
@@ -110,7 +112,7 @@ export function PainelIniciativa({
           <p className="mt-1 text-sm text-muted-foreground">Adicione participantes para organizar os turnos desta sessão.</p>
         </div>
       ) : (
-        <ol className="space-y-2">
+        <ol className="space-y-0 divide-y divide-border/70">
           {ordenados.map((item, indice) => {
             const ativo = indice === turnoAtual;
             return (
@@ -131,7 +133,7 @@ export function PainelIniciativa({
                   ) : (
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">
                       Iniciativa
-                      <input aria-label={`Iniciativa de ${item.nome}`} className="w-16 rounded-md border border-border bg-background px-2 py-1 text-right text-sm tabular-nums"
+                      <input aria-label={`Iniciativa de ${item.nome}`} className="input-linha w-16 border-b border-border bg-transparent px-1 py-1 text-right text-sm tabular-nums"
                         type="number" step="1" value={item.valor}
                         onChange={(evento) => atualizar(item.id, { valor: Number(evento.target.value) })} />
                     </label>
