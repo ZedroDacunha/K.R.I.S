@@ -166,7 +166,7 @@ export default function PaginaCampanhas() {
         </div>
       </header>
 
-      {formularioTopo ? <section className="acordeao mb-6 rounded-2xl border border-border bg-card p-4" aria-label={formularioTopo === "criar" ? "Criar campanha" : "Entrar em campanha"}>
+      {formularioTopo ? <section data-aberto="true" className="acordeao mb-6 rounded-2xl border border-border bg-card p-4" aria-label={formularioTopo === "criar" ? "Criar campanha" : "Entrar em campanha"}>
         <div className="mb-3 flex items-center justify-between"><h2 className="font-[var(--font-titulo)] font-semibold">{formularioTopo === "criar" ? "Nova mesa" : "Entrar com código"}</h2><button type="button" className="btn-tatil flex h-10 w-10 items-center justify-center rounded-lg hover:bg-muted" aria-label="Fechar painel" onClick={() => setFormularioTopo(null)}><X className="h-4 w-4" /></button></div>
         <div className="acordeao-conteudo grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           {formularioTopo === "criar" ? <><CampoTexto id="nova-campanha-nome" rotulo="Nome da campanha" placeholder="Mesa de Teste" value={nome} onChange={(evento) => setNome(evento.target.value)} erro={erroNome} obrigatorio maxLength={100} /><Botao className="self-end" onClick={() => void criar()} carregando={criando}><Plus className="h-4 w-4" />Criar campanha</Botao></> :
@@ -206,7 +206,7 @@ export default function PaginaCampanhas() {
                   <div className="flex flex-wrap gap-1.5">
                     {(["agentes", "membros", ...(ehMestre ? ["convites"] : [])] as PainelAberto[]).map((painel) => <button key={painel} type="button" aria-expanded={painelEstaAberto && painelAberto === painel} onClick={() => alternarPainel(campanha.id, painel)} className={painelEstaAberto && painelAberto === painel ? "tab-link tab-ativa min-h-10 px-3 text-xs" : "tab-link min-h-10 px-3 text-xs"}>{painel === "agentes" ? "Agentes" : painel === "membros" ? "Membros" : "Convites"}<ChevronDown className={`seta-acordeao ml-1 inline h-3 w-3 ${painelEstaAberto && painelAberto === painel ? "rotate-180" : ""}`} /></button>)}
                   </div>
-                  {painelEstaAberto ? <div className="acordeao-conteudo mt-3 border-t border-border pt-3">
+                  {painelEstaAberto ? <div className="acordeao" data-aberto="true"><div className="acordeao-conteudo mt-3 border-t border-border pt-3">
                     {painelAberto === "agentes" ? <PainelAgentesCampanha campanhaId={campanha.id} usuarioId={usuarioId ?? ""} ehMestre={ehMestre} /> : null}
                     {painelAberto === "membros" ? <PainelMembrosCampanha campanhaId={campanha.id} mestreId={campanha.mestreId} usuarioId={usuarioId ?? ""} ehMestre={ehMestre} /> : null}
                     {painelAberto === "convites" && ehMestre ? <PainelConvites campanhaId={campanha.id} campanhaNome={campanha.nome} ehMestre={ehMestre} /> : null}

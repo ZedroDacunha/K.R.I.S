@@ -364,7 +364,7 @@ export function PainelAmeacasEscudo({
                   {dados.referenciaPagina ? <p className="text-xs text-muted-foreground">Referência: {dados.referenciaPagina}</p> : null}
                   {dados.notas ? <div className="rounded-lg bg-muted p-3"><p className="mb-1 text-xs font-semibold text-muted-foreground">Notas do mestre</p><p className="whitespace-pre-wrap text-sm">{dados.notas}</p></div> : null}
 
-                  <section className="acordeao space-y-3 border-t border-border pt-3">
+                  <section className="space-y-3 border-t border-border pt-3">
                     <div className="flex items-center gap-2"><Swords className="h-4 w-4 text-muted-foreground" /><h4 className="text-sm font-semibold">Ataques</h4></div>
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">
                       <input type="checkbox" className="accent-[var(--accent)]" checked={rolagensOcultas[ameaca.id] ?? false}

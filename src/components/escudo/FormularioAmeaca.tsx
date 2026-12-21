@@ -176,7 +176,7 @@ export function FormularioAmeaca({
           <AreaTexto id="ameaca-notas" rotulo="Notas do mestre" linhas={3} value={rascunho.notas}
             onChange={(evento) => atualizar("notas", evento.target.value)} />
 
-          <section className="acordeao space-y-3 rounded-xl border border-border bg-background/40 p-4">
+          <section className="space-y-3 rounded-xl border border-border bg-background/40 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="font-semibold">Ataques livres</h3>
