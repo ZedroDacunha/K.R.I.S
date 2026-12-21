@@ -88,7 +88,7 @@ html[data-tema="medo"] {
   --color-elemento-generico: hsl(var(--elemento-generico));
   --font-sans: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-titulo), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -121,6 +121,8 @@ html[data-portrait-transparente="true"] body {
 }
 @keyframes espectral-deslizar { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
 
+@keyframes modal-entrada-key { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+.modal-entrada { animation: modal-entrada-key 260ms cubic-bezier(.22,1,.36,1) both; }
 @keyframes anim-entrada-key { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 .anim-entrada { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) both; }
 .anim-stagger { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--indice, 0) * 55ms); }
@@ -201,6 +203,6 @@ html[data-portrait-transparente="true"] body {
   .portrait-anim-dano, .portrait-anim-cura, .portrait-anim-delta, .portrait-anim-dado,
   .linha-espectral, .anim-entrada, .anim-stagger, .dado-rolando,
   .anel-sigilo-horario, .anel-sigilo-antihorario, .fx-machucado, .fx-morrendo,
-  .fx-enlouquecendo, .fx-d20-critico, .fx-d20-desastre { animation: none !important; }
+  .fx-enlouquecendo, .fx-d20-critico, .fx-d20-desastre, .modal-entrada { animation: none !important; }
   .card-interativo, .btn-tatil, .tab-link, .acordeao, .vital-barra-fill { transition: none !important; }
 }
