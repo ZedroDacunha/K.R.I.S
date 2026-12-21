@@ -19,6 +19,7 @@ interface PropsVisualizacaoPortrait {
   rolagemAtiva?: RolagemOverlayPortrait | null;
 }
 type Vital = { chave: "pv" | "pe" | "sanidade"; rotulo: string; atual: number; temporario: number; maximo: number; cor: string };
+let sequenciaDeltaVital = 0;
 type DeltaVital = { valor: number; tipo: "dano" | "cura"; id: number } | null;
 
 function BarraVitalPortrait({ vital, delta, animacoes, preset }: { vital: Vital; delta: DeltaVital; animacoes: boolean; preset: ConfigPortrait["preset"] }) {
@@ -73,7 +74,7 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
       const diferenca = atual[chave] - anterior[chave];
       if (diferenca === 0) continue;
       const chaveEstado = chave === "san" ? "sanidade" : chave;
-      proximos[chaveEstado] = { valor: diferenca, tipo: diferenca < 0 ? "dano" : "cura", id: Date.now() + Math.floor(Math.random() * 1000) };
+      proximos[chaveEstado] = { valor: diferenca, tipo: diferenca < 0 ? "dano" : "cura", id: ++sequenciaDeltaVital };
       if (temporizadores.current[chaveEstado]) clearTimeout(temporizadores.current[chaveEstado]);
       temporizadores.current[chaveEstado] = setTimeout(() => setDeltas((estado) => ({ ...estado, [chaveEstado]: null })), 1800);
     }
