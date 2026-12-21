@@ -50,7 +50,8 @@ export interface ResultadoTranscender {
 export function calcularPenalidadeTranscender(
   classe: ChaveClasse,
   nexAtual: number,
-  niveisTranscender: readonly number[]
+  niveisTranscender: readonly number[],
+  opcoes?: { desabilitarDesconto?: boolean }
 ): ResultadoTranscender {
   const def = CLASSES_POR_CHAVE[classe];
   if (!def) {
@@ -58,7 +59,7 @@ export function calcularPenalidadeTranscender(
       `Classe inválida: "${classe}". Use combatente, especialista ou ocultista.`
     );
   }
-  const niveisAplicados = niveisTranscender.filter((nivel) => nivel <= nexAtual);
+  const niveisAplicados = opcoes?.desabilitarDesconto === true ? [] : niveisTranscender.filter((nivel) => nivel <= nexAtual);
   const niveisPendentes = niveisTranscender.filter((nivel) => nivel > nexAtual);
   return {
     penalidadeAplicada: niveisAplicados.length * def.penalidadeTranscender,

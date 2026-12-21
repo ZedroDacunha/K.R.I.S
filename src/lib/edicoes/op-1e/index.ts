@@ -89,6 +89,7 @@ export const edicaoOp1e: Edicao = {
         nex: params.nex,
         niveisTranscender: params.niveisTranscender,
         overrides: params.sobrescrever,
+        desabilitarDescontoTranscender: params.desabilitarDescontoTranscender,
       });
       return {
         pv: resultado.pv.maxEfetivo,

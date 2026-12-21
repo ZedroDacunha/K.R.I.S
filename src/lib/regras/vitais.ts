@@ -22,6 +22,7 @@ export interface ParamsVitaisMaximos {
     pe?: number | null;
     sanidade?: number | null;
   };
+  desabilitarDescontoTranscender?: boolean;
 }
 
 /** Um recurso vital com todos os valores para exibição na UI. */
@@ -44,9 +45,9 @@ export interface VitaisMaximos {
 }
 
 export function calcularVitaisMaximos(params: ParamsVitaisMaximos): VitaisMaximos {
-  const { classe, atributos, nex, niveisTranscender, overrides } = params;
+  const { classe, atributos, nex, niveisTranscender, overrides, desabilitarDescontoTranscender = false } = params;
   const bases = calcularBasesClasse(classe, atributos, nex);
-  const transcender = calcularPenalidadeTranscender(classe, nex, niveisTranscender);
+  const transcender = calcularPenalidadeTranscender(classe, nex, niveisTranscender, { desabilitarDesconto: desabilitarDescontoTranscender });
 
   // Piso mínimo 0: a Sanidade máxima nunca fica negativa (RULES_SPEC §9).
   const sanidadeCalculada = Math.max(0, bases.sanidadeBase - transcender.penalidadeAplicada);

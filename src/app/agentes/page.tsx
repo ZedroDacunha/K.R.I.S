@@ -12,7 +12,7 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Copy, Download, Eye, Plus, Trash2, UserRound } from "lucide-react";
+import { Copy, Download, Eye, Plus, Settings2, Trash2, UserRound } from "lucide-react";
 
 import { BarraVital } from "@/components/ficha/BarraVital";
 import { ImportarFichaJson } from "@/components/ficha/ImportarFichaJson";
@@ -33,6 +33,10 @@ import { duplicarFicha, excluirFicha, listarFichas } from "@/lib/db/fichas";
 import { formatarDataHora } from "@/lib/utils/data";
 import { iniciaisDeNome, normalizarTexto } from "@/lib/utils/texto";
 import type { Ficha } from "@/schemas/ficha";
+import { PainelRegrasOpcionais } from "@/components/config/PainelRegrasOpcionais";
+import { contarRegrasOpcionaisAtivas, REGRAS_OPCIONAIS_PADRAO } from "@/lib/regras/opcionais";
+import type { RegrasOpcionais } from "@/lib/regras/opcionais";
+import { lerRegrasGlobais, salvarRegrasGlobais } from "@/lib/config/regrasOpcionaisStorage";
 
 type FiltroClasse = "todas" | ChaveClasse;
 
@@ -57,6 +61,10 @@ export default function PaginaAgentes() {
   const [paraExcluir, setParaExcluir] = useState<Ficha | null>(null);
   const [excluindo, setExcluindo] = useState(false);
   const [duplicandoId, setDuplicandoId] = useState<string | null>(null);
+  const [painelRegrasAberto, setPainelRegrasAberto] = useState(false);
+  const [regrasGlobais, setRegrasGlobais] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
+
+  useEffect(() => { setRegrasGlobais(lerRegrasGlobais()); }, []);
 
   const recarregar = useCallback(async () => {
     setCarregando(true);
@@ -144,6 +152,11 @@ export default function PaginaAgentes() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Botao variante="contorno" tamanho="sm" onClick={() => setPainelRegrasAberto(true)}>
+            <Settings2 aria-hidden="true" className="h-3.5 w-3.5" />
+            Regras
+            {contarRegrasOpcionaisAtivas(regrasGlobais) > 0 ? <Badge variante="destaque">{contarRegrasOpcionaisAtivas(regrasGlobais)}</Badge> : null}
+          </Botao>
           <ImportarFichaJson aoImportar={() => void recarregar()} />
           <Link
             href="/agentes/novo"
@@ -340,6 +353,13 @@ export default function PaginaAgentes() {
           })}
         </ul>
       )}
+
+      <PainelRegrasOpcionais
+        aberto={painelRegrasAberto}
+        modo="global"
+        aoFechar={() => setPainelRegrasAberto(false)}
+        aoAplicar={(regras) => { salvarRegrasGlobais(regras); setRegrasGlobais(regras); }}
+      />
 
       <ModalConfirmacao
         idBase="excluir-agente"

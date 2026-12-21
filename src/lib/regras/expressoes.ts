@@ -109,7 +109,8 @@ export function parseExpressao(expressao: string): ExpressaoCompleta {
  */
 export function aplicarMultiplicadorCritico(
   termos: readonly TermoExpressao[],
-  multiplicador = 2
+  multiplicador = 2,
+  opcoes?: { multiplicarBonusFixo?: boolean }
 ): TermoExpressao[] {
   if (!Number.isInteger(multiplicador) || multiplicador < 1) {
     throw new Error(
@@ -118,7 +119,7 @@ export function aplicarMultiplicadorCritico(
   }
   return termos.map((termo) => {
     if (termo.tipo === "inteiro") {
-      return { tipo: "inteiro", valor: termo.valor };
+      return { tipo: "inteiro", valor: opcoes?.multiplicarBonusFixo === true ? termo.valor * multiplicador : termo.valor };
     }
     const novaQuantidade = termo.quantidade * multiplicador;
     if (novaQuantidade > MAXIMO_DADOS_POR_TERMO) {
@@ -135,6 +136,7 @@ export interface OpcoesAvaliacaoExpressao {
   rng?: GeradorAleatorio;
   /** Padrão 1 (sem crítico). Use 2, 3… para simular o crítico. */
   multiplicadorCritico?: number;
+  multiplicarBonusFixo?: boolean;
 }
 
 /**
@@ -197,12 +199,12 @@ export function avaliarExpressao(
   expressao: string,
   opcoes: OpcoesAvaliacaoExpressao = {}
 ): ResultadoAvaliacaoExpressao {
-  const { rng = rngCriptografico, multiplicadorCritico = 1 } = opcoes;
+  const { rng = rngCriptografico, multiplicadorCritico = 1, multiplicarBonusFixo = false } = opcoes;
   const parseada = parseExpressao(expressao);
   const termos =
     multiplicadorCritico === 1
       ? [...parseada.termos]
-      : aplicarMultiplicadorCritico(parseada.termos, multiplicadorCritico);
+      : aplicarMultiplicadorCritico(parseada.termos, multiplicadorCritico, { multiplicarBonusFixo });
 
   let total = 0;
   const detalhes: DetalheTermoAvaliado[] = [];

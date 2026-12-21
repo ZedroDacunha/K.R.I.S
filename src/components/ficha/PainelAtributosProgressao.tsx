@@ -38,12 +38,14 @@ import { calcularPenalidadeTranscender } from "@/lib/regras/transcender";
 import { calcularResultadoTeste, grauLiberadoParaNex, grauPermitidoParaNex } from "@/lib/regras/teste";
 import { useRolagemStore } from "@/store/rolagemStore";
 import type { Atributos, Ficha, Modificadores } from "@/schemas/ficha";
+import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 
 type ChaveModificador = keyof Modificadores;
 
 export interface PropsPainelAtributosProgressao {
   ficha: Ficha;
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
+  regrasOpcionais?: RegrasOpcionais;
 }
 
 const MODIFICADORES: readonly { chave: ChaveModificador; rotulo: string; dica: string }[] = [
@@ -75,7 +77,7 @@ function alterarModificador(
 }
 
 /** Atributos, NEX/Transcender e modificadores manuais. */
-export function PainelAtributosProgressao({ ficha, onAtualizar }: PropsPainelAtributosProgressao) {
+export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais }: PropsPainelAtributosProgressao) {
   const idBase = useId();
   const idConteudo = `${idBase}-conteudo`;
 
@@ -89,7 +91,8 @@ export function PainelAtributosProgressao({ ficha, onAtualizar }: PropsPainelAtr
   const transcender = calcularPenalidadeTranscender(
     ficha.classe,
     ficha.progressao.nex,
-    ficha.progressao.niveisTranscender
+    ficha.progressao.niveisTranscender,
+    { desabilitarDesconto: regrasOpcionais?.desabilitarDescontoTranscender }
   );
 
   // Perícias que ficaram com grau acima do liberado pelo NEX atual.
@@ -98,7 +101,7 @@ export function PainelAtributosProgressao({ ficha, onAtualizar }: PropsPainelAtr
     .map((pericia) => ({ pericia, dados: ficha.pericias[pericia.chave] }))
     .filter(
       (item) =>
-        item.dados !== undefined && !grauLiberadoParaNex(item.dados.grau, ficha.progressao.nex)
+        item.dados !== undefined && !grauLiberadoParaNex(item.dados.grau, ficha.progressao.nex, { liberarGrausSemNex: regrasOpcionais?.liberarGrausTreinamentoSemNex })
     );
 
   const rolarAtributo = (chave: ChaveAtributo, rotulo: string) => {
@@ -159,7 +162,7 @@ export function PainelAtributosProgressao({ ficha, onAtualizar }: PropsPainelAtr
       const pericias: Ficha["pericias"] = { ...atual.pericias };
       for (const pericia of edicao.pericias.listar()) {
         const dados = pericias[pericia.chave];
-        if (dados && !grauLiberadoParaNex(dados.grau, atual.progressao.nex)) {
+        if (dados && !grauLiberadoParaNex(dados.grau, atual.progressao.nex, { liberarGrausSemNex: regrasOpcionais?.liberarGrausTreinamentoSemNex })) {
           pericias[pericia.chave] = { ...dados, grau: permitido };
         }
       }
@@ -362,6 +365,7 @@ export function PainelAtributosProgressao({ ficha, onAtualizar }: PropsPainelAtr
                 );
               })}
             </div>
+            {regrasOpcionais?.desabilitarDescontoTranscender ? <p className="mt-1 text-[11px] text-muted-foreground">Desconto de Sanidade desativado por regra opcional.</p> : null}
             <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
               Níveis acima do NEX atual ficam pendentes e não descontam Sanidade até serem
               alcançados. A penalidade é {classe.penalidadeTranscender} por nível para{" "}

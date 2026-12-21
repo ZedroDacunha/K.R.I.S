@@ -33,10 +33,12 @@ import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import { parseExpressao, avaliarExpressao } from "@/lib/regras/expressoes";
 import { useRolagemStore } from "@/store/rolagemStore";
 import type { Ataque, Ficha } from "@/schemas/ficha";
+import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 
 export interface PropsAbaCombate {
   ficha: Ficha;
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
+  regrasOpcionais?: RegrasOpcionais;
 }
 
 interface RascunhoAtaque {
@@ -73,7 +75,7 @@ function validarDano(dano: string): string | null {
 }
 
 /** Ataques da ficha com rolagem de dano e de crítico. */
-export function AbaCombate({ ficha, onAtualizar }: PropsAbaCombate) {
+export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaCombate) {
   const idBase = useId();
 
   const [rascunho, setRascunho] = useState<RascunhoAtaque | null>(null);
@@ -182,6 +184,7 @@ export function AbaCombate({ ficha, onAtualizar }: PropsAbaCombate) {
     try {
       const resultado = avaliarExpressao(ataque.dano, {
         multiplicadorCritico: multiplicador,
+        multiplicarBonusFixo: regrasOpcionais?.criticoMultiplicaBonusFixo,
       });
 
       registrarRolagem({
@@ -212,7 +215,7 @@ export function AbaCombate({ ficha, onAtualizar }: PropsAbaCombate) {
   return (
     <Cartao
       titulo={`Combate (${ficha.ataques.length})`}
-      descricao="Ataques criados por você. O dano usa expressões de dados (ex.: 1d8+2) e o crítico multiplica apenas os dados, não os bônus fixos."
+      descricao={`Ataques criados por você. No crítico, ${regrasOpcionais?.criticoMultiplicaBonusFixo ? "dados e bônus fixos são multiplicados" : "apenas os dados são multiplicados; bônus fixos permanecem iguais"}.`}
       espacamento="compacto"
       acoes={
         rascunho ? (
@@ -283,7 +286,7 @@ export function AbaCombate({ ficha, onAtualizar }: PropsAbaCombate) {
                 valor={rascunho.multiplicadorCritico}
                 minimo={2}
                 maximo={10}
-                dica="Multiplica só os dados NdF (ex.: 2d6 x2 = 4d6); bônus fixos não mudam."
+                dica={regrasOpcionais?.criticoMultiplicaBonusFixo ? "Multiplica dados e bônus fixos (ex.: 2d6+4 x2 = 4d6+8)." : "Multiplica só os dados NdF (ex.: 2d6+4 x2 = 4d6+4)."}
                 onValor={(valor) => alterarRascunho({ multiplicadorCritico: valor })}
               />
               <CampoTexto
