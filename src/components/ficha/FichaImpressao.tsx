@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
@@ -22,7 +24,7 @@ function avatarSeguro(valor: string | null): boolean {
     /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(valor);
 }
 
-function CartaoImpressao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function CartaoImpressao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="area-impressao-cartao break-inside-avoid rounded-lg border border-gray-300 p-2.5">
       <h2 className="mb-2 border-b border-gray-300 pb-1 text-xs font-bold uppercase tracking-wide">{titulo}</h2>
