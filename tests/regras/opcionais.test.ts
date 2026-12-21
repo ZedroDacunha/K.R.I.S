@@ -93,7 +93,7 @@ describe("regras opcionais", () => {
   });
 
   it("mantém os valores reais de carga ao ocultar o estado de sobrecarga", () => {
-    const itens = [{ espacos: 15 }];
+    const itens = [{ id: "item-sobrecarga", nome: "Item de teste", espacos: 15, categoria: "geral", observacao: "" }];
     expect(calcularEstadoCarga(itens, 1)).toEqual({ usado: 15, espacosMax: 5, estado: "excedido" });
     expect(calcularEstadoCarga(itens, 1, 0, { ignorarAlertasSobrecarga: true })).toEqual({
       usado: 15, espacosMax: 5, estado: "normal",
