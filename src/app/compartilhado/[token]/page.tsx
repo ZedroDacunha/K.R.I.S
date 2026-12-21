@@ -5,10 +5,21 @@ import { useParams } from "next/navigation";
 
 import { BotaoImprimir } from "@/components/ficha/BotaoImprimir";
 import { FichaImpressao } from "@/components/ficha/FichaImpressao";
+import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
 import { montarLinhasPericiasImpressao, resumirVitaisImpressao } from "@/lib/ficha/resumoImpressao";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
 import { obterFichaCompartilhadaPorToken } from "@/lib/supabase/compartilhamento";
 import { fichaSchema, type Ficha } from "@/schemas/ficha";
+
+type AbaCompartilhada = "combate" | "habilidades" | "rituais" | "inventario" | "descricao";
+
+const ABAS: Array<{ id: AbaCompartilhada; rotulo: string }> = [
+  { id: "combate", rotulo: "Combate" },
+  { id: "habilidades", rotulo: "Habilidades" },
+  { id: "rituais", rotulo: "Rituais" },
+  { id: "inventario", rotulo: "Inventário" },
+  { id: "descricao", rotulo: "Descrição" },
+];
 
 export default function PaginaFichaCompartilhada() {
   const parametros = useParams<{ token: string }>();
@@ -16,6 +27,7 @@ export default function PaginaFichaCompartilhada() {
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [abaAtiva, setAbaAtiva] = useState<AbaCompartilhada>("combate");
 
   useEffect(() => {
     let ativo = true;
@@ -43,17 +55,10 @@ export default function PaginaFichaCompartilhada() {
     };
   }, [token]);
 
-  if (carregando) {
-    return <main className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-muted-foreground">Carregando ficha compartilhada…</main>;
-  }
+  if (carregando) return <main className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-muted-foreground">Carregando ficha compartilhada…</main>;
 
   if (!ficha) {
-    return (
-      <main className="mx-auto max-w-3xl px-4 py-16">
-        <h1 className="text-xl font-semibold text-foreground">Ficha compartilhada indisponível</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{erro ?? "Este link é inválido ou foi revogado."}</p>
-      </main>
-    );
+    return <main className="mx-auto max-w-3xl px-4 py-16"><h1 className="text-xl font-semibold text-foreground">Ficha compartilhada indisponível</h1><p className="mt-2 text-sm text-muted-foreground">{erro ?? "Este link é inválido ou foi revogado."}</p></main>;
   }
 
   const fichaRecalculada = recalcularFicha(ficha);
@@ -63,91 +68,75 @@ export default function PaginaFichaCompartilhada() {
 
   return (
     <>
-      <main className="print:hidden mx-auto w-full max-w-5xl space-y-4 px-4 py-6">
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2">
-          <div>
-            <h1 className="text-sm font-semibold text-foreground">Ficha compartilhada</h1>
-            <p className="text-xs text-muted-foreground">Visualização somente para leitura.</p>
+      <main className="print:hidden mx-auto w-full max-w-[1600px] space-y-4 px-4 py-6">
+        <header className="anim-entrada flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <EmblemaElemento elemento="medo" className="h-9 w-9 shrink-0 text-accent/80" />
+            <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">K.R.I.S · somente leitura</p><h1 className="truncate font-[var(--font-titulo)] text-xl font-bold">{fichaRecalculada.nome}</h1><p className="truncate text-xs text-muted-foreground">{fichaRecalculada.classe}{fichaRecalculada.subclasse ? " · " + fichaRecalculada.subclasse : ""}{fichaRecalculada.origem ? " · " + fichaRecalculada.origem : ""}</p></div>
           </div>
-          <BotaoImprimir />
+          <div className="flex items-center gap-2"><span className="rounded-full border border-border px-2.5 py-1 text-[10px] text-muted-foreground">Ficha compartilhada</span><BotaoImprimir /></div>
+        </header>
+
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(260px,0.85fr)_minmax(320px,1.1fr)_minmax(300px,1fr)]">
+          <aside className="min-w-0 space-y-3">
+            <section className="card-interativo rounded-xl border border-border/70 bg-card/70 p-4">
+              <div className="flex items-center gap-3"><div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted font-[var(--font-mono)] text-lg font-bold">{fichaRecalculada.avatarUrl ? <img src={fichaRecalculada.avatarUrl} alt="" className="h-full w-full object-cover" /> : fichaRecalculada.nome.slice(0, 2).toUpperCase()}</div><div className="min-w-0"><h2 className="truncate text-lg font-bold">{fichaRecalculada.nome}</h2><p className="text-xs text-muted-foreground">{fichaRecalculada.jogador || "Jogador não informado"}</p><p className="text-xs text-muted-foreground">NEX {fichaRecalculada.progressao.nex}% · G {fichaRecalculada.progressao.g}</p></div></div>
+              <p className="mt-3 text-xs text-muted-foreground">Patente {fichaRecalculada.patente} · Prestígio {fichaRecalculada.prestigio}</p>
+            </section>
+
+            <section className="card-interativo rounded-xl border border-border/70 bg-card/70 p-3">
+              <div className="relative mx-auto grid max-w-[290px] place-items-center">
+                <svg viewBox="0 0 300 270" className="col-start-1 row-start-1 w-full text-accent/50" aria-label="Pentágono de atributos">
+                  <circle cx="150" cy="135" r="116" fill="none" stroke="currentColor" strokeDasharray="2 8" />
+                  <circle cx="150" cy="135" r="101" fill="none" stroke="currentColor" strokeDasharray="1 6" />
+                  <polygon points="150,25 255,101 215,225 85,225 45,101" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M150 25 150 135 255 101 150 135 215 225 150 135 85 225 150 135 45 101Z" fill="none" stroke="currentColor" opacity=".45" />
+                </svg>
+                <div className="col-start-1 row-start-1 z-10 grid grid-cols-3 gap-3 text-center">
+                  {(["agi", "int", "vig", "pre", "for"] as const).map((chave) => <div key={chave} className="min-w-14 rounded-lg border border-border/70 bg-background/90 px-2 py-2"><p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">{chave}</p><p className="font-[var(--font-mono)] text-2xl font-bold tabular-nums">{fichaRecalculada.atributos[chave]}</p></div>)}
+                </div>
+                <p className="absolute bottom-1 rounded-full border border-accent/30 bg-background/90 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-accent">Atributos</p>
+              </div>
+            </section>
+
+            <section className="space-y-3 rounded-xl border border-border/70 bg-card/70 p-3">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Recursos vitais</h2>
+              {(["pv", "sanidade", "pe"] as const).map((chave) => {
+                const item = vitais[chave];
+                const cor = chave === "pv" ? "bg-vital-pv" : chave === "pe" ? "bg-vital-pe" : "bg-vital-sanidade";
+                const nome = chave === "pv" ? "Vida" : chave === "pe" ? "Esforço" : "Sanidade";
+                const percentual = item.maxEfetivo > 0 ? Math.max(0, Math.min(100, item.atual / item.maxEfetivo * 100)) : 0;
+                return <div key={chave} className="space-y-1"><div className="flex justify-between text-xs"><span>{nome}</span><span className="font-[var(--font-mono)] tabular-nums">{item.atual} / {item.maxEfetivo}{item.temporario > 0 ? " +" + item.temporario : ""}</span></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className={"vital-barra-fill h-full rounded-full " + cor} style={{ width: percentual + "%" }} /></div></div>;
+              })}
+            </section>
+
+            <section className="rounded-xl border border-border/70 bg-card/70 p-3">
+              <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] uppercase tracking-widest text-muted-foreground">Defesa</p><p className="font-[var(--font-mono)] text-3xl font-bold tabular-nums">{derivados.defesa}</p></div><div className="grid grid-cols-2 gap-2 text-center"><div className="rounded-lg bg-muted/70 px-2 py-1"><p className="text-[9px] text-muted-foreground">Bloqueio</p><p className="font-[var(--font-mono)] text-sm tabular-nums">{fichaRecalculada.pericias.fortitude.grau === "destreinado" ? 0 : fichaRecalculada.pericias.fortitude.bonus}</p></div><div className="rounded-lg bg-muted/70 px-2 py-1"><p className="text-[9px] text-muted-foreground">Esquiva</p><p className="font-[var(--font-mono)] text-sm tabular-nums">{fichaRecalculada.pericias.reflexos.grau === "destreinado" ? "—" : derivados.defesa + fichaRecalculada.pericias.reflexos.bonus}</p></div></div></div>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-[10px]"><p>DT Rituais <strong className="font-[var(--font-mono)] tabular-nums">{derivados.dtRitual}</strong></p><p>PE/turno <strong className="font-[var(--font-mono)] tabular-nums">{fichaRecalculada.progressao.limitePePorTurno}</strong></p><p>Deslocamento <strong className="font-[var(--font-mono)] tabular-nums">{derivados.deslocamento.metros} m / {derivados.deslocamento.quadrados} q</strong></p><p>Carga <strong className="font-[var(--font-mono)] tabular-nums">{derivados.carga.usado} / {derivados.carga.espacosMax}</strong></p></div>
+            </section>
+          </aside>
+
+          <section className="min-w-0 rounded-xl border border-border/70 bg-card/50 p-3">
+            <header className="mb-2 flex items-center justify-between gap-2"><h2 className="font-[var(--font-titulo)] text-sm font-bold uppercase tracking-[0.16em]">Perícias</h2><span className="text-[10px] text-muted-foreground">28 perícias</span></header>
+            <div className="divide-y divide-border/60">
+              {pericias.map((pericia) => <div key={pericia.chave} className={"flex min-h-9 items-center justify-between gap-2 py-1.5 text-xs " + (pericia.grau !== "destreinado" ? "text-pericia-treinada" : "text-foreground")}><span className="min-w-0 flex-1 truncate">{pericia.nome}{pericia.somenteTreinada ? "*" : ""}<span className="ml-1 text-[9px] opacity-60">({pericia.atributoEfetivo.toUpperCase()})</span></span><span className="shrink-0 font-[var(--font-mono)] tabular-nums">{pericia.rotuloGrau} · {pericia.bonusTotal >= 0 ? "+" : ""}{pericia.bonusTotal}</span></div>)}
+            </div>
+            <p className="mt-2 text-[9px] text-muted-foreground">* Somente treinada</p>
+          </section>
+
+          <section className="min-w-0 space-y-3">
+            <div className="flex flex-wrap gap-1 border-b border-border/70 pb-2" role="tablist" aria-label="Seções da ficha compartilhada">
+              {ABAS.map((aba) => <button key={aba.id} type="button" role="tab" aria-selected={abaAtiva === aba.id} onClick={() => setAbaAtiva(aba.id)} className={"tab-link min-h-10 rounded-lg px-2.5 text-xs " + (abaAtiva === aba.id ? "tab-ativa" : "text-muted-foreground")}>{aba.rotulo}</button>)}
+            </div>
+            <div className="anim-entrada rounded-xl border border-border/70 bg-card/70 p-4">
+              {abaAtiva === "combate" ? <div className="space-y-3"><h2 className="font-semibold">Combate</h2>{fichaRecalculada.ataques.length ? fichaRecalculada.ataques.map((ataque) => <article key={ataque.id} className="border-b border-border/60 pb-2 text-sm"><strong>{ataque.nome}</strong><p className="mt-1 text-xs text-muted-foreground">{ataque.dano} · Crítico {ataque.critico} · {ataque.alcance}</p>{ataque.observacoes ? <p className="mt-1 text-xs text-muted-foreground">{ataque.observacoes}</p> : null}</article>) : <p className="text-sm text-muted-foreground">Nenhum ataque cadastrado.</p>}</div> : null}
+              {abaAtiva === "habilidades" ? <div className="space-y-3"><h2 className="font-semibold">Habilidades & Poderes</h2>{fichaRecalculada.habilidades.length ? fichaRecalculada.habilidades.map((item) => <article key={item.id} className="border-b border-border/60 pb-2 text-sm"><strong>{item.nome}</strong>{item.custo !== null ? " · " + item.custo + " PE" : ""}<p className="mt-1 text-xs text-muted-foreground">{item.descricao}</p></article>) : <p className="text-sm text-muted-foreground">Nenhuma habilidade cadastrada.</p>}</div> : null}
+              {abaAtiva === "rituais" ? <div className="space-y-3"><h2 className="font-semibold">Rituais</h2>{fichaRecalculada.rituais.length ? fichaRecalculada.rituais.map((item) => <article key={item.id} className="border-b border-border/60 pb-2 text-sm"><strong>{item.nome}</strong><p className="text-xs text-muted-foreground">{item.elemento} · {item.custoPe} PE · {item.alcance}</p><p className="mt-1 text-xs text-muted-foreground">{item.descricao}</p></article>) : <p className="text-sm text-muted-foreground">Nenhum ritual cadastrado.</p>}</div> : null}
+              {abaAtiva === "inventario" ? <div className="space-y-3"><h2 className="font-semibold">Inventário</h2>{fichaRecalculada.inventario.itens.length ? fichaRecalculada.inventario.itens.map((item) => <article key={item.id} className="border-b border-border/60 pb-2 text-sm"><strong>{item.nome}</strong><p className="text-xs text-muted-foreground">{item.espacos} espaços · {item.categoria}{item.observacao ? " · " + item.observacao : ""}</p></article>) : <p className="text-sm text-muted-foreground">Inventário vazio.</p>}{fichaRecalculada.inventario.nota ? <p className="whitespace-pre-wrap text-xs text-muted-foreground">Mochila: {fichaRecalculada.inventario.nota}</p> : null}</div> : null}
+              {abaAtiva === "descricao" ? <div className="space-y-3"><h2 className="font-semibold">Descrição</h2>{fichaRecalculada.condicoes.length ? <div className="flex flex-wrap gap-1.5">{fichaRecalculada.condicoes.map((item) => <span key={item.id} className="rounded-full border border-border px-2.5 py-1 text-xs">{item.nome}{item.duracao ? " · " + item.duracao : ""}</span>)}</div> : <p className="text-xs text-muted-foreground">Sem condições ativas.</p>}{fichaRecalculada.notas ? <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{fichaRecalculada.notas}</p> : <p className="text-xs text-muted-foreground">Sem notas registradas.</p>}</div> : null}
+            </div>
+          </section>
         </div>
-        <section className="rounded-xl border border-border bg-card p-4">
-          <h2 className="text-2xl font-bold text-foreground">{fichaRecalculada.nome}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {fichaRecalculada.jogador ? `Jogador: ${fichaRecalculada.jogador} · ` : ""}
-            {fichaRecalculada.classe}{fichaRecalculada.subclasse ? ` · ${fichaRecalculada.subclasse}` : ""}
-            {fichaRecalculada.origem ? ` · ${fichaRecalculada.origem}` : ""}
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">
-            NEX {fichaRecalculada.progressao.nex}% · Passo {fichaRecalculada.progressao.passo} · G {fichaRecalculada.progressao.g} · Patente {fichaRecalculada.patente} · Prestígio {fichaRecalculada.prestigio}
-          </p>
-        </section>
-        <section className="rounded-xl border border-border bg-card p-4">
-          <h2 className="mb-3 font-semibold text-foreground">Atributos e recursos vitais</h2>
-          <div className="grid grid-cols-5 gap-2">
-            {(["agi", "for", "int", "pre", "vig"] as const).map((chave) => (
-              <div key={chave} className="rounded border border-border p-2 text-center">
-                <strong>{chave.toUpperCase()}</strong><p className="text-lg">{fichaRecalculada.atributos[chave]}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {(["pv", "pe", "sanidade"] as const).map((chave) => (
-              <div key={chave} className="rounded border border-border p-2">
-                <strong>{chave === "pv" ? "PV" : chave === "pe" ? "PE" : "Sanidade"}</strong>
-                <p>{vitais[chave].atual} / {vitais[chave].maxEfetivo}</p>
-                {vitais[chave].temporario > 0 ? <small>+{vitais[chave].temporario} temporário</small> : null}
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-sm md:grid-cols-5">
-            <p>Defesa: {derivados.defesa}</p>
-            <p>Deslocamento: {derivados.deslocamento.metros} m / {derivados.deslocamento.quadrados} q</p>
-            <p>Limite PE/turno: {fichaRecalculada.progressao.limitePePorTurno}</p>
-            <p>DT de Rituais: {derivados.dtRitual}</p>
-            <p>Carga: {derivados.carga.usado} / {derivados.carga.espacosMax} ({derivados.carga.estado})</p>
-          </div>
-        </section>
-        <section className="rounded-xl border border-border bg-card p-4">
-          <h2 className="mb-3 font-semibold text-foreground">Perícias</h2>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {pericias.map((pericia) => (
-              <p key={pericia.chave} className="border-b border-border pb-1 text-sm">
-                {pericia.nome}{pericia.somenteTreinada ? "*" : ""}: {pericia.rotuloGrau}, {pericia.atributoEfetivo.toUpperCase()}, {pericia.bonusTotal >= 0 ? "+" : ""}{pericia.bonusTotal}
-              </p>
-            ))}
-          </div>
-        </section>
-        {fichaRecalculada.ataques.length > 0 ? (
-          <section className="rounded-xl border border-border bg-card p-4">
-            <h2 className="mb-2 font-semibold text-foreground">Ataques</h2>
-            {fichaRecalculada.ataques.map((ataque) => <p key={ataque.id} className="text-sm">{ataque.nome} · {ataque.dano} · Crítico {ataque.critico} · {ataque.alcance}</p>)}
-          </section>
-        ) : null}
-        {fichaRecalculada.habilidades.length > 0 ? (
-          <section className="rounded-xl border border-border bg-card p-4">
-            <h2 className="mb-2 font-semibold text-foreground">Habilidades & Poderes</h2>
-            {fichaRecalculada.habilidades.map((item) => <div key={item.id} className="mb-2 text-sm"><strong>{item.nome}</strong>{item.custo !== null ? ` · ${item.custo} PE` : ""}<p>{item.descricao}</p></div>)}
-          </section>
-        ) : null}
-        {fichaRecalculada.rituais.length > 0 ? (
-          <section className="rounded-xl border border-border bg-card p-4">
-            <h2 className="mb-2 font-semibold text-foreground">Rituais</h2>
-            {fichaRecalculada.rituais.map((item) => <div key={item.id} className="mb-2 text-sm"><strong>{item.nome}</strong> · {item.elemento} · {item.custoPe} PE<p>{item.descricao}</p></div>)}
-          </section>
-        ) : null}
-        <section className="rounded-xl border border-border bg-card p-4">
-          <h2 className="mb-2 font-semibold text-foreground">Inventário</h2>
-          {fichaRecalculada.inventario.itens.map((item) => <p key={item.id} className="text-sm">{item.nome} · {item.espacos} espaços · {item.categoria}{item.observacao ? ` · ${item.observacao}` : ""}</p>)}
-          {fichaRecalculada.inventario.nota ? <p className="mt-2 text-sm">Mochila: {fichaRecalculada.inventario.nota}</p> : null}
-        </section>
-        {fichaRecalculada.condicoes.length > 0 || fichaRecalculada.notas.trim() ? (
-          <section className="rounded-xl border border-border bg-card p-4">
-            <h2 className="mb-2 font-semibold text-foreground">Condições e notas</h2>
-            {fichaRecalculada.condicoes.map((item) => <p key={item.id} className="text-sm">{item.nome}{item.duracao ? ` · ${item.duracao}` : ""}{item.descricao ? ` — ${item.descricao}` : ""}</p>)}
-            {fichaRecalculada.notas ? <p className="mt-2 whitespace-pre-wrap text-sm">{fichaRecalculada.notas}</p> : null}
-          </section>
-        ) : null}
       </main>
       <FichaImpressao ficha={ficha} />
     </>
