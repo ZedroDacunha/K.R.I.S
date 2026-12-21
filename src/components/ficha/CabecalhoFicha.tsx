@@ -17,7 +17,7 @@
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -49,6 +49,8 @@ import type { VitalMaximo, VitaisMaximos } from "@/lib/regras/vitais";
 import { ehDataUrlImagem, validarArquivoAvatar, validarAvatarUrl } from "@/lib/utils/avatar";
 import { formatarDataHora } from "@/lib/utils/data";
 import { iniciaisDeNome } from "@/lib/utils/texto";
+import { supabaseEstaConfigurado, criarClienteSupabaseNavegador } from "@/lib/supabase/client";
+import { enviarFichaParaNuvem } from "@/lib/supabase/sincronizacao";
 import type { EstadoVital, Ficha, Vitais } from "@/schemas/ficha";
 
 /** Situação do salvamento exibida no cabeçalho. */
@@ -148,6 +150,64 @@ export function CabecalhoFicha({
   const [erroIdentidade, setErroIdentidade] = useState<string | null>(null);
   const [erroAvatar, setErroAvatar] = useState<string | null>(null);
   const entradaAvatarRef = useRef<HTMLInputElement | null>(null);
+  const [usuarioAutenticado, setUsuarioAutenticado] = useState(false);
+  const [autoEnviarNuvem, setAutoEnviarNuvem] = useState(false);
+  const [statusNuvem, setStatusNuvem] = useState<"oculto" | "pronto" | "enviando" | "sincronizado" | "erro">("oculto");
+  const [erroNuvem, setErroNuvem] = useState<string | null>(null);
+  const ultimoEnvioNuvemRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!supabaseEstaConfigurado()) { setUsuarioAutenticado(false); return; }
+    let ativo = true;
+    void criarClienteSupabaseNavegador().auth.getUser().then(({ data, error }) => {
+      if (!ativo) return;
+      const autenticado = !error && Boolean(data.user);
+      setUsuarioAutenticado(autenticado);
+      setStatusNuvem(autenticado ? "pronto" : "oculto");
+      if (autenticado) {
+        try { setAutoEnviarNuvem(window.localStorage.getItem(`kris:auto-sync:${ficha.id}`) === "true"); } catch { setAutoEnviarNuvem(false); }
+      }
+    }).catch(() => { if (ativo) setUsuarioAutenticado(false); });
+    return () => { ativo = false; };
+  }, [ficha.id]);
+
+  useEffect(() => {
+    if (!usuarioAutenticado || !autoEnviarNuvem || statusSalvamento !== "salvo") return;
+    if (ultimoEnvioNuvemRef.current === ficha.atualizadoEm) return;
+    const temporizador = window.setTimeout(() => {
+      ultimoEnvioNuvemRef.current = ficha.atualizadoEm;
+      setStatusNuvem("enviando");
+      setErroNuvem(null);
+      void enviarFichaParaNuvem(ficha).then((resultado) => {
+        if (resultado.ok) setStatusNuvem("sincronizado");
+        else { setStatusNuvem("erro"); setErroNuvem(resultado.erro); }
+      }).catch((causa) => {
+        setStatusNuvem("erro");
+        setErroNuvem(causa instanceof Error ? causa.message : "Não foi possível enviar a ficha para a nuvem.");
+      });
+    }, 1500);
+    return () => window.clearTimeout(temporizador);
+  }, [autoEnviarNuvem, ficha, statusSalvamento, usuarioAutenticado]);
+
+  const alternarAutoEnviar = (ativado: boolean) => {
+    setAutoEnviarNuvem(ativado);
+    try { window.localStorage.setItem(`kris:auto-sync:${ficha.id}`, String(ativado)); } catch { /* Preferência permanece apenas nesta sessão. */ }
+    if (!ativado) setStatusNuvem("pronto");
+  };
+
+  const enviarManualmente = async () => {
+    if (!usuarioAutenticado || !supabaseEstaConfigurado()) return;
+    setStatusNuvem("enviando");
+    setErroNuvem(null);
+    const resultado = await enviarFichaParaNuvem(ficha);
+    if (resultado.ok) {
+      ultimoEnvioNuvemRef.current = ficha.atualizadoEm;
+      setStatusNuvem("sincronizado");
+    } else {
+      setStatusNuvem("erro");
+      setErroNuvem(resultado.erro);
+    }
+  };
 
   const classe = CLASSES_POR_CHAVE[ficha.classe];
   const status = ROTULO_STATUS[statusSalvamento];
@@ -261,6 +321,16 @@ export function CabecalhoFicha({
           <span role="status" aria-live="polite">
             <Badge variante={status.variante}>{status.texto}</Badge>
           </span>
+          {usuarioAutenticado ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-2 py-1">
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <input type="checkbox" className="accent-[var(--accent)]" checked={autoEnviarNuvem} onChange={(evento) => alternarAutoEnviar(evento.target.checked)} />
+                Auto-enviar na nuvem
+              </label>
+              <Botao variante="contorno" tamanho="sm" onClick={() => void enviarManualmente()} disabled={statusNuvem === "enviando"} carregando={statusNuvem === "enviando"}>Enviar para nuvem</Botao>
+              <span role="status" aria-live="polite" className="text-[11px] text-muted-foreground">{statusNuvem === "enviando" ? "Enviando…" : statusNuvem === "sincronizado" ? "Sincronizado" : statusNuvem === "erro" ? "Falha no envio" : "Nuvem pronta"}</span>
+            </div>
+          ) : null}
           <Botao
             tamanho="sm"
             onClick={onSalvarManual}
