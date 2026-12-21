@@ -8,7 +8,7 @@ import {
 } from "@/lib/escudo/realtimeHandlers";
 import { executarComUsuario } from "@/lib/supabase/resultado";
 import type { ResultadoSupabase } from "@/lib/supabase/resultado";
-import { supabaseEstaConfigurado } from "@/lib/supabase/client";
+import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
 import type { StatusConexao } from "@/store/sessaoStore";
 
 export type StatusConexaoRealtime = StatusConexao;
@@ -155,7 +155,7 @@ export function inscreverAgenteRealtime(
   }
 
   let canalAtual: RealtimeChannel | null = null;
-  let clienteAtual: ReturnType<typeof import("@/lib/supabase/client").criarClienteSupabaseNavegador> | null = null;
+  let clienteAtual: ReturnType<typeof criarClienteSupabaseNavegador> | null = null;
   let encerrado = false;
 
   void (async () => {
