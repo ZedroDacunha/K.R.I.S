@@ -1,11 +1,31 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 import { ShellApp } from "@/components/layout/ShellApp";
 
 import "./globals.css";
 
-const COR_TEMA = "hsl(222 20% 5%)";
+const corpo = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-corpo",
+  fallback: ["Arial", "sans-serif"],
+});
+
+const titulo = Space_Grotesk({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-titulo",
+  fallback: ["Arial", "sans-serif"],
+});
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-jetbrains",
+  fallback: ["ui-monospace", "monospace"],
+});
 
 export const metadata: Metadata = {
   applicationName: "K.R.I.S",
@@ -17,18 +37,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: COR_TEMA,
+  themeColor: "#0b0b0d",
 };
 
-/**
- * Layout raiz: delega cabeçalho, seletor de tema e rodapé com os avisos
- * obrigatórios ao ShellApp, mantendo lang="pt-BR".
- * O manifest é injetado automaticamente pelo arquivo src/app/manifest.ts.
- */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body className="bg-background text-foreground antialiased">
+      <body
+        className={`${corpo.variable} ${titulo.variable} ${mono.variable} bg-background text-foreground antialiased`}
+      >
         <ShellApp>{children}</ShellApp>
       </body>
     </html>

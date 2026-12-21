@@ -69,6 +69,27 @@ export const PRESETS_TEMA: readonly PresetTema[] = [
 /** Cor de destaque padrão (idêntica ao `--accent` de `:root`). */
 export const COR_DESTAQUE_PADRAO = PRESETS_TEMA[0].hsl;
 
+export type TemaElemento = "padrao" | "sangue" | "morte" | "conhecimento" | "energia" | "medo";
+export interface OpcaoTemaElemento { id: TemaElemento; nome: string; descricao: string; hsl: string; }
+export const TEMAS_ELEMENTAIS: readonly OpcaoTemaElemento[] = [
+  { id: "padrao", nome: "Espectral", descricao: "Violeta espectral e linha multicolorida", hsl: "268 88% 62%" },
+  { id: "sangue", nome: "Sangue", descricao: "Instinto e vitalidade", hsl: "0 82% 56%" },
+  { id: "morte", nome: "Morte", descricao: "Silêncio e entropia", hsl: "240 5% 78%" },
+  { id: "conhecimento", nome: "Conhecimento", descricao: "Símbolos e descoberta", hsl: "42 96% 56%" },
+  { id: "energia", nome: "Energia", descricao: "Caos e transformação", hsl: "280 92% 64%" },
+  { id: "medo", nome: "Medo", descricao: "O desconhecido", hsl: "210 38% 88%" },
+];
+export const CHAVE_TEMA_LOCAL = "kris.tema" as const;
+const ALIASES_TEMA_ANTIGO: Record<string, TemaElemento> = {
+  "verde-agua": "padrao", ambar: "conhecimento", carmesim: "sangue",
+  "azul-ardosia": "medo", violeta: "energia",
+};
+export function normalizarTemaSalvo(valor: unknown): TemaElemento {
+  if (typeof valor !== "string") return "padrao";
+  if (TEMAS_ELEMENTAIS.some((tema) => tema.id === valor)) return valor as TemaElemento;
+  return ALIASES_TEMA_ANTIGO[valor] ?? "padrao";
+}
+
 /** Texto escuro usado sobre cores de destaque claras. */
 export const FOREGROUND_ESCURO = "222 20% 5%" as const;
 
@@ -262,6 +283,8 @@ function aplicarNoDocumento(hsl: string): void {
 export interface EstadoTema {
   /** Cor de destaque atual no formato `"H S% L%"`. */
   corDestaque: string;
+  tema: TemaElemento;
+  selecionarTema: (tema: TemaElemento) => Promise<void>;
   /** `true` depois da leitura inicial das preferências locais. */
   carregado: boolean;
   /** Mensagem de erro em PT-BR (exibida na interface). */
@@ -280,8 +303,20 @@ export interface EstadoTema {
 
 export const useTemaStore = create<EstadoTema>()((set, get) => ({
   corDestaque: COR_DESTAQUE_PADRAO,
+  tema: "padrao",
   carregado: false,
   erro: null,
+
+  async selecionarTema(tema) {
+    const valido = TEMAS_ELEMENTAIS.some((item) => item.id === tema) ? tema : "padrao";
+    const opcao = TEMAS_ELEMENTAIS.find((item) => item.id === valido) ?? TEMAS_ELEMENTAIS[0];
+    if (typeof document !== "undefined") document.documentElement.dataset.tema = valido;
+    aplicarNoDocumento(opcao.hsl);
+    set({ tema: valido, corDestaque: opcao.hsl, erro: null });
+    try { if (typeof window !== "undefined") window.localStorage.setItem(CHAVE_TEMA_LOCAL, valido); }
+    catch { set({ erro: "O tema foi aplicado, mas não foi possível salvá-lo neste dispositivo." }); }
+    try { await salvarPreferencia(CHAVE_PREFERENCIA_TEMA, opcao.hsl); } catch { /* A escolha continua ativa nesta sessão. */ }
+  },
 
   async aplicarCorDestaque(hsl) {
     let normalizada: string;
@@ -315,23 +350,37 @@ export const useTemaStore = create<EstadoTema>()((set, get) => ({
   },
 
   async restaurarPadrao() {
-    await get().aplicarCorDestaque(COR_DESTAQUE_PADRAO);
+    await get().selecionarTema("padrao");
   },
 
   async carregarTemaLocal() {
     if (typeof window === "undefined") return;
 
     try {
-      const salva = await obterPreferencia<string>(CHAVE_PREFERENCIA_TEMA);
-      const hsl = typeof salva === "string" && corHslValida(salva) ? normalizarHsl(salva) : COR_DESTAQUE_PADRAO;
+      const valorSalvo =
+        window.localStorage.getItem(CHAVE_TEMA_LOCAL) ??
+        window.localStorage.getItem("tema") ??
+        window.localStorage.getItem("temaSelecionado");
+      const tema = normalizarTemaSalvo(valorSalvo);
+      const preferenciaCor = await obterPreferencia<string>(CHAVE_PREFERENCIA_TEMA);
+      const opcao = TEMAS_ELEMENTAIS.find((item) => item.id === tema) ?? TEMAS_ELEMENTAIS[0];
+      const hsl = valorSalvo
+        ? opcao.hsl
+        : typeof preferenciaCor === "string" && corHslValida(preferenciaCor)
+          ? normalizarHsl(preferenciaCor)
+          : opcao.hsl;
+
+      document.documentElement.dataset.tema = tema;
       aplicarNoDocumento(hsl);
-      set({ corDestaque: hsl, carregado: true, erro: null });
+      set({ tema, corDestaque: hsl, carregado: true, erro: null });
     } catch {
+      document.documentElement.dataset.tema = "padrao";
       aplicarNoDocumento(COR_DESTAQUE_PADRAO);
       set({
+        tema: "padrao",
         corDestaque: COR_DESTAQUE_PADRAO,
         carregado: true,
-        erro: "Não foi possível ler a cor de destaque salva; usando a cor padrão.",
+        erro: "Não foi possível ler o tema salvo; usando o padrão.",
       });
     }
   },
