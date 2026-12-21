@@ -18,6 +18,7 @@ interface PropsPainelAgentesEscudo {
   agentes: AgenteVinculadoEscudo[];
   carregando: boolean;
   onAtualizar: () => Promise<void>;
+  usuarioId: string;
 }
 
 function MicroVital({ rotulo, atual, maximo, variante }: { rotulo: string; atual: number; maximo: number; variante: "pv" | "pe" | "sanidade" }) {
@@ -34,7 +35,7 @@ function MicroVital({ rotulo, atual, maximo, variante }: { rotulo: string; atual
   );
 }
 
-export function PainelAgentesEscudo({ agentes, carregando, onAtualizar }: PropsPainelAgentesEscudo) {
+export function PainelAgentesEscudo({ agentes, carregando, onAtualizar, usuarioId }: PropsPainelAgentesEscudo) {
   return (
     <section className="space-y-3 rounded-xl border border-border/70 bg-card/70 p-4" aria-labelledby="titulo-agentes-escudo">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -49,7 +50,7 @@ export function PainelAgentesEscudo({ agentes, carregando, onAtualizar }: PropsP
       {carregando && agentes.length === 0 ? <p role="status" className="text-sm text-muted-foreground">Carregando agentes vinculados…</p> : null}
       {!carregando && agentes.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma ficha está vinculada a esta campanha.</p> : null}
       <div className="grid gap-2 sm:grid-cols-2">
-        {agentes.map(({ id, ficha }) => {
+        {agentes.map(({ id, donoId, ficha }) => {
           const derivados = calcularResumoDerivados(ficha);
           const avatar = ficha.avatarUrl?.trim() ?? "";
           return (
@@ -71,10 +72,10 @@ export function PainelAgentesEscudo({ agentes, carregando, onAtualizar }: PropsP
                 <Resumo rotulo="Carga" valor={derivados.carga.usado + "/" + derivados.carga.espacosMax} />
               </div>
               {ficha.condicoes.length > 0 ? <p className="mt-2 truncate text-[10px] text-muted-foreground">Condições: {ficha.condicoes.map((condicao) => condicao.nome).join(", ")}</p> : null}
-              <div className="mt-3 flex gap-2 border-t border-border/70 pt-2">
+              {donoId === usuarioId ? <div className="mt-3 flex gap-2 border-t border-border/70 pt-2">
                 <Link href={"/agentes/" + encodeURIComponent(ficha.id)} className="btn-tatil inline-flex min-h-9 flex-1 items-center justify-center rounded-md border border-border px-2 text-xs hover:bg-muted">Abrir ficha</Link>
                 <Link href={"/portrait/" + encodeURIComponent(ficha.id)} target="_blank" rel="noreferrer" className="btn-tatil inline-flex min-h-9 flex-1 items-center justify-center rounded-md border border-border px-2 text-xs hover:bg-muted">Portrait</Link>
-              </div>
+              </div> : null}
             </article>
           );
         })}
