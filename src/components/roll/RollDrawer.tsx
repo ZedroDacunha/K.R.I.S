@@ -85,7 +85,7 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
     if (temporizadorFechamentoRef.current) window.clearTimeout(temporizadorFechamentoRef.current);
     setSaindo(true);
     temporizadorFechamentoRef.current = window.setTimeout(() => {
-      fecharComAnimacao();
+      fecharGaveta();
       setSaindo(false);
       temporizadorFechamentoRef.current = null;
     }, 240);
