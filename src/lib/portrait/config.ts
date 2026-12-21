@@ -197,7 +197,12 @@ export function notificarAtualizacaoPortraitLocal(agenteId: string): void {
     // O canal local pode estar indisponível em SSR, Node ou contexto restrito.
   }
 }
+const ROLAGENS_NOTIFICADAS = new Set<string>();
+
 export function notificarRolagemPortraitLocal(agenteId: string, rolagem: RolagemOverlayPortrait): void {
+  if (ROLAGENS_NOTIFICADAS.has(rolagem.id)) return;
+  ROLAGENS_NOTIFICADAS.add(rolagem.id);
+  if (typeof window !== "undefined") window.setTimeout(() => ROLAGENS_NOTIFICADAS.delete(rolagem.id), 6000);
   try {
     if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") return;
     const canal = new BroadcastChannel(CANAL_PORTRAIT_LOCAL);
