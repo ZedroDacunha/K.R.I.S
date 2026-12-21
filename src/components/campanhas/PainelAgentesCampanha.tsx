@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link2, Link2Off, RefreshCw, UploadCloud, UserRound } from "lucide-react";
+import { Link2Off, RefreshCw, UploadCloud, UserRound } from "lucide-react";
 
 import { AvisoEstado, Badge, Botao, Cartao, SelectCampo } from "@/components/ui/controles";
 import { listarFichas } from "@/lib/db/fichas";
