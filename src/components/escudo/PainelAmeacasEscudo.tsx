@@ -252,7 +252,8 @@ export function PainelAmeacasEscudo({
   }
 
   return (
-    <section className="space-y-4" aria-labelledby="titulo-ameacas">\n      <p className="rounded-xl border border-accent/20 bg-accent/5 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">A visibilidade define quais ameaças os jogadores conseguem consultar. As alterações sincronizam em tempo real; use <strong className="font-medium text-foreground">Atualizar ameaças</strong> quando precisar buscar os dados novamente.</p>
+    <section className="space-y-4" aria-labelledby="titulo-ameacas">
+      <p className="rounded-xl border border-accent/20 bg-accent/5 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">A visibilidade define quais ameaças os jogadores conseguem consultar. As alterações sincronizam em tempo real; use <strong className="font-medium text-foreground">Atualizar ameaças</strong> quando precisar buscar os dados novamente.</p>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <h2 id="titulo-ameacas" className="text-lg font-semibold">Ameaças / NPCs</h2>
