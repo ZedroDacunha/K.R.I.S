@@ -67,4 +67,4 @@
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
   }
-}
+}\n\nhtml[data-portrait-transparente="true"],\nhtml[data-portrait-transparente="true"] body {\n  background: transparent !important;\n  background-color: transparent !important;\n}\n
