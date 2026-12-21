@@ -139,7 +139,7 @@ export function PainelAmeacasEscudo({
   }
 
   async function alternarVisibilidade(ameaca: Ameaca) {
-    if (!ehMestre) return;
+    if (!mestreAutenticado) return;
     setErroLocal(null);
     const resultado = await alternarVisibilidadeAmeaca(ameaca.id, !ameaca.visivelJogadores);
     if (resultado.ok) onUpsertAmeaca(resultado.dados);
@@ -147,13 +147,13 @@ export function PainelAmeacasEscudo({
   }
 
   async function ajustarPv(ameaca: Ameaca, delta: number) {
-    if (!ehMestre) return;
+    if (!mestreAutenticado) return;
     const pvAtual = Math.max(0, Math.min(ameaca.dados.pvMax, ameaca.dados.pvAtual + delta));
     await persistirPv(ameaca, pvAtual);
   }
 
   async function persistirPv(ameaca: Ameaca, pvAtual: number) {
-    if (!ehMestre) return;
+    if (!mestreAutenticado) return;
     const anterior = ameaca;
     const otimista: Ameaca = {
       ...ameaca,
@@ -173,7 +173,7 @@ export function PainelAmeacasEscudo({
   }
 
   async function duplicar(ameaca: Ameaca) {
-    if (!ehMestre) return;
+    if (!mestreAutenticado) return;
     const resultado = await salvarAmeaca(campanhaId, {
       ...ameaca.dados,
       nome: `${ameaca.dados.nome} (cópia)`,
@@ -184,7 +184,7 @@ export function PainelAmeacasEscudo({
   }
 
   async function confirmarExclusao() {
-    if (!ameacaExcluindo || !ehMestre) return;
+    if (!ameacaExcluindo || !mestreAutenticado) return;
     setExcluindo(true);
     const resultado = await excluirAmeaca(ameacaExcluindo.id);
     if (resultado.ok) {
