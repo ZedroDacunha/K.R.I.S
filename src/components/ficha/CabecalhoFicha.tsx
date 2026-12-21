@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 
 import { BarraVital } from "@/components/ficha/BarraVital";
+import { BotaoImprimir } from "@/components/ficha/BotaoImprimir";
 import type { VarianteVital } from "@/components/ficha/BarraVital";
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import {
@@ -269,6 +270,7 @@ export function CabecalhoFicha({
             <Save aria-hidden="true" className="h-3.5 w-3.5" />
             Salvar
           </Botao>
+          <BotaoImprimir />
           <Botao variante="contorno" tamanho="sm" onClick={onExportarJson}>
             <Download aria-hidden="true" className="h-3.5 w-3.5" />
             Exportar JSON
