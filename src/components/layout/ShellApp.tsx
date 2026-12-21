@@ -59,6 +59,8 @@ export function ShellApp({ children }: PropsShellApp) {
 
   const hrefAtivo = calcularHrefAtivo(rotaAtual);
 
+  if (rotaAtual.startsWith("/portrait/")) return <>{children}</>;
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <a href="#conteudo-principal" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground">

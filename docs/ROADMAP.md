@@ -89,14 +89,16 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 
 ---
 
-## Fase 3 — Campanhas + Escudo do Mestre + Realtime + Iniciativa/Ameaças
+## Fase 3 — Campanhas + Escudo do Mestre + Realtime + Iniciativa/Ameaças + Portrait
 
-- [ ] `/campanhas`: criar mesa, convidar jogadores, papéis (mestre/jogador)
-- [ ] Atribuição de fichas à campanha (políticas RLS por membro)
-- [ ] **Escudo do Mestre**: painel de sessão com rodada, iniciativa e ameaças
-- [ ] Tabela `sessoes_escudo` + **Supabase Realtime** sincronizando o escudo
-- [ ] Janela `/portrait/[id]` mínima (leitura do estado da sessão) preparada para a Fase 4
-- [ ] Iniciativa ordenada e ameaças com estados básicos (nomes/valores livres, sem bestiário oficial)
+
+
+- [x] `/campanhas`: criar mesa, convidar jogadores, papéis (mestre/jogador)
+- [x] Atribuição de fichas à campanha (políticas RLS por membro)
+- [x] **Escudo do Mestre**: painel de sessão com rodada, iniciativa e ameaças
+- [x] Tabela `sessoes_escudo` + **Supabase Realtime** sincronizando o escudo
+- [x] Janela `/portrait/[id]`: overlay local/compartilhado, controles de OBS, transparência e atualização
+- [x] Iniciativa ordenada e ameaças com estados básicos (nomes/valores livres, sem bestiário oficial)
 
 **Critérios de aceite (Fase 3):**
 
@@ -108,9 +110,9 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 
 ---
 
-## Fase 4 — Portrait OBS + PDF + regras opcionais + multi-edição madura
+## Fase 4 — PDF + regras opcionais + multi-edição madura
 
-- [ ] **Portrait OBS transparente** (`/portrait/[id]`): fundo transparente, CSS/temas editáveis, leitura via Realtime
+- [x] **Portrait OBS transparente** (`/portrait/[id]`): entregue na Fase 3; refinamentos visuais futuros são incrementais
 - [ ] **PDF** por `@media print` / impressão estilizada da ficha
 - [ ] **Regras opcionais/suplementos** (escopo futuro do `RULES_SPEC`): Pontos de Determinação, mecânicas de terror/medo, recursos contados — cada uma com especificação própria antes da implementação
 - [ ] **Arquitetura multi-edição madura**: segunda edição registrada como prova de conceito do adaptador (somente se houver definição clean-room própria)
@@ -126,6 +128,16 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 5. `npm run lint`, `npm test`, `npm run build` verdes.
 
 ---
+
+## Checkpoint de fechamento — v0.3.0 (Fase 3)
+
+Implementação entregue em branch/PR. Antes de criar a tag estável, concluir a validação operacional:
+
+- [ ] CI verde no commit final: `npm run lint`, `npm test` e `npm run build`, sem `.env`.
+- [ ] Teste local offline: abrir Portrait pela ficha e confirmar atualização após alterar PV/PE/Sanidade.
+- [ ] Teste OBS anônimo: usar token ativo, abrir URL em aba anônima e confirmar ausência de controles/menu e transparência.
+- [ ] Teste com duas contas: convites, revogação, vínculo de ficha, iniciativa, rolagens, visibilidade de ameaças e Presence.
+- [ ] Criar e publicar a tag `v0.3.0` após todos os itens acima.
 
 ## Princípios transversais (todas as fases)
 

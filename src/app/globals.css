@@ -68,3 +68,9 @@
     color: hsl(var(--foreground));
   }
 }
+
+html[data-portrait-transparente="true"],
+html[data-portrait-transparente="true"] body {
+  background: transparent !important;
+  background-color: transparent !important;
+}
