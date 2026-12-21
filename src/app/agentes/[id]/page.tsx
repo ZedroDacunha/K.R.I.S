@@ -66,7 +66,7 @@ const ABAS = [
   { id: "habilidades", rotulo: "Habilidades", Icone: Sparkles },
   { id: "rituais", rotulo: "Rituais", Icone: ScrollText },
   { id: "inventario", rotulo: "Inventário", Icone: Backpack },
-  { id: "notas", rotulo: "Condições & Notas", Icone: StickyNote },
+  { id: "notas", rotulo: "Descrição", Icone: StickyNote },
 ] as const;
 
 type IdAba = (typeof ABAS)[number]["id"];
