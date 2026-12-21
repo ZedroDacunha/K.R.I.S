@@ -528,7 +528,7 @@ function BotaoTeste({
   larguraTotal?: boolean;
   permitirSomenteTreinadaSemTreino?: boolean;
 }) {
-  const bloqueada = pericia.somenteTreinada && dados.grau === "destreinado" && !regrasOpcionais?.permitirPericiaSomenteTreinadaSemTreino;
+  const bloqueada = pericia.somenteTreinada && dados.grau === "destreinado" && !permitirSomenteTreinadaSemTreino;
 
   return (
     <div className={cn("space-y-1", larguraTotal && "w-full")}>
