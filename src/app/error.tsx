@@ -9,7 +9,7 @@ export default function PaginaErro({
   reset: () => void;
 }) {
   return (
-    <main className="mx-auto flex min-h-[70vh] w-full max-w-2xl flex-col items-center justify-center px-4 py-16 text-center">
+    <section className="mx-auto flex min-h-[70vh] w-full max-w-2xl flex-col items-center justify-center px-4 py-16 text-center">
       <p className="text-sm font-semibold tracking-widest text-accent">ERRO INESPERADO</p>
       <h1 className="mt-3 text-3xl font-bold text-foreground">Não foi possível concluir esta operação</h1>
       <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
@@ -30,6 +30,6 @@ export default function PaginaErro({
           Meus Agentes
         </Link>
       </div>
-    </main>
+    </section>
   );
 }
