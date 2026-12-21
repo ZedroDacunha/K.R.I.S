@@ -63,10 +63,10 @@ export function ShellApp({ children }: PropsShellApp) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <a href="#conteudo-principal" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground">
+      <a href="#conteudo-principal" className="print:hidden sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground">
         Pular para o conteúdo
       </a>
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+      <header className="print:hidden fixed inset-x-0 top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4">
           <Link href="/" className="flex items-baseline gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
             <span className="text-lg font-bold tracking-widest text-foreground">K.R.I.S</span>
@@ -117,7 +117,7 @@ export function ShellApp({ children }: PropsShellApp) {
         ) : null}
       </header>
       <main id="conteudo-principal" className="flex-1 pt-16">{children}</main>
-      <footer className="border-t border-border px-4 py-6 text-center text-xs leading-relaxed text-muted-foreground">
+      <footer className="print:hidden border-t border-border px-4 py-6 text-center text-xs leading-relaxed text-muted-foreground">
         <p>K.R.I.S — nome de trabalho temporário. Projeto de fã não oficial, gratuito e sem monetização.</p>
         <p>Contém material gerado/assistido por inteligência artificial. Sem vínculo com autores, editoras ou detentores de direitos de quaisquer obras.</p>
       </footer>
