@@ -95,6 +95,7 @@ export function PainelAmeacasEscudo({
   onEnviarRolagem,
 }: PropsPainelAmeacasEscudo) {
   const dadosVazios = useMemo(() => DADOS_AMEACA_VAZIOS(), []);
+  const mestreAutenticado = ehMestre && usuarioId.length > 0;
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<FiltroAmeacas>("todas");
   const [formularioAberto, setFormularioAberto] = useState(false);
@@ -120,7 +121,7 @@ export function PainelAmeacasEscudo({
     .sort((a, b) => a.dados.nome.localeCompare(b.dados.nome, "pt-BR")), [ameacas, busca, ehMestre, filtro]);
 
   async function salvarFormulario(dados: DadosAmeaca, visivelJogadores: boolean) {
-    if (!ehMestre) return;
+    if (!mestreAutenticado) return;
     setSalvando(true);
     setErroLocal(null);
     const resultado = await salvarAmeaca(campanhaId, dados, {
@@ -246,7 +247,7 @@ export function PainelAmeacasEscudo({
   }
 
   return (
-    <section className="space-y-4" data-usuario-id={usuarioId} aria-labelledby="titulo-ameacas">
+    <section className="space-y-4" aria-labelledby="titulo-ameacas">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <h2 id="titulo-ameacas" className="text-lg font-semibold">Ameaças / NPCs</h2>
@@ -345,10 +346,11 @@ export function PainelAmeacasEscudo({
                       <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
                         PV atual
                         <input aria-label={`PV atual de ${dados.nome}`} className="w-20 rounded-lg border border-border bg-card px-2 py-1 text-right text-sm text-foreground"
-                          type="number" min={0} max={dados.pvMax} step={1} value={dados.pvAtual}
-                          onChange={(evento) => {
+                          type="number" min={0} max={dados.pvMax} step={1} defaultValue={dados.pvAtual}
+                          onBlur={(evento) => {
                             const valor = Number(evento.target.value);
                             if (Number.isInteger(valor) && valor >= 0) void persistirPv(ameaca, Math.min(dados.pvMax, valor));
+                            else evento.currentTarget.value = String(dados.pvAtual);
                           }} />
                       </label>
                     </div>
