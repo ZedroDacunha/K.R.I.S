@@ -3,21 +3,30 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, Radio, RefreshCw, Shield, Users } from "lucide-react";
+import { ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, Radio, RefreshCw, Shield, Swords, Users } from "lucide-react";
 
+import { PainelAmeacasEscudo } from "@/components/escudo/PainelAmeacasEscudo";
 import { PainelIniciativa } from "@/components/escudo/PainelIniciativa";
 import { AvisoEstado, Badge, Botao, Cartao } from "@/components/ui/controles";
 import { avancarTurno, ordenarIniciativa, voltarTurno } from "@/lib/escudo/logica";
 import { listarMinhasCampanhas } from "@/lib/supabase/campanhas";
-import { atualizarSessaoEscudo, obterOuCriarSessaoAtiva, obterSessaoAtiva } from "@/lib/supabase/escudo";
+import {
+  atualizarSessaoEscudo,
+  enviarRolagemSessao,
+  listarAmeacasCampanha,
+  obterOuCriarSessaoAtiva,
+  obterSessaoAtiva,
+} from "@/lib/supabase/escudo";
 import { inscreverCanalCampanha } from "@/lib/supabase/realtime";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
 import { itemIniciativaSchema, sessaoEscudoSchema } from "@/schemas/escudo";
 import type { Campanha } from "@/schemas/campanha";
 import type { ItemIniciativa, SessaoEscudo } from "@/schemas/escudo";
+import type { RegistroRolagem } from "@/store/rolagemStore";
 import { useSessaoStore } from "@/store/sessaoStore";
 
 type EstadoAcesso = "carregando" | "offline" | "login" | "pronto" | "erro";
+type AbaEscudo = "iniciativa" | "ameacas";
 
 function converterSessaoRealtime(payload: unknown): SessaoEscudo | null {
   if (typeof payload !== "object" || payload === null) return null;
@@ -46,13 +55,22 @@ export default function PaginaEscudo() {
   const [usuarioId, setUsuarioId] = useState<string | null>(null);
   const [ehMestre, setEhMestre] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [erroAmeacas, setErroAmeacas] = useState<string | null>(null);
+  const [carregandoAmeacas, setCarregandoAmeacas] = useState(true);
   const [salvando, setSalvando] = useState(false);
+  const [abaAtiva, setAbaAtiva] = useState<AbaEscudo>("iniciativa");
   const [statusCanal, setStatusCanal] = useState<"conectando" | "conectado" | "erro" | "desconectado">("conectando");
+
   const sessao = useSessaoStore((estado) => estado.sessaoEscudo);
   const presentes = useSessaoStore((estado) => estado.presentes);
+  const ameacas = useSessaoStore((estado) => estado.ameacas);
   const definirSessao = useSessaoStore((estado) => estado.definirSessaoEscudo);
   const definirCampanhaAtiva = useSessaoStore((estado) => estado.definirCampanhaAtiva);
   const definirPresentes = useSessaoStore((estado) => estado.definirPresentes);
+  const definirAmeacas = useSessaoStore((estado) => estado.definirAmeacas);
+  const upsertAmeaca = useSessaoStore((estado) => estado.upsertAmeaca);
+  const removerAmeaca = useSessaoStore((estado) => estado.removerAmeaca);
+  const adicionarRolagem = useSessaoStore((estado) => estado.adicionarRolagem);
   const definirStatusConexao = useSessaoStore((estado) => estado.definirStatusConexao);
   const limparSessao = useSessaoStore((estado) => estado.limparSessao);
 
@@ -68,11 +86,26 @@ export default function PaginaEscudo() {
     definirSessao(resultado.dados);
   }, [campanhaId, ehMestre, definirSessao]);
 
+  const recarregarAmeacas = useCallback(async () => {
+    if (!campanhaId || estadoAcesso === "offline" || estadoAcesso === "login") return;
+    setCarregandoAmeacas(true);
+    setErroAmeacas(null);
+    const resultado = await listarAmeacasCampanha(campanhaId);
+    if (resultado.ok) {
+      definirAmeacas(resultado.dados);
+    } else {
+      setErroAmeacas(resultado.erro);
+    }
+    setCarregandoAmeacas(false);
+  }, [campanhaId, definirAmeacas, estadoAcesso]);
+
   useEffect(() => {
     let ativo = true;
     async function iniciar() {
       limparSessao();
+      setCarregandoAmeacas(true);
       if (!supabaseEstaConfigurado()) {
+        setCarregandoAmeacas(false);
         setEstadoAcesso("offline");
         return;
       }
@@ -81,6 +114,7 @@ export default function PaginaEscudo() {
         const { data, error: erroAuth } = await cliente.auth.getUser();
         if (!ativo) return;
         if (erroAuth || !data.user) {
+          setCarregandoAmeacas(false);
           setEstadoAcesso("login");
           return;
         }
@@ -89,12 +123,14 @@ export default function PaginaEscudo() {
         if (!ativo) return;
         if (!resultado.ok) {
           setErro(resultado.erro);
+          setCarregandoAmeacas(false);
           setEstadoAcesso("erro");
           return;
         }
         const encontrada = resultado.dados.find((item) => item.id === campanhaId);
         if (!encontrada) {
           setErro("Esta campanha não está disponível para sua conta.");
+          setCarregandoAmeacas(false);
           setEstadoAcesso("erro");
           return;
         }
@@ -103,15 +139,23 @@ export default function PaginaEscudo() {
         setEhMestre(mestre);
         definirCampanhaAtiva(campanhaId);
 
-        const sessaoResultado = mestre
-          ? await obterOuCriarSessaoAtiva(campanhaId)
-          : await obterSessaoAtiva(campanhaId);
+        const [sessaoResultado, ameacasResultado] = await Promise.all([
+          mestre ? obterOuCriarSessaoAtiva(campanhaId) : obterSessaoAtiva(campanhaId),
+          listarAmeacasCampanha(campanhaId),
+        ]);
         if (!ativo) return;
         if (!sessaoResultado.ok) {
           setErro(sessaoResultado.erro);
         } else {
           definirSessao(sessaoResultado.dados);
         }
+        if (ameacasResultado.ok) {
+          definirAmeacas(ameacasResultado.dados);
+          setErroAmeacas(null);
+        } else {
+          setErroAmeacas(ameacasResultado.erro);
+        }
+        setCarregandoAmeacas(false);
 
         const inscricao = await inscreverCanalCampanha({
           campanhaId,
@@ -144,6 +188,7 @@ export default function PaginaEscudo() {
       } catch (causa) {
         if (ativo) {
           setErro(causa instanceof Error ? causa.message : "Não foi possível abrir o Escudo.");
+          setCarregandoAmeacas(false);
           setEstadoAcesso("erro");
         }
       }
@@ -155,7 +200,16 @@ export default function PaginaEscudo() {
       if (canalAtual) void canalAtual.encerrar();
       limparSessao();
     };
-  }, [campanhaId, definirCampanhaAtiva, definirPresentes, definirSessao, definirStatusConexao, limparSessao]);
+  }, [campanhaId, definirAmeacas, definirCampanhaAtiva, definirPresentes, definirSessao, definirStatusConexao, limparSessao]);
+
+  useEffect(() => {
+    if (estadoAcesso !== "pronto") return;
+    function aoMudarVisibilidade() {
+      if (document.visibilityState === "visible") void recarregarAmeacas();
+    }
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    return () => document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+  }, [estadoAcesso, recarregarAmeacas]);
 
   async function salvar(parcial: Partial<Pick<SessaoEscudo, "rodadaAtual" | "turnoAtual" | "iniciativa">>) {
     if (!sessao || !ehMestre) return;
@@ -178,6 +232,39 @@ export default function PaginaEscudo() {
       iniciativa: ordenados,
       turnoAtual: Math.min(sessao?.turnoAtual ?? 0, Math.max(0, ordenados.length - 1)),
     });
+  }
+
+  async function adicionarAmeacaNaIniciativa(item: ItemIniciativa) {
+    if (!sessao || !ehMestre) {
+      setErro("Somente o mestre pode adicionar ameaças à iniciativa.");
+      return;
+    }
+    const ordenados = ordenarIniciativa([...sessao.iniciativa, item]);
+    const validacao = itemIniciativaSchema.array().safeParse(ordenados);
+    if (!validacao.success) {
+      setErro(validacao.error.issues[0]?.message ?? "Não foi possível adicionar a ameaça à iniciativa.");
+      return;
+    }
+    await salvar({
+      iniciativa: ordenados,
+      turnoAtual: Math.min(sessao.turnoAtual, Math.max(0, ordenados.length - 1)),
+    });
+  }
+
+  async function enviarRolagemDeAmeaca(registro: RegistroRolagem, ocultaMestre: boolean) {
+    const resultado = await enviarRolagemSessao({
+      campanhaId,
+      agenteId: null,
+      titulo: registro.titulo,
+      resultado: registro,
+      ocultaMestre,
+    });
+    if (resultado.ok) {
+      adicionarRolagem(resultado.dados);
+    } else {
+      setErro(resultado.erro);
+      throw new Error(resultado.erro);
+    }
   }
 
   async function mudarTurno(direcao: "avancar" | "voltar") {
@@ -262,12 +349,45 @@ export default function PaginaEscudo() {
             </Cartao>
           </section>
 
-          {sessao ? (
+          <nav className="flex flex-wrap gap-2 border-b border-border pb-2" aria-label="Seções do Escudo">
+            <Botao variante={abaAtiva === "iniciativa" ? "primario" : "contorno"} tamanho="sm"
+              aria-pressed={abaAtiva === "iniciativa"} onClick={() => setAbaAtiva("iniciativa")}>
+              <Shield className="h-4 w-4" />Iniciativa
+            </Botao>
+            <Botao variante={abaAtiva === "ameacas" ? "primario" : "contorno"} tamanho="sm"
+              aria-pressed={abaAtiva === "ameacas"} onClick={() => setAbaAtiva("ameacas")}>
+              <Swords className="h-4 w-4" />Ameaças
+            </Botao>
+          </nav>
+
+          {abaAtiva === "iniciativa" ? (
+            sessao ? (
+              <Cartao>
+                <PainelIniciativa itens={itens} turnoAtual={sessao.turnoAtual} somenteLeitura={!ehMestre}
+                  salvando={salvando} onSalvar={salvarIniciativa} />
+              </Cartao>
+            ) : (
+              <Cartao>
+                <p className="text-sm text-muted-foreground">A sessão ainda não foi iniciada.</p>
+              </Cartao>
+            )
+          ) : (
             <Cartao>
-              <PainelIniciativa itens={itens} turnoAtual={sessao.turnoAtual} somenteLeitura={!ehMestre}
-                salvando={salvando} onSalvar={salvarIniciativa} />
+              <PainelAmeacasEscudo
+                campanhaId={campanhaId}
+                usuarioId={usuarioId ?? ""}
+                ehMestre={ehMestre}
+                ameacas={ameacas}
+                carregando={carregandoAmeacas}
+                erro={erroAmeacas}
+                onAtualizarAmeacas={recarregarAmeacas}
+                onUpsertAmeaca={upsertAmeaca}
+                onRemoverAmeaca={removerAmeaca}
+                onAdicionarNaIniciativa={adicionarAmeacaNaIniciativa}
+                onEnviarRolagem={enviarRolagemDeAmeaca}
+              />
             </Cartao>
-          ) : null}
+          )}
         </div>
       ) : null}
     </div>
