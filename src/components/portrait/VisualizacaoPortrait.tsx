@@ -30,7 +30,7 @@ function BarraVitalPortrait({ vital }: { vital: Vital }) {
   const estado = classificarEstadoVital(vital.atual, vital.maximo);
   const alerta = estado !== "normal" && vital.chave !== "pe";
   return (
-    <div className={\`space-y-1.5 rounded-lg border px-3 py-2 \${alerta ? "border-[hsl(var(--estado-sobrecarga))] bg-card/80" : "border-border bg-card/70"}\`}>
+    <div className={`space-y-1.5 rounded-lg border px-3 py-2 ${alerta ? "border-[hsl(var(--estado-sobrecarga))] bg-card/80" : "border-border bg-card/70"}`}>
       <div className="flex items-center justify-between gap-3 text-xs">
         <span className="font-semibold text-foreground">{vital.rotulo}</span>
         <span className="flex items-center gap-2 tabular-nums text-foreground">
@@ -41,12 +41,12 @@ function BarraVitalPortrait({ vital }: { vital: Vital }) {
       <div
         className="h-2 overflow-hidden rounded-full bg-muted"
         role="progressbar"
-        aria-label={\`\${vital.rotulo}: \${vital.atual} de \${vital.maximo}\`}
+        aria-label={`${vital.rotulo}: ${vital.atual} de ${vital.maximo}`}
         aria-valuemin={0}
         aria-valuemax={Math.max(0, vital.maximo)}
         aria-valuenow={Math.min(vital.atual, vital.maximo)}
       >
-        <div className="h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none" style={{ width: \`\${percentual}%\`, backgroundColor: vital.cor }} />
+        <div className="h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${percentual}%`, backgroundColor: vital.cor }} />
       </div>
       {alerta ? <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{estado === "zerado" ? "Esgotado" : estado === "critico" ? "Estado crítico" : "Estado debilitado"}</p> : null}
     </div>
@@ -65,9 +65,9 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
   const fonte = statusFonte === "local" ? "Local" : statusFonte === "nuvem" ? "Nuvem" : "Compartilhado";
 
   return (
-    <article className={\`w-full overflow-hidden rounded-2xl border border-border/80 bg-card/95 p-4 text-foreground shadow-xl backdrop-blur-sm \${config.orientacao === "vertical" ? "max-w-sm" : "max-w-3xl"}\`}>
-      <div className={\`flex gap-4 \${config.orientacao === "vertical" ? "flex-col" : "flex-col sm:flex-row"}\`}>
-        <div className={\`flex min-w-0 items-center gap-3 \${config.orientacao === "vertical" ? "flex-col text-center" : ""}\`}>
+    <article className={`w-full overflow-hidden rounded-2xl border border-border/80 bg-card/95 p-4 text-foreground shadow-xl backdrop-blur-sm ${config.orientacao === "vertical" ? "max-w-sm" : "max-w-3xl"}`}>
+      <div className={`flex gap-4 ${config.orientacao === "vertical" ? "flex-col" : "flex-col sm:flex-row"}`}>
+        <div className={`flex min-w-0 items-center gap-3 ${config.orientacao === "vertical" ? "flex-col text-center" : ""}`}>
           {avatar && !falhaAvatar ? (
             <img src={avatar} alt="" onError={() => setFalhaAvatar(true)} className="h-20 w-20 shrink-0 rounded-xl border border-border object-cover" />
           ) : (
