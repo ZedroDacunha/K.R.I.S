@@ -116,14 +116,14 @@ export function PainelIniciativa({
           {ordenados.map((item, indice) => {
             const ativo = indice === turnoAtual;
             return (
-              <li key={item.id} className={`rounded-xl border p-3 ${ativo ? "border-accent bg-accent/10" : "border-border bg-card"}`}>
+              <li key={item.id} className={`rounded-r-xl border-y border-r p-3 ${ativo ? "anim-entrada border-l-2 border-l-accent border-y-accent/30 border-r-accent/30 bg-accent/5" : "border-l border-border/70 border-y-border/70 border-r-border/70 bg-transparent"}`}>
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold tabular-nums">{indice + 1}</span>
                   <div className="min-w-0 flex-1">
                     {somenteLeitura ? (
                       <p className="truncate font-medium">{item.nome}</p>
                     ) : (
-                      <input aria-label={`Nome de ${item.nome}`} className="w-full rounded-md border border-border bg-background px-2 py-1 text-sm font-medium"
+                      <input aria-label={`Nome de ${item.nome}`} className="input-linha w-full border-b border-border bg-transparent px-1 py-1 text-sm font-medium"
                         value={item.nome} onChange={(evento) => atualizar(item.id, { nome: evento.target.value })} maxLength={100} />
                     )}
                     <p className="mt-1 text-xs text-muted-foreground">{item.tipo === "agente" ? "Agente" : item.tipo === "ameaca" ? "Ameaça" : "Outro"}{ativo ? " · Turno atual" : ""}</p>
