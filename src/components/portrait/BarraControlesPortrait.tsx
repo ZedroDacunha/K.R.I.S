@@ -26,10 +26,12 @@ export function BarraControlesPortrait({
 }: PropsBarraControlesPortrait) {
   const [copiado, setCopiado] = useState(false);
   const [erroCopia, setErroCopia] = useState<string | null>(null);
+  const [urlManual, setUrlManual] = useState<string | null>(null);
 
   async function copiarUrl() {
     const url = `${window.location.origin}${montarUrlPortrait(agenteId, { ...config, obs: true })}`;
     setErroCopia(null);
+    setUrlManual(null);
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
@@ -49,7 +51,8 @@ export function BarraControlesPortrait({
       window.setTimeout(() => setCopiado(false), 1800);
     } catch {
       setCopiado(false);
-      setErroCopia("Não foi possível copiar automaticamente. Selecione e copie o endereço da barra do navegador.");
+      setUrlManual(url);
+      setErroCopia("A cópia automática falhou. Selecione o endereço abaixo e copie manualmente.");
     }
   }
 
@@ -125,6 +128,7 @@ export function BarraControlesPortrait({
         </button>
       </div>
       {erroCopia ? <p role="status" className="text-xs text-foreground/70">{erroCopia}</p> : null}
+      {urlManual ? <input aria-label="URL do Portrait para copiar manualmente" readOnly value={urlManual} onFocus={(evento) => evento.currentTarget.select()} className="h-9 w-full rounded-lg border border-border bg-card px-3 text-xs text-foreground" /> : null}
     </section>
   );
 }
