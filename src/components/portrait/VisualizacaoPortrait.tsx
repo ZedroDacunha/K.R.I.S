@@ -84,9 +84,9 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
   useEffect(() => () => Object.values(temporizadores.current).forEach(clearTimeout), []);
 
   const vitais: Vital[] = [
-    { chave: "pv", rotulo: "Pontos de Vida", atual: ficha.vitais.pv.atual, temporario: ficha.vitais.pv.temporario, maximo: vitaisCalculados.pv.maxEfetivo, cor: "var(--portrait-cor-pv, hsl(var(--vital-pv)))" },
-    { chave: "pe", rotulo: "Pontos de Esforço", atual: ficha.vitais.pe.atual, temporario: ficha.vitais.pe.temporario, maximo: vitaisCalculados.pe.maxEfetivo, cor: "var(--portrait-cor-pe, hsl(var(--vital-pe)))" },
-    { chave: "sanidade", rotulo: "Sanidade", atual: ficha.vitais.sanidade.atual, temporario: ficha.vitais.sanidade.temporario, maximo: vitaisCalculados.sanidade.maxEfetivo, cor: "var(--portrait-cor-san, hsl(var(--vital-sanidade)))" },
+    { chave: "pv" as const, rotulo: "Pontos de Vida", atual: ficha.vitais.pv.atual, temporario: ficha.vitais.pv.temporario, maximo: vitaisCalculados.pv.maxEfetivo, cor: "var(--portrait-cor-pv, hsl(var(--vital-pv)))" },
+    { chave: "pe" as const, rotulo: "Pontos de Esforço", atual: ficha.vitais.pe.atual, temporario: ficha.vitais.pe.temporario, maximo: vitaisCalculados.pe.maxEfetivo, cor: "var(--portrait-cor-pe, hsl(var(--vital-pe)))" },
+    { chave: "sanidade" as const, rotulo: "Sanidade", atual: ficha.vitais.sanidade.atual, temporario: ficha.vitais.sanidade.temporario, maximo: vitaisCalculados.sanidade.maxEfetivo, cor: "var(--portrait-cor-san, hsl(var(--vital-sanidade)))" },
   ].filter((vital) => vital.chave === "pv" ? config.mostrarPv : vital.chave === "pe" ? config.mostrarPe : config.mostrarSan);
   const fonte = statusFonte === "local" ? "Local" : statusFonte === "nuvem" ? "Nuvem" : "Compartilhado";
   const estilos = obterEstilosCustomPortrait(config) as CSSProperties;
