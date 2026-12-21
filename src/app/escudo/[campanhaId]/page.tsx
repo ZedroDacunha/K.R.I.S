@@ -121,8 +121,8 @@ export default function PaginaEscudo() {
             if (atualizada) definirSessao(atualizada);
           },
           aoAtualizarPresenca(presenca) {
-            const lista = Object.values(presenca).flat() as Array<{ userId: string }>;
-            definirPresentes(lista.map((item) => ({ userId: item.userId })));
+            const usuariosPresentes = Object.keys(presenca).map((userId) => ({ userId }));
+            definirPresentes(usuariosPresentes);
           },
           aoMudarStatus(status) {
             setStatusCanal(status);
