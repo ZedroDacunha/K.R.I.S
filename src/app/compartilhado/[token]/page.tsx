@@ -65,6 +65,8 @@ export default function PaginaFichaCompartilhada() {
   const derivados = calcularResumoDerivados(fichaRecalculada);
   const vitais = resumirVitaisImpressao(fichaRecalculada);
   const pericias = montarLinhasPericiasImpressao(fichaRecalculada);
+  const fortitude = pericias.find((item) => item.chave === "fortitude");
+  const reflexos = pericias.find((item) => item.chave === "reflexos");
 
   return (
     <>
@@ -111,7 +113,7 @@ export default function PaginaFichaCompartilhada() {
             </section>
 
             <section className="rounded-xl border border-border/70 bg-card/70 p-3">
-              <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] uppercase tracking-widest text-muted-foreground">Defesa</p><p className="font-[var(--font-mono)] text-3xl font-bold tabular-nums">{derivados.defesa}</p></div><div className="grid grid-cols-2 gap-2 text-center"><div className="rounded-lg bg-muted/70 px-2 py-1"><p className="text-[9px] text-muted-foreground">Bloqueio</p><p className="font-[var(--font-mono)] text-sm tabular-nums">{fichaRecalculada.pericias.fortitude.grau === "destreinado" ? 0 : fichaRecalculada.pericias.fortitude.bonus}</p></div><div className="rounded-lg bg-muted/70 px-2 py-1"><p className="text-[9px] text-muted-foreground">Esquiva</p><p className="font-[var(--font-mono)] text-sm tabular-nums">{fichaRecalculada.pericias.reflexos.grau === "destreinado" ? "—" : derivados.defesa + fichaRecalculada.pericias.reflexos.bonus}</p></div></div></div>
+              <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] uppercase tracking-widest text-muted-foreground">Defesa</p><p className="font-[var(--font-mono)] text-3xl font-bold tabular-nums">{derivados.defesa}</p></div><div className="grid grid-cols-2 gap-2 text-center"><div className="rounded-lg bg-muted/70 px-2 py-1"><p className="text-[9px] text-muted-foreground">Bloqueio</p><p className="font-[var(--font-mono)] text-sm tabular-nums">{fortitude?.grau === "destreinado" || !fortitude ? 0 : fortitude.bonusTotal}</p></div><div className="rounded-lg bg-muted/70 px-2 py-1"><p className="text-[9px] text-muted-foreground">Esquiva</p><p className="font-[var(--font-mono)] text-sm tabular-nums">{reflexos?.grau === "destreinado" || !reflexos ? "—" : derivados.defesa + reflexos.bonusTotal}</p></div></div></div>
               <div className="mt-3 grid grid-cols-2 gap-2 text-[10px]"><p>DT Rituais <strong className="font-[var(--font-mono)] tabular-nums">{derivados.dtRitual}</strong></p><p>PE/turno <strong className="font-[var(--font-mono)] tabular-nums">{fichaRecalculada.progressao.limitePePorTurno}</strong></p><p>Deslocamento <strong className="font-[var(--font-mono)] tabular-nums">{derivados.deslocamento.metros} m / {derivados.deslocamento.quadrados} q</strong></p><p>Carga <strong className="font-[var(--font-mono)] tabular-nums">{derivados.carga.usado} / {derivados.carga.espacosMax}</strong></p></div>
             </section>
           </aside>
