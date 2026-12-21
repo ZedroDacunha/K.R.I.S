@@ -169,8 +169,8 @@ function ConteudoPortrait() {
       : "bg-background";
 
   return (
-    <main className={\`min-h-screen w-full px-3 py-3 text-foreground \${classeFundo}\`}>
-      <div className={\`mx-auto flex w-full flex-col items-center \${config.orientacao === "vertical" ? "max-w-sm" : "max-w-3xl"}\`}>
+    <main className={`min-h-screen w-full px-3 py-3 text-foreground ${classeFundo}`}>
+      <div className={`mx-auto flex w-full flex-col items-center ${config.orientacao === "vertical" ? "max-w-sm" : "max-w-3xl"}`}>
         {estado === "carregando" ? (
           <p role="status" className="rounded-lg border border-border bg-card/90 px-4 py-3 text-sm text-muted-foreground">Carregando ficha…</p>
         ) : null}
