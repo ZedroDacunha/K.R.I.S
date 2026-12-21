@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from "lucide-react";
+import { Plus, Save, Trash2 } from "lucide-react";
 
 import { AvisoEstado, Botao, CampoTexto, SelectCampo } from "@/components/ui/controles";
 import { ordenarIniciativa } from "@/lib/escudo/logica";
