@@ -349,7 +349,7 @@ export default function PaginaAgentePorId() {
             })}
           </div>
           <div role="tabpanel" id={`${idBase}-painel-${abaAtiva}`} aria-labelledby={`${idBase}-aba-${abaAtiva}`} tabIndex={0} className="anim-entrada min-w-0 pt-4">
-            {abaAtiva === "atributos" ? <PainelAtributosProgressao ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} /> : null}
+            {abaAtiva === "atributos" ? <PainelAtributosProgressao ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} resumoDerivados={derivados} /> : null}
             {abaAtiva === "pericias" ? <AbaPericias ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} /> : null}
             {abaAtiva === "combate" ? <AbaCombate ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} /> : null}
             {abaAtiva === "habilidades" ? <AbaHabilidades ficha={fichaExibida} onAtualizar={atualizarFicha} /> : null}
@@ -361,7 +361,7 @@ export default function PaginaAgentePorId() {
 
         <div className="hidden items-start gap-4 lg:grid lg:grid-cols-[minmax(300px,340px)_minmax(340px,1fr)_minmax(320px,1.05fr)] xl:gap-5">
           <aside className="min-w-0 space-y-4">
-            <PainelAtributosProgressao ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />
+            <PainelAtributosProgressao ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} resumoDerivados={derivados} />
           </aside>
           <section className="min-w-0" aria-label="Perícias sempre visíveis">
             <AbaPericias ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />
