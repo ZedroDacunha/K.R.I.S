@@ -82,9 +82,9 @@ export function PainelMembrosCampanha({
           {jogadores.length === 0 ? <li className="py-3 text-center text-sm text-muted-foreground">Ainda não há jogadores nesta campanha.</li> : null}
         </ul>
       )}
-      <ModalConfirmacao idBase={\`remover-membro-\${campanhaId}\`} aberto={remover !== null}
+      <ModalConfirmacao idBase={`remover-membro-${campanhaId}`} aberto={remover !== null}
         titulo="Remover jogador da campanha?"
-        descricao={remover ? \`O usuário \${remover.usuarioId.slice(0, 8)} perderá acesso a esta campanha.\` : ""}
+        descricao={remover ? `O usuário ${remover.usuarioId.slice(0, 8)} perderá acesso a esta campanha.` : ""}
         rotuloConfirmar="Remover jogador" varianteConfirmar="perigo" carregando={removendo}
         onConfirmar={() => void confirmarRemocao()} onCancelar={() => setRemover(null)} />
     </Cartao>
