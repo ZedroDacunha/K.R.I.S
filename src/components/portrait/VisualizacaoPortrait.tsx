@@ -19,16 +19,16 @@ interface PropsVisualizacaoPortrait {
   rolagemAtiva?: RolagemOverlayPortrait | null;
 }
 type Vital = { chave: "pv" | "pe" | "sanidade"; rotulo: string; atual: number; temporario: number; maximo: number; cor: string };
-type DeltaVital = { valor: number; tipo: "dano" | "cura" } | null;
+type DeltaVital = { valor: number; tipo: "dano" | "cura"; id: number } | null;
 
-function BarraVitalPortrait({ vital, delta, animacoes }: { vital: Vital; delta: DeltaVital; animacoes: boolean }) {
+function BarraVitalPortrait({ vital, delta, animacoes, preset }: { vital: Vital; delta: DeltaVital; animacoes: boolean; preset: ConfigPortrait["preset"] }) {
   const percentual = calcularPercentualVital(vital.atual, vital.maximo);
   const estado = classificarEstadoVital(vital.atual, vital.maximo);
   const alerta = estado !== "normal" && vital.chave !== "pe";
   const chaveBarra = vital.chave === "sanidade" ? "san" : vital.chave;
   const classeAnimacao = animacoes && delta ? delta.tipo === "dano" ? "portrait-anim-dano" : "portrait-anim-cura" : "";
   return (
-    <div className={`relative space-y-1.5 rounded-lg border px-3 py-2 ${alerta ? "border-[hsl(var(--estado-sobrecarga))] bg-card/80" : "border-border bg-card/70"}`}>
+    <div className={`relative space-y-1.5 rounded-lg border px-3 py-2 ${preset === "flutuante" ? "border-border/50 bg-transparent shadow-[0_1px_3px_rgb(0_0_0/65%)]" : alerta ? "border-[hsl(var(--estado-sobrecarga))] bg-card/80" : "border-border bg-card/70"}`}>
       <div className="flex items-center justify-between gap-3 text-xs">
         <span className="font-semibold text-foreground">{vital.rotulo}</span>
         <span className="flex items-center gap-2 tabular-nums text-foreground">{vital.atual} / {vital.maximo}
@@ -38,7 +38,7 @@ function BarraVitalPortrait({ vital, delta, animacoes }: { vital: Vital; delta: 
       <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${vital.rotulo}: ${vital.atual} de ${vital.maximo}`} aria-valuemin={0} aria-valuemax={Math.max(0, vital.maximo)} aria-valuenow={Math.min(vital.atual, vital.maximo)}>
         <div data-portrait-barra={chaveBarra} className={`h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none ${classeAnimacao}`} style={{ width: `${percentual}%`, backgroundColor: vital.cor }} />
       </div>
-      {delta && animacoes ? <span key={`${vital.chave}-${delta.valor}`} className={`absolute -right-1 -top-2 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-bold shadow-lg ${delta.tipo === "dano" ? "text-red-500" : "text-green-500"} portrait-anim-delta`}>{delta.valor > 0 ? "+" : ""}{delta.valor}</span> : null}
+      {delta && animacoes ? <span key={delta.id} className={`absolute -right-1 -top-2 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-bold shadow-lg ${delta.tipo === "dano" ? "text-red-500" : "text-green-500"} portrait-anim-delta`}>{delta.valor > 0 ? "+" : ""}{delta.valor}</span> : null}
       {alerta ? <p className="text-[10px] uppercase tracking-wider text-foreground/70">{estado === "zerado" ? "Esgotado" : estado === "critico" ? "Estado crítico" : "Estado debilitado"}</p> : null}
     </div>
   );
@@ -73,7 +73,7 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
       const diferenca = atual[chave] - anterior[chave];
       if (diferenca === 0) continue;
       const chaveEstado = chave === "san" ? "sanidade" : chave;
-      proximos[chaveEstado] = { valor: diferenca, tipo: diferenca < 0 ? "dano" : "cura" };
+      proximos[chaveEstado] = { valor: diferenca, tipo: diferenca < 0 ? "dano" : "cura", id: Date.now() + Math.floor(Math.random() * 1000) };
       if (temporizadores.current[chaveEstado]) clearTimeout(temporizadores.current[chaveEstado]);
       temporizadores.current[chaveEstado] = setTimeout(() => setDeltas((estado) => ({ ...estado, [chaveEstado]: null })), 1800);
     }
@@ -103,7 +103,7 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
             <p className="mt-1 text-xs text-foreground/70">{classe.rotulo} · NEX {ficha.progressao.nex}%</p>
           </div> : null}
         </div>
-        <div className="min-w-0 flex-1 space-y-2">{vitais.map((vital) => <BarraVitalPortrait key={vital.chave} vital={vital} delta={deltas[vital.chave]} animacoes={config.animacoes} />)}</div>
+        <div className="min-w-0 flex-1 space-y-2">{vitais.map((vital) => <BarraVitalPortrait key={vital.chave} vital={vital} delta={deltas[vital.chave]} animacoes={config.animacoes} preset={config.preset} />)}</div>
       </div>
       {config.mostrarCondicoes && ficha.condicoes.length > 0 ? <div data-portrait-condicoes="" className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3" aria-label="Condições ativas">
         {ficha.condicoes.map((condicao) => <span key={condicao.id} className="rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground">{condicao.nome}</span>)}
@@ -112,7 +112,7 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
         <div className="flex items-center gap-2 text-xs font-semibold text-foreground"><Dices aria-hidden="true" className="h-4 w-4" />{rolagemAtiva.titulo}</div>
         <div className="mt-1 flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-xs text-foreground/70">{rolagemAtiva.notacao}</p>
           {rolagemAtiva.rolados?.length ? <p className="mt-1 text-[11px] text-foreground/70">Dados: {rolagemAtiva.rolados.join(", ")}{rolagemAtiva.mantido !== undefined ? ` · Mantido: ${rolagemAtiva.mantido}` : ""}</p> : null}</div>
-          <strong className="text-3xl tabular-nums text-[var(--portrait-cor-destaque,var(--accent))]">{rolagemAtiva.total}</strong>
+          <strong style={{ color: "var(--portrait-cor-destaque, hsl(var(--accent)))" }} className="text-3xl tabular-nums">{rolagemAtiva.total}</strong>
         </div>
       </section> : null}
       <p className="mt-2 text-right text-[9px] text-foreground/60">{fonte}</p>
