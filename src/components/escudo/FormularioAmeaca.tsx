@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 
 import { AreaTexto, Botao, CampoTexto } from "@/components/ui/controles";
@@ -115,7 +116,7 @@ export function FormularioAmeaca({
     }));
   }
 
-  async function enviar(evento: React.FormEvent<HTMLFormElement>) {
+  async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const validacao = dadosAmeacaSchema.safeParse({
       ...rascunho,
