@@ -280,6 +280,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                           pericia={pericia}
                           dados={dados}
                           nex={ficha.progressao.nex}
+                          liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
                           onReajustar={(grau) => alterarPericia(pericia, { grau })}
                         />
                       </th>
@@ -399,6 +400,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                     pericia={pericia}
                     dados={dados}
                     nex={ficha.progressao.nex}
+                    liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
                     onReajustar={(grau) => alterarPericia(pericia, { grau })}
                   />
                 </li>
@@ -557,14 +559,16 @@ function AvisoGrau({
   pericia,
   dados,
   nex,
+  liberarGrausSemNex = false,
   onReajustar,
 }: {
   pericia: PericiaDef;
   dados: PericiaFicha;
   nex: number;
+  liberarGrausSemNex?: boolean;
   onReajustar: (grau: GrauTreinamento) => void;
 }) {
-  if (grauLiberadoParaNex(dados.grau, nex)) return null;
+  if (grauLiberadoParaNex(dados.grau, nex, { liberarGrausSemNex })) return null;
 
   const permitido = grauPermitidoParaNex(nex);
 
