@@ -149,7 +149,7 @@ export function PainelAgentesCampanha({
   );
   const vinculadas = useMemo(
     () => atribuicoes.map((id) => fichas.find((ficha) => ficha.id === id) ?? {
-      id, nome: \`Ficha \${id.slice(0, 8)}\`, classe: "—", nex: null, donoId: null, local: false,
+      id, nome: `Ficha ${id.slice(0, 8)}`, classe: "—", nex: null, donoId: null, local: false,
     }),
     [atribuicoes, fichas]
   );
@@ -177,7 +177,7 @@ export function PainelAgentesCampanha({
           versao_schema: recalculada.versaoSchema,
           edicao_id: recalculada.edicaoId,
         }, { onConflict: "id" });
-        if (erroEnvio) throw new Error(\`Não foi possível enviar a ficha local para a nuvem: \${erroEnvio.message}\`);
+        if (erroEnvio) throw new Error(`Não foi possível enviar a ficha local para a nuvem: ${erroEnvio.message}`);
       }
 
       const resultado = await vincularAgenteCampanha(campanhaId, ficha.id);
@@ -220,10 +220,10 @@ export function PainelAgentesCampanha({
       {carregando ? <p className="py-4 text-sm text-muted-foreground">Carregando fichas…</p> : <>
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1">
-            <SelectCampo id={\`ficha-campanha-\${campanhaId}\`} rotulo="Ficha própria" value={fichaSelecionada}
+            <SelectCampo id={`ficha-campanha-${campanhaId}`} rotulo="Ficha própria" value={fichaSelecionada}
               onChange={(evento) => setFichaSelecionada(evento.target.value)}
               placeholder="Selecione uma ficha"
-              opcoes={disponiveis.map((ficha) => ({ valor: ficha.id, rotulo: \`\${ficha.nome} · \${ROTULOS_CLASSE[ficha.classe] ?? ficha.classe}\${ficha.nex !== null ? \` · NEX \${ficha.nex}%\` : ""}\${ficha.local ? " · Local" : ""}\` }))} />
+              opcoes={disponiveis.map((ficha) => ({ valor: ficha.id, rotulo: `${ficha.nome} · ${ROTULOS_CLASSE[ficha.classe] ?? ficha.classe}${ficha.nex !== null ? ` · NEX ${ficha.nex}%` : ""}${ficha.local ? " · Local" : ""}` }))} />
           </div>
           <Botao onClick={() => void vincular()} disabled={!fichaSelecionada || processandoId !== null}
             carregando={processandoId === fichaSelecionada}><UploadCloud className="h-4 w-4" />Vincular à campanha</Botao>
@@ -236,10 +236,10 @@ export function PainelAgentesCampanha({
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground"><UserRound className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{ficha.nome}</p>
-                <p className="text-xs text-muted-foreground">{ROTULOS_CLASSE[ficha.classe] ?? ficha.classe}{ficha.nex !== null ? \` · NEX \${ficha.nex}%\` : ""} · <code>{ficha.id.slice(0, 8)}</code></p>
+                <p className="text-xs text-muted-foreground">{ROTULOS_CLASSE[ficha.classe] ?? ficha.classe}{ficha.nex !== null ? ` · NEX ${ficha.nex}%` : ""} · <code>{ficha.id.slice(0, 8)}</code></p>
               </div>
               {ficha.local ? <Badge>Local</Badge> : null}
-              {ficha.donoId === usuarioId ? <Link href={\`/agentes/\${ficha.id}\`} className="text-xs font-medium text-accent underline-offset-4 hover:underline">Abrir ficha</Link> : null}
+              {ficha.donoId === usuarioId ? <Link href={`/agentes/${ficha.id}`} className="text-xs font-medium text-accent underline-offset-4 hover:underline">Abrir ficha</Link> : null}
               {(ficha.donoId === usuarioId || ehMestre) ? <Botao variante="contorno" tamanho="sm" carregando={processandoId === ficha.id} onClick={() => void desvincular(ficha.id)}><Link2Off className="h-3.5 w-3.5" />Desvincular</Botao> : null}
             </div>
           ))}
