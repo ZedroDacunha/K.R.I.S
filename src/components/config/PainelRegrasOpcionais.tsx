@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Botao, cn } from "@/components/ui/controles";
+import { Botao } from "@/components/ui/controles";
 import {
   DESCRICOES_REGRAS_OPCIONAIS,
   REGRAS_OPCIONAIS_PADRAO,
@@ -30,7 +30,7 @@ export function PainelRegrasOpcionais({
   aberto, modo, fichaId, globais, overrideFicha = null, aoFechar, aoAplicar,
 }: PropsPainelRegrasOpcionais) {
   const id = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const [origem, setOrigem] = useState<"global" | "personalizada">(overrideFicha === null ? "global" : "personalizada");
   const [valores, setValores] = useState<RegrasOpcionais>(validarRegrasOpcionais(overrideFicha ?? globais ?? lerRegrasGlobais()));
 
@@ -40,7 +40,18 @@ export function PainelRegrasOpcionais({
     setValores(validarRegrasOpcionais(overrideFicha ?? globais ?? lerRegrasGlobais()));
     const anterior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.focus();
-    const tecla = (evento: KeyboardEvent) => { if (evento.key === "Escape") aoFechar(); };
+    const tecla = (evento: KeyboardEvent) => {
+      if (evento.key === "Escape") { aoFechar(); return; }
+      if (evento.key !== "Tab") return;
+      const elementos = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!elementos?.length) return;
+      const primeiro = elementos[0];
+      const ultimo = elementos[elementos.length - 1];
+      if (evento.shiftKey && document.activeElement === primeiro) { evento.preventDefault(); ultimo.focus(); }
+      else if (!evento.shiftKey && document.activeElement === ultimo) { evento.preventDefault(); primeiro.focus(); }
+    };
     document.addEventListener("keydown", tecla);
     return () => { document.removeEventListener("keydown", tecla); anterior?.focus(); };
   }, [aberto, overrideFicha, globais, aoFechar]);
