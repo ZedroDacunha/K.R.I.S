@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, Radio, RefreshCw, Shield, Swords, Users } from "lucide-react";
 
 import { PainelAmeacasEscudo } from "@/components/escudo/PainelAmeacasEscudo";
+import { PainelAgentesEscudo, type AgenteVinculadoEscudo } from "@/components/escudo/PainelAgentesEscudo";
 import { PainelIniciativa } from "@/components/escudo/PainelIniciativa";
 import { AvisoEstado, Badge, Botao, Cartao } from "@/components/ui/controles";
 import { avancarTurno, ordenarIniciativa, voltarTurno } from "@/lib/escudo/logica";
-import { listarMinhasCampanhas } from "@/lib/supabase/campanhas";
+import { converterRegistroAgenteRealtime, converterRegistroAmeacaRealtime, extrairIdExclusaoRealtime } from "@/lib/escudo/realtimeHandlers";
+import { listarAtribuicoesCampanha, listarMinhasCampanhas } from "@/lib/supabase/campanhas";
 import {
   atualizarSessaoEscudo,
   enviarRolagemSessao,
@@ -18,6 +20,7 @@ import {
   obterSessaoAtiva,
 } from "@/lib/supabase/escudo";
 import { inscreverCanalCampanha } from "@/lib/supabase/realtime";
+import type { CanalCampanha } from "@/lib/supabase/realtime";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
 import { itemIniciativaSchema, sessaoEscudoSchema } from "@/schemas/escudo";
 import type { Campanha } from "@/schemas/campanha";
@@ -60,6 +63,10 @@ export default function PaginaEscudo() {
   const [salvando, setSalvando] = useState(false);
   const [abaAtiva, setAbaAtiva] = useState<AbaEscudo>("iniciativa");
   const [statusCanal, setStatusCanal] = useState<"conectando" | "conectado" | "erro" | "desconectado">("conectando");
+  const [agentesVinculados, setAgentesVinculados] = useState<AgenteVinculadoEscudo[]>([]);
+  const [carregandoAgentes, setCarregandoAgentes] = useState(false);
+  const idsAgentesVinculadosRef = useRef<Set<string>>(new Set());
+  const canalCampanhaRef = useRef<CanalCampanha | null>(null);
 
   const sessao = useSessaoStore((estado) => estado.sessaoEscudo);
   const presentes = useSessaoStore((estado) => estado.presentes);
@@ -73,6 +80,27 @@ export default function PaginaEscudo() {
   const adicionarRolagem = useSessaoStore((estado) => estado.adicionarRolagem);
   const definirStatusConexao = useSessaoStore((estado) => estado.definirStatusConexao);
   const limparSessao = useSessaoStore((estado) => estado.limparSessao);
+
+  const recarregarAgentes = useCallback(async () => {
+    if (!campanhaId || !supabaseEstaConfigurado()) return;
+    setCarregandoAgentes(true);
+    const atribuicoes = await listarAtribuicoesCampanha(campanhaId);
+    if (!atribuicoes.ok) { setErro(atribuicoes.erro); setCarregandoAgentes(false); return; }
+    const ids = new Set(atribuicoes.dados.map((item) => item.agenteId));
+    idsAgentesVinculadosRef.current = ids;
+    if (ids.size === 0) { setAgentesVinculados([]); setCarregandoAgentes(false); return; }
+    try {
+      const cliente = criarClienteSupabaseNavegador();
+      const { data, error } = await cliente.from("agentes").select("id,dono_id,dados").in("id", [...ids]);
+      if (error) throw new Error(error.message);
+      setAgentesVinculados((data ?? []).flatMap((registro) => {
+        const agente = converterRegistroAgenteRealtime(registro, ids);
+        return agente ? [agente] : [];
+      }));
+    } catch (causa) {
+      setErro(causa instanceof Error ? causa.message : "Não foi possível atualizar os agentes vinculados.");
+    } finally { setCarregandoAgentes(false); }
+  }, [campanhaId]);
 
   const recarregarSessao = useCallback(async () => {
     if (!campanhaId) return;
@@ -156,6 +184,7 @@ export default function PaginaEscudo() {
           setErroAmeacas(ameacasResultado.erro);
         }
         setCarregandoAmeacas(false);
+        await recarregarAgentes();
 
         const inscricao = await inscreverCanalCampanha({
           campanhaId,
@@ -164,6 +193,20 @@ export default function PaginaEscudo() {
             const atualizada = converterSessaoRealtime(payload);
             if (atualizada) definirSessao(atualizada);
           },
+          aoAtualizarAgente(registro) {
+            const agente = converterRegistroAgenteRealtime(registro, idsAgentesVinculadosRef.current);
+            if (agente) setAgentesVinculados((atuais) => atuais.map((item) => item.id === agente.id ? agente : item));
+          },
+          aoAtualizarAmeaca(evento, registro) {
+            if (evento === "DELETE") {
+              const idExcluido = extrairIdExclusaoRealtime({ old: registro });
+              if (idExcluido) removerAmeaca(idExcluido);
+              return;
+            }
+            const ameaca = converterRegistroAmeacaRealtime(registro, campanhaId);
+            if (ameaca && (mestre || ameaca.visivelJogadores)) upsertAmeaca(ameaca);
+          },
+          aoOcultarAmeaca(ameacaId) { if (!mestre) removerAmeaca(ameacaId); },
           aoAtualizarPresenca(presenca) {
             const usuariosPresentes = Object.keys(presenca).map((userId) => ({ userId }));
             definirPresentes(usuariosPresentes);
@@ -183,6 +226,7 @@ export default function PaginaEscudo() {
         } else {
           await inscricao.dados.atualizarPresenca();
           canalAtual = inscricao.dados;
+          canalCampanhaRef.current = inscricao.dados;
         }
         setEstadoAcesso("pronto");
       } catch (causa) {
@@ -198,9 +242,10 @@ export default function PaginaEscudo() {
     return () => {
       ativo = false;
       if (canalAtual) void canalAtual.encerrar();
+      canalCampanhaRef.current = null;
       limparSessao();
     };
-  }, [campanhaId, definirAmeacas, definirCampanhaAtiva, definirPresentes, definirSessao, definirStatusConexao, limparSessao]);
+  }, [campanhaId, definirAmeacas, definirCampanhaAtiva, definirPresentes, definirSessao, definirStatusConexao, limparSessao, recarregarAgentes, removerAmeaca, upsertAmeaca]);
 
   useEffect(() => {
     if (estadoAcesso !== "pronto") return;
@@ -352,6 +397,8 @@ export default function PaginaEscudo() {
             </Cartao>
           </section>
 
+          {ehMestre ? <PainelAgentesEscudo agentes={agentesVinculados} carregando={carregandoAgentes} onAtualizar={recarregarAgentes} /> : null}
+
           <nav className="flex flex-wrap gap-2 border-b border-border pb-2" aria-label="Seções do Escudo">
             <Botao variante={abaAtiva === "iniciativa" ? "primario" : "contorno"} tamanho="sm"
               aria-pressed={abaAtiva === "iniciativa"} onClick={() => setAbaAtiva("iniciativa")}>
@@ -386,6 +433,7 @@ export default function PaginaEscudo() {
                 onAtualizarAmeacas={recarregarAmeacas}
                 onUpsertAmeaca={upsertAmeaca}
                 onRemoverAmeaca={removerAmeaca}
+                aoOcultarAmeaca={(ameacaId) => canalCampanhaRef.current?.notificarAmeacaOculta(ameacaId)}
                 onAdicionarNaIniciativa={adicionarAmeacaNaIniciativa}
                 onEnviarRolagem={enviarRolagemDeAmeaca}
               />
