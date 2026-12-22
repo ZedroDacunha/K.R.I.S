@@ -1,59 +1,99 @@
 /**
- * Artes do palco de escolha de Origem.
+ * Manifesto de artes do palco de escolha de Origem.
  *
- * Convenção de pastas (troque a extensão em **um** lugar só):
- * - fundo:     `/origens/fundos/<id>.jpg`
- * - personagem:`/origens/personagens/<id>.png` (recorte com transparência)
+ * **Por que um registro explícito:** o palco nunca monta caminho "no chute"
+ * (`/origens/fundos/${id}.jpg`). Se o arquivo não existisse, o navegador
+ * dispararia 404 vermelhos no DevTools a cada troca de origem. Aqui só entra o
+ * que existe de fato em `public/origens/`, conferido por teste
+ * (`tests/wizard/artesOrigem.test.ts` varre o disco).
  *
- * As artes entram aos poucos, então nada aqui garante que o arquivo exista: o
- * palco trata `onError` imagem a imagem (sem ícone de imagem quebrada) e cai
- * para um fundo atmosférico em CSS + silhueta discreta. Se um registro quiser
- * apontar para outro arquivo, basta preencher `arte` em `DefinicaoOrigem`
- * (`src/lib/regras/origens.ts`) — este módulo respeita a sobrescrita.
+ * Como plugar uma origem nova (1 entrada por vez):
+ * 1. salve o fundo em `public/origens/fundos/<id>.jpg` (ou `.webp`/`.png`);
+ * 2. salve o recorte em `public/origens/personagens/<id>.webp` (PNG/WebP **com
+ *    alfa real** — nunca fundo branco sólido: no palco escuro vira um retângulo);
+ * 3. acrescente uma entrada em `ARTES_ORIGENS` com o `id` do catálogo
+ *    (`src/lib/regras/origens.ts`);
+ * 4. rode `npm test` — o teste falha se algum caminho do manifesto não existir.
  *
- * Módulo puro (só monta strings e hashes): nenhum acesso ao DOM.
+ * Origem sem entrada no manifesto continua funcionando: o palco cai para o
+ * fundo atmosférico em CSS (matizado pelo acento) e para a silhueta com
+ * iniciais, sem nenhuma requisição de imagem.
+ *
+ * Módulo puro: só declaras caminhos, cores e nomes. Nenhum acesso ao DOM.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { buscarOrigemPorId } from "@/lib/regras/origens";
 
-/** Pasta dos fundos de palco (16:9, desfocados pela UI). */
-const PASTA_FUNDOS = "/origens/fundos";
-
-/** Pasta dos personagens (PNG com transparência, recorte vertical). */
-const PASTA_PERSONAGENS = "/origens/personagens";
-
-/** Extensão dos fundos — troque aqui para `webp`/`png` quando mudar o acervo. */
-const EXTENSAO_FUNDO = "jpg";
-
-/** Extensão das artes de personagem. */
-const EXTENSAO_PERSONAGEM = "png";
-
-/**
- * Acentos aceitos pelo palco (HSL puro, para casar com os tokens do tema).
- * Ordem estável: o mesmo id cai sempre no mesmo acento.
- */
-const ACENTOS = [
-  "268 88% 66%", // violeta (acento padrão)
-  "186 94% 52%", // ciano
-  "0 82% 58%", // sangue
-  "42 96% 56%", // conhecimento
-  "142 62% 52%", // perícia/verde
-  "210 38% 82%", // medo/gelo
-] as const;
-
-/** Artes resolvidas de uma Origem. */
-export interface ArtesOrigem {
-  /** URL do fundo de palco (pode não existir ainda). */
-  fundo: string;
-  /** URL do recorte do personagem (pode não existir ainda). */
-  personagem: string;
-  /** Acento em HSL puro usado no fallback de CSS. */
-  acento: string;
+/** Artes e ajustes visuais de uma Origem (todos os campos são opcionais). */
+export interface ArteOrigem {
+  /** Fundo de palco (widescreen). Ausente = fundo só em CSS. */
+  fundo?: string;
+  /** Recorte do personagem com transparência real. Ausente = silhueta. */
+  personagem?: string;
+  /**
+   * Enquadramento do recorte. Aceita CSS (`"center bottom"`) ou o atalho do
+   * Tailwind (`"object-bottom"`), normalizado por `posicaoComoCss`.
+   * Padrão do palco: `object-bottom`.
+   */
+  posicaoPersonagem?: string;
+  /** Cor de acento em RGB ("214, 158, 76") para brilho, borda e chips. */
+  acentoRgb?: string;
+  /** Foco do fundo no enquadramento widescreen (`"center 45%"`). */
+  posicaoFundo?: string;
+  /**
+   * Brilho do fundo (0–1) quando a arte é mais escura ou mais clara que o
+   * padrão do palco (0.55). Ausente = padrão. O `blur` e o `saturate` ficam
+   * por conta do palco; aqui só se ajusta a luz.
+   */
+  brilhoFundo?: number;
+  /** Texto alternativo descritivo do personagem. */
+  altPersonagem?: string;
 }
 
-/** Hash estável (djb2 simples) — só para escolher o acento. */
+/**
+ * Registro das origens com arte. A chave é sempre o `id` do catálogo
+ * (snake_case, sem acento) — o mesmo gravado em `progressao.origemId`.
+ */
+export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
+  academico: {
+    fundo: "/origens/fundos/academico.jpg",
+    personagem: "/origens/personagens/academico.webp",
+    posicaoFundo: "center 45%",
+    posicaoPersonagem: "bottom center",
+    // Âmbar da luminária da mesa no fundo do Acadêmico.
+    acentoRgb: "214, 158, 76",
+    altPersonagem:
+      "Ilustração de um professor de óculos ajeitando os vidros, paletó de tweed surrado e pasta de couro cheia de papéis sob o braço",
+  },
+  agente_de_saude: {
+    fundo: "/origens/fundos/agente_de_saude.jpg",
+    personagem: "/origens/personagens/agente_de_saude.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Enfermaria escura: sem levantar a luz, o biombo e o leito somem no preto.
+    brilhoFundo: 0.85,
+    // Verde-clínico das cortinas e da parede da enfermaria.
+    acentoRgb: "124, 190, 178",
+    altPersonagem:
+      "Ilustração de uma agente de saúde de scrub verde-cirúrgico e colete tático, estetoscópio no pescoço, lanterna e bolsa de atendimento na mão",
+  },
+};
+
+/**
+ * Acentos de reserva (RGB) para origens sem arte declarada.
+ * A escolha é determinística pelo id: a mesma origem sempre pega o mesmo tom.
+ */
+const ACENTOS_RESERVA = [
+  "168, 140, 220", // violeta
+  "96, 206, 220", // ciano
+  "220, 96, 104", // sangue
+  "226, 190, 96", // conhecimento
+  "104, 210, 150", // perícia
+  "176, 196, 214", // medo
+] as const;
+
+/** Hash estável (djb2) — só para sortear o acento de reserva. */
 function hashDoId(id: string): number {
   let hash = 5381;
   for (let indice = 0; indice < id.length; indice += 1) {
@@ -63,22 +103,59 @@ function hashDoId(id: string): number {
 }
 
 /**
- * Resolve as artes de uma Origem.
+ * Artes de uma Origem, ou `null` quando ela ainda não tem nenhuma.
  *
- * Aceita qualquer string (slug do catálogo, `"personalizada"` ou lixo): o que
- * não existir no catálogo usa as convenções de pasta mesmo assim, então uma
- * origem homebrew pode ganhar arte própria no futuro sem mudar código.
+ * `null` é o sinal para o palco **não** pedir imagem alguma (zero 404).
  */
-export function obterArtesOrigem(origemId: string): ArtesOrigem {
-  const id = (origemId ?? "").trim();
-  const definicao = buscarOrigemPorId(id);
-  const acento = ACENTOS[hashDoId(id || "origem") % ACENTOS.length];
+export function obterArteOrigem(origemId: string | null | undefined): ArteOrigem | null {
+  if (typeof origemId !== "string") return null;
+  const chave = origemId.trim();
+  if (chave.length === 0) return null;
+  return ARTES_ORIGENS[chave] ?? null;
+}
 
-  return {
-    fundo: definicao?.arte?.fundo ?? `${PASTA_FUNDOS}/${id}.${EXTENSAO_FUNDO}`,
-    personagem: definicao?.arte?.personagem ?? `${PASTA_PERSONAGENS}/${id}.${EXTENSAO_PERSONAGEM}`,
-    acento,
-  };
+/** `true` quando a origem tem pelo menos uma arte registrada. */
+export function temArteOrigem(origemId: string | null | undefined): boolean {
+  return obterArteOrigem(origemId) !== null;
+}
+
+/**
+ * Acento RGB da origem: o do manifesto quando existe, senão um tom estável
+ * derivado do id. Usado em gradientes, brilho e bordas.
+ */
+export function acentoRgbDaOrigem(origemId: string | null | undefined): string {
+  const doManifesto = obterArteOrigem(origemId)?.acentoRgb;
+  if (doManifesto && doManifesto.trim().length > 0) return doManifesto.trim();
+
+  const chave = typeof origemId === "string" && origemId.trim().length > 0 ? origemId.trim() : "origem";
+  return ACENTOS_RESERVA[hashDoId(chave) % ACENTOS_RESERVA.length];
+}
+
+/** Atalhos do Tailwind para `object-position` (aceitos em `posicaoPersonagem`). */
+const POSICOES_TAILWIND: Readonly<Record<string, string>> = {
+  "object-bottom": "bottom center",
+  "object-center": "center center",
+  "object-left": "left center",
+  "object-left-bottom": "left bottom",
+  "object-left-top": "left top",
+  "object-right": "right center",
+  "object-right-bottom": "right bottom",
+  "object-right-top": "right top",
+  "object-top": "top center",
+};
+
+/**
+ * Normaliza a posição da arte para CSS (`object-position`).
+ *
+ * Aceita o atalho do Tailwind (`"object-bottom"` → `"bottom center"`) e passa
+ * adiante qualquer valor de CSS (`"center 45%"`, `"50% 80%"`). Valor vazio ou
+ * inválido devolve `undefined` para a classe padrão do palco valer.
+ */
+export function posicaoComoCss(posicao?: string | null): string | undefined {
+  if (typeof posicao !== "string") return undefined;
+  const valor = posicao.trim();
+  if (valor.length === 0) return undefined;
+  return POSICOES_TAILWIND[valor] ?? valor;
 }
 
 /** Iniciais para a silhueta de fallback (ex.: "Teórico da Conspiração" → "TC"). */

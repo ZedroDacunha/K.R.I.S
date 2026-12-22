@@ -42,6 +42,45 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("Próxima origem");
   });
 
+  it("carrega a arte real do Acadêmico (fundo + personagem do manifesto)", () => {
+    const html = montar();
+
+    expect(html).toContain('src="/origens/fundos/academico.jpg"');
+    expect(html).toContain('src="/origens/personagens/academico.webp"');
+    // Alt descritivo vindo do manifesto, não um "img" decorativo vazio.
+    expect(html).toContain("paletó de tweed surrado");
+    // Enquadramento e acento declarados no manifesto.
+    expect(html).toContain("object-position:center 45%");
+    expect(html).toContain("object-position:bottom center");
+    expect(html).toContain("rgba(214, 158, 76");
+  });
+
+  it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
+    const desgarrado = buscarOrigemPorId("desgarrado")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), desgarrado));
+
+    expect(html).not.toContain("/origens/fundos/");
+    expect(html).not.toContain("/origens/personagens/");
+    // O palco segue completo com a silhueta de iniciais.
+    expect(html).toContain(">DE</span>");
+  });
+
+  it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
+    const medico = buscarOrigemPorId("agente_de_saude")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), medico));
+
+    expect(html).toContain('src="/origens/fundos/agente_de_saude.jpg"');
+    expect(html).toContain('src="/origens/personagens/agente_de_saude.webp"');
+    expect(html).toContain("colete tático");
+    // Recorte real no lugar da silhueta.
+    expect(html).not.toContain(">AS</span>");
+    expect(html).toContain("object-position:center 50%");
+    expect(html).toContain("object-position:bottom center");
+    expect(html).toContain("rgba(124, 190, 178");
+    // Luz própria do fundo escuro, sem perder blur nem dessaturação.
+    expect(html).toContain("filter:blur(5px) brightness(0.85) saturate(0.85)");
+  });
+
   it("abre direto na origem já escolhida (busca por origemId)", () => {
     const desgarrado = buscarOrigemPorId("desgarrado")!;
     const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), desgarrado));

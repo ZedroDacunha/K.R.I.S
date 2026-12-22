@@ -53,7 +53,12 @@ import type { DefinicaoOrigem, FrequenciaPoder } from "@/lib/regras/origens";
 import { calcularProgressao } from "@/lib/regras/progressao";
 import { normalizarTexto } from "@/lib/utils/texto";
 
-import { iniciaisOrigem, obterArtesOrigem } from "./artesOrigem";
+import {
+  acentoRgbDaOrigem,
+  iniciaisOrigem,
+  obterArteOrigem,
+  posicaoComoCss,
+} from "./artesOrigem";
 import { PERICIAS_DA_ORIGEM, aplicarOrigemPersonalizada, aplicarOrigemPronta } from "./estadoWizard";
 import type { PropsEtapaWizard } from "./tipos";
 
@@ -114,11 +119,11 @@ function indiceDaEscolha(origemId: string): number {
   return indice >= 0 ? indice : 0;
 }
 
-/** Fundo atmosférico do fallback, matizado pelo acento da origem. */
-function gradienteFallback(acento: string): string {
+/** Fundo atmosférico do fallback, matizado pelo acento RGB da origem. */
+function gradienteFallback(acentoRgb: string): string {
   return (
-    `radial-gradient(115% 85% at 18% 12%, hsl(${acento} / 0.30) 0%, transparent 58%),` +
-    `radial-gradient(90% 70% at 82% 88%, hsl(${acento} / 0.16) 0%, transparent 62%),` +
+    `radial-gradient(115% 85% at 18% 12%, rgba(${acentoRgb}, 0.30) 0%, transparent 58%),` +
+    `radial-gradient(90% 70% at 82% 88%, rgba(${acentoRgb}, 0.16) 0%, transparent 62%),` +
     "linear-gradient(155deg, hsl(240 10% 10%) 0%, hsl(240 12% 6%) 55%, hsl(240 14% 3%) 100%)"
   );
 }
@@ -130,26 +135,36 @@ function gradienteFallback(acento: string): string {
  * monta uma camada nova por cima e anima a anterior para fora (`saindo`).
  */
 function CamadaFundo({ origemId, saindo = false }: { origemId: string; saindo?: boolean }) {
-  const artes = obterArtesOrigem(origemId);
+  const arte = obterArteOrigem(origemId);
+  const acentoRgb = acentoRgbDaOrigem(origemId);
   const [falhou, setFalhou] = useState(false);
+  // Sem entrada no manifesto nada é requisitado: zero 404 no console.
+  const fundo = falhou ? undefined : arte?.fundo;
 
   return (
     <div
       aria-hidden="true"
       className={cn("absolute inset-0", saindo ? "palco-fundo-sai" : "palco-fundo-entra")}
     >
-      <div className="absolute inset-0" style={{ backgroundImage: gradienteFallback(artes.acento) }} />
+      <div className="absolute inset-0" style={{ backgroundImage: gradienteFallback(acentoRgb) }} />
       <div className="absolute inset-0 opacity-[0.035]" style={{ backgroundImage: TEXTURA }} />
-      {falhou ? null : (
+      {fundo ? (
         <img
-          src={artes.fundo}
+          src={fundo}
           alt=""
           draggable={false}
           decoding="async"
           onError={() => setFalhou(true)}
+          style={{
+            objectPosition: posicaoComoCss(arte?.posicaoFundo),
+            // A classe já traz 0.55; arte mais escura pede luz própria no manifesto.
+            ...(arte?.brilhoFundo
+              ? { filter: `blur(5px) brightness(${arte.brilhoFundo}) saturate(0.85)` }
+              : null),
+          }}
           className="h-full w-full scale-105 object-cover blur-[5px] brightness-[0.55] saturate-[0.85]"
         />
-      )}
+      ) : null}
     </div>
   );
 }
@@ -159,7 +174,7 @@ function SilhuetaPersonagem({ origem, acento }: { origem: DefinicaoOrigem; acent
   return (
     <div
       className="relative flex h-[17rem] w-[11.5rem] flex-col items-center justify-end rounded-t-[5.5rem] rounded-b-2xl border border-white/10 bg-gradient-to-b from-white/[0.07] via-white/[0.02] to-transparent sm:h-[20rem] sm:w-[13rem]"
-      style={{ boxShadow: `inset 0 -60px 70px -50px hsl(${acento} / 0.65)` }}
+      style={{ boxShadow: `inset 0 -60px 70px -50px rgba(${acento}, 0.65)` }}
     >
       <span
         aria-hidden="true"
@@ -174,19 +189,24 @@ function SilhuetaPersonagem({ origem, acento }: { origem: DefinicaoOrigem; acent
 
 /** Arte do personagem (PNG transparente) ou a silhueta de fallback. */
 function ArtePersonagem({ origem }: { origem: DefinicaoOrigem }) {
-  const artes = obterArtesOrigem(origem.id);
+  const arte = obterArteOrigem(origem.id);
+  const acento = acentoRgbDaOrigem(origem.id);
   const [falhou, setFalhou] = useState(false);
 
-  if (falhou) return <SilhuetaPersonagem origem={origem} acento={artes.acento} />;
+  // Sem arte no manifesto (ou arquivo removido depois): silhueta, nunca <img>.
+  if (!arte?.personagem || falhou) {
+    return <SilhuetaPersonagem origem={origem} acento={acento} />;
+  }
 
   return (
     <img
-      src={artes.personagem}
-      alt=""
+      src={arte.personagem}
+      alt={arte.altPersonagem ?? `Ilustração da origem ${origem.nome}`}
       draggable={false}
       decoding="async"
       onError={() => setFalhou(true)}
       style={{
+        objectPosition: posicaoComoCss(arte.posicaoPersonagem),
         maskImage: "linear-gradient(to bottom, #000 76%, transparent 100%)",
         WebkitMaskImage: "linear-gradient(to bottom, #000 76%, transparent 100%)",
       }}
@@ -212,7 +232,7 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
   const inicioSwipe = useRef<{ x: number; y: number } | null>(null);
 
   const origem = ORIGENS_OP_1E[indice] ?? ORIGENS_OP_1E[0];
-  const artes = useMemo(() => obterArtesOrigem(origem.id), [origem.id]);
+  const acentoRgb = acentoRgbDaOrigem(origem.id);
 
   /** Impacto automático no motor (só leitura, nada é recalculado aqui). */
   const impacto = useMemo(() => {
@@ -278,8 +298,9 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
 
     for (const deslocamento of [-1, 1]) {
       const vizinha = ORIGENS_OP_1E[(indice + deslocamento + TOTAL_ORIGENS) % TOTAL_ORIGENS];
-      const vizinhas = obterArtesOrigem(vizinha.id);
-      for (const url of [vizinhas.fundo, vizinhas.personagem]) {
+      const arte = obterArteOrigem(vizinha.id);
+      for (const url of [arte?.fundo, arte?.personagem]) {
+        if (!url) continue;
         const imagem = new window.Image();
         imagem.src = url;
       }
@@ -735,7 +756,13 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/12 bg-black/45 p-3 backdrop-blur-sm">
+                <div
+                  className="rounded-xl border bg-black/45 p-3 backdrop-blur-sm"
+                  style={{
+                    borderColor: `rgba(${acentoRgb}, 0.24)`,
+                    boxShadow: `inset 0 1px 0 rgba(${acentoRgb}, 0.10)`,
+                  }}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-semibold text-white">{origem.poder.nome}</p>
                     <div className="flex items-center gap-1.5">

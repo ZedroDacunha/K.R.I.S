@@ -1,0 +1,49 @@
+Artes das Origens — K.R.I.S
+===========================
+
+Ilustrações do palco de escolha de Origem (o "carrossel" de uma origem por vez).
+São artes do próprio projeto, geradas/assistidas por inteligência artificial a
+partir de material do autor. Não há obra de terceiro, personagem licenciado nem
+trecho de texto do livro: são ilustrações genéricas de arquétipos.
+
+Estrutura
+---------
+  fundos/<id>.jpg        imagem de palco, widescreen (1344x756 ou maior)
+  personagens/<id>.webp  recorte do arquétipo, COM TRANSPARÊNCIA REAL
+
+O <id> é sempre o slug do catálogo em `src/lib/regras/origens.ts` (snake_case,
+sem acento) — o mesmo gravado em `progressao.origemId`. Ex.: `academico`.
+
+O palco não adivinha caminho
+----------------------------
+Nada é carregado "no chute" (`/origens/fundos/${id}.jpg`). O palco lê o
+manifesto em `src/components/wizard/artesOrigem.ts`, e só requisita o que está
+declarado ali. Origem sem entrada no manifesto cai para o fundo atmosférico em
+CSS e para a silhueta com iniciais — sem nenhuma requisição e sem 404 no
+console. Um teste (`tests/wizard/artesOrigem.test.ts`) falha se algum caminho do
+manifesto não existir no disco.
+
+Como adicionar uma origem (1 entrada por vez)
+---------------------------------------------
+1. Coloque o fundo em `fundos/<id>.jpg` e o recorte em
+   `personagens/<id>.webp`.
+2. Confira que o recorte tem alfa real: se o fundo vier branco sólido, remova só
+   a área conectada às bordas externas (flood-fill com tolerância suave e
+   feather). Color-key global apaga olhos, reflexo dos óculos e páginas do
+   caderno — não use. `mix-blend-multiply` também não: no palco escuro o branco
+   vira um retângulo visível.
+3. Acrescente a entrada em `ARTES_ORIGENS` com `fundo`, `personagem`,
+   `posicaoFundo`, `posicaoPersonagem`, `acentoRgb` e `altPersonagem`.
+   Se o fundo for muito escuro (ou claro) para o palco, use `brilhoFundo`
+   (0 a 1; o padrão é 0,55). Só o `brilhoFundo` é ajustável — o `blur` e a
+   dessaturação são do palco, para todas as artes ficarem coesas.
+4. Rode `npm test`.
+
+Formato e peso
+--------------
+Fundo: JPEG qualidade ~86 (mozjpeg) ou WebP. Personagem: **WebP com alfa**
+(PNG com canal alfa real custa ~6x mais bytes pelo mesmo resultado). Alvo:
+fundo até ~250 KB, personagem até ~200 KB. Os originais ficam fora do
+repositório.
+
+Projeto de fã não oficial, gratuito e sem monetização.
