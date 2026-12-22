@@ -3,11 +3,15 @@
 /**
  * Mandala dos 5 atributos (Tela 1 do Wizard).
  *
- * Usa a arte `/atributos/pentagrama-atributos.png` como base e sobrepõe um
- * controle limpo em cada posição: número grande editável (clique ou setas
- * ↑/↓) e botões discretos `−`/`+`. Se a imagem ainda não existir em
- * `public/atributos/`, o componente troca sozinho por um SVG geométrico
- * minimalista e passa a exibir os rótulos dos atributos.
+ * Usa a arte `/atributos/pentagrama-atributos.png` (1024×1024, fundo preto
+ * puro) como base e sobrepõe um controle limpo na área livre de cada círculo:
+ * número grande editável (clique ou setas ↑/↓) e botões discretos `−`/`+`.
+ * A arte já traz os nomes dos atributos, então os rótulos só aparecem no
+ * fallback SVG (controlado por `ocultarRotulosSobreImagem`).
+ *
+ * As posições de `POSICOES_ATRIBUTOS` foram calibradas nos círculos da arte
+ * (canto superior interno de cada círculo, sobre o espaço vazio). Se a imagem
+ * for recortada de outro jeito, basta ajustar esses 5 pares de `%`.
  *
  * Nenhuma fórmula aqui: os limites `[MIN_INICIAL_ATRIBUTO, MAX_INICIAL_ATRIBUTO]`
  * vêm de `src/lib/dados/atributos.ts` e a reserva de pontos é conferida pela
@@ -30,18 +34,21 @@ import type { ChaveAtributo } from "@/lib/dados/atributos";
 /** Caminho público da arte da mandala (pasta `public/atributos`). */
 export const CAMINHO_IMAGEM_MANDALA = "/atributos/pentagrama-atributos.png";
 
+/** Raio dos círculos da arte, em `%` do lado do contêiner quadrado. */
+export const RAIO_CIRCULO_ATRIBUTO = 10.7;
+
 /**
- * Posição de cada atributo sobre a arte, em `%` de `left`/`top` do contêiner
- * quadrado. Ajuste fino manual caso o recorte da imagem mude.
+ * Centro de cada controle sobre a arte, em `%` de `left`/`top` do contêiner
+ * quadrado — calibrado nos círculos de `pentagrama-atributos.png`.
  */
 export const POSICOES_ATRIBUTOS: Readonly<
   Record<ChaveAtributo, { left: number; top: number }>
 > = {
-  agi: { left: 50, top: 23 },
-  for: { left: 21, top: 43 },
-  int: { left: 79, top: 43 },
-  pre: { left: 32, top: 77 },
-  vig: { left: 68, top: 77 },
+  agi: { left: 46.8, top: 21.6 },
+  for: { left: 21.5, top: 39.9 },
+  int: { left: 72.8, top: 39.7 },
+  pre: { left: 29.7, top: 69.9 },
+  vig: { left: 63.5, top: 69.9 },
 };
 
 export interface PropsMandalaAtributos {
@@ -70,7 +77,7 @@ interface PropsControleAtributo {
   onAlterar: (chave: ChaveAtributo, valor: number) => void;
 }
 
-/** Número grande editável + botões `−`/`+` sobre um vértice da mandala. */
+/** Número grande editável + botões `−`/`+` dentro de um círculo da mandala. */
 function ControleAtributo({
   chave,
   rotulo,
@@ -100,14 +107,14 @@ function ControleAtributo({
   };
 
   const classeBotao =
-    "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border/70 " +
+    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border/70 sm:h-6 sm:w-6 " +
     "text-muted-foreground transition-all duration-200 hover:border-accent/60 hover:text-accent " +
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
-    "disabled:cursor-not-allowed disabled:opacity-30 sm:h-7 sm:w-7 " +
+    "disabled:cursor-not-allowed disabled:opacity-30 " +
     "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100";
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="relative flex flex-col items-center">
       <div className="flex items-center gap-0.5 sm:gap-1">
         <button
           type="button"
@@ -116,7 +123,7 @@ function ControleAtributo({
           onClick={() => definir(valor - 1)}
           className={classeBotao}
         >
-          <Minus aria-hidden="true" className="h-3 w-3" />
+          <Minus aria-hidden="true" className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
         </button>
 
         <input
@@ -149,9 +156,9 @@ function ControleAtributo({
           }}
           onBlur={() => setTexto(String(valor))}
           className={cn(
-            "w-7 shrink-0 border-0 border-b bg-transparent pb-0.5 text-center",
+            "w-7 shrink-0 border-0 border-b bg-transparent pb-0.5 text-center sm:w-8",
             "font-[var(--font-mono)] text-2xl font-semibold leading-none tabular-nums",
-            "outline-none transition-colors focus:border-accent sm:w-8 sm:text-3xl md:text-4xl",
+            "outline-none transition-colors focus:border-accent sm:text-3xl",
             valor === 0
               ? "border-estado-sobrecarga text-estado-sobrecarga"
               : "border-foreground/70 text-foreground"
@@ -165,13 +172,13 @@ function ControleAtributo({
           onClick={() => definir(valor + 1)}
           className={classeBotao}
         >
-          <Plus aria-hidden="true" className="h-3 w-3" />
+          <Plus aria-hidden="true" className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
         </button>
       </div>
 
       {mostrarRotulo ? (
-        <p className="mt-1 text-center text-[9px] uppercase leading-none tracking-[0.18em] text-muted-foreground">
-          {rotulo} / {chave.toUpperCase()}
+        <p className="absolute left-1/2 top-full mt-1 w-32 -translate-x-1/2 text-center text-[9px] uppercase leading-none tracking-[0.18em] text-muted-foreground">
+          {rotulo}
         </p>
       ) : null}
     </div>
@@ -180,37 +187,14 @@ function ControleAtributo({
 
 /** Fallback geométrico exibido enquanto a arte PNG não está disponível. */
 function MandalaFallback() {
+  const deslocamentoCentro = 4.5;
+
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 100 100"
       className="pointer-events-none absolute inset-0 h-full w-full text-accent/45"
     >
-      <polygon
-        points="50,23 79,43 68,77 32,77 21,43"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="0.5"
-        opacity="0.7"
-      />
-      <polygon
-        points="50,23 68,77 21,43 79,43 32,77"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="0.3"
-        opacity="0.3"
-      />
-      <circle cx="50" cy="50" r="15" fill="none" stroke="currentColor" strokeWidth="0.5" opacity="0.6" />
-      <circle
-        cx="50"
-        cy="50"
-        r="18.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="0.3"
-        strokeDasharray="1 2"
-        opacity="0.5"
-      />
       <circle
         cx="50"
         cy="50"
@@ -221,40 +205,34 @@ function MandalaFallback() {
         strokeDasharray="6 3"
         opacity="0.3"
       />
+      <circle cx="50" cy="50" r="18" fill="none" stroke="currentColor" strokeWidth="0.4" opacity="0.45" />
       <text
         x="50"
-        y="49"
+        y="49.5"
         textAnchor="middle"
-        fontSize="3.4"
-        letterSpacing="1.1"
+        fontSize="3.2"
+        letterSpacing="1"
         fill="currentColor"
-        opacity="0.75"
+        opacity="0.7"
       >
         ATRIBUTOS
       </text>
-      <text
-        x="50"
-        y="54.5"
-        textAnchor="middle"
-        fontSize="2.2"
-        letterSpacing="0.6"
-        fill="currentColor"
-        opacity="0.45"
-      >
-        K.R.I.S
-      </text>
-      {ATRIBUTOS.map(({ chave }) => (
-        <circle
-          key={chave}
-          cx={POSICOES_ATRIBUTOS[chave].left}
-          cy={POSICOES_ATRIBUTOS[chave].top}
-          r="7.5"
-          fill="hsl(var(--card))"
-          stroke="currentColor"
-          strokeWidth="0.4"
-          opacity="0.85"
-        />
-      ))}
+
+      {ATRIBUTOS.map(({ chave }) => {
+        const { left, top } = POSICOES_ATRIBUTOS[chave];
+        return (
+          <circle
+            key={chave}
+            cx={left}
+            cy={top + deslocamentoCentro}
+            r={RAIO_CIRCULO_ATRIBUTO}
+            fill="hsl(var(--card) / 0.55)"
+            stroke="currentColor"
+            strokeWidth="0.45"
+            opacity="0.9"
+          />
+        );
+      })}
     </svg>
   );
 }
@@ -276,7 +254,7 @@ export function MandalaAtributos({
   return (
     <div
       className={cn(
-        "relative mx-auto aspect-square w-full max-w-[420px] select-none",
+        "relative mx-auto aspect-square w-full max-w-[440px] select-none",
         className
       )}
     >
