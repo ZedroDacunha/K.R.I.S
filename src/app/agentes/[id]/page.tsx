@@ -12,6 +12,12 @@
  *    máximos vitais de `calcularVitaisMaximos` (motor puro);
  *  - o estado em memória nunca é descartado por falha de validação/gravação —
  *    o erro aparece em PT-BR e o usuário pode salvar de novo;
+ *  - salvamento, nuvem e ações secundárias vivem no menu `Opções`
+ *    (`MenuOpcoesFicha`), então o topo da ficha fica limpo;
+ *  - auto-envio na nuvem é preferência do usuário: padrão **ligado** quando o
+ *    Supabase está configurado e há sessão, sempre respeitando um "false"
+ *    salvo; o envio só é agendado depois de uma edição real (nunca ao abrir) e
+ *    jamais reverte/atrapalha o salvamento local no IndexedDB;
  *  - layout responsivo em três degraus, sem sobreposição horizontal:
  *    `< lg` uma coluna com abas; `lg` duas colunas (atributos + abas com
  *    perícias); `xl`/`2xl` três colunas (atributos, perícias e abas);
@@ -25,7 +31,7 @@
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -49,19 +55,26 @@ import { AbaPericias } from "@/components/ficha/AbaPericias";
 import { AbaRituais } from "@/components/ficha/AbaRituais";
 import { CabecalhoFicha } from "@/components/ficha/CabecalhoFicha";
 import { FichaImpressao } from "@/components/ficha/FichaImpressao";
-import type { StatusSalvamento } from "@/components/ficha/CabecalhoFicha";
+import { MenuOpcoesFicha } from "@/components/ficha/MenuOpcoesFicha";
+import type { StatusNuvem, StatusSalvamento } from "@/components/ficha/MenuOpcoesFicha";
 import { PainelAtributosProgressao } from "@/components/ficha/PainelAtributosProgressao";
 import { RollDrawer } from "@/components/roll/RollDrawer";
-import { AvisoEstado, Botao, Cartao, cn } from "@/components/ui/controles";
+import { AvisoEstado, Cartao, cn } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { baixarFichaJson } from "@/lib/db/exportar";
 import { excluirFicha } from "@/lib/db/fichas";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
-import { contarRegrasOpcionaisAtivas, REGRAS_OPCIONAIS_PADRAO, resolverRegrasOpcionaisEfetivas } from "@/lib/regras/opcionais";
+import {
+  contarRegrasOpcionaisAtivas,
+  REGRAS_OPCIONAIS_PADRAO,
+  resolverRegrasOpcionaisEfetivas,
+} from "@/lib/regras/opcionais";
 import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 import { carregarRegrasEfetivasFicha } from "@/lib/config/regrasOpcionaisStorage";
 import { notificarRolagemPortraitLocal } from "@/lib/portrait/config";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
+import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
+import { enviarFichaParaNuvem } from "@/lib/supabase/sincronizacao";
 import { useFichaStore } from "@/store/fichaStore";
 import { useRolagemStore } from "@/store/rolagemStore";
 
@@ -96,6 +109,14 @@ const ABAS_XL: readonly IdAba[] = ABAS_PAINEL.filter((id) => id !== "pericias");
 /** Espera do autosave (ms). */
 const ESPERA_AUTOSAVE = 500;
 
+/** Espera do envio automático para a nuvem depois da gravação local (ms). */
+const ESPERA_AUTOSYNC = 1500;
+
+/** Chave da preferência de auto-envio por ficha. */
+function chaveAutoSync(idFicha: string): string {
+  return `kris:auto-sync:${idFicha}`;
+}
+
 /** Ficha interativa completa. */
 export default function PaginaAgentePorId() {
   const parametros = useParams<{ id: string | string[] }>();
@@ -124,9 +145,20 @@ export default function PaginaAgentePorId() {
   const [excluindo, setExcluindo] = useState(false);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [painelRegrasAberto, setPainelRegrasAberto] = useState(false);
+  const [identidadeAberta, setIdentidadeAberta] = useState(false);
   const [regrasGlobais, setRegrasGlobais] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
   const [overrideRegrasFicha, setOverrideRegrasFicha] = useState<RegrasOpcionais | null>(null);
   const [regrasEfetivas, setRegrasEfetivas] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
+
+  // Nuvem: sessão, preferência de auto-envio e último resultado do envio.
+  const [usuarioId, setUsuarioId] = useState<string | null>(null);
+  const [statusNuvem, setStatusNuvem] = useState<StatusNuvem>("oculto");
+  const [erroNuvem, setErroNuvem] = useState<string | null>(null);
+  const [autoEnviarNuvem, setAutoEnviarNuvem] = useState(false);
+
+  const houveEdicaoRef = useRef(false);
+  const fichaAtualRef = useRef(ficha);
+  fichaAtualRef.current = ficha;
 
   useEffect(() => {
     const carregadas = carregarRegrasEfetivasFicha(id);
@@ -159,6 +191,111 @@ export default function PaginaAgentePorId() {
 
     return () => clearTimeout(temporizador);
   }, [ficha, salva, salvarFichaAtual]);
+
+  // Sessão + preferência de auto-envio (padrão ligado quando há sessão).
+  useEffect(() => {
+    setUsuarioId(null);
+    setStatusNuvem("oculto");
+    setErroNuvem(null);
+    setAutoEnviarNuvem(false);
+    houveEdicaoRef.current = false;
+
+    if (!supabaseEstaConfigurado()) return;
+
+    let ativo = true;
+    void criarClienteSupabaseNavegador()
+      .auth.getUser()
+      .then(({ data, error }) => {
+        if (!ativo) return;
+        const autenticado = !error && Boolean(data.user);
+        if (!autenticado || !data.user) {
+          setStatusNuvem("oculto");
+          return;
+        }
+        setUsuarioId(data.user.id);
+        setStatusNuvem("pronto");
+
+        // Sem chave salva = padrão ligado; "false" explícito é respeitado.
+        let preferencia = true;
+        try {
+          const salvo = window.localStorage.getItem(chaveAutoSync(id));
+          if (salvo !== null) preferencia = salvo !== "false";
+        } catch {
+          /* localStorage indisponível: mantém o padrão desta sessão. */
+        }
+        setAutoEnviarNuvem(preferencia);
+      })
+      .catch(() => {
+        if (!ativo) return;
+        setUsuarioId(null);
+        setStatusNuvem("oculto");
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [id]);
+
+  // Marca que existiu edição real do usuário (o envio nunca parte da abertura).
+  useEffect(() => {
+    if (!salva) houveEdicaoRef.current = true;
+  }, [salva]);
+
+  /** Envia a ficha atual para a nuvem sem nunca mexer no estado local. */
+  const enviarParaNuvem = useCallback(async (): Promise<{ ok: boolean; erro?: string }> => {
+    const atual = fichaAtualRef.current;
+    if (!atual) return { ok: false, erro: "Nenhuma ficha aberta para enviar." };
+    if (!usuarioId) return { ok: false, erro: "Entre na sua conta para enviar para a nuvem." };
+
+    setStatusNuvem("enviando");
+    setErroNuvem(null);
+
+    try {
+      const resultado = await enviarFichaParaNuvem(atual);
+      if (resultado.ok) {
+        houveEdicaoRef.current = false;
+        setStatusNuvem("sincronizado");
+        return { ok: true };
+      }
+      setStatusNuvem("erro");
+      setErroNuvem(resultado.erro);
+      return { ok: false, erro: resultado.erro };
+    } catch (causa) {
+      const mensagem =
+        causa instanceof Error
+          ? causa.message
+          : "Não foi possível enviar a ficha para a nuvem.";
+      setStatusNuvem("erro");
+      setErroNuvem(mensagem);
+      return { ok: false, erro: mensagem };
+    }
+  }, [usuarioId]);
+
+  // Auto-envio: só depois de uma edição real e da gravação local concluir.
+  useEffect(() => {
+    if (!usuarioId || !autoEnviarNuvem) return;
+    if (!salva || salvando) return;
+    if (!houveEdicaoRef.current) return;
+
+    const temporizador = window.setTimeout(() => {
+      void enviarParaNuvem();
+    }, ESPERA_AUTOSYNC);
+
+    return () => window.clearTimeout(temporizador);
+  }, [salva, salvando, autoEnviarNuvem, usuarioId, ficha, enviarParaNuvem]);
+
+  const alternarAutoEnviar = useCallback(
+    (ativado: boolean) => {
+      setAutoEnviarNuvem(ativado);
+      try {
+        window.localStorage.setItem(chaveAutoSync(id), ativado ? "true" : "false");
+      } catch {
+        /* Preferência permanece apenas nesta sessão. */
+      }
+      if (!ativado) setStatusNuvem("pronto");
+    },
+    [id]
+  );
 
   // Grava alterações pendentes ao sair da página (navegação/unmount).
   useEffect(() => {
@@ -432,16 +569,31 @@ export default function PaginaAgentePorId() {
           ficha={fichaExibida}
           resumoDerivados={derivados}
           vitaisCalculados={vitaisCalculados}
-          statusSalvamento={statusSalvamento}
-          erroSalvamento={erro}
           onAtualizar={atualizarFicha}
-          onSalvarManual={() => void salvarFichaAtual()}
-          onExportarJson={exportar}
-          onAbrirExclusao={() => setConfirmandoExclusao(true)}
-          onAbrirRolagens={abrirGaveta}
-          regrasAtivasCount={contarRegrasOpcionaisAtivas(regrasEfetivas)}
-          aoAbrirRegras={() => setPainelRegrasAberto(true)}
+          identidadeAberta={identidadeAberta}
+          aoAlternarIdentidade={() => setIdentidadeAberta((valor) => !valor)}
           modoReservaAlternativa={regrasEfetivas.exibirModoReservaAlternativa}
+          menuOpcoes={
+            <MenuOpcoesFicha
+              ficha={fichaExibida}
+              statusSalvamento={statusSalvamento}
+              erroSalvamento={erro}
+              nuvemDisponivel={Boolean(usuarioId)}
+              usuarioId={usuarioId}
+              statusNuvem={statusNuvem}
+              erroNuvem={erroNuvem}
+              autoEnviarNuvem={autoEnviarNuvem}
+              onAlternarAutoEnviar={alternarAutoEnviar}
+              onSalvarAgora={() => void salvarFichaAtual()}
+              onEnviarNuvem={enviarParaNuvem}
+              onEditarIdentidade={() => setIdentidadeAberta(true)}
+              onAbrirRegras={() => setPainelRegrasAberto(true)}
+              onExportarJson={exportar}
+              onAbrirRolagens={abrirGaveta}
+              onAbrirExclusao={() => setConfirmandoExclusao(true)}
+              regrasAtivasCount={contarRegrasOpcionaisAtivas(regrasEfetivas)}
+            />
+          }
         />
 
         {/* Mobile e tablet: uma coluna com abas */}
@@ -539,8 +691,9 @@ export default function PaginaAgentePorId() {
         onConfirmar={() => void confirmarExclusao()}
         onCancelar={() => setConfirmandoExclusao(false)}
       >
-        Dica: o botão <strong className="text-foreground">Exportar JSON</strong> no cabeçalho baixa
-        uma cópia completa antes da exclusão.
+        Dica: o botão <strong className="text-foreground">Exportar JSON</strong> em{" "}
+        <strong className="text-foreground">Opções</strong> baixa uma cópia completa antes da
+        exclusão.
       </ModalConfirmacao>
     </div>
     <FichaImpressao ficha={ficha} />

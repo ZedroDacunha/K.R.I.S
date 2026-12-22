@@ -153,7 +153,6 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
   return (
     <Cartao
       titulo={`Habilidades & Poderes (${ficha.habilidades.length})`}
-      descricao="Conteúdo preenchido por você. Use a referência de página para apontar ao material que possui."
       espacamento="compacto"
       acoes={
         rascunho ? (
@@ -273,10 +272,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
 
         {ficha.habilidades.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-4 text-center">
-            <p className="text-sm text-muted-foreground">
-              Nenhuma habilidade registrada. Adicione as suas para acompanhar custos de PE em
-              sessão.
-            </p>
+            <p className="text-sm text-muted-foreground">Nenhuma habilidade registrada.</p>
             <Botao tamanho="sm" className="mt-3" onClick={abrirNovo}>
               <Plus aria-hidden="true" className="h-3.5 w-3.5" />
               Nova habilidade
@@ -352,10 +348,6 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
           </ul>
         )}
 
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
-          As habilidades são textos seus: nada de conteúdo oficial é embutido pelo app. A
-          referência de página serve para localizar o trecho no material que você já possui.
-        </p>
       </div>
 
       <ModalConfirmacao

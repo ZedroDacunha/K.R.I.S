@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 
 import { cn } from "@/components/ui/controles";
 
@@ -129,12 +129,20 @@ export function BarraVital({
       </div>
 
       {onAlterarTemporario || onAlterarMaximo ? (
-        <div className="pt-0.5">
-          <button type="button" aria-expanded={ajustesAbertos} aria-controls={`${id}-ajustes`} onClick={() => setAjustesAbertos((valor) => !valor)} className="tab-link inline-flex min-h-9 items-center gap-1.5 text-[10px] text-muted-foreground hover:text-foreground">
-            <SlidersHorizontal aria-hidden="true" className="h-3 w-3" />
-            Ajustes finos
-            <ChevronDown aria-hidden="true" className={cn("seta-acordeao h-3 w-3", ajustesAbertos && "rotate-180")} />
-          </button>
+        <div className="space-y-0.5">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              aria-expanded={ajustesAbertos}
+              aria-controls={`${id}-ajustes`}
+              aria-label="Temporário e sobrescrever máximo"
+              title="Temporário e sobrescrever máximo"
+              onClick={() => setAjustesAbertos((valor) => !valor)}
+              className="btn-tatil inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+          </div>
           <div id={`${id}-ajustes`} data-aberto={ajustesAbertos} className="acordeao">
             <div className="acordeao-conteudo">
               <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-background p-2">

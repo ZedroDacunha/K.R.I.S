@@ -215,7 +215,6 @@ export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaComb
   return (
     <Cartao
       titulo={`Combate (${ficha.ataques.length})`}
-      descricao={`Ataques criados por você. No crítico, ${regrasOpcionais?.criticoMultiplicaBonusFixo ? "dados e bônus fixos são multiplicados" : "apenas os dados são multiplicados; bônus fixos permanecem iguais"}.`}
       espacamento="compacto"
       acoes={
         rascunho ? (
@@ -318,9 +317,7 @@ export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaComb
 
         {ficha.ataques.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-4 text-center">
-            <p className="text-sm text-muted-foreground">
-              Nenhum ataque cadastrado. Crie um ataque seu ou use o exemplo fictício abaixo.
-            </p>
+            <p className="text-sm text-muted-foreground">Nenhum ataque</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <Botao tamanho="sm" onClick={abrirNovo}>
                 <Plus aria-hidden="true" className="h-3.5 w-3.5" />
