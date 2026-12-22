@@ -24,7 +24,7 @@ import {
 import type { ChaveAtributo } from "@/lib/dados/atributos";
 import { validarCriacaoAtributos } from "@/lib/regras/atributos";
 
-import { MandalaAtributos } from "./MandalaAtributos";
+import { MandalaAtributos } from "@/components/atributos/MandalaAtributos";
 import type { PropsEtapaWizard } from "./tipos";
 
 /** Tela 1 — mandala dos atributos com faixa mínima de status. */
@@ -98,9 +98,11 @@ export function EtapaAtributos({ rascunho, atualizar }: PropsEtapaWizard) {
       </div>
 
       <MandalaAtributos
+        modo="criacao"
         atributos={rascunho.atributos}
         onAlterar={alterarAtributo}
         bloqueadoAumentar={validacao.pontosRestantes <= 0}
+        className="max-w-[420px]"
       />
     </div>
   );
