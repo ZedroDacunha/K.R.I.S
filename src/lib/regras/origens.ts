@@ -79,16 +79,12 @@ export interface ModificadoresAutomaticosOrigem {
 }
 
 /**
- * Sobrescrita opcional das artes do palco (convenção em
- * `src/components/wizard/artesOrigem.ts`). Preenchido só quando a arte foge da
- * pasta padrão — o palco trata arquivo ausente sem quebrar a imagem.
+ * Definição completa de uma Origem pronta.
+ *
+ * As artes do palco **não** ficam aqui: elas vivem no manifesto
+ * `src/components/wizard/artesOrigem.ts`, indexado pelo `id`, para o domínio
+ * seguir puro (regras) e o palco nunca requisitar caminho inexistente.
  */
-export interface ArteOrigem {
-  fundo?: string;
-  personagem?: string;
-}
-
-/** Definição completa de uma Origem pronta. */
 export interface DefinicaoOrigem {
   /** Slug em snake_case, sem acento (chave estável em `progressao.origemId`). */
   id: string;
@@ -109,8 +105,6 @@ export interface DefinicaoOrigem {
   poder: PoderOrigem;
   /** Bônus puros lidos pelo motor; ausente = nenhum. */
   modificadoresAutomaticos?: ModificadoresAutomaticosOrigem;
-  /** Artes próprias do palco; ausente = convenção de pastas. */
-  arte?: ArteOrigem;
 }
 
 /** Id reservado para origem criada pelo próprio jogador. */

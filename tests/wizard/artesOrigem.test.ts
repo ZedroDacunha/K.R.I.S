@@ -1,43 +1,102 @@
+import { existsSync, statSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import { iniciaisOrigem, obterArtesOrigem } from "@/components/wizard/artesOrigem";
+import {
+  ARTES_ORIGENS,
+  acentoRgbDaOrigem,
+  iniciaisOrigem,
+  obterArteOrigem,
+  posicaoComoCss,
+  temArteOrigem,
+} from "@/components/wizard/artesOrigem";
+import { ORIGENS_OP_1E } from "@/lib/regras/origens";
 
-describe("artes do palco de origem", () => {
-  it("monta as URLs pela convenção de pastas", () => {
-    const artes = obterArtesOrigem("desgarrado");
+const RAIZ_PUBLIC = join(process.cwd(), "public");
 
-    expect(artes.fundo).toBe("/origens/fundos/desgarrado.jpg");
-    expect(artes.personagem).toBe("/origens/personagens/desgarrado.png");
-    expect(artes.acento).toMatch(/^\d{1,3} \d{1,3}% \d{1,3}%$/);
+/** Caminho absoluto no disco para uma URL pública ("/origens/x.jpg"). */
+function caminhoNoDisco(url: string): string {
+  return join(RAIZ_PUBLIC, url.replace(/^\//, ""));
+}
+
+describe("manifesto de artes das origens", () => {
+  it("declara o Acadêmico com fundo, personagem, acento e alt", () => {
+    const arte = obterArteOrigem("academico");
+
+    expect(arte).not.toBeNull();
+    expect(arte?.fundo).toBe("/origens/fundos/academico.jpg");
+    expect(arte?.personagem).toBe("/origens/personagens/academico.webp");
+    expect(arte?.posicaoFundo).toBe("center 45%");
+    expect(arte?.posicaoPersonagem).toBe("bottom center");
+    expect(arte?.acentoRgb).toMatch(/^\d{1,3}, \d{1,3}, \d{1,3}$/);
+    expect(arte?.altPersonagem?.length ?? 0).toBeGreaterThan(20);
   });
 
-  it("aceita ids fora do catálogo sem quebrar (homebrew e vazio)", () => {
-    expect(obterArtesOrigem("minha_origem").fundo).toBe("/origens/fundos/minha_origem.jpg");
-    expect(obterArtesOrigem("").personagem).toBe("/origens/personagens/.png");
+  it("não inventa caminho para origem sem arte (zero 404)", () => {
+    // Origem do catálogo ainda sem ilustração: nada é requisitado.
+    expect(obterArteOrigem("desgarrado")).toBeNull();
+    expect(obterArteOrigem("policial")).toBeNull();
+    expect(temArteOrigem("desgarrado")).toBe(false);
+
+    // Entradas inválidas também devolvem null, nunca string montada.
+    expect(obterArteOrigem("")).toBeNull();
+    expect(obterArteOrigem("   ")).toBeNull();
+    expect(obterArteOrigem(undefined)).toBeNull();
+    expect(obterArteOrigem(null)).toBeNull();
+    expect(obterArteOrigem("minha_origem")).toBeNull();
   });
 
-  it("dá o mesmo acento para o mesmo id e varia entre origens", () => {
-    expect(obterArtesOrigem("policial").acento).toBe(obterArtesOrigem("policial").acento);
+  it("só usa ids que existem no catálogo de origens", () => {
+    const ids = new Set(ORIGENS_OP_1E.map((origem) => origem.id));
 
-    const acentos = new Set(
-      ["academico", "policial", "desgarrado", "vitima", "religioso", "ti"].map(
-        (id) => obterArtesOrigem(id).acento
-      )
-    );
-    expect(acentos.size).toBeGreaterThan(1);
+    for (const id of Object.keys(ARTES_ORIGENS)) {
+      expect(ids.has(id), `id fora do catálogo: ${id}`).toBe(true);
+    }
+    expect(Object.keys(ARTES_ORIGENS).length).toBeLessThanOrEqual(ORIGENS_OP_1E.length);
   });
 
-  it("respeita a arte própria registrada na origem", async () => {
-    const { ORIGENS_OP_1E } = await import("@/lib/regras/origens");
-    const comArte = ORIGENS_OP_1E.find((origem) => origem.arte !== undefined);
-    // Nenhuma origem precisa ter arte própria hoje: o contrato é opcional.
-    expect(comArte).toBeUndefined();
+  it("aponta apenas para arquivos que existem em public/", () => {
+    for (const [id, arte] of Object.entries(ARTES_ORIGENS)) {
+      for (const url of [arte.fundo, arte.personagem]) {
+        if (!url) continue;
+
+        expect(url.startsWith("/origens/"), `${id}: caminho fora de /origens/`).toBe(true);
+        expect(url, `${id}: caminho com acento ou espaço`).toMatch(/^\/origens\/[a-z]+\/[a-z0-9_-]+\.(jpg|jpeg|webp|png)$/);
+
+        const caminho = caminhoNoDisco(url);
+        expect(existsSync(caminho), `${id}: arquivo ausente -> ${url}`).toBe(true);
+        expect(statSync(caminho).size, `${id}: arquivo vazio -> ${url}`).toBeGreaterThan(10_000);
+      }
+    }
   });
 
-  it("gera iniciais legíveis para a silhueta de fallback", () => {
-    expect(iniciaisOrigem("Desgarrado")).toBe("DE");
+  it("mantém o acento estável por origem e usa reserva quando não há arte", () => {
+    expect(acentoRgbDaOrigem("academico")).toBe("214, 158, 76");
+    expect(acentoRgbDaOrigem("academico")).toBe(acentoRgbDaOrigem("academico"));
+
+    const reserva = acentoRgbDaOrigem("desgarrado");
+    expect(reserva).toMatch(/^\d{1,3}, \d{1,3}, \d{1,3}$/);
+    expect(reserva).toBe(acentoRgbDaOrigem("desgarrado"));
+
+    // Ids diferentes não podem cair todos no mesmo tom.
+    const distintos = new Set(ORIGENS_OP_1E.map((origem) => acentoRgbDaOrigem(origem.id)));
+    expect(distintos.size).toBeGreaterThan(3);
+  });
+
+  it("normaliza posição do personagem para CSS aceito por object-position", () => {
+    expect(posicaoComoCss("object-bottom")).toBe("bottom center");
+    expect(posicaoComoCss("object-left-top")).toBe("left top");
+    expect(posicaoComoCss("center 45%")).toBe("center 45%");
+    expect(posicaoComoCss("")).toBeUndefined();
+    expect(posicaoComoCss(null)).toBeUndefined();
+    expect(posicaoComoCss(undefined)).toBeUndefined();
+  });
+
+  it("extrai iniciais legíveis para a silhueta de fallback", () => {
     expect(iniciaisOrigem("Teórico da Conspiração")).toBe("TC");
+    expect(iniciaisOrigem("Acadêmico")).toBe("AC");
+    expect(iniciaisOrigem("  ")).toBe("??");
     expect(iniciaisOrigem("TI")).toBe("TI");
-    expect(iniciaisOrigem("   ")).toBe("??");
   });
 });
