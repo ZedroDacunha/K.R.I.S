@@ -241,6 +241,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [17, 17],
     referenciaPagina: "p. 17–18",
     descricaoCurta: "Conhece o valor de uma porta destrancada e o custo de ser visto.",
+    descricaoLonga:
+      "Você vivia uma vida fora da lei, seja como mero batedor de carteiras, seja como membro de uma facção criminosa. Em algum momento, você se envolveu em um assunto da Ordem — talvez tenha roubado um item amaldiçoado? A organização, por sua vez, achou melhor recrutar seus talentos do que ter você como um estorvo.",
     pericias: ["crime", "furtividade"],
     escolhaLivrePericias: false,
     poder: {

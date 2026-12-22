@@ -114,6 +114,18 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um chef de avental gasto e dólmã escuro, concha na mão e vidrinho de tempero na outra",
   },
+  criminoso: {
+    fundo: "/origens/fundos/criminoso.jpg",
+    personagem: "/origens/personagens/criminoso.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Depósito sem janela decente: 0.9 para as prateleiras e o cofre não virarem mancha.
+    brilhoFundo: 0.9,
+    // Verde-musgo frio do muro e das lonas do depósito.
+    acentoRgb: "150, 176, 118",
+    altPersonagem:
+      "Ilustração de uma ladra de jaqueta de couro e luva sem dedos, bússola na mão e estojo de gazuas no bolso",
+  },
   artista: {
     fundo: "/origens/fundos/artista.jpg",
     personagem: "/origens/personagens/artista.webp",
