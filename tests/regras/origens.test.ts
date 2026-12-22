@@ -101,7 +101,7 @@ describe("origens — catálogo", () => {
     }
   });
 
-  it("escreve o histórico com palavras próprias, em frases completas", () => {
+  it("mantém o histórico em frases completas e sem mecânica repetida", () => {
     const comHistorico = ORIGENS_OP_1E.filter((origem) => origem.descricaoLonga);
 
     // As origens já trabalhadas no palco têm histórico; as demais seguem na curta.
@@ -113,6 +113,8 @@ describe("origens — catálogo", () => {
       const texto = origem.descricaoLonga ?? "";
 
       expect(texto.trim().length, `${origem.id}: histórico curto demais`).toBeGreaterThan(150);
+      // Perícias e poder já aparecem em separado no palco: não repetir aqui.
+      expect(texto, `${origem.id}: histórico repetiu a mecânica`).not.toMatch(/Perícias treinadas/i);
       expect(texto, `${origem.id}: histórico igual à linha curta`).not.toBe(origem.descricaoCurta);
       // Sem marcação, sem quebra de linha e com pontuação final.
       expect(texto).not.toMatch(/[<>\n]/);
