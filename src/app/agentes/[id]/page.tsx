@@ -5,20 +5,28 @@
  *
  * Carrega a ficha do IndexedDB pelo `id` (`fichaStore.carregarFicha`), aplica
  * autosave com debounce de 500 ms e monta as abas da Fase 1:
- * Perícias, Combate, Habilidades, Rituais, Inventário e Condições & Notas.
+ * Perícias, Combate, Habilidades, Rituais, Inventário e Descrição.
  *
  * Regras deste arquivo:
  *  - nenhuma fórmula de regra: derivados vêm de `calcularResumoDerivados` e os
  *    máximos vitais de `calcularVitaisMaximos` (motor puro);
  *  - o estado em memória nunca é descartado por falha de validação/gravação —
  *    o erro aparece em PT-BR e o usuário pode salvar de novo;
- *  - abas acessíveis (`role="tablist"`/`tab`/`tabpanel`, setas do teclado);
+ *  - layout responsivo em três degraus, sem sobreposição horizontal:
+ *    `< lg` uma coluna com abas; `lg` duas colunas (atributos + abas com
+ *    perícias); `xl`/`2xl` três colunas (atributos, perícias e abas);
+ *  - abas acessíveis (`role="tablist"`/`tab`/`tabpanel`, setas do teclado),
+ *    cada faixa com a sua própria lista de refs;
  *  - apenas tokens CSS, sem radix/shadcn.
+ *
+ * A impressão (`FichaImpressao`) fica fora do bloco `print:hidden`, então o
+ * fluxo vertical branco continua intacto.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { RefObject } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -71,6 +79,20 @@ const ABAS = [
 
 type IdAba = (typeof ABAS)[number]["id"];
 
+/** Abas usadas nas faixas do desktop (sem `Atributos`, que tem painel fixo). */
+const ABAS_PAINEL: readonly IdAba[] = ABAS.filter((aba) => aba.id !== "atributos").map(
+  (aba) => aba.id
+);
+
+/** Faixa do mobile: todas as abas, inclusive Atributos. */
+const ABAS_MOBILE: readonly IdAba[] = ABAS.map((aba) => aba.id);
+
+/** Faixa `lg` (2 colunas): inclui Perícias no painel de abas. */
+const ABAS_LG: readonly IdAba[] = ABAS_PAINEL;
+
+/** Faixa `xl` (3 colunas): Perícias tem coluna própria. */
+const ABAS_XL: readonly IdAba[] = ABAS_PAINEL.filter((id) => id !== "pericias");
+
 /** Espera do autosave (ms). */
 const ESPERA_AUTOSAVE = 500;
 
@@ -81,7 +103,9 @@ export default function PaginaAgentePorId() {
   const router = useRouter();
 
   const idBase = useId();
-  const botoesAbaRef = useRef<Array<HTMLButtonElement | null>>([]);
+  const refsMobile = useRef<Array<HTMLButtonElement | null>>([]);
+  const refsLg = useRef<Array<HTMLButtonElement | null>>([]);
+  const refsXl = useRef<Array<HTMLButtonElement | null>>([]);
 
   const ficha = useFichaStore((estado) => estado.ficha);
   const salva = useFichaStore((estado) => estado.salva);
@@ -242,8 +266,14 @@ export default function PaginaAgentePorId() {
     }
   };
 
-  const navegarAbas = (evento: React.KeyboardEvent<HTMLButtonElement>, indice: number) => {
-    const total = ABAS.length;
+  /** Navegação por teclado dentro de uma faixa de abas. */
+  const navegarAbas = (
+    evento: React.KeyboardEvent<HTMLButtonElement>,
+    indice: number,
+    lista: readonly IdAba[],
+    refs: RefObject<Array<HTMLButtonElement | null>>
+  ) => {
+    const total = lista.length;
     let destino: number | null = null;
 
     if (evento.key === "ArrowRight") destino = (indice + 1) % total;
@@ -253,9 +283,99 @@ export default function PaginaAgentePorId() {
     if (destino === null) return;
 
     evento.preventDefault();
-    setAbaAtiva(ABAS[destino].id);
-    botoesAbaRef.current[destino]?.focus();
+    setAbaAtiva(lista[destino]);
+    refs.current?.[destino]?.focus();
   };
+
+  /** Conteúdo do painel da aba pedida (reaproveitado pelas três faixas). */
+  const renderizarPainel = (aba: IdAba) => {
+    if (!ficha || !fichaExibida || !derivados) return null;
+
+    if (aba === "atributos") {
+      return (
+        <PainelAtributosProgressao
+          ficha={fichaExibida}
+          onAtualizar={atualizarFicha}
+          regrasOpcionais={regrasEfetivas}
+          resumoDerivados={derivados}
+        />
+      );
+    }
+    if (aba === "pericias") {
+      return <AbaPericias ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />;
+    }
+    if (aba === "combate") {
+      return <AbaCombate ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />;
+    }
+    if (aba === "habilidades") {
+      return <AbaHabilidades ficha={fichaExibida} onAtualizar={atualizarFicha} />;
+    }
+    if (aba === "rituais") {
+      return <AbaRituais ficha={fichaExibida} onAtualizar={atualizarFicha} resumoDerivados={derivados} />;
+    }
+    if (aba === "inventario") {
+      return (
+        <AbaInventario
+          ficha={fichaExibida}
+          onAtualizar={atualizarFicha}
+          resumoDerivados={derivados}
+          regrasOpcionais={regrasEfetivas}
+        />
+      );
+    }
+    return <AbaNotasCondicoes ficha={ficha} onAtualizar={atualizarFicha} />;
+  };
+
+  /** Faixa de abas; cada chamada tem o seu próprio conjunto de refs. */
+  const renderizarAbas = (
+    lista: readonly IdAba[],
+    sufixo: string,
+    refs: RefObject<Array<HTMLButtonElement | null>>,
+    compacta: boolean
+  ) => (
+    <div
+      role="tablist"
+      aria-label={compacta ? "Ações da ficha" : "Seções da ficha"}
+      className={cn(
+        "flex min-w-0 gap-1 border-b border-border",
+        compacta ? "flex-wrap items-center pb-1" : "gap-3 overflow-x-auto pb-2"
+      )}
+    >
+      {lista.map((idAba, indice) => {
+        const aba = ABAS.find((item) => item.id === idAba);
+        if (!aba) return null;
+        const selecionada = abaAtiva === idAba;
+
+        return (
+          <button
+            key={idAba}
+            ref={(elemento) => {
+              refs.current![indice] = elemento;
+            }}
+            type="button"
+            role="tab"
+            id={`${idBase}-${sufixo}-aba-${idAba}`}
+            aria-selected={selecionada}
+            aria-controls={`${idBase}-${sufixo}-painel-${idAba}`}
+            tabIndex={selecionada ? 0 : -1}
+            onClick={() => setAbaAtiva(idAba)}
+            onKeyDown={(evento) => navegarAbas(evento, indice, lista, refs)}
+            className={cn(
+              "tab-link shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              compacta ? "min-h-9 px-2 py-2 text-xs font-medium" : "min-h-11 px-1 text-sm",
+              selecionada && "tab-ativa text-accent"
+            )}
+          >
+            <aba.Icone
+              aria-hidden="true"
+              className={cn("mr-1 inline", compacta ? "hidden h-3.5 w-3.5 2xl:inline" : "h-4 w-4")}
+            />
+            {aba.rotulo}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   if (situacao === "carregando") {
     return (
@@ -298,7 +418,7 @@ export default function PaginaAgentePorId() {
 
   return (
     <>
-    <div className="print:hidden mx-auto w-full max-w-5xl px-4 py-6 pb-24">
+    <div className="print:hidden mx-auto w-full max-w-[1600px] px-3 py-4 pb-24 sm:px-4 xl:px-6">
       {erroAcao ? (
         <div className="mb-3">
           <AvisoEstado variante="erro" titulo="Ação não concluída">
@@ -324,79 +444,67 @@ export default function PaginaAgentePorId() {
           modoReservaAlternativa={regrasEfetivas.exibirModoReservaAlternativa}
         />
 
+        {/* Mobile e tablet: uma coluna com abas */}
         <div className="lg:hidden">
-          <div role="tablist" aria-label="Seções da ficha" className="flex gap-4 overflow-x-auto border-b border-border pb-2">
-            {ABAS.map((aba, indice) => {
-              const selecionada = abaAtiva === aba.id;
-              return (
-                <button
-                  key={aba.id}
-                  ref={(elemento) => { botoesAbaRef.current[indice] = elemento; }}
-                  type="button"
-                  role="tab"
-                  id={`${idBase}-aba-${aba.id}`}
-                  aria-selected={selecionada}
-                  aria-controls={`${idBase}-painel-${aba.id}`}
-                  tabIndex={selecionada ? 0 : -1}
-                  onClick={() => setAbaAtiva(aba.id)}
-                  onKeyDown={(evento) => navegarAbas(evento, indice)}
-                  className={cn("tab-link min-h-11 shrink-0 whitespace-nowrap px-1 text-sm", selecionada && "tab-ativa text-accent")}
-                >
-                  <aba.Icone aria-hidden="true" className="mr-1 inline h-4 w-4" />
-                  {aba.rotulo}
-                </button>
-              );
-            })}
-          </div>
-          <div role="tabpanel" id={`${idBase}-painel-${abaAtiva}`} aria-labelledby={`${idBase}-aba-${abaAtiva}`} tabIndex={0} className="anim-entrada min-w-0 pt-4">
-            {abaAtiva === "atributos" ? <PainelAtributosProgressao ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} resumoDerivados={derivados} /> : null}
-            {abaAtiva === "pericias" ? <AbaPericias ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} /> : null}
-            {abaAtiva === "combate" ? <AbaCombate ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} /> : null}
-            {abaAtiva === "habilidades" ? <AbaHabilidades ficha={fichaExibida} onAtualizar={atualizarFicha} /> : null}
-            {abaAtiva === "rituais" ? <AbaRituais ficha={fichaExibida} onAtualizar={atualizarFicha} resumoDerivados={derivados} /> : null}
-            {abaAtiva === "inventario" ? <AbaInventario ficha={fichaExibida} onAtualizar={atualizarFicha} resumoDerivados={derivados} regrasOpcionais={regrasEfetivas} /> : null}
-            {abaAtiva === "notas" ? <AbaNotasCondicoes ficha={ficha} onAtualizar={atualizarFicha} /> : null}
+          {renderizarAbas(ABAS_MOBILE, "mob", refsMobile, false)}
+          <div
+            role="tabpanel"
+            id={`${idBase}-mob-painel-${abaAtiva}`}
+            aria-labelledby={`${idBase}-mob-aba-${abaAtiva}`}
+            tabIndex={0}
+            className="anim-entrada min-w-0 overflow-hidden pt-4"
+          >
+            {renderizarPainel(abaAtiva)}
           </div>
         </div>
 
-        <div className="hidden items-start gap-4 lg:grid lg:grid-cols-[minmax(300px,340px)_minmax(340px,1fr)_minmax(320px,1.05fr)] xl:gap-5">
-          <aside className="min-w-0 space-y-4">
-            <PainelAtributosProgressao ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} resumoDerivados={derivados} />
+        {/* lg (1024–1279): duas colunas amplas — atributos + abas com perícias */}
+        <div className="hidden min-w-0 items-start gap-4 lg:grid lg:grid-cols-[310px_minmax(0,1fr)] xl:hidden">
+          <aside className="min-w-0 overflow-hidden" aria-label="Atributos e progressão">
+            <PainelAtributosProgressao
+              ficha={fichaExibida}
+              onAtualizar={atualizarFicha}
+              regrasOpcionais={regrasEfetivas}
+              resumoDerivados={derivados}
+            />
           </aside>
-          <section className="min-w-0" aria-label="Perícias sempre visíveis">
+          <section className="min-w-0 overflow-hidden" aria-label="Seções da ficha">
+            {renderizarAbas(ABAS_LG, "lg", refsLg, false)}
+            <div
+              role="tabpanel"
+              id={`${idBase}-lg-painel-${abaAtiva}`}
+              aria-labelledby={`${idBase}-lg-aba-${abaAtiva}`}
+              tabIndex={0}
+              className="anim-entrada min-w-0 overflow-hidden pt-3"
+            >
+              {ABAS_LG.includes(abaAtiva) ? renderizarPainel(abaAtiva) : null}
+            </div>
+          </section>
+        </div>
+
+        {/* xl/2xl: três colunas — atributos, perícias e abas */}
+        <div className="hidden min-w-0 items-start gap-4 xl:grid xl:grid-cols-[296px_minmax(480px,1fr)_minmax(340px,0.95fr)] 2xl:grid-cols-[320px_minmax(540px,1fr)_minmax(390px,1.05fr)]">
+          <aside className="min-w-0 overflow-hidden" aria-label="Atributos e progressão">
+            <PainelAtributosProgressao
+              ficha={fichaExibida}
+              onAtualizar={atualizarFicha}
+              regrasOpcionais={regrasEfetivas}
+              resumoDerivados={derivados}
+            />
+          </aside>
+          <section className="min-w-0 overflow-hidden" aria-label="Perícias sempre visíveis">
             <AbaPericias ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} />
           </section>
-          <section className="min-w-0">
-            <div role="tablist" aria-label="Ações da ficha" className="flex gap-4 overflow-x-auto border-b border-border pb-2">
-              {ABAS.filter((aba) => aba.id !== "atributos" && aba.id !== "pericias").map((aba) => {
-                const indice = ABAS.indexOf(aba);
-                const selecionada = abaAtiva === aba.id;
-                return (
-                  <button
-                    key={aba.id}
-                    ref={(elemento) => { botoesAbaRef.current[indice] = elemento; }}
-                    type="button"
-                    role="tab"
-                    id={`${idBase}-desktop-aba-${aba.id}`}
-                    aria-selected={selecionada}
-                    aria-controls={`${idBase}-desktop-painel-${aba.id}`}
-                    tabIndex={selecionada ? 0 : -1}
-                    onClick={() => setAbaAtiva(aba.id)}
-                    onKeyDown={(evento) => navegarAbas(evento, indice)}
-                    className={cn("tab-link min-h-11 shrink-0 whitespace-nowrap px-1 text-sm", selecionada && "tab-ativa text-accent")}
-                  >
-                    <aba.Icone aria-hidden="true" className="mr-1 inline h-4 w-4" />
-                    {aba.rotulo}
-                  </button>
-                );
-              })}
-            </div>
-            <div role="tabpanel" id={`${idBase}-desktop-painel-${abaAtiva}`} aria-labelledby={`${idBase}-desktop-aba-${abaAtiva}`} tabIndex={0} className="anim-entrada min-w-0 pt-4">
-              {abaAtiva === "combate" ? <AbaCombate ficha={fichaExibida} onAtualizar={atualizarFicha} regrasOpcionais={regrasEfetivas} /> : null}
-              {abaAtiva === "habilidades" ? <AbaHabilidades ficha={fichaExibida} onAtualizar={atualizarFicha} /> : null}
-              {abaAtiva === "rituais" ? <AbaRituais ficha={fichaExibida} onAtualizar={atualizarFicha} resumoDerivados={derivados} /> : null}
-              {abaAtiva === "inventario" ? <AbaInventario ficha={fichaExibida} onAtualizar={atualizarFicha} resumoDerivados={derivados} regrasOpcionais={regrasEfetivas} /> : null}
-              {abaAtiva === "notas" ? <AbaNotasCondicoes ficha={ficha} onAtualizar={atualizarFicha} /> : null}
+          <section className="min-w-0 overflow-hidden" aria-label="Ações da ficha">
+            {renderizarAbas(ABAS_XL, "xl", refsXl, true)}
+            <div
+              role="tabpanel"
+              id={`${idBase}-xl-painel-${abaAtiva}`}
+              aria-labelledby={`${idBase}-xl-aba-${abaAtiva}`}
+              tabIndex={0}
+              className="anim-entrada min-w-0 overflow-hidden pt-3"
+            >
+              {ABAS_XL.includes(abaAtiva) ? renderizarPainel(abaAtiva) : null}
             </div>
           </section>
         </div>

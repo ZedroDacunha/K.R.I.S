@@ -11,13 +11,16 @@
  * O contador de perícias treinadas usa `calcularPericiasIniciais` apenas como
  * referência de criação — nada é travado na progressão.
  *
- * Apenas tokens CSS; tabela no desktop e cartões no mobile; sem radix/shadcn.
+ * Layout: linhas em CSS Grid (sem `<table>` que estoura a largura), com colunas
+ * de tamanho fixo e a coluna do nome flexível (`minmax(0,1fr)`), então nada
+ * corta nem vaza para a coluna vizinha em 480px. No mobile (`< md`) cada
+ * perícia vira um cartão. Apenas tokens CSS; sem radix/shadcn.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { useId, useState } from "react";
-import { Dices, Search } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { Dices } from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import {
@@ -59,8 +62,17 @@ type FiltroAtributo = "todos" | ChaveAtributo;
 const OPCOES_FILTRO_GRAU = [
   { valor: "todas", rotulo: "Todas" },
   { valor: "treinadas", rotulo: "Treinadas+" },
-  { valor: "somenteTreinadas", rotulo: "Somente treinadas (*)" },
+  { valor: "somenteTreinadas", rotulo: "Somente *" },
 ] as const;
+
+/**
+ * Grade das linhas no desktop.
+ *
+ * A primeira coluna absorve o espaço restante (`minmax(0,1fr)`): quando o
+ * painel fica estreito ela encolhe e trunca o nome, nunca empurra as demais.
+ */
+const GRADE_PERICIAS =
+  "grid-cols-[minmax(0,1fr)_58px_66px_46px_42px_46px_34px]";
 
 /** Formata o bônus fixo com sinal (ex.: +12, −1, +0). */
 function formatarComSinal(valor: number): string {
@@ -162,22 +174,22 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
 
   return (
     <section
-      className="min-w-0 rounded-xl border border-border/70 bg-card/40"
+      className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card/40"
       aria-labelledby={`${idBase}-titulo`}
     >
-      <div className="space-y-3 p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="min-w-0 space-y-2.5 p-3 sm:p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 id={`${idBase}-titulo`} className="text-sm font-semibold text-foreground">
             Perícias ({pericias.length})
           </h2>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="min-w-0 text-[11px] leading-snug text-muted-foreground">
             {treinadas} com grau ≥ Treinado · referência da criação:{" "}
             {iniciais.periciasTreinaveisTotal} ({iniciais.escolhasClasseTotal} da classe +{" "}
             {iniciais.escolhasOrigem} da Origem) · orientativo, sem travar progressão
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-1 gap-2.5">
           <CampoTexto
             id={`${idBase}-busca`}
             rotulo="Buscar perícia"
@@ -186,32 +198,34 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
             onChange={(evento) => setBusca(evento.target.value)}
             autoComplete="off"
           />
-          <SelectCampo
-            id={`${idBase}-filtro-grau`}
-            rotulo="Visualização"
-            value={filtroGrau}
-            onChange={(evento) => setFiltroGrau(evento.target.value as FiltroGrau)}
-            opcoes={[...OPCOES_FILTRO_GRAU]}
-          />
-          <SelectCampo
-            id={`${idBase}-filtro-atributo`}
-            rotulo="Atributo padrão"
-            value={filtroAtributo}
-            onChange={(evento) => setFiltroAtributo(evento.target.value as FiltroAtributo)}
-            opcoes={[
-              { valor: "todos", rotulo: "Todos" },
-              ...ATRIBUTOS.map((atributo) => ({
-                valor: atributo.chave,
-                rotulo: atributo.chave.toUpperCase(),
-              })),
-            ]}
-          />
-          <div className="flex items-end">
-            <p className="text-[11px] leading-snug text-muted-foreground">
-              Mostrando {filtradas.length} de {pericias.length}. <span aria-hidden="true">*</span>{" "}
-              = somente treinada.
-            </p>
+          <div className="grid min-w-0 grid-cols-2 gap-2.5">
+            <SelectCampo
+              id={`${idBase}-filtro-grau`}
+              rotulo="Visualização"
+              value={filtroGrau}
+              onChange={(evento) => setFiltroGrau(evento.target.value as FiltroGrau)}
+              opcoes={[...OPCOES_FILTRO_GRAU]}
+              className="min-w-0 text-xs sm:text-sm"
+            />
+            <SelectCampo
+              id={`${idBase}-filtro-atributo`}
+              rotulo="Atributo padrão"
+              value={filtroAtributo}
+              onChange={(evento) => setFiltroAtributo(evento.target.value as FiltroAtributo)}
+              opcoes={[
+                { valor: "todos", rotulo: "Todos" },
+                ...ATRIBUTOS.map((atributo) => ({
+                  valor: atributo.chave,
+                  rotulo: atributo.chave.toUpperCase(),
+                })),
+              ]}
+              className="min-w-0 text-xs sm:text-sm"
+            />
           </div>
+          <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
+            Mostrando {filtradas.length} de {pericias.length} ·{" "}
+            <span aria-hidden="true">*</span> = somente treinada
+          </p>
         </div>
 
         {erroRolagem ? (
@@ -227,115 +241,139 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
         </p>
       ) : (
         <>
-          {/* Desktop */}
-          <div className="hidden border-t border-border md:block">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="text-left text-[10px] uppercase tracking-wide text-muted-foreground">
-                  <th scope="col" className="px-3 py-2 font-medium">
-                    Perícia
-                  </th>
-                  <th scope="col" className="px-2 py-2 font-medium">
-                    Atributo
-                  </th>
-                  <th scope="col" className="px-2 py-2 font-medium">
-                    Grau
-                  </th>
-                  <th scope="col" className="w-24 px-2 py-2 font-medium">
-                    Bônus
-                  </th>
-                  <th scope="col" className="px-2 py-2 font-medium">
-                    Total
-                  </th>
-                  <th scope="col" className="px-2 py-2 font-medium">
-                    Dados
-                  </th>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">
-                    Teste
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtradas.map((pericia) => {
-                  const dados = dadosDe(pericia);
-                  return (
-                    <tr key={pericia.chave} className={cn("border-b border-border/60 align-middle", dados.grau !== "destreinado" && "bg-pericia-treinada/5")}>
-                      <th scope="row" className="px-3 py-2 text-left font-normal">
-                        <span className={cn("font-medium", dados.grau !== "destreinado" ? "text-pericia-treinada" : "text-foreground")}>{pericia.nome}</span>
-                        {pericia.somenteTreinada ? (
-                          <span
-                            className="ml-1 text-accent"
-                            title="Somente treinada"
-                            aria-label="Somente treinada"
-                          >
-                            *
-                          </span>
-                        ) : null}
-                        {dados.atributo !== pericia.atributoPadrao ? (
-                          <Badge variante="destaque" className="ml-1.5">
-                            Alt.
-                          </Badge>
-                        ) : null}
-                        <AvisoGrau
-                          pericia={pericia}
-                          dados={dados}
-                          nex={ficha.progressao.nex}
-                          liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
-                          onReajustar={(grau) => alterarPericia(pericia, { grau })}
-                        />
-                      </th>
-                      <td className="px-2 py-2">
-                        <SeletorAtributo
-                          id={`${idBase}-desk-atributo-${pericia.chave}`}
-                          rotulo={pericia.nome}
-                          valor={dados.atributo}
-                          onValor={(atributo) => alterarPericia(pericia, { atributo })}
-                        />
-                      </td>
-                      <td className="px-2 py-2">
-                        <SeletorGrau
-                          id={`${idBase}-desk-grau-${pericia.chave}`}
-                          rotulo={pericia.nome}
-                          valor={dados.grau}
-                          nex={ficha.progressao.nex}
-                          liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
-                          onValor={(grau) => alterarPericia(pericia, { grau })}
-                        />
-                      </td>
-                      <td className="px-2 py-2">
-                        <CampoBonus
-                          id={`${idBase}-desk-bonus-${pericia.chave}`}
-                          rotulo={pericia.nome}
-                          valor={dados.bonus}
-                          onValor={(bonus) => alterarPericia(pericia, { bonus })}
-                        />
-                      </td>
-                      <td className="whitespace-nowrap px-2 py-2 tabular-nums text-foreground">
-                        {formatarComSinal(bonusGrauTreinamento(dados.grau) + dados.bonus)}
-                      </td>
-                      <td className="whitespace-nowrap px-2 py-2 text-xs tabular-nums text-muted-foreground">
-                        {ficha.atributos[dados.atributo] === 0
-                          ? "2d20↓"
-                          : `${ficha.atributos[dados.atributo]}d20↑`}
-                      </td>
-                      <td className="px-2 py-2 text-right">
-                        <BotaoTeste pericia={pericia} dados={dados} onRolar={() => rolarPericia(pericia)} permitirSomenteTreinadaSemTreino={regrasOpcionais?.permitirPericiaSomenteTreinadaSemTreino} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          {/* Desktop / coluna de perícias: linhas em CSS Grid */}
+          <ul className="hidden list-none border-t border-border md:block">
+            <li
+              aria-hidden="true"
+              className={cn(
+                "grid items-center gap-1 border-b border-border/60 px-1.5 py-1.5 text-[10px] uppercase tracking-wide text-muted-foreground",
+                GRADE_PERICIAS
+              )}
+            >
+              <span className="min-w-0 truncate">Perícia</span>
+              <span className="text-center">Atrib.</span>
+              <span className="text-center">Grau</span>
+              <span className="text-center">Bôn.</span>
+              <span className="text-right">Total</span>
+              <span className="text-center">Dados</span>
+              <span className="text-center">Rolar</span>
+            </li>
 
-          {/* Mobile */}
+            {filtradas.map((pericia) => {
+              const dados = dadosDe(pericia);
+              const treinada = dados.grau !== "destreinado";
+              const total = bonusGrauTreinamento(dados.grau) + dados.bonus;
+              const valorAtributo = ficha.atributos[dados.atributo];
+              const parada = valorAtributo === 0 ? "2d20↓" : `${valorAtributo}d20↑`;
+
+              return (
+                <li
+                  key={pericia.chave}
+                  className={cn(
+                    "grid min-h-[40px] items-center gap-1 border-b border-border/50 px-1.5 py-1.5",
+                    GRADE_PERICIAS,
+                    treinada && "bg-pericia-treinada/5"
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-1">
+                    <span
+                      className={cn(
+                        "min-w-0 truncate text-[13px] font-medium",
+                        treinada ? "text-pericia-treinada" : "text-foreground"
+                      )}
+                      title={pericia.nome}
+                    >
+                      {pericia.nome}
+                    </span>
+                    {pericia.somenteTreinada ? (
+                      <span
+                        className="shrink-0 text-accent"
+                        title="Somente treinada"
+                        aria-label="Somente treinada"
+                      >
+                        *
+                      </span>
+                    ) : null}
+                    {dados.atributo !== pericia.atributoPadrao ? (
+                      <Badge variante="destaque" className="shrink-0 px-1 py-0 text-[9px]">
+                        Alt.
+                      </Badge>
+                    ) : null}
+                  </span>
+
+                  <SeletorAtributo
+                    id={`${idBase}-desk-atributo-${pericia.chave}`}
+                    rotulo={pericia.nome}
+                    valor={dados.atributo}
+                    treinada={treinada}
+                    onValor={(atributo) => alterarPericia(pericia, { atributo })}
+                  />
+
+                  <SeletorGrau
+                    id={`${idBase}-desk-grau-${pericia.chave}`}
+                    rotulo={pericia.nome}
+                    valor={dados.grau}
+                    treinada={treinada}
+                    nex={ficha.progressao.nex}
+                    liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
+                    onValor={(grau) => alterarPericia(pericia, { grau })}
+                  />
+
+                  <CampoBonusCompacto
+                    id={`${idBase}-desk-bonus-${pericia.chave}`}
+                    rotulo={pericia.nome}
+                    valor={dados.bonus}
+                    onValor={(bonus) => alterarPericia(pericia, { bonus })}
+                  />
+
+                  <span
+                    className={cn(
+                      "whitespace-nowrap text-right font-mono text-sm font-semibold tabular-nums",
+                      treinada ? "text-pericia-treinada" : "text-foreground"
+                    )}
+                  >
+                    {formatarComSinal(total)}
+                  </span>
+
+                  <span
+                    className={cn(
+                      "whitespace-nowrap text-center font-mono text-[11px] tabular-nums",
+                      treinada ? "text-pericia-treinada" : "text-muted-foreground"
+                    )}
+                  >
+                    {parada}
+                  </span>
+
+                  <div className="flex justify-center">
+                    <BotaoTeste
+                      pericia={pericia}
+                      dados={dados}
+                      onRolar={() => rolarPericia(pericia)}
+                      permitirSomenteTreinadaSemTreino={regrasOpcionais?.permitirPericiaSomenteTreinadaSemTreino}
+                    />
+                  </div>
+
+                  <AvisoGrau
+                    pericia={pericia}
+                    dados={dados}
+                    nex={ficha.progressao.nex}
+                    liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
+                    onReajustar={(grau) => alterarPericia(pericia, { grau })}
+                    className="col-span-full"
+                  />
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Mobile: cartões */}
           <ul className="divide-y divide-border border-t border-border md:hidden">
             {filtradas.map((pericia) => {
               const dados = dadosDe(pericia);
               return (
-                <li key={pericia.chave} className={cn("space-y-2 p-3", dados.grau !== "destreinado" && "border-l-2 border-pericia-treinada bg-pericia-treinada/5")}>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={cn("text-sm font-medium", dados.grau !== "destreinado" ? "text-pericia-treinada" : "text-foreground")}>{pericia.nome}</span>
+                <li key={pericia.chave} className={cn("min-w-0 space-y-2 p-3", dados.grau !== "destreinado" && "border-l-2 border-pericia-treinada bg-pericia-treinada/5")}>
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span className={cn("min-w-0 truncate text-sm font-medium", dados.grau !== "destreinado" ? "text-pericia-treinada" : "text-foreground")}>{pericia.nome}</span>
                     {pericia.somenteTreinada ? (
                       <span
                         className="text-accent"
@@ -348,7 +386,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                     {dados.atributo !== pericia.atributoPadrao ? (
                       <Badge variante="destaque">Alt.</Badge>
                     ) : null}
-                    <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                    <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
                       {formatarComSinal(bonusGrauTreinamento(dados.grau) + dados.bonus)} ·{" "}
                       {ficha.atributos[dados.atributo] === 0
                         ? "2d20↓"
@@ -356,22 +394,24 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="space-y-1 text-[11px] text-muted-foreground">
+                  <div className="grid min-w-0 grid-cols-2 gap-2">
+                    <label className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
                       <span>Atributo</span>
                       <SeletorAtributo
                         id={`${idBase}-mob-atributo-${pericia.chave}`}
                         rotulo={pericia.nome}
                         valor={dados.atributo}
+                        treinada={dados.grau !== "destreinado"}
                         onValor={(atributo) => alterarPericia(pericia, { atributo })}
                       />
                     </label>
-                    <label className="space-y-1 text-[11px] text-muted-foreground">
+                    <label className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
                       <span>Grau</span>
                       <SeletorGrau
                         id={`${idBase}-mob-grau-${pericia.chave}`}
                         rotulo={pericia.nome}
                         valor={dados.grau}
+                        treinada={dados.grau !== "destreinado"}
                         nex={ficha.progressao.nex}
                         liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
                         onValor={(grau) => alterarPericia(pericia, { grau })}
@@ -384,8 +424,9 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                       minimo={-99}
                       maximo={99}
                       onValor={(bonus) => alterarPericia(pericia, { bonus })}
+                      className="min-w-0"
                     />
-                    <div className="flex items-end">
+                    <div className="flex min-w-0 items-end">
                       <BotaoTeste
                         pericia={pericia}
                         dados={dados}
@@ -414,30 +455,38 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
 }
 
 // ---------------------------------------------------------------------------
-// Controles reutilizados pela tabela (desktop) e pelos cartões (mobile)
+// Controles compactos das linhas (desktop) e dos cartões (mobile)
 // ---------------------------------------------------------------------------
 
-const CLASSES_CONTROLE_COMPACTO = cn(CLASSES_CAMPO, "h-8 px-2 py-1 text-xs");
+/** Classes comuns dos `<select>` compactos das linhas. */
+const CLASSES_SELECT_COMPACTO =
+  "h-8 w-full min-w-0 rounded-md border border-border bg-muted/40 px-1 text-xs " +
+  "focus-visible:outline-none focus-visible:border-accent focus-visible:ring-2 " +
+  "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const OPCOES_ATRIBUTO = ATRIBUTOS.map((atributo) => ({
   valor: atributo.chave,
   rotulo: atributo.chave.toUpperCase(),
 }));
 
+/** Rótulos curtos do grau (`+0`, `+5`…), com o nome completo no `title`. */
 const OPCOES_GRAU = GRAUS_TREINAMENTO.map((grau) => ({
   valor: grau.chave,
-  rotulo: `${grau.rotulo} +${grau.bonus}`,
+  rotulo: `+${grau.bonus}`,
+  titulo: `${grau.rotulo} (+${grau.bonus})`,
 }));
 
 function SeletorAtributo({
   id,
   rotulo,
   valor,
+  treinada = false,
   onValor,
 }: {
   id: string;
   rotulo: string;
   valor: ChaveAtributo;
+  treinada?: boolean;
   onValor: (valor: ChaveAtributo) => void;
 }) {
   return (
@@ -445,8 +494,9 @@ function SeletorAtributo({
       id={id}
       value={valor}
       aria-label={`Atributo efetivo de ${rotulo}`}
+      title={`Atributo efetivo de ${rotulo}`}
       onChange={(evento) => onValor(evento.target.value as ChaveAtributo)}
-      className={cn(CLASSES_CONTROLE_COMPACTO, "w-full")}
+      className={cn(CLASSES_SELECT_COMPACTO, treinada ? "text-pericia-treinada" : "text-foreground")}
     >
       {OPCOES_ATRIBUTO.map((opcao) => (
         <option key={opcao.valor} value={opcao.valor}>
@@ -461,6 +511,7 @@ function SeletorGrau({
   id,
   rotulo,
   valor,
+  treinada = false,
   nex,
   liberarGrausSemNex = false,
   onValor,
@@ -468,22 +519,28 @@ function SeletorGrau({
   id: string;
   rotulo: string;
   valor: GrauTreinamento;
+  treinada?: boolean;
   nex: number;
   liberarGrausSemNex?: boolean;
   onValor: (valor: GrauTreinamento) => void;
 }) {
+  const rotuloCompleto =
+    GRAUS_TREINAMENTO.find((grau) => grau.chave === valor)?.rotulo ?? valor;
+
   return (
     <select
       id={id}
       value={valor}
       aria-label={`Grau de treinamento de ${rotulo}`}
+      title={`Grau de ${rotulo}: ${rotuloCompleto}`}
       onChange={(evento) => onValor(evento.target.value as GrauTreinamento)}
-      className={cn(CLASSES_CONTROLE_COMPACTO, "w-full")}
+      className={cn(CLASSES_SELECT_COMPACTO, treinada ? "text-pericia-treinada" : "text-foreground")}
     >
       {OPCOES_GRAU.map((opcao) => (
         <option
           key={opcao.valor}
           value={opcao.valor}
+          title={opcao.titulo}
           disabled={!grauLiberadoParaNex(opcao.valor, nex, { liberarGrausSemNex })}
         >
           {opcao.rotulo}
@@ -493,7 +550,8 @@ function SeletorGrau({
   );
 }
 
-function CampoBonus({
+/** Bônus extra compacto: sempre mostra o número, sem herdar o padding grande. */
+function CampoBonusCompacto({
   id,
   rotulo,
   valor,
@@ -504,19 +562,49 @@ function CampoBonus({
   valor: number;
   onValor: (valor: number) => void;
 }) {
+  const [texto, setTexto] = useState(String(valor));
+
+  useEffect(() => {
+    setTexto(String(valor));
+  }, [valor]);
+
+  const confirmar = (bruto: string) => {
+    const numero = Number(bruto);
+    if (bruto.trim().length === 0 || !Number.isFinite(numero) || !Number.isInteger(numero)) {
+      return;
+    }
+    if (numero < -99 || numero > 99) return;
+    onValor(numero);
+  };
+
   return (
-    <CampoNumeroFicha
+    <input
       id={id}
-      rotulo={`Bônus extra de ${rotulo}`}
-      rotuloOculto
-      valor={valor}
-      minimo={-99}
-      maximo={99}
-      onValor={onValor}
+      type="number"
+      inputMode="numeric"
+      step={1}
+      min={-99}
+      max={99}
+      value={texto}
+      aria-label={`Bônus extra de ${rotulo}`}
+      title={`Bônus extra de ${rotulo}`}
+      onChange={(evento) => {
+        setTexto(evento.target.value);
+        confirmar(evento.target.value);
+      }}
+      onBlur={() => setTexto(String(valor))}
+      className={cn(CLASSES_CAMPO, "h-8 px-1 py-0 text-center text-xs tabular-nums")}
     />
   );
 }
 
+/**
+ * Botão de rolagem: só ícone, quadrado e sem texto na linha.
+ *
+ * Quando a perícia é "somente treinada" e o grau está destreinado, o botão fica
+ * desabilitado com `aria-label` e `title` explicando o motivo — nada de texto
+ * longo esticando a altura da linha.
+ */
 function BotaoTeste({
   pericia,
   dados,
@@ -533,25 +621,26 @@ function BotaoTeste({
   const bloqueada = pericia.somenteTreinada && dados.grau === "destreinado" && !permitirSomenteTreinadaSemTreino;
 
   return (
-    <div className={cn("space-y-1", larguraTotal && "w-full")}>
-      <Botao
-        variante="contorno"
-        tamanho="sm"
-        larguraTotal={larguraTotal}
-        onClick={onRolar}
-        disabled={bloqueada}
-        aria-label={`Rolar teste de ${pericia.nome}`}
-        title={bloqueada ? "Somente treinada: escolha Treinado ou mais" : undefined}
-      >
-        <Dices aria-hidden="true" className="dado-icone h-4 w-4" />
-        <span className="sr-only">Rolar teste</span>
-      </Botao>
-      {bloqueada ? (
-        <p className="text-[10px] leading-snug text-estado-sobrecarga">
-          Somente treinada — não pode ser usada destreinada.
-        </p>
-      ) : null}
-    </div>
+    <Botao
+      variante="contorno"
+      tamanho="sm"
+      larguraTotal={larguraTotal}
+      onClick={onRolar}
+      disabled={bloqueada}
+      aria-label={`Rolar ${pericia.nome}`}
+      title={
+        bloqueada
+          ? "Somente treinada — selecione um grau antes de rolar"
+          : `Rolar ${pericia.nome}`
+      }
+      className={cn(
+        "h-8 w-8 shrink-0 justify-center p-0",
+        larguraTotal && "w-full",
+        bloqueada && "cursor-not-allowed opacity-40"
+      )}
+    >
+      <Dices aria-hidden="true" className="dado-icone h-4 w-4" />
+    </Botao>
   );
 }
 
@@ -561,19 +650,21 @@ function AvisoGrau({
   nex,
   liberarGrausSemNex = false,
   onReajustar,
+  className,
 }: {
   pericia: PericiaDef;
   dados: PericiaFicha;
   nex: number;
   liberarGrausSemNex?: boolean;
   onReajustar: (grau: GrauTreinamento) => void;
+  className?: string;
 }) {
   if (grauLiberadoParaNex(dados.grau, nex, { liberarGrausSemNex })) return null;
 
   const permitido = grauPermitidoParaNex(nex);
 
   return (
-    <p className="mt-1 text-[10px] leading-snug text-estado-sobrecarga">
+    <p className={cn("mt-1 min-w-0 text-[10px] leading-snug text-estado-sobrecarga", className)}>
       Grau acima do liberado por NEX {nex}%.{" "}
       <button
         type="button"
