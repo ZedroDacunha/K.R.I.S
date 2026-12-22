@@ -1,15 +1,18 @@
 "use client";
 
 /**
- * Cabeçalho interativo da ficha (`/agentes/[id]`).
+ * Cabeçalho da ficha (`/agentes/[id]`).
  *
  * - Identidade compacta com avatar (URL `http(s)` ou upload local e remoção) e
- *   painel "Editar identidade" com nome, jogador, trilha, origem, referência,
- *   patente e prestígio.
+ *   formulário "Editar identidade" (nome, jogador, trilha, origem, referência,
+ *   patente e prestígio), aberto a partir do menu `Opções`.
  * - Três barras vitais (PV, PE e Sanidade) com atual/máximo, controles rápidos,
  *   `temporario` separado e override de máximo (`sobrescreverMax`).
- * - Faixa de derivados somente leitura vinda do motor (`calcularResumoDerivados`)
- *   e `calcularVitaisMaximos` — nenhuma fórmula é reimplementada aqui.
+ * - Faixa de derivados somente leitura vinda do motor (`calcularResumoDerivados`
+ *   e `calcularVitaisMaximos`) — nenhuma fórmula é reimplementada aqui.
+ *
+ * O topo da ficha guarda apenas o retorno para a lista e o botão `Opções`
+ * (recebido em `menuOpcoes`): nada de faixa de salvamento nem de ações soltas.
  *
  * Apenas tokens CSS (`--vital-*`, `--estado-sobrecarga`, `bg-card`,
  * `border-border`, `ring-ring`…), sem radix/shadcn.
@@ -20,29 +23,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Dices,
-  Download,
-  Pencil,
-  Save,
-  Trash2,
-  Upload,
-  X,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ArrowLeft, Upload } from "lucide-react";
 
 import { BarraVital } from "@/components/ficha/BarraVital";
-import { BotaoImprimir } from "@/components/ficha/BotaoImprimir";
 import type { VarianteVital } from "@/components/ficha/BarraVital";
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
-import {
-  AvisoEstado,
-  Badge,
-  Botao,
-  CampoTexto,
-  cn,
-} from "@/components/ui/controles";
+import { AvisoEstado, Badge, Botao, CampoTexto, cn } from "@/components/ui/controles";
 import type { VarianteBadge } from "@/components/ui/controles";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import type { ResumoDerivados } from "@/lib/regras/motor";
@@ -50,12 +36,7 @@ import type { VitalMaximo, VitaisMaximos } from "@/lib/regras/vitais";
 import { ehDataUrlImagem, validarArquivoAvatar, validarAvatarUrl } from "@/lib/utils/avatar";
 import { formatarDataHora } from "@/lib/utils/data";
 import { iniciaisDeNome } from "@/lib/utils/texto";
-import { supabaseEstaConfigurado, criarClienteSupabaseNavegador } from "@/lib/supabase/client";
-import { enviarFichaParaNuvem } from "@/lib/supabase/sincronizacao";
 import type { EstadoVital, Ficha, Vitais } from "@/schemas/ficha";
-
-/** Situação do salvamento exibida no cabeçalho. */
-export type StatusSalvamento = "salvo" | "salvando" | "pendente" | "erro";
 
 /** Chaves dos recursos vitais. */
 type ChaveVital = keyof Vitais;
@@ -66,16 +47,14 @@ export interface PropsCabecalhoFicha {
   resumoDerivados: ResumoDerivados;
   /** Máximos (calculado + override) por `calcularVitaisMaximos`. */
   vitaisCalculados: VitaisMaximos;
-  statusSalvamento: StatusSalvamento;
-  erroSalvamento?: string | null;
   /** Aplica um patch na ficha (o store recalcula os derivados). */
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
-  onSalvarManual: () => void;
-  onExportarJson: () => void;
-  onAbrirExclusao: () => void;
-  onAbrirRolagens: () => void;
-  regrasAtivasCount?: number;
-  aoAbrirRegras?: () => void;
+  /** Botão `Opções` com salvamento, nuvem e ações secundárias. */
+  menuOpcoes?: ReactNode;
+  /** `true` enquanto o formulário de identidade está aberto. */
+  identidadeAberta: boolean;
+  /** Abre/fecha o formulário de identidade (vem do menu `Opções`). */
+  aoAlternarIdentidade: () => void;
   modoReservaAlternativa?: boolean;
 }
 
@@ -91,19 +70,14 @@ interface RascunhoIdentidade {
   avatarUrl: string;
 }
 
-const ROTULO_STATUS: Record<StatusSalvamento, { texto: string; variante: VarianteBadge }> = {
-  salvo: { texto: "Salvo", variante: "sucesso" },
-  salvando: { texto: "Salvando…", variante: "destaque" },
-  pendente: { texto: "Alterações não salvas", variante: "alerta" },
-  erro: { texto: "Erro ao salvar", variante: "erro" },
+const ROTULO_CARGA: Record<
+  ResumoDerivados["carga"]["estado"],
+  { texto: string; variante: VarianteBadge }
+> = {
+  normal: { texto: "Normal", variante: "neutro" },
+  sobrecarga: { texto: "Sobrecarga", variante: "alerta" },
+  excedido: { texto: "Excedido", variante: "erro" },
 };
-
-const ROTULO_CARGA: Record<ResumoDerivados["carga"]["estado"], { texto: string; variante: VarianteBadge }> =
-  {
-    normal: { texto: "Normal", variante: "neutro" },
-    sobrecarga: { texto: "Sobrecarga", variante: "alerta" },
-    excedido: { texto: "Excedido", variante: "erro" },
-  };
 
 const FORMATADOR_NUMERO = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 
@@ -138,102 +112,38 @@ export function CabecalhoFicha({
   ficha,
   resumoDerivados,
   vitaisCalculados,
-  statusSalvamento,
-  erroSalvamento,
   onAtualizar,
-  onSalvarManual,
-  onExportarJson,
-  onAbrirExclusao,
-  onAbrirRolagens,
-  regrasAtivasCount = 0,
-  aoAbrirRegras,
+  menuOpcoes,
+  identidadeAberta,
+  aoAlternarIdentidade,
   modoReservaAlternativa = false,
 }: PropsCabecalhoFicha) {
   const idBase = useId();
   const idPainelIdentidade = `${idBase}-identidade`;
 
-  const [editando, setEditando] = useState(false);
   const [rascunho, setRascunho] = useState<RascunhoIdentidade | null>(null);
   const [erroIdentidade, setErroIdentidade] = useState<string | null>(null);
   const [erroAvatar, setErroAvatar] = useState<string | null>(null);
   const entradaAvatarRef = useRef<HTMLInputElement | null>(null);
-  const [usuarioAutenticado, setUsuarioAutenticado] = useState(false);
-  const [autoEnviarNuvem, setAutoEnviarNuvem] = useState(false);
-  const [statusNuvem, setStatusNuvem] = useState<"oculto" | "pronto" | "enviando" | "sincronizado" | "erro">("oculto");
-  const [erroNuvem, setErroNuvem] = useState<string | null>(null);
-  const ultimoEnvioNuvemRef = useRef<string | null>(null);
+
+  // O formulário é controlado pelo menu `Opções`: ao abrir, parte da ficha atual.
+  const fichaRef = useRef(ficha);
+  fichaRef.current = ficha;
 
   useEffect(() => {
-    setUsuarioAutenticado(false);
-    setAutoEnviarNuvem(false);
-    ultimoEnvioNuvemRef.current = null;
-    if (!supabaseEstaConfigurado()) { setStatusNuvem("oculto"); return; }
-    let ativo = true;
-    void criarClienteSupabaseNavegador().auth.getUser().then(({ data, error }) => {
-      if (!ativo) return;
-      const autenticado = !error && Boolean(data.user);
-      setUsuarioAutenticado(autenticado);
-      setStatusNuvem(autenticado ? "pronto" : "oculto");
-      if (autenticado) {
-        try { setAutoEnviarNuvem(window.localStorage.getItem(`kris:auto-sync:${ficha.id}`) === "true"); } catch { setAutoEnviarNuvem(false); }
-      }
-    }).catch(() => { if (ativo) setUsuarioAutenticado(false); });
-    return () => { ativo = false; };
-  }, [ficha.id]);
-
-  useEffect(() => {
-    if (!usuarioAutenticado || !autoEnviarNuvem || statusSalvamento !== "salvo") return;
-    if (ultimoEnvioNuvemRef.current === ficha.atualizadoEm) return;
-    const temporizador = window.setTimeout(() => {
-      ultimoEnvioNuvemRef.current = ficha.atualizadoEm;
-      setStatusNuvem("enviando");
-      setErroNuvem(null);
-      void enviarFichaParaNuvem(ficha).then((resultado) => {
-        if (resultado.ok) setStatusNuvem("sincronizado");
-        else { setStatusNuvem("erro"); setErroNuvem(resultado.erro); }
-      }).catch((causa) => {
-        setStatusNuvem("erro");
-        setErroNuvem(causa instanceof Error ? causa.message : "Não foi possível enviar a ficha para a nuvem.");
-      });
-    }, 1500);
-    return () => window.clearTimeout(temporizador);
-  }, [autoEnviarNuvem, ficha, statusSalvamento, usuarioAutenticado]);
-
-  const alternarAutoEnviar = (ativado: boolean) => {
-    setAutoEnviarNuvem(ativado);
-    try { window.localStorage.setItem(`kris:auto-sync:${ficha.id}`, String(ativado)); } catch { /* Preferência permanece apenas nesta sessão. */ }
-    if (!ativado) setStatusNuvem("pronto");
-  };
-
-  const enviarManualmente = async () => {
-    if (!usuarioAutenticado || !supabaseEstaConfigurado()) return;
-    setStatusNuvem("enviando");
-    setErroNuvem(null);
-    const resultado = await enviarFichaParaNuvem(ficha);
-    if (resultado.ok) {
-      ultimoEnvioNuvemRef.current = ficha.atualizadoEm;
-      setStatusNuvem("sincronizado");
-    } else {
-      setStatusNuvem("erro");
-      setErroNuvem(resultado.erro);
-    }
-  };
-
-  const classe = CLASSES_POR_CHAVE[ficha.classe];
-  const status = ROTULO_STATUS[statusSalvamento];
-
-  const abrirEdicao = () => {
-    setRascunho(criarRascunho(ficha));
     setErroIdentidade(null);
     setErroAvatar(null);
-    setEditando(true);
-  };
+    if (!identidadeAberta) {
+      setRascunho(null);
+      return;
+    }
+    setRascunho(criarRascunho(fichaRef.current));
+  }, [identidadeAberta]);
 
   const fecharEdicao = () => {
-    setEditando(false);
-    setRascunho(null);
     setErroIdentidade(null);
     setErroAvatar(null);
+    aoAlternarIdentidade();
   };
 
   const alterarRascunho = (parcial: Partial<RascunhoIdentidade>) => {
@@ -265,7 +175,8 @@ export function CabecalhoFicha({
       setErroAvatar(null);
       alterarRascunho({ avatarUrl: resultado });
     };
-    leitor.onerror = () => setErroAvatar("Não foi possível ler a imagem escolhida. Tente outro arquivo.");
+    leitor.onerror = () =>
+      setErroAvatar("Não foi possível ler a imagem escolhida. Tente outro arquivo.");
     leitor.readAsDataURL(arquivo);
   };
 
@@ -315,10 +226,12 @@ export function CabecalhoFicha({
     }));
   };
 
+  const classe = CLASSES_POR_CHAVE[ficha.classe];
+
   return (
     <div className="space-y-4">
-      {/* Barra de ações */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Topo: retorno + menu Opções (nada mais) */}
+      <div className="flex items-center justify-between gap-2">
         <Link
           href="/agentes"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -326,62 +239,8 @@ export function CabecalhoFicha({
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
           Voltar para Agentes
         </Link>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span role="status" aria-live="polite">
-            <Badge variante={status.variante}>{status.texto}</Badge>
-          </span>
-          {usuarioAutenticado ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-2 py-1">
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <input type="checkbox" className="accent-accent" checked={autoEnviarNuvem} onChange={(evento) => alternarAutoEnviar(evento.target.checked)} />
-                Auto-enviar na nuvem
-              </label>
-              <Botao variante="contorno" tamanho="sm" onClick={() => void enviarManualmente()} disabled={statusNuvem === "enviando"} carregando={statusNuvem === "enviando"}>Enviar para nuvem</Botao>
-              <span role="status" aria-live="polite" className="text-[11px] text-muted-foreground">{statusNuvem === "enviando" ? "Enviando…" : statusNuvem === "sincronizado" ? "Sincronizado" : statusNuvem === "erro" ? "Falha no envio" : "Nuvem pronta"}</span>
-              {erroNuvem ? <span role="alert" className="basis-full text-[11px] text-vital-pv">{erroNuvem}</span> : null}
-            </div>
-          ) : null}
-          <Botao
-            tamanho="sm"
-            onClick={onSalvarManual}
-            carregando={statusSalvamento === "salvando"}
-            disabled={statusSalvamento === "salvando"}
-          >
-            <Save aria-hidden="true" className="h-3.5 w-3.5" />
-            Salvar
-          </Botao>
-          <BotaoImprimir />
-          <Botao variante="contorno" tamanho="sm" onClick={onExportarJson}>
-            <Download aria-hidden="true" className="h-3.5 w-3.5" />
-            Exportar JSON
-          </Botao>
-          <Link href={`/portrait/${encodeURIComponent(ficha.id)}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Portrait
-          </Link>
-          {aoAbrirRegras ? (
-            <Botao variante="contorno" tamanho="sm" onClick={aoAbrirRegras}>
-              <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
-              Regras
-              {regrasAtivasCount > 0 ? <Badge variante="destaque">{regrasAtivasCount}</Badge> : null}
-            </Botao>
-          ) : null}
-          <Botao variante="contorno" tamanho="sm" onClick={onAbrirRolagens}>
-            <Dices aria-hidden="true" className="h-3.5 w-3.5" />
-            Rolagens
-          </Botao>
-          <Botao variante="perigo" tamanho="sm" onClick={onAbrirExclusao}>
-            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-            Excluir
-          </Botao>
-        </div>
+        {menuOpcoes}
       </div>
-
-      {statusSalvamento === "erro" && erroSalvamento ? (
-        <AvisoEstado variante="erro" titulo="Não foi possível salvar">
-          {erroSalvamento}
-        </AvisoEstado>
-      ) : null}
 
       {/* Identidade */}
       <header className="border-b border-border bg-transparent pb-4 pt-1">
@@ -392,12 +251,26 @@ export function CabecalhoFicha({
               alt={`Avatar de ${ficha.nome}`}
               width={72}
               height={72}
-              className={cn("h-16 w-16 shrink-0 rounded-xl border border-border object-cover sm:h-[72px] sm:w-[72px]", ficha.vitais.pv.atual <= 0 ? "shadow-[0_0_22px_hsl(var(--vital-pv)/.28)]" : ficha.vitais.sanidade.atual <= 0 ? "shadow-[0_0_22px_hsl(var(--vital-sanidade)/.28)]" : "shadow-[0_0_18px_hsl(var(--accent)/.12)]")}
+              className={cn(
+                "h-16 w-16 shrink-0 rounded-xl border border-border object-cover sm:h-[72px] sm:w-[72px]",
+                ficha.vitais.pv.atual <= 0
+                  ? "shadow-[0_0_22px_hsl(var(--vital-pv)/.28)]"
+                  : ficha.vitais.sanidade.atual <= 0
+                    ? "shadow-[0_0_22px_hsl(var(--vital-sanidade)/.28)]"
+                    : "shadow-[0_0_18px_hsl(var(--accent)/.12)]"
+              )}
             />
           ) : (
             <span
               aria-hidden="true"
-              className={cn("flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-base font-semibold text-muted-foreground sm:h-[72px] sm:w-[72px]", ficha.vitais.pv.atual <= 0 ? "shadow-[0_0_22px_hsl(var(--vital-pv)/.28)]" : ficha.vitais.sanidade.atual <= 0 ? "shadow-[0_0_22px_hsl(var(--vital-sanidade)/.28)]" : "shadow-[0_0_18px_hsl(var(--accent)/.12)]")}
+              className={cn(
+                "flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-base font-semibold text-muted-foreground sm:h-[72px] sm:w-[72px]",
+                ficha.vitais.pv.atual <= 0
+                  ? "shadow-[0_0_22px_hsl(var(--vital-pv)/.28)]"
+                  : ficha.vitais.sanidade.atual <= 0
+                    ? "shadow-[0_0_22px_hsl(var(--vital-sanidade)/.28)]"
+                    : "shadow-[0_0_18px_hsl(var(--accent)/.12)]"
+              )}
             >
               {iniciaisDeNome(ficha.nome)}
             </span>
@@ -420,33 +293,21 @@ export function CabecalhoFicha({
                 <Badge variante="neutro">Jogador: {ficha.jogador}</Badge>
               ) : null}
               {ficha.referenciaPagina ? (
-                <Badge variante="neutro">Ref. pág. {ficha.referenciaPagina}</Badge>
+                <Badge variante="neutro" title="Referência de página do seu material">
+                  Ref. pág. {ficha.referenciaPagina}
+                </Badge>
               ) : null}
             </div>
             <p className="text-[11px] text-muted-foreground">
               Atualizada em {formatarDataHora(ficha.atualizadoEm)}
             </p>
           </div>
-
-          <Botao
-            variante="contorno"
-            tamanho="sm"
-            onClick={() => (editando ? fecharEdicao() : abrirEdicao())}
-            aria-expanded={editando}
-            aria-controls={idPainelIdentidade}
-          >
-            {editando ? (
-              <X aria-hidden="true" className="h-3.5 w-3.5" />
-            ) : (
-              <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
-            )}
-            {editando ? "Fechar edição" : "Editar identidade"}
-          </Botao>
         </div>
 
-        {editando && rascunho ? (
+        {identidadeAberta && rascunho ? (
           <form
             id={idPainelIdentidade}
+            aria-label="Editar identidade do agente"
             onSubmit={(evento) => {
               evento.preventDefault();
               aplicarIdentidade();
@@ -525,9 +386,8 @@ export function CabecalhoFicha({
 
                 <div className="min-w-0 flex-1 space-y-2">
                   {ehDataUrlImagem(rascunho.avatarUrl) ? (
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      Imagem embutida ({Math.ceil(rascunho.avatarUrl.length / 1024)} KB). Use
-                      &quot;Remover&quot; para voltar a informar uma URL.
+                    <p className="text-xs text-muted-foreground">
+                      Imagem embutida · {Math.ceil(rascunho.avatarUrl.length / 1024)} KB
                     </p>
                   ) : (
                     <CampoTexto
@@ -626,8 +486,8 @@ export function CabecalhoFicha({
         />
       </section>
       {modoReservaAlternativa ? (
-        <p className="text-[11px] leading-snug text-muted-foreground">
-          Modo reserva alternativa ativo (ajuste os máximos manualmente se necessário)
+        <p className="text-[10px] text-muted-foreground" title="Regra opcional ativa nesta ficha">
+          Reserva alternativa ativa
         </p>
       ) : null}
 
@@ -692,9 +552,15 @@ interface PropsBlocoVital {
 /** Barra vital com controles rápidos, temporário e override de máximo. */
 function BlocoVital({ rotulo, variante, estado, vital, onPatch }: PropsBlocoVital) {
   const maximoCalculado = vital.calculado;
+  const detalhe = vital.sobrescrito
+    ? `Máximo do motor: ${maximoCalculado} · em uso: ${vital.maxEfetivo}`
+    : `Máximo do motor: ${maximoCalculado}`;
 
   return (
-    <div className="card-interativo min-w-0 rounded-xl border border-border/80 bg-card/70 p-3">
+    <div
+      className="card-interativo min-w-0 rounded-xl border border-border/80 bg-card/70 p-3"
+      title={detalhe}
+    >
       <BarraVital
         rotulo={rotulo}
         atual={estado.atual}
@@ -706,14 +572,11 @@ function BlocoVital({ rotulo, variante, estado, vital, onPatch }: PropsBlocoVita
         onAlterarTemporario={(valor) => onPatch({ temporario: valor })}
         onAlterarMaximo={(valor) => onPatch({ sobrescreverMax: valor })}
       />
-      <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
-        Máximo do motor: <span className="font-[var(--font-mono)] tabular-nums">{maximoCalculado}</span>
-        {vital.sobrescrito ? ` · em uso: ${vital.maxEfetivo}` : ""} · temporário não altera o máximo
-      </p>
     </div>
   );
 }
 
+// ---------------------------------------------------------------------------
 // Item de derivado
 // ---------------------------------------------------------------------------
 

@@ -360,10 +360,10 @@ export default function PaginaEscudo() {
       </header>
 
       {estadoAcesso === "carregando" ? <p role="status" className="py-12 text-center text-sm text-muted-foreground">Verificando acesso à campanha…</p> : null}
-      {estadoAcesso === "offline" ? <AvisoEstado variante="alerta" titulo="Escudo indisponível offline">O Escudo usa a sessão compartilhada da campanha e precisa de conexão com o Supabase. Suas fichas locais continuam disponíveis em Agentes.</AvisoEstado> : null}
+      {estadoAcesso === "offline" ? <AvisoEstado variante="alerta" titulo="Escudo indisponível offline">Precisa de conexão com o Supabase.</AvisoEstado> : null}
       {estadoAcesso === "login" ? (
         <div className="space-y-3">
-          <AvisoEstado variante="info" titulo="Entre para abrir o Escudo">A sessão de jogo é compartilhada entre os membros autenticados da campanha.</AvisoEstado>
+          <AvisoEstado variante="info" titulo="Entre para abrir o Escudo">A sessão é compartilhada entre os membros da campanha.</AvisoEstado>
           <Link href="/login" className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground">Entrar na conta</Link>
         </div>
       ) : null}
@@ -378,7 +378,7 @@ export default function PaginaEscudo() {
         <div className="space-y-5">
           {erro ? <AvisoEstado variante="erro" titulo="Atenção">{erro}</AvisoEstado> : null}
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-            <Cartao className="card-interativo" titulo="Controle de rodada" descricao="Acompanhe quem está agindo e avance os turnos da mesa.">
+            <Cartao className="card-interativo" titulo="Controle de rodada">
               {sessao ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-end gap-6">
@@ -390,7 +390,7 @@ export default function PaginaEscudo() {
                     <Botao onClick={() => void mudarTurno("avancar")} disabled={!ehMestre || salvando || itens.length === 0}><ArrowRight className="h-4 w-4" />Próximo turno</Botao>
                     <Botao variante="contorno" onClick={() => sessao ? void salvarIniciativa(sessao.iniciativa) : undefined} disabled={!ehMestre || salvando || itens.length === 0}><RefreshCw className="h-4 w-4" />Ordenar</Botao>
                   </div>
-                  {!ehMestre ? <p className="text-xs text-muted-foreground">Somente o mestre controla a rodada e a ordem de iniciativa.</p> : null}
+                  {!ehMestre ? <p className="text-xs text-muted-foreground">Somente o mestre controla a rodada.</p> : null}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -399,13 +399,12 @@ export default function PaginaEscudo() {
                 </div>
               )}
             </Cartao>
-            <Cartao titulo="Presença" descricao="Membros conectados ao Escudo agora.">
+            <Cartao titulo="Presença">
               <div className="flex items-center gap-3">
                 <Users className="h-5 w-5 text-muted-foreground" />
                 <p className="text-2xl font-semibold tabular-nums">{presentes.length}</p>
                 <span className="text-sm text-muted-foreground">conectado(s)</span>
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">A presença usa identificadores de sessão; e-mails e dados de perfil não são exibidos.</p>
             </Cartao>
           </section>
 

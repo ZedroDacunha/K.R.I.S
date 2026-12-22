@@ -50,9 +50,8 @@ export function ShellApp({ children }: PropsShellApp) {
         <div className="linha-espectral" aria-hidden="true" />
       </header>
       <main id="conteudo-principal" tabIndex={-1} className="flex-1 pt-16 focus:outline-none">{children}</main>
-      <footer className="print:hidden border-t border-border/70 px-4 py-5 text-center text-[11px] leading-relaxed text-muted-foreground">
-        <p>K.R.I.S — projeto de fã não oficial, gratuito e sem monetização.</p>
-        <p>Contém material gerado/assistido por inteligência artificial. Sem vínculo com autores, editoras ou detentores de direitos de quaisquer obras.</p>
+      <footer className="print:hidden border-t border-border/70 px-4 py-3 text-center text-[10px] leading-relaxed text-muted-foreground">
+        <p>K.R.I.S · projeto de fã não oficial, gratuito e sem monetização · material gerado/assistido por IA · sem vínculo com autores, editoras ou detentores de direitos.</p>
       </footer>
     </div>
   );

@@ -241,7 +241,6 @@ export function AbaRituais({ ficha, onAtualizar, resumoDerivados }: PropsAbaRitu
 
       <Cartao
         titulo={`Rituais (${ficha.rituais.length})`}
-        descricao="Conteúdo criado por você. Círculo, execução e resistência podem ser anotados na descrição."
         espacamento="compacto"
         acoes={
           rascunho ? (
@@ -334,7 +333,6 @@ export function AbaRituais({ ficha, onAtualizar, resumoDerivados }: PropsAbaRitu
                     valor: elemento.chave,
                     rotulo: elemento.rotulo,
                   }))}
-                  dica="Só define a cor de identificação no cartão."
                 />
                 <CampoNumeroFicha
                   id={`${idBase}-custo`}
@@ -342,7 +340,6 @@ export function AbaRituais({ ficha, onAtualizar, resumoDerivados }: PropsAbaRitu
                   valor={rascunho.custoPe}
                   minimo={0}
                   maximo={999}
-                  dica={`Limite atual por turno: ${limitePe} PE.`}
                   onValor={(valor) =>
                     setRascunho((atual) => (atual ? { ...atual, custoPe: valor } : atual))
                   }
@@ -387,10 +384,7 @@ export function AbaRituais({ ficha, onAtualizar, resumoDerivados }: PropsAbaRitu
 
           {ficha.rituais.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-4 text-center">
-              <p className="text-sm text-muted-foreground">
-                Nenhum ritual cadastrado. Você mesmo cria os seus — o app não traz rituais
-                prontos.
-              </p>
+              <p className="text-sm text-muted-foreground">Nenhum ritual cadastrado.</p>
               <Botao tamanho="sm" className="mt-3" onClick={abrirNovo}>
                 <Plus aria-hidden="true" className="h-3.5 w-3.5" />
                 Novo ritual
@@ -482,10 +476,6 @@ export function AbaRituais({ ficha, onAtualizar, resumoDerivados }: PropsAbaRitu
             </ul>
           )}
 
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Conjurar acima do limite de PE por turno não é bloqueado: a marcação é apenas
-            informativa, para efeitos especiais e homebrews da sua mesa.
-          </p>
         </div>
       </Cartao>
 

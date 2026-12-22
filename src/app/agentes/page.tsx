@@ -178,7 +178,7 @@ export default function PaginaAgentes() {
           <section className="anim-entrada rounded-2xl border border-dashed border-border px-5 py-14 text-center">
             <EmblemaElemento elemento="padrao" className="mx-auto mb-4 h-12 w-12 text-accent/60" />
             <h2 className="font-[var(--font-titulo)] text-xl font-semibold">Seu arquivo começa aqui</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Crie seu primeiro agente ou importe uma ficha JSON existente. Seus dados locais continuam sob seu controle.</p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Nenhuma ficha local ainda.</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <Link href="/agentes/novo" className="btn-tatil inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground"><Plus className="h-4 w-4" /> Novo Agente</Link>
               <ImportarFichaJson aoImportar={() => void recarregar()} variante="contorno" />

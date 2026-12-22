@@ -110,7 +110,7 @@ function CampoEspacos({
         min={0}
         value={texto}
         aria-invalid={erro ? true : undefined}
-        aria-describedby={erro ? `${id}-erro` : `${id}-dica`}
+        aria-describedby={erro ? `${id}-erro` : undefined}
         onChange={(evento) => {
           setTexto(evento.target.value);
           const convertido = converterEspacos(evento.target.value);
@@ -127,17 +127,13 @@ function CampoEspacos({
         <p id={`${id}-erro`} className="text-[11px] text-vital-pv">
           {erro}
         </p>
-      ) : (
-        <p id={`${id}-dica`} className="text-[11px] leading-snug text-muted-foreground">
-          Aceita 0, 0.5, 1… (até 3 casas).
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }
 
 /** Inventário com carga, categorias dinâmicas e nota livre. */
-export function AbaInventario({ ficha, onAtualizar, resumoDerivados, regrasOpcionais }: PropsAbaInventario) {
+export function AbaInventario({ ficha, onAtualizar, resumoDerivados }: PropsAbaInventario) {
   const idBase = useId();
 
   const [busca, setBusca] = useState("");
@@ -251,7 +247,6 @@ export function AbaInventario({ ficha, onAtualizar, resumoDerivados, regrasOpcio
   return (
     <Cartao
       titulo={`Inventário (${ficha.inventario.itens.length})`}
-      descricao="Carga apenas informativa: nada é bloqueado, mesmo em sobrecarga."
       espacamento="compacto"
       acoes={
         rascunho ? (
@@ -300,30 +295,12 @@ export function AbaInventario({ ficha, onAtualizar, resumoDerivados, regrasOpcio
             />
           </div>
 
-          {regrasOpcionais?.ignorarAlertasSobrecarga ? (
-            <p className="text-[11px] leading-snug text-muted-foreground">Alertas de sobrecarga desativados por regra opcional.</p>
-          ) : null}
-
-          {carga.estado !== "normal" ? (
-            <p
-              className={cn(
-                "text-[11px] leading-snug",
-                carga.estado === "excedido" ? "text-vital-pv" : "text-estado-sobrecarga"
-              )}
-            >
-              {carga.estado === "excedido"
-                ? "Carga excedida: acima do dobro dos espaços. Continuar registrando é permitido."
-                : "Sobrecarga: passou dos espaços máximos, dentro do dobro. Continuar registrando é permitido."}
-            </p>
-          ) : null}
-
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <CampoTexto
               id={`${idBase}-patente`}
               rotulo="Patente"
               value={ficha.patente}
               onChange={(evento) => onAtualizar({ patente: evento.target.value })}
-              dica="Campo livre, sem bloqueio por categoria."
             />
             <CampoNumeroFicha
               id={`${idBase}-prestigio`}
@@ -332,7 +309,6 @@ export function AbaInventario({ ficha, onAtualizar, resumoDerivados, regrasOpcio
               minimo={0}
               maximo={9999}
               onValor={(valor) => onAtualizar({ prestigio: valor })}
-              dica="Inteiro ≥ 0, exibição livre."
             />
           </div>
         </section>
@@ -355,7 +331,6 @@ export function AbaInventario({ ficha, onAtualizar, resumoDerivados, regrasOpcio
               { valor: "todas", rotulo: "Todas" },
               ...categorias.map((categoria) => ({ valor: categoria, rotulo: categoria })),
             ]}
-            dica="As categorias vêm dos itens que você cadastrou."
           />
         </div>
 
@@ -434,9 +409,7 @@ export function AbaInventario({ ficha, onAtualizar, resumoDerivados, regrasOpcio
 
         {ficha.inventario.itens.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-4 text-center">
-            <p className="text-sm text-muted-foreground">
-              Mochila vazia. Adicione os itens que você carrega — nada de equipamento pronto.
-            </p>
+            <p className="text-sm text-muted-foreground">Mochila vazia.</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <Botao tamanho="sm" onClick={abrirNovo}>
                 <Plus aria-hidden="true" className="h-3.5 w-3.5" />

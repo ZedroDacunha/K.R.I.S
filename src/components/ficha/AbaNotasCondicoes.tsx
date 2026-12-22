@@ -107,7 +107,6 @@ export function AbaNotasCondicoes({ ficha, onAtualizar }: PropsAbaNotasCondicoes
     <div className="space-y-3">
       <Cartao
         titulo={`Condições ativas (${ficha.condicoes.length})`}
-        descricao="Texto livre seu — marque o que está valendo na cena e por quanto tempo."
         espacamento="compacto"
         acoes={
           rascunho ? (
@@ -195,9 +194,7 @@ export function AbaNotasCondicoes({ ficha, onAtualizar }: PropsAbaNotasCondicoes
 
           {ficha.condicoes.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-4 text-center">
-              <p className="text-sm text-muted-foreground">
-                Nenhuma condição ativa. Crie uma quando algo estiver afetando o agente.
-              </p>
+              <p className="text-sm text-muted-foreground">Nenhuma condição ativa.</p>
               <Botao tamanho="sm" className="mt-3" onClick={abrirNovo}>
                 <Plus aria-hidden="true" className="h-3.5 w-3.5" />
                 Nova condição
@@ -257,7 +254,6 @@ export function AbaNotasCondicoes({ ficha, onAtualizar }: PropsAbaNotasCondicoes
             Notas do agente
           </span>
         }
-        descricao="Caderno livre: pistas, contatos, teorias. Tudo fica só neste dispositivo."
         espacamento="compacto"
       >
         <AreaTexto

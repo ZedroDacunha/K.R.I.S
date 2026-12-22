@@ -179,14 +179,13 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
     >
       <div className="min-w-0 space-y-2.5 p-3 sm:p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 id={`${idBase}-titulo`} className="text-sm font-semibold text-foreground">
-            Perícias ({pericias.length})
+          <h2
+            id={`${idBase}-titulo`}
+            className="text-sm font-semibold text-foreground"
+            title={`Referência da criação: ${iniciais.periciasTreinaveisTotal} perícias (${iniciais.escolhasClasseTotal} da classe + ${iniciais.escolhasOrigem} da Origem) · orientativo, sem travar progressão`}
+          >
+            Perícias ({treinadas}/{pericias.length})
           </h2>
-          <p className="min-w-0 text-[11px] leading-snug text-muted-foreground">
-            {treinadas} com grau ≥ Treinado · referência da criação:{" "}
-            {iniciais.periciasTreinaveisTotal} ({iniciais.escolhasClasseTotal} da classe +{" "}
-            {iniciais.escolhasOrigem} da Origem) · orientativo, sem travar progressão
-          </p>
         </div>
 
         <div className="grid min-w-0 grid-cols-1 gap-2.5">
@@ -222,10 +221,6 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
               className="min-w-0 text-xs sm:text-sm"
             />
           </div>
-          <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
-            Mostrando {filtradas.length} de {pericias.length} ·{" "}
-            <span aria-hidden="true">*</span> = somente treinada
-          </p>
         </div>
 
         {erroRolagem ? (

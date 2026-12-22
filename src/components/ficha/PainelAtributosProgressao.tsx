@@ -50,11 +50,11 @@ export interface PropsPainelAtributosProgressao {
   resumoDerivados: ResumoDerivados;
 }
 
-const MODIFICADORES: readonly { chave: ChaveModificador; rotulo: string; dica: string }[] = [
-  { chave: "defesa", rotulo: "Defesa", dica: "Somado a 10 + AGI." },
-  { chave: "dtRitual", rotulo: "DT de Rituais", dica: "Somado a 10 + limite + PRE." },
-  { chave: "cargaBonus", rotulo: "Bônus de carga", dica: "Espaços extras de inventário." },
-  { chave: "deslocamento", rotulo: "Deslocamento", dica: "Metros somados ao base." },
+const MODIFICADORES: readonly { chave: ChaveModificador; rotulo: string }[] = [
+  { chave: "defesa", rotulo: "Defesa" },
+  { chave: "dtRitual", rotulo: "DT de Rituais" },
+  { chave: "cargaBonus", rotulo: "Bônus de carga" },
+  { chave: "deslocamento", rotulo: "Deslocamento" },
 ];
 
 /** Troca o valor de um atributo sem escrever fórmula nenhuma. */
@@ -213,14 +213,12 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
         <div id={idConteudo} className="space-y-5 border-t border-border p-4">
           {/* Atributos */}
           <div>
-            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <h3
+              className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+              title="Edição livre pós-criação (inteiros ≥ 0). Cada teste usa Nd20kh1; atributo 0 usa 2d20kl1."
+            >
               Atributos
             </h3>
-            <p className="mt-0.5 min-w-0 whitespace-normal text-[11px] leading-snug text-muted-foreground">
-              Edição livre pós-criação (inteiros ≥ 0). Cada teste usa{" "}
-              <code className="rounded bg-muted px-1">Nd20kh1</code> e atributo 0 usa{" "}
-              <code className="rounded bg-muted px-1">2d20kl1</code>.
-            </p>
             <div className="relative mx-auto mt-3 aspect-[240/210] w-full max-w-[280px]">
               <svg viewBox="0 0 240 210" role="img" aria-label="Pentágono dos cinco atributos" className="absolute inset-0 h-full w-full overflow-visible">
                 <g className="anel-sigilo-horario" fill="none" stroke="currentColor" strokeWidth="0.7" opacity="0.2">
@@ -280,7 +278,7 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
                 onAtualizar({ classe: evento.target.value as ChaveClasse })
               }
               opcoes={CLASSES.map((item) => ({ valor: item.chave, rotulo: item.rotulo }))}
-              dica="Muda as fórmulas de PV/PE/Sanidade aplicadas pelo motor."
+              title="Define as fórmulas de PV/PE/Sanidade aplicadas pelo motor"
               className="min-w-0"
             />
             <SelectCampo
@@ -298,7 +296,7 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
                 valor: String(passo),
                 rotulo: `${passo}%`,
               }))}
-              dica="Passos de 5 em 5, mais 99%. Passo e G aparecem no subtítulo do painel."
+              title="Passos de 5 em 5, mais 99%"
               className="min-w-0"
             />
           </div>
@@ -356,7 +354,14 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
           {/* Transcender */}
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3
+                className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+                title={
+                  regrasOpcionais?.desabilitarDescontoTranscender
+                    ? "Desconto de Sanidade desativado por regra opcional"
+                    : `Níveis acima do NEX atual ficam pendentes e não descontam Sanidade até serem alcançados. Penalidade de ${classe.penalidadeTranscender} por nível em ${classe.rotulo}.`
+                }
+              >
                 Transcender
               </h3>
               <Badge variante={transcender.penalidadeAplicada > 0 ? "alerta" : "neutro"}>
@@ -402,12 +407,6 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
                 );
               })}
             </div>
-            {regrasOpcionais?.desabilitarDescontoTranscender ? <p className="mt-1 text-[11px] text-muted-foreground">Desconto de Sanidade desativado por regra opcional.</p> : null}
-            <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-              Níveis acima do NEX atual ficam pendentes e não descontam Sanidade até serem
-              alcançados. A penalidade é {classe.penalidadeTranscender} por nível para{" "}
-              {classe.rotulo}.
-            </p>
           </div>
 
           {/* Perícias acima do NEX */}
@@ -439,7 +438,6 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
                   key={modificador.chave}
                   id={`${idBase}-mod-${modificador.chave}`}
                   rotulo={modificador.rotulo}
-                  dica={modificador.dica}
                   valor={ficha.modificadores[modificador.chave]}
                   minimo={-999}
                   maximo={999}
