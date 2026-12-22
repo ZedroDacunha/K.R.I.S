@@ -13,6 +13,9 @@
   --muted-foreground: 240 5% 64%;
   --border: 240 6% 20%;
   --border-forte: 240 6% 32%;
+  /* Superfície de popover: HSL puro, 100% opaca (sem alfa). */
+  --popover: 240 9% 7%;
+  --popover-foreground: 0 0% 96%;
   --accent: 268 88% 62%;
   --accent-hover: 268 92% 68%;
   --accent-foreground: 0 0% 100%;
@@ -71,6 +74,8 @@ html[data-tema="medo"] {
   --color-border-forte: hsl(var(--border-forte));
   --color-card: hsl(var(--card));
   --color-card-elevated: hsl(var(--card-elevated));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
   --color-accent: hsl(var(--accent));
@@ -164,6 +169,11 @@ html[data-portrait-transparente="true"] body {
 .input-linha { border: 0; border-bottom: 1px solid hsl(var(--border-forte)); border-radius: 0; background: transparent; outline: none; }
 .input-linha:focus { border-bottom-color: hsl(var(--accent)); box-shadow: 0 1px 0 hsl(var(--accent)); }
 .input-linha:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+.menu-opcoes-rolagem { scrollbar-width: thin; scrollbar-color: hsl(var(--border-forte)) transparent; overscroll-behavior: contain; }
+.menu-opcoes-rolagem::-webkit-scrollbar { width: 6px; height: 6px; }
+.menu-opcoes-rolagem::-webkit-scrollbar-track { background: transparent; }
+.menu-opcoes-rolagem::-webkit-scrollbar-thumb { background: hsl(var(--border-forte)); border: 0; border-radius: 999px; }
+.menu-opcoes-rolagem::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-track { background: hsl(var(--background)); }
 ::-webkit-scrollbar-thumb { background: hsl(var(--border-forte)); border: 2px solid hsl(var(--background)); border-radius: 999px; }
@@ -171,7 +181,7 @@ html[data-portrait-transparente="true"] body {
 
 @media print {
   @page { size: A4; margin: 12mm; }
-  .linha-espectral, .print\:hidden { display: none !important; }
+  .linha-espectral, .print\:hidden, .menu-opcoes-portal { display: none !important; }
   *, *::before, *::after {
     animation: none !important; transition: none !important; transform: none !important;
     box-shadow: none !important; text-shadow: none !important; filter: none !important;
