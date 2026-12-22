@@ -1,226 +1,177 @@
 "use client";
 
 /**
- * Etapa 2 do Wizard — Origem do agente.
+ * Tela 2 de 7 — Origem (só o nome).
  *
- * Campos totalmente livres (nenhuma origem, trilha ou habilidade oficial é
- * pré-cadastrada). As 2 perícias da Origem já entram como `treinado`; a
- * conferência de quantidade vem de `validarEtapaOrigem`.
+ * Foco único: dar nome à Origem do agente. Nada de grade de perícias aqui —
+ * elas ficam na tela seguinte (`EtapaPericiasOrigem`). O poder da Origem é
+ * opcional e vive num acordeão fechado por padrão.
+ *
+ * Os campos são livres (clean-room): nenhuma origem ou poder oficial vem
+ * pré-cadastrado; a página de referência é opcional.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { useMemo, useState } from "react";
-import { Check } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Plus } from "lucide-react";
 
-import {
-  AreaTexto,
-  AvisoEstado,
-  Badge,
-  Botao,
-  CampoTexto,
-  Cartao,
-  cn,
-} from "@/components/ui/controles";
-import { ATRIBUTOS } from "@/lib/dados/atributos";
-import { PERICIAS } from "@/lib/dados/pericias";
-import type { ChavePericia } from "@/lib/dados/pericias";
-import { normalizarTexto } from "@/lib/utils/texto";
+import { CLASSES_CAMPO, cn } from "@/components/ui/controles";
 
-import { PERICIAS_DA_ORIGEM, validarEtapaOrigem } from "./estadoWizard";
-import type { PropsEtapaWizard } from "./estadoWizard";
+import type { PropsEtapaWizard } from "./tipos";
 
-/** Etapa 2 — origem livre, habilidade opcional e as 2 perícias da Origem. */
+/** Classe do campo de linha única, alinhada ao token `.input-linha`. */
+const CLASSES_LINHA =
+  "input-linha w-full px-0 py-2 text-base text-foreground placeholder:text-muted-foreground/60";
+
+/** Rótulo discreto dos campos do Wizard. */
+const CLASSES_ROTULO = "text-[11px] font-medium uppercase tracking-wide text-muted-foreground";
+
+/** Tela 2 — nome da Origem e poder opcional. */
 export function EtapaOrigem({ rascunho, atualizar }: PropsEtapaWizard) {
-  const [busca, setBusca] = useState("");
-  const validacao = validarEtapaOrigem(rascunho);
-
-  const periciasFiltradas = useMemo(() => {
-    const termo = normalizarTexto(busca);
-    if (termo.length === 0) return PERICIAS;
-    return PERICIAS.filter((pericia) => {
-      const atributo = ATRIBUTOS.find((item) => item.chave === pericia.atributoPadrao);
-      return (
-        normalizarTexto(pericia.nome).includes(termo) ||
-        normalizarTexto(pericia.chave).includes(termo) ||
-        normalizarTexto(atributo?.rotulo ?? "").includes(termo)
-      );
-    });
-  }, [busca]);
-
-  const alternarPericia = (chave: ChavePericia) => {
-    const selecionadas = rascunho.periciasOrigem;
-    if (selecionadas.includes(chave)) {
-      atualizar({ periciasOrigem: selecionadas.filter((item) => item !== chave) });
-      return;
-    }
-    if (selecionadas.length >= PERICIAS_DA_ORIGEM) return;
-    atualizar({ periciasOrigem: [...selecionadas, chave] });
-  };
+  const [poderAberto, setPoderAberto] = useState(false);
 
   return (
-    <div className="space-y-5">
-      <Cartao
-        className="card-interativo"
-        titulo="Etapa 2 — Origem"
-        descricao="A Origem é descrita por você: nenhum nome, trilha ou texto de livro vem embutido no aplicativo."
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <CampoTexto
+    <div className="mx-auto max-w-xl space-y-8">
+      <header className="space-y-2">
+        <h2 className="font-[var(--font-titulo)] text-xl font-semibold text-foreground">
+          Origem
+        </h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          De onde seu agente veio antes de entrar para a missão. No próximo passo você escolhe as
+          2 perícias treinadas dela.
+        </p>
+      </header>
+
+      <div className="space-y-6">
+        <div className="space-y-1.5">
+          <label htmlFor="origem-nome" className={CLASSES_ROTULO}>
+            Nome da origem <span className="text-vital-pv">*</span>
+          </label>
+          <input
             id="origem-nome"
-            rotulo="Nome da Origem"
-            obrigatorio
-            placeholder="Ex.: Investigador Independente"
-            dica="Texto livre, de sua autoria."
+            type="text"
+            autoComplete="off"
+            aria-required
+            placeholder="Ex.: Jornalista, Médico, Estudante..."
             value={rascunho.origem}
             onChange={(evento) => atualizar({ origem: evento.target.value })}
+            className={CLASSES_LINHA}
           />
-          <CampoTexto
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="origem-referencia" className={CLASSES_ROTULO}>
+            Página de referência (opcional)
+          </label>
+          <input
             id="origem-referencia"
-            rotulo="Página de referência (opcional)"
-            placeholder="Ex.: pág. XX"
-            dica="Apenas a página do seu próprio material, sem transcrever conteúdo."
+            type="text"
+            autoComplete="off"
+            inputMode="numeric"
+            placeholder="Ex.: 42"
             value={rascunho.referenciaPaginaOrigem}
             onChange={(evento) => atualizar({ referenciaPaginaOrigem: evento.target.value })}
+            className={cn(CLASSES_LINHA, "max-w-32")}
           />
         </div>
-      </Cartao>
+      </div>
 
-      <Cartao
-        titulo="Habilidade da Origem (opcional)"
-        descricao="Se preencher o nome, a habilidade entra automaticamente na ficha."
-        espacamento="compacto"
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <CampoTexto
-              id="origem-habilidade-nome"
-              rotulo="Nome da habilidade"
-              placeholder="Ex.: Habilidade Exemplo"
-              value={rascunho.habilidadeOrigem.nome}
-              onChange={(evento) =>
-                atualizar({
-                  habilidadeOrigem: { ...rascunho.habilidadeOrigem, nome: evento.target.value },
-                })
-              }
-            />
+      <div>
+        <button
+          type="button"
+          aria-expanded={poderAberto}
+          aria-controls="origem-poder-conteudo"
+          onClick={() => setPoderAberto((valor) => !valor)}
+          className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          <Plus
+            aria-hidden="true"
+            className={cn(
+              "h-3.5 w-3.5 transition-transform duration-200",
+              poderAberto && "rotate-45"
+            )}
+          />
+          Registrar poder da origem (opcional)
+          <ChevronDown
+            aria-hidden="true"
+            className={cn("seta-acordeao h-3.5 w-3.5", poderAberto && "rotate-180")}
+          />
+        </button>
+
+        <div className="acordeao" data-aberto={poderAberto}>
+          <div className="acordeao-conteudo">
+            <div id="origem-poder-conteudo" className="space-y-5 pt-5">
+              <div className="space-y-1.5">
+                <label htmlFor="origem-poder-nome" className={CLASSES_ROTULO}>
+                  Nome do poder
+                </label>
+                <input
+                  id="origem-poder-nome"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="Ex.: Fonte alternativa"
+                  value={rascunho.habilidadeOrigem.nome}
+                  onChange={(evento) =>
+                    atualizar({
+                      habilidadeOrigem: {
+                        ...rascunho.habilidadeOrigem,
+                        nome: evento.target.value,
+                      },
+                    })
+                  }
+                  className={CLASSES_LINHA}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="origem-poder-custo" className={CLASSES_ROTULO}>
+                  Custo em PE (opcional)
+                </label>
+                <input
+                  id="origem-poder-custo"
+                  type="number"
+                  min={0}
+                  step={1}
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={rascunho.habilidadeOrigem.custo}
+                  onChange={(evento) =>
+                    atualizar({
+                      habilidadeOrigem: {
+                        ...rascunho.habilidadeOrigem,
+                        custo: evento.target.value,
+                      },
+                    })
+                  }
+                  className={cn(CLASSES_LINHA, "max-w-24 tabular-nums")}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="origem-poder-descricao" className={CLASSES_ROTULO}>
+                  Descrição (opcional)
+                </label>
+                <textarea
+                  id="origem-poder-descricao"
+                  rows={3}
+                  placeholder="Descreva com suas palavras."
+                  value={rascunho.habilidadeOrigem.descricao}
+                  onChange={(evento) =>
+                    atualizar({
+                      habilidadeOrigem: {
+                        ...rascunho.habilidadeOrigem,
+                        descricao: evento.target.value,
+                      },
+                    })
+                  }
+                  className={cn(CLASSES_CAMPO, "resize-y")}
+                />
+              </div>
+            </div>
           </div>
-          <CampoTexto
-            id="origem-habilidade-custo"
-            rotulo="Custo (opcional)"
-            type="number"
-            min={0}
-            step={1}
-            inputMode="numeric"
-            placeholder="0"
-            dica="PE, se houver."
-            value={rascunho.habilidadeOrigem.custo}
-            onChange={(evento) =>
-              atualizar({
-                habilidadeOrigem: { ...rascunho.habilidadeOrigem, custo: evento.target.value },
-              })
-            }
-          />
-          <div className="sm:col-span-3">
-            <AreaTexto
-              id="origem-habilidade-descricao"
-              rotulo="Descrição da habilidade"
-              linhas={3}
-              placeholder="Descreva com suas palavras."
-              value={rascunho.habilidadeOrigem.descricao}
-              onChange={(evento) =>
-                atualizar({
-                  habilidadeOrigem: {
-                    ...rascunho.habilidadeOrigem,
-                    descricao: evento.target.value,
-                  },
-                })
-              }
-            />
-          </div>
         </div>
-      </Cartao>
-
-      <Cartao
-        titulo={`Perícias da Origem (${rascunho.periciasOrigem.length}/${PERICIAS_DA_ORIGEM})`}
-        descricao="As duas perícias escolhidas já contam como treinado (+5). Evite repeti-las nas escolhas da classe para não desperdiçar um slot."
-        espacamento="compacto"
-        acoes={
-          rascunho.periciasOrigem.length > 0 ? (
-            <Botao
-              variante="fantasma"
-              tamanho="sm"
-              onClick={() => atualizar({ periciasOrigem: [] })}
-            >
-              Limpar seleção
-            </Botao>
-          ) : null
-        }
-      >
-        <div className="space-y-3">
-          <CampoTexto
-            id="origem-busca-pericias"
-            rotulo="Buscar perícia"
-            placeholder="Nome, chave ou atributo (ex.: percepcao, Presença)"
-            value={busca}
-            onChange={(evento) => setBusca(evento.target.value)}
-          />
-
-          <ul className="grid max-h-80 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
-            {periciasFiltradas.map((pericia) => {
-              const selecionada = rascunho.periciasOrigem.includes(pericia.chave);
-              const bloqueada = !selecionada && rascunho.periciasOrigem.length >= PERICIAS_DA_ORIGEM;
-
-              return (
-                <li key={pericia.chave}>
-                  <button
-                    type="button"
-                    aria-pressed={selecionada}
-                    aria-label={`${pericia.nome}${pericia.somenteTreinada ? " (somente treinada)" : ""}`}
-                    disabled={bloqueada}
-                    onClick={() => alternarPericia(pericia.chave)}
-                    className={cn(
-                      "flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-sm transition-colors",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      "disabled:cursor-not-allowed disabled:opacity-50",
-                      selecionada
-                        ? "border-pericia-treinada/50 bg-pericia-treinada/10 text-pericia-treinada"
-                        : "border-border bg-background text-muted-foreground hover:bg-muted"
-                    )}
-                  >
-                    {selecionada ? (
-                      <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
-                    ) : null}
-                    <span className="flex-1">{pericia.nome}</span>
-                    {pericia.somenteTreinada ? (
-                      <Badge variante="neutro">somente treinada</Badge>
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })}
-            {periciasFiltradas.length === 0 ? (
-              <li className="text-sm text-muted-foreground">
-                Nenhuma perícia encontrada para “{busca}”.
-              </li>
-            ) : null}
-          </ul>
-        </div>
-      </Cartao>
-
-      {validacao.valido ? (
-        <AvisoEstado variante="sucesso" titulo="Origem pronta">
-          {rascunho.periciasOrigem.length} perícias da Origem já registradas como treinado.
-        </AvisoEstado>
-      ) : (
-        <AvisoEstado variante="alerta" titulo="Complete a Origem para avançar">
-          <ul className="list-disc space-y-1 pl-4">
-            {validacao.erros.map((erro) => (
-              <li key={erro}>{erro}</li>
-            ))}
-          </ul>
-        </AvisoEstado>
-      )}
+      </div>
     </div>
   );
 }

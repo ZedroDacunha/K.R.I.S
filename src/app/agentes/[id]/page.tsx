@@ -555,7 +555,7 @@ export default function PaginaAgentePorId() {
 
   return (
     <>
-    <div className="print:hidden mx-auto w-full max-w-[1600px] px-3 py-4 pb-24 sm:px-4 xl:px-6">
+    <div className="print:hidden print:pb-0 mx-auto w-full max-w-[1600px] px-3 py-4 pb-24 sm:px-4 lg:pb-20 xl:px-6">
       {erroAcao ? (
         <div className="mb-3">
           <AvisoEstado variante="erro" titulo="Ação não concluída">

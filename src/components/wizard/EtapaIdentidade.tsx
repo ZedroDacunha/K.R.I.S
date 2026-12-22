@@ -1,50 +1,51 @@
 "use client";
 
 /**
- * Etapa 4 do Wizard — identidade, avatar e revisão final.
+ * Tela 6 de 7 — Identidade.
  *
- * Patente, Prestígio e categoria são campos livres (sem bloqueio automático).
- * O avatar aceita URL http(s) ou upload local (PNG/JPEG/WebP até 500 KB)
- * convertido em Data URL — nada é enviado para fora do dispositivo.
+ * Foco único: dar nome e imagem ao agente. Nome é obrigatório; jogador,
+ * patente, prestígio e notas ficam em um acordeão fechado, sem poluir a tela.
+ *
+ * O avatar aceita URL `http(s)` ou upload local (PNG/JPEG/WebP até 500 KB)
+ * convertido em Data URL — o arquivo nunca sai do dispositivo.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useRef, useState } from "react";
-import { Trash2, Upload } from "lucide-react";
+import { ImagePlus, Link2, Plus, Trash2 } from "lucide-react";
 
-import {
-  AreaTexto,
-  AvisoEstado,
-  Badge,
-  Botao,
-  CampoTexto,
-  Cartao,
-} from "@/components/ui/controles";
-import { PERICIAS_POR_CHAVE } from "@/lib/dados/pericias";
+import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
+import { CLASSES_CAMPO, cn } from "@/components/ui/controles";
 import {
   TAMANHO_MAXIMO_AVATAR,
   TIPOS_AVATAR_ACEITOS,
   validarArquivoAvatar,
+  validarAvatarUrl,
 } from "@/lib/utils/avatar";
 import { iniciaisDeNome } from "@/lib/utils/texto";
 
-import { CartaoDerivados } from "./CartaoDerivados";
-import {
-  chavesPericiasEscolhidas,
-  PATENTE_PADRAO,
-  rotuloDaClasse,
-  validarEtapaIdentidade,
-} from "./estadoWizard";
-import type { PropsEtapaWizard } from "./estadoWizard";
+import { PATENTE_PADRAO } from "./estadoWizard";
+import type { PropsEtapaWizard } from "./tipos";
 
-/** Etapa 4 — identidade, avatar opcional e revisão completa. */
+/** Rótulo de campo em linha (`.input-linha`). */
+const CLASSES_ROTULO = "text-[11px] font-medium uppercase tracking-wide text-muted-foreground";
+
+/** Classe padrão dos campos em linha do Wizard. */
+const CLASSES_LINHA =
+  "input-linha w-full px-0 py-2 text-foreground placeholder:text-muted-foreground/60";
+
+/** Tela 6 — nome, imagem e detalhes opcionais do agente. */
 export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
   const [erroAvatar, setErroAvatar] = useState<string | null>(null);
+  const [urlVisivel, setUrlVisivel] = useState(false);
+  const [detalhesAberto, setDetalhesAberto] = useState(false);
+  const [previaInvalida, setPreviaInvalida] = useState(false);
   const entradaArquivoRef = useRef<HTMLInputElement | null>(null);
 
-  const validacao = validarEtapaIdentidade(rascunho);
-  const pericias = chavesPericiasEscolhidas(rascunho);
+  const temAvatar = rascunho.avatarUrl.trim().length > 0;
+  const avatarEhDataUrl = rascunho.avatarUrl.startsWith("data:");
+  const iniciais = iniciaisDeNome(rascunho.nome);
 
   const aoEscolherArquivo = (arquivo: File | undefined) => {
     if (!arquivo) return;
@@ -59,6 +60,7 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
     leitor.onload = () => {
       if (typeof leitor.result === "string") {
         setErroAvatar(null);
+        setPreviaInvalida(false);
         atualizar({ avatarUrl: leitor.result });
       } else {
         setErroAvatar("Não foi possível converter a imagem em Data URL.");
@@ -68,240 +70,226 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
     leitor.readAsDataURL(arquivo);
   };
 
-  const iniciais = iniciaisDeNome(rascunho.nome);
+  const removerAvatar = () => {
+    setErroAvatar(null);
+    setPreviaInvalida(false);
+    atualizar({ avatarUrl: "" });
+  };
 
   return (
-    <div className="space-y-5">
-      <Cartao
-        className="card-interativo"
-        titulo="Etapa 4 — Identidade"
-        descricao="Nome é obrigatório; os demais campos são livres e podem ser ajustados depois na ficha."
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <CampoTexto
+    <div className="mx-auto grid max-w-3xl grid-cols-1 items-start gap-8 md:grid-cols-[200px_1fr]">
+      <div className="space-y-3">
+        <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-border bg-card">
+          {temAvatar && !previaInvalida ? (
+            <img
+              src={rascunho.avatarUrl}
+              alt={`Prévia do avatar de ${rascunho.nome.trim() || "agente"}`}
+              onError={() => setPreviaInvalida(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="relative flex h-full w-full items-center justify-center bg-gradient-to-br from-accent/15 via-muted/40 to-background">
+              <EmblemaElemento
+                elemento="padrao"
+                className="absolute h-24 w-24 text-accent/10"
+              />
+              <span className="relative font-[var(--font-titulo)] text-3xl font-semibold tracking-widest text-accent/80">
+                {iniciais}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <input
+            ref={entradaArquivoRef}
+            type="file"
+            accept={TIPOS_AVATAR_ACEITOS.join(",")}
+            className="sr-only"
+            aria-label="Enviar imagem de avatar"
+            onChange={(evento) => {
+              aoEscolherArquivo(evento.target.files?.[0]);
+              evento.target.value = "";
+            }}
+          />
+
+          <button
+            type="button"
+            onClick={() => entradaArquivoRef.current?.click()}
+            className="btn-tatil flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border text-xs text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ImagePlus aria-hidden="true" className="h-3.5 w-3.5" />
+            Enviar imagem
+          </button>
+
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              aria-expanded={urlVisivel}
+              aria-controls="identidade-avatar-url"
+              onClick={() => setUrlVisivel((valor) => !valor)}
+              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Link2 aria-hidden="true" className="h-3 w-3" />
+              Usar URL
+            </button>
+
+            {temAvatar ? (
+              <button
+                type="button"
+                onClick={removerAvatar}
+                className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-vital-pv focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Trash2 aria-hidden="true" className="h-3 w-3" />
+                Remover
+              </button>
+            ) : null}
+          </div>
+
+          {urlVisivel ? (
+            <div className="space-y-1">
+              <label htmlFor="identidade-avatar-url" className="sr-only">
+                URL do avatar
+              </label>
+              <input
+                id="identidade-avatar-url"
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                placeholder="https://…"
+                value={avatarEhDataUrl ? "" : rascunho.avatarUrl}
+                onChange={(evento) => {
+                  setErroAvatar(null);
+                  setPreviaInvalida(false);
+                  atualizar({ avatarUrl: evento.target.value });
+                }}
+                onBlur={() => setErroAvatar(validarAvatarUrl(rascunho.avatarUrl))}
+                className="input-linha w-full px-0 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/60"
+              />
+            </div>
+          ) : null}
+
+          <p className="text-center text-[10px] leading-snug text-muted-foreground">
+            PNG, JPEG ou WebP · até {Math.round(TAMANHO_MAXIMO_AVATAR / 1024)} KB
+          </p>
+
+          {erroAvatar ? (
+            <p role="alert" className="text-[11px] leading-snug text-vital-pv">
+              {erroAvatar}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        <div className="space-y-1.5">
+          <label htmlFor="identidade-nome" className={CLASSES_ROTULO}>
+            Nome do personagem <span className="text-vital-pv">*</span>
+          </label>
+          <input
             id="identidade-nome"
-            rotulo="Nome do agente"
-            obrigatorio
-            placeholder="Ex.: Exemplo Fictício"
+            type="text"
+            autoComplete="off"
+            aria-required
+            placeholder="Como este agente é chamado?"
             value={rascunho.nome}
             onChange={(evento) => atualizar({ nome: evento.target.value })}
-            erro={
-              validacao.valido || rascunho.nome.trim().length > 0
-                ? null
-                : "Informe o nome do agente."
-            }
+            className={cn(CLASSES_LINHA, "font-[var(--font-titulo)] text-lg font-semibold")}
           />
-          <CampoTexto
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="identidade-jogador" className={CLASSES_ROTULO}>
+            Jogador (opcional)
+          </label>
+          <input
             id="identidade-jogador"
-            rotulo="Jogador"
+            type="text"
+            autoComplete="off"
             placeholder="Quem interpreta este agente"
             value={rascunho.jogador}
             onChange={(evento) => atualizar({ jogador: evento.target.value })}
+            className={CLASSES_LINHA}
           />
-          <CampoTexto
-            id="identidade-patente"
-            rotulo="Patente"
-            placeholder={PATENTE_PADRAO}
-            dica="Texto livre — não há bloqueio automático."
-            value={rascunho.patente}
-            onChange={(evento) => atualizar({ patente: evento.target.value })}
-          />
-          <CampoTexto
-            id="identidade-prestigio"
-            rotulo="Prestígio"
-            type="number"
-            min={0}
-            step={1}
-            inputMode="numeric"
-            dica="Inteiro maior ou igual a 0."
-            value={String(rascunho.prestigio)}
-            onChange={(evento) => {
-              const valor = Number.parseInt(evento.target.value, 10);
-              atualizar({ prestigio: Number.isNaN(valor) ? 0 : Math.max(0, valor) });
-            }}
-          />
-          <div className="sm:col-span-2">
-            <AreaTexto
-              id="identidade-notas"
-              rotulo="Notas iniciais (opcional)"
-              linhas={3}
-              placeholder="Anotações de mesa, pistas, objetivos…"
-              value={rascunho.notas}
-              onChange={(evento) => atualizar({ notas: evento.target.value })}
-            />
-          </div>
         </div>
-      </Cartao>
 
-      <Cartao
-        className="card-interativo"
-        titulo="Avatar (opcional)"
-        descricao="Use uma URL http(s) ou envie uma imagem local. O arquivo fica apenas neste navegador."
-        espacamento="compacto"
-      >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          <div className="flex items-center gap-3">
-            {rascunho.avatarUrl.trim().length > 0 ? (
-              <img
-                src={rascunho.avatarUrl}
-                alt={`Prévia do avatar de ${rascunho.nome.trim() || "agente"}`}
-                width={64}
-                height={64}
-                className="h-16 w-16 rounded-full border border-border object-cover"
-              />
-            ) : (
-              <div
-                aria-hidden="true"
-                className="flex h-16 w-16 items-center justify-center rounded-full border border-border bg-muted text-sm font-semibold text-muted-foreground"
-              >
-                {iniciais}
-              </div>
-            )}
-            {rascunho.avatarUrl.trim().length > 0 ? (
-              <Botao
-                variante="fantasma"
-                tamanho="sm"
-                onClick={() => {
-                  setErroAvatar(null);
-                  atualizar({ avatarUrl: "" });
-                }}
-              >
-                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                Remover
-              </Botao>
-            ) : null}
-          </div>
-
-          <div className="flex-1 space-y-3">
-            <CampoTexto
-              id="identidade-avatar-url"
-              rotulo="URL do avatar"
-              placeholder="https://exemplo.local/avatar.png"
-              dica="Aceita http:// ou https://."
-              value={rascunho.avatarUrl.startsWith("data:") ? "" : rascunho.avatarUrl}
-              onChange={(evento) => {
-                setErroAvatar(null);
-                atualizar({ avatarUrl: evento.target.value });
-              }}
-              erro={erroAvatar}
+        <div>
+          <button
+            type="button"
+            aria-expanded={detalhesAberto}
+            aria-controls="identidade-detalhes"
+            onClick={() => setDetalhesAberto((valor) => !valor)}
+            className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <Plus
+              aria-hidden="true"
+              className={cn(
+                "h-3.5 w-3.5 transition-transform duration-200",
+                detalhesAberto && "rotate-45"
+              )}
             />
+            Detalhes opcionais (patente, prestígio e notas)
+          </button>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={entradaArquivoRef}
-                type="file"
-                accept={TIPOS_AVATAR_ACEITOS.join(",")}
-                className="sr-only"
-                aria-label="Enviar imagem de avatar"
-                onChange={(evento) => {
-                  aoEscolherArquivo(evento.target.files?.[0]);
-                  evento.target.value = "";
-                }}
-              />
-              <Botao
-                variante="contorno"
-                tamanho="sm"
-                onClick={() => entradaArquivoRef.current?.click()}
-              >
-                <Upload aria-hidden="true" className="h-3.5 w-3.5" />
-                Enviar imagem
-              </Botao>
-              <Badge variante="neutro">
-                PNG, JPEG ou WebP · até {Math.round(TAMANHO_MAXIMO_AVATAR / 1024)} KB
-              </Badge>
+          <div className="acordeao" data-aberto={detalhesAberto}>
+            <div className="acordeao-conteudo">
+              <div id="identidade-detalhes" className="space-y-5 pt-5">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label htmlFor="identidade-patente" className={CLASSES_ROTULO}>
+                      Patente
+                    </label>
+                    <input
+                      id="identidade-patente"
+                      type="text"
+                      autoComplete="off"
+                      placeholder={PATENTE_PADRAO}
+                      value={rascunho.patente}
+                      onChange={(evento) => atualizar({ patente: evento.target.value })}
+                      className={CLASSES_LINHA}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="identidade-prestigio" className={CLASSES_ROTULO}>
+                      Prestígio
+                    </label>
+                    <input
+                      id="identidade-prestigio"
+                      type="number"
+                      min={0}
+                      step={1}
+                      inputMode="numeric"
+                      value={String(rascunho.prestigio)}
+                      onChange={(evento) => {
+                        const valor = Number.parseInt(evento.target.value, 10);
+                        atualizar({
+                          prestigio: Number.isNaN(valor) ? 0 : Math.max(0, valor),
+                        });
+                      }}
+                      className={cn(CLASSES_LINHA, "tabular-nums")}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="identidade-notas" className={CLASSES_ROTULO}>
+                    Notas (opcional)
+                  </label>
+                  <textarea
+                    id="identidade-notas"
+                    rows={3}
+                    placeholder="Aparência, personalidade, objetivo…"
+                    value={rascunho.notas}
+                    onChange={(evento) => atualizar({ notas: evento.target.value })}
+                    className={cn(CLASSES_CAMPO, "resize-y")}
+                  />
+                </div>
+              </div>
             </div>
-
-            {rascunho.avatarUrl.startsWith("data:") ? (
-              <p className="text-[11px] text-muted-foreground">
-                Imagem local carregada como Data URL (nenhum upload para servidor).
-              </p>
-            ) : null}
           </div>
         </div>
-      </Cartao>
-
-      <Cartao className="card-interativo" titulo="Revisão final" descricao="Confira os dados antes de criar o agente.">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <LinhaResumo rotulo="Nome" valor={rascunho.nome.trim() || "—"} />
-            <LinhaResumo rotulo="Jogador" valor={rascunho.jogador.trim() || "—"} />
-            <LinhaResumo
-              rotulo="Classe"
-              valor={`${rotuloDaClasse(rascunho.classe)}${
-                rascunho.subclasse.trim().length > 0 ? ` · ${rascunho.subclasse.trim()}` : ""
-              }`}
-            />
-            <LinhaResumo rotulo="NEX" valor={`${rascunho.nex}%`} />
-            <LinhaResumo rotulo="Origem" valor={rascunho.origem.trim() || "—"} />
-            <LinhaResumo
-              rotulo="Patente / Prestígio"
-              valor={`${rascunho.patente.trim() || PATENTE_PADRAO} · ${rascunho.prestigio}`}
-            />
-            <LinhaResumo
-              rotulo="Atributos"
-              valor={`AGI ${rascunho.atributos.agi} · FOR ${rascunho.atributos.for} · INT ${rascunho.atributos.int} · PRE ${rascunho.atributos.pre} · VIG ${rascunho.atributos.vig}`}
-            />
-            <LinhaResumo
-              rotulo="Transcender"
-              valor={
-                rascunho.niveisTranscender.length > 0
-                  ? rascunho.niveisTranscender.map((nivel) => `${nivel}%`).join(", ")
-                  : "Nenhum nível"
-              }
-            />
-            <div className="sm:col-span-2">
-              <LinhaResumo
-                rotulo={`Perícias treinadas (${pericias.length})`}
-                valor={
-                  pericias.length > 0
-                    ? pericias.map((chave) => PERICIAS_POR_CHAVE[chave].nome).join(", ")
-                    : "—"
-                }
-              />
-            </div>
-            {rascunho.habilidadeOrigem.nome.trim().length > 0 ? (
-              <div className="sm:col-span-2">
-                <LinhaResumo
-                  rotulo="Habilidade da Origem"
-                  valor={rascunho.habilidadeOrigem.nome.trim()}
-                />
-              </div>
-            ) : null}
-            {rascunho.notas.trim().length > 0 ? (
-              <div className="sm:col-span-2">
-                <LinhaResumo rotulo="Notas" valor={rascunho.notas.trim()} />
-              </div>
-            ) : null}
-          </dl>
-
-          <CartaoDerivados rascunho={rascunho} titulo="Resumo dos derivados" />
-        </div>
-      </Cartao>
-
-      {validacao.valido ? (
-        <AvisoEstado variante="sucesso" titulo="Pronto para criar">
-          Ao confirmar, a ficha será validada, recalculada pelo motor e salva apenas neste
-          navegador.
-        </AvisoEstado>
-      ) : (
-        <AvisoEstado variante="alerta" titulo="Revise antes de criar">
-          <ul className="list-disc space-y-1 pl-4">
-            {validacao.erros.map((erro) => (
-              <li key={erro}>{erro}</li>
-            ))}
-          </ul>
-        </AvisoEstado>
-      )}
-    </div>
-  );
-}
-
-/** Linha rótulo/valor do resumo final. */
-function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-background p-2.5">
-      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">{rotulo}</dt>
-      <dd className="mt-0.5 break-words text-sm text-foreground">{valor}</dd>
+      </div>
     </div>
   );
 }
