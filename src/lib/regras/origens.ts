@@ -204,6 +204,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [14, 15],
     referenciaPagina: "p. 17",
     descricaoCurta: "Treinou o corpo até ele obedecer antes da cabeça pensar.",
+    descricaoLonga:
+      "Você competia em um esporte individual ou coletivo, como natação ou futebol. Seu desempenho pode ser fruto de uma influência paranormal que nem mesmo você conhecia ou você pode ter se envolvido em algum evento relacionado ao Outro Lado em uma de suas competições.",
     pericias: ["acrobacia", "atletismo"],
     escolhaLivrePericias: false,
     poder: {

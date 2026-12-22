@@ -90,6 +90,18 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um jovem de sobretudo puído e moletom, crachá pendurado no pescoço e papéis amassados na mão",
   },
+  atleta: {
+    fundo: "/origens/fundos/atleta.jpg",
+    personagem: "/origens/personagens/atleta.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Ginásio fechado, azul-aço e quase sem luz: 1.0 é o mínimo para a pista e o banco aparecerem.
+    brilhoFundo: 1,
+    // Azul-aço do concreto das arquibancadas.
+    acentoRgb: "118, 150, 172",
+    altPersonagem:
+      "Ilustração de uma atleta de jaqueta esportiva e mão enfaixada, com garrafa e toalha na bolsa a tiracolo",
+  },
   artista: {
     fundo: "/origens/fundos/artista.jpg",
     personagem: "/origens/personagens/artista.webp",

@@ -144,6 +144,19 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("filter:blur(5px) brightness(0.9) saturate(0.85)");
   });
 
+  it("carrega a arte e o histórico do Atleta", () => {
+    const atleta = buscarOrigemPorId("atleta")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), atleta));
+
+    expect(html).toContain('src="/origens/fundos/atleta.jpg"');
+    expect(html).toContain('src="/origens/personagens/atleta.webp"');
+    expect(html).toContain("mão enfaixada");
+    expect(html).toContain("algum evento relacionado ao Outro Lado");
+    expect(html).toContain("110%");
+    // Ginásio escuro: o manifesto levanta a luz até 1.0.
+    expect(html).toContain("filter:blur(5px) brightness(1) saturate(0.85)");
+  });
+
   it("cai no formulário próprio quando a origem é personalizada", () => {
     const html = montar(aplicarOrigemPersonalizada(criarRascunhoInicial()));
 
