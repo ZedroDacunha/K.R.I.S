@@ -78,6 +78,16 @@ export interface ModificadoresAutomaticosOrigem {
   resistenciaMentalPorIntelecto?: boolean;
 }
 
+/**
+ * Sobrescrita opcional das artes do palco (convenção em
+ * `src/components/wizard/artesOrigem.ts`). Preenchido só quando a arte foge da
+ * pasta padrão — o palco trata arquivo ausente sem quebrar a imagem.
+ */
+export interface ArteOrigem {
+  fundo?: string;
+  personagem?: string;
+}
+
 /** Definição completa de uma Origem pronta. */
 export interface DefinicaoOrigem {
   /** Slug em snake_case, sem acento (chave estável em `progressao.origemId`). */
@@ -99,6 +109,8 @@ export interface DefinicaoOrigem {
   poder: PoderOrigem;
   /** Bônus puros lidos pelo motor; ausente = nenhum. */
   modificadoresAutomaticos?: ModificadoresAutomaticosOrigem;
+  /** Artes próprias do palco; ausente = convenção de pastas. */
+  arte?: ArteOrigem;
 }
 
 /** Id reservado para origem criada pelo próprio jogador. */
@@ -560,6 +572,25 @@ export function ehOrigemPronta(id: string | null | undefined): boolean {
   return buscarOrigemPorId(id) !== null;
 }
 
+/** Rola 2d20 (soma) com o gerador informado; padrão: `rngCriptografico`. */
+export function rolar2d20(gerador: GeradorAleatorio = rngCriptografico): number {
+  return gerador(20) + gerador(20);
+}
+
+/**
+ * Resolve a Origem de um resultado já conhecido de 2d20 (2..40).
+ *
+ * Separado do sorteio para a UI mostrar o valor tirado ("2d20 → 23") sem
+ * recalcular nada.
+ */
+export function resolverOrigemPor2d20(valor: number): DefinicaoOrigem | null {
+  if (!Number.isInteger(valor) || valor < 2 || valor > 40) {
+    throw new Error(`Resultado de 2d20 inválido: "${valor}". Use um inteiro de 2 a 40.`);
+  }
+
+  return ORIGENS_OP_1E.find(({ faixa2d20: [minimo, maximo] }) => valor >= minimo && valor <= maximo) ?? null;
+}
+
 /**
  * Sorteia (ou resolve) uma Origem pela tabela de 2d20.
  *
@@ -570,13 +601,7 @@ export function sortearOrigem2d20(
   valor?: number,
   gerador: GeradorAleatorio = rngCriptografico
 ): DefinicaoOrigem | null {
-  const total = typeof valor === "number" ? valor : gerador(20) + gerador(20);
-
-  if (!Number.isInteger(total) || total < 2 || total > 40) {
-    throw new Error(`Resultado de 2d20 inválido: "${total}". Use um inteiro de 2 a 40.`);
-  }
-
-  return ORIGENS_OP_1E.find(({ faixa2d20: [minimo, maximo] }) => total >= minimo && total <= maximo) ?? null;
+  return resolverOrigemPor2d20(typeof valor === "number" ? valor : rolar2d20(gerador));
 }
 
 // ---------------------------------------------------------------------------

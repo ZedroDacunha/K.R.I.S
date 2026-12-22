@@ -13,7 +13,9 @@ import {
   ID_ORIGEM_PERSONALIZADA,
   ORIGENS_OP_1E,
   resistenciaMentalOrigem,
+  resolverOrigemPor2d20,
   rolagemAuxiliarOrigem,
+  rolar2d20,
   sortearOrigem2d20,
 } from "@/lib/regras/origens";
 import { criarRngSequencia } from "@/lib/regras/rng";
@@ -160,10 +162,19 @@ describe("origens — tabela de 2d20", () => {
     expect(sortearOrigem2d20(undefined, criarRngSequencia([20, 20]))?.id).toBe("vitima");
   });
 
+  it("expõe o valor rolado separado da resolução (para o palco mostrar 2d20 → N)", () => {
+    expect(rolar2d20(criarRngSequencia([3, 4]))).toBe(7);
+    expect(rolar2d20(criarRngSequencia([20, 20]))).toBe(40);
+    expect(resolverOrigemPor2d20(7)?.id).toBe("academico");
+    expect(resolverOrigemPor2d20(23)?.id).toBe("investigador");
+    expect(sortearOrigem2d20(23)?.id).toBe(resolverOrigemPor2d20(23)?.id);
+  });
+
   it("recusa resultados fora de 2..40 com mensagem em PT-BR", () => {
     expect(() => sortearOrigem2d20(1)).toThrow(/2d20 inválido/);
     expect(() => sortearOrigem2d20(41)).toThrow(/2d20 inválido/);
     expect(() => sortearOrigem2d20(2.5)).toThrow(/2d20 inválido/);
+    expect(() => resolverOrigemPor2d20(0)).toThrow(/2d20 inválido/);
   });
 
   it("não conhece ids vazios, homebrew ou desconhecidos", () => {
