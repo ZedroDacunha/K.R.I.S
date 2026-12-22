@@ -168,6 +168,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [11, 11],
     referenciaPagina: "p. 16",
     descricaoCurta: "Acordou sem passado e com duas habilidades que ninguém explica.",
+    descricaoLonga:
+      "Você perdeu a maior parte da memória. Sabe apenas o próprio nome, ou nem isso. Sua amnésia pode ser resultado de um trauma paranormal ou mesmo de um ritual. Talvez você tenha sido vítima de cultistas? Talvez você tenha sido um cultista? Seja como for, hoje a Ordem é a única família que conhece. Quem sabe, cumprindo missões, você descubra algo sobre seu passado.",
     pericias: [],
     escolhaLivrePericias: true,
     poder: {

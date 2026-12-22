@@ -111,6 +111,19 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("Vislumbres do Passado");
   });
 
+  it("carrega a arte e o histórico do Amnésico", () => {
+    const amnesico = buscarOrigemPorId("amnesico")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), amnesico));
+
+    expect(html).toContain('src="/origens/fundos/amnesico.jpg"');
+    expect(html).toContain('src="/origens/personagens/amnesico.webp"');
+    expect(html).toContain("crachá pendurado no pescoço");
+    expect(html).toContain("hoje a Ordem é a única família que conhece");
+    // Mecânica não entra no parágrafo: perícias e poder já têm bloco próprio.
+    expect(html).not.toContain("Duas à escolha do mestre");
+    expect(html).toContain("filter:blur(5px) brightness(0.95) saturate(0.85)");
+  });
+
   it("lista o impacto automático da origem para o jogador", () => {
     const policial = buscarOrigemPorId("policial")!;
     const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), policial));

@@ -78,6 +78,18 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma agente de saúde de scrub verde-cirúrgico e colete tático, estetoscópio no pescoço, lanterna e bolsa de atendimento na mão",
   },
+  amnesico: {
+    fundo: "/origens/fundos/amnesico.jpg",
+    personagem: "/origens/personagens/amnesico.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Rua noturna quase toda em sombra: sem subir a luz, o beco e a escada de incêndio somem.
+    brilhoFundo: 0.95,
+    // Violeta frio da neblina no fim da rua.
+    acentoRgb: "150, 136, 196",
+    altPersonagem:
+      "Ilustração de um jovem de sobretudo puído e moletom, crachá pendurado no pescoço e papéis amassados na mão",
+  },
 };
 
 /**
