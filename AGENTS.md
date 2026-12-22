@@ -39,8 +39,8 @@ Em inglês **apenas** os nomes obrigatórios de frameworks, APIs, bibliotecas e 
 Estas regras são inegociáveis:
 
 1. **Clean-room total.** Proibido copiar código-fonte, layout, CSS, ícones ou arte do C.R.I.S. ou de qualquer outro site/repositório. Especificação própria, implementação própria.
-2. **Proibido no repositório público:** textos integrais do livro de regras, artes oficiais, fichas completas de criaturas oficiais e nomes protegidos da narrativa/stream — inclusive na descrição da origem do nome K.R.I.S (tratá-lo apenas como sigla/nome de trabalho neutro, sem explicar a sigla).
-3. **O que o repositório pode conter (exclusivamente):** motor de cálculo parametrizado (regras matemáticas), nomes estruturais (atributos, classes e perícias), formulários editáveis com campo opcional `referenciaPagina`, exemplos fictícios/genéricos para teste e o sistema de importação/exportação local de pacotes JSON (Compêndio/Homebrew) para o próprio usuário carregar seus dados.
+2. **Uso pessoal do material de referência:** por decisão do autor, os textos das Origens (campo `descricaoLonga` de `src/lib/regras/origens.ts`) podem reproduzir a descrição do material de referência, e nomes de facções podem aparecer nesses textos. Continua proibido: reproduzir o livro de regras inteiro, blocos de ficha de criaturas oficiais, artes oficiais e qualquer uso comercial ou redistribuição do material — inclusive na descrição da origem do nome K.R.I.S (tratá-lo apenas como sigla/nome de trabalho neutro, sem explicar a sigla).
+3. **O que o repositório pode conter:** motor de cálculo parametrizado (regras matemáticas), nomes estruturais (atributos, classes e perícias), descrições de Origem do material de referência (campo `descricaoLonga`, uso pessoal), `descricaoCurta` autoral, formulários editáveis com campo opcional `referenciaPagina`, exemplos fictícios/genéricos para teste e o sistema de importação/exportação local de pacotes JSON (Compêndio/Homebrew) para o próprio usuário carregar seus dados.
 4. **Aviso de IA obrigatório.** O README e a interface devem manter o aviso explícito de que o projeto contém material gerado/assistido por inteligência artificial (requisito da Licença da Comunidade para projetos gratuitos com IA). Nunca remover esse aviso.
 5. **Não monetização.** Nada de paywall, cobrança, doação vinculada a recurso, venda, assinatura, moeda ou patrocínio que condicione acesso a funcionalidades.
 6. Todo PR que viole estas regras deve ser fechado com comentário apontando esta seção.
@@ -87,7 +87,7 @@ Estas regras são inegociáveis:
 - [ ] `npm run lint` sem erros
 - [ ] `npm test` verde
 - [ ] `npm run build` conclui com sucesso
-- [ ] Nenhum texto, arte, layout ou código oficial de terceiros no diff (clean-room verificado)
+- [ ] Sem código, layout, CSS, ícones ou arte de terceiros no diff; texto do material de referência **somente** em `descricaoLonga` (clean-room verificado)
 - [ ] Domínio em PT-BR; inglês apenas para APIs/nomes obrigatórios
 - [ ] Nenhuma fórmula de regra hardcoded na UI (motor em `src/lib/regras/` como funções puras)
 - [ ] Todo dado de entrada/saída validado por Zod

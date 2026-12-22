@@ -435,6 +435,7 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
       (item) =>
         normalizarTexto(item.nome).includes(termo) ||
         normalizarTexto(item.descricaoCurta).includes(termo) ||
+        normalizarTexto(item.descricaoLonga ?? "").includes(termo) ||
         normalizarTexto(item.poder.nome).includes(termo)
     );
   }, [busca]);
@@ -729,8 +730,8 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
                   <h2 className="font-[var(--font-titulo)] text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)] sm:text-4xl">
                     {origem.nome}
                   </h2>
-                  <p className="max-w-prose text-sm leading-relaxed text-white/75">
-                    {origem.descricaoCurta}
+                  <p className="max-w-prose text-pretty text-sm leading-relaxed text-white/75">
+                    {origem.descricaoLonga ?? origem.descricaoCurta}
                   </p>
                 </div>
 

@@ -1,9 +1,10 @@
 /**
  * Catálogo das 26 Origens da base da 1ª edição (`edicaoId: "op-1e"`).
  *
- * Clean-room: aqui ficam **somente** os dados estruturais (faixa de 2d20,
- * página, quais perícias, nome do poder) e descrições curtas escritas com
- * palavras próprias. Nenhum texto do livro é reproduzido.
+ * Os dados estruturais (faixa de 2d20, página, perícias, nome do poder) e as
+ * `descricaoCurta` são escritos com palavras próprias. As `descricaoLonga`
+ * podem reproduzir o texto do material de referência: uso pessoal, entre
+ * amigos, sem distribuição do material — ver `docs/` antes de publicar.
  *
  * Contrato com o resto do app:
  * - `id` é o valor gravado em `ficha.progressao.origemId` (slug em snake_case,
@@ -96,6 +97,16 @@ export interface DefinicaoOrigem {
   referenciaPagina: string;
   /** Uma linha de sabor, escrita com palavras próprias. */
   descricaoCurta: string;
+  /**
+   * Histórico do arquétipo em 2 a 4 frases, exibido no palco: quem a pessoa era,
+   * como o paranormal cruzou o caminho dela e por que a Ordem a chamou.
+   *
+   * Pode reproduzir o texto do material de referência (uso pessoal). A mecânica
+   * fica **fora** daqui: perícias e poder já são renderizados em separado, então
+   * não repita "Perícias treinadas" nem a descrição do poder neste campo.
+   * Ausente = o palco usa a `descricaoCurta`.
+   */
+  descricaoLonga?: string;
   /** As 2 perícias treinadas (`[]` quando a escolha é manual). */
   pericias: readonly ChavePericia[];
   /** Especialização embutida na perícia (ex.: Profissão do Chef = Cozinheiro). */
@@ -121,6 +132,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [2, 8],
     referenciaPagina: "p. 16",
     descricaoCurta: "Viveu entre papers, bibliotecas e bancas — e aprendeu a duvidar de tudo.",
+    descricaoLonga:
+      "Você era um pesquisador ou professor universitário. De forma proposital ou não, seus estudos tocaram em assuntos misteriosos e chamaram a atenção da Ordo Realitas.",
     pericias: ["ciencias", "investigacao"],
     escolhaLivrePericias: false,
     poder: {
@@ -138,6 +151,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [9, 10],
     referenciaPagina: "p. 16",
     descricaoCurta: "Corredor de hospital, plantão duplo e mãos firmes no pior momento.",
+    descricaoLonga:
+      "Você era um profissional da saúde, como um enfermeiro, farmacêutico, médico, psicólogo ou socorrista, treinado no atendimento e cuidado de pessoas. Você pode ter sido surpreendido por um evento paranormal durante o trabalho ou mesmo cuidado de um agente da Ordem em uma emergência, que ficou surpreso com o quão bem você lidou com a situação.",
     pericias: ["intuicao", "medicina"],
     escolhaLivrePericias: false,
     poder: {
