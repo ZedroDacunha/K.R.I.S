@@ -65,14 +65,17 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain(">DE</span>");
   });
 
-  it("troca o fundo do Agente de Saúde sem arte de personagem", () => {
+  it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
     const medico = buscarOrigemPorId("agente_de_saude")!;
     const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), medico));
 
     expect(html).toContain('src="/origens/fundos/agente_de_saude.jpg"');
-    // Ainda sem recorte: nada de <img> de personagem, silhueta com iniciais.
-    expect(html).not.toContain("/origens/personagens/");
-    expect(html).toContain(">AS</span>");
+    expect(html).toContain('src="/origens/personagens/agente_de_saude.webp"');
+    expect(html).toContain("colete tático");
+    // Recorte real no lugar da silhueta.
+    expect(html).not.toContain(">AS</span>");
+    expect(html).toContain("object-position:center 50%");
+    expect(html).toContain("object-position:bottom center");
     expect(html).toContain("rgba(124, 190, 178");
     // Luz própria do fundo escuro, sem perder blur nem dessaturação.
     expect(html).toContain("filter:blur(5px) brightness(0.85) saturate(0.85)");

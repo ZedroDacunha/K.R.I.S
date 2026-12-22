@@ -35,16 +35,24 @@ describe("manifesto de artes das origens", () => {
     expect(arte?.brilhoFundo).toBeUndefined();
   });
 
-  it("aceita origem com fundo e sem recorte (silhueta até a arte chegar)", () => {
+  it("declara o Agente de Saúde com fundo, recorte e luz própria", () => {
     const arte = obterArteOrigem("agente_de_saude");
 
     expect(arte?.fundo).toBe("/origens/fundos/agente_de_saude.jpg");
+    expect(arte?.personagem).toBe("/origens/personagens/agente_de_saude.webp");
     expect(arte?.posicaoFundo).toBe("center 50%");
+    expect(arte?.posicaoPersonagem).toBe("bottom center");
     expect(arte?.acentoRgb).toBe("124, 190, 178");
     // Enfermaria escura: o manifesto levanta a luz do fundo.
     expect(arte?.brilhoFundo).toBe(0.85);
-    // Sem personagem: o palco desenha a silhueta, nada é requisitado.
-    expect(arte?.personagem).toBeUndefined();
+    expect(arte?.altPersonagem?.length ?? 0).toBeGreaterThan(20);
+  });
+
+  it("mantém alt descritivo sempre que há recorte de personagem", () => {
+    for (const [id, arte] of Object.entries(ARTES_ORIGENS)) {
+      if (!arte.personagem) continue;
+      expect(arte.altPersonagem?.trim().length ?? 0, `${id}: recorte sem alt`).toBeGreaterThan(20);
+    }
   });
 
   it("não inventa caminho para origem sem arte (zero 404)", () => {

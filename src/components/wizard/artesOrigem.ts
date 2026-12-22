@@ -68,12 +68,15 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
   },
   agente_de_saude: {
     fundo: "/origens/fundos/agente_de_saude.jpg",
+    personagem: "/origens/personagens/agente_de_saude.webp",
     posicaoFundo: "center 50%",
-    // Enfermaria escura: sem levantar a luz, o biombos e o leito somem no preto.
+    posicaoPersonagem: "bottom center",
+    // Enfermaria escura: sem levantar a luz, o biombo e o leito somem no preto.
     brilhoFundo: 0.85,
     // Verde-clínico das cortinas e da parede da enfermaria.
     acentoRgb: "124, 190, 178",
-    // Sem recorte do arquétipo ainda: o palco usa a silhueta com iniciais.
+    altPersonagem:
+      "Ilustração de uma agente de saúde de scrub verde-cirúrgico e colete tático, estetoscópio no pescoço, lanterna e bolsa de atendimento na mão",
   },
 };
 
