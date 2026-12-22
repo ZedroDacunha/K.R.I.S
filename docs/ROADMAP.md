@@ -25,7 +25,7 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 1. `npm install && npm run dev` sobe a home com tema escuro responsivo.
 2. `npm run lint`, `npm test` e `npm run build` verdes.
 3. Os 7 documentos de fundação existem e são coerentes entre si.
-4. Nenhum conteúdo protegido de terceiros no repositório (clean-room).
+4. Sem código, layout, CSS ou arte de terceiros no repositório (clean-room); textos de Origem podem vir do material de referência, para uso pessoal.
 
 ---
 
@@ -149,7 +149,7 @@ Toda evolução deve preservar a leitura de fichas existentes em `versaoSchema: 
 
 ## Princípios transversais (todas as fases)
 
-- Clean-room: sem código, layout, CSS, ícones ou arte de terceiros; sem textos do livro; sem nomes protegidos da narrativa.
+- Clean-room: sem código, layout, CSS, ícones ou arte de terceiros. As descrições de Origem (`descricaoLonga`) podem reproduzir o material de referência, por decisão do autor: projeto de fã, gratuito, sem monetização e sem redistribuição do livro.
 - Aviso de conteúdo com IA e de projeto de fã não oficial sempre visíveis.
 - Zero monetização.
 - Domínio em PT-BR (Opção B); `npm` como único gerenciador.
