@@ -38,7 +38,16 @@ export interface PropsCampoNumeroFicha {
   rotuloOculto?: boolean;
   /** Desabilita a edição (mantém o valor visível). */
   desabilitado?: boolean;
+  /** Classes do contêiner externo (permite layouts em grade). */
   className?: string;
+  /** Classes extras do rótulo (ex.: `truncate` em colunas estreitas). */
+  classNameRotulo?: string;
+  /** Classes extras do `<input>` (ex.: `text-center`). */
+  classNameInput?: string;
+  /** Texto completo do rótulo em `title` (fallback quando ele é truncado). */
+  tituloRotulo?: string;
+  /** `nenhum` dispensa o `space-y-1` quando o wrapper cuida do espaçamento. */
+  espacamento?: "padrao" | "nenhum";
 }
 
 /** Campo numérico inteiro com estado de texto local. */
@@ -54,6 +63,10 @@ export function CampoNumeroFicha({
   rotuloOculto = false,
   desabilitado = false,
   className,
+  classNameRotulo,
+  classNameInput,
+  tituloRotulo,
+  espacamento = "padrao",
 }: PropsCampoNumeroFicha) {
   const [texto, setTexto] = useState(String(valor));
 
@@ -73,12 +86,14 @@ export function CampoNumeroFicha({
   };
 
   return (
-    <div className={cn("space-y-1", className)}>
+    <div className={cn("min-w-0", espacamento === "padrao" && "space-y-1", className)}>
       <label
         htmlFor={id}
+        title={tituloRotulo}
         className={cn(
           "text-[11px] font-medium uppercase tracking-wide text-muted-foreground",
-          rotuloOculto && "sr-only"
+          rotuloOculto && "sr-only",
+          classNameRotulo
         )}
       >
         {rotulo}
@@ -101,9 +116,10 @@ export function CampoNumeroFicha({
         onBlur={() => setTexto(String(valor))}
         className={cn(
           CLASSES_CAMPO,
-          "tabular-nums",
+          "min-w-0 tabular-nums",
           erro && CLASSES_CAMPO_INVALIDO,
-          "disabled:opacity-60"
+          "disabled:opacity-60",
+          classNameInput
         )}
       />
       {erro ? (

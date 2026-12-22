@@ -7,11 +7,16 @@
  * duplicação, exportação e exclusão confirmada. Os vitais exibidos são os
  * gravados pelo motor na última gravação.
  *
+ * O menu da engrenagem vive num portal em `document.body` com `position:
+ * fixed` e `z-[120]`: dentro do cartão ele era cortado pelo `overflow-hidden`
+ * do `article`, e agora nunca é recortado nem some atrás de outro card.
+ *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Copy, Download, Eye, Plus, Search, Settings, Trash2 } from "lucide-react";
 import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
 
@@ -20,6 +25,7 @@ import {
   AvisoEstado,
   Badge,
   Botao,
+  cn,
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
@@ -47,6 +53,225 @@ const OPCOES_CLASSE: readonly OpcaoFiltro[] = [
   { valor: "especialista", rotulo: "Especialista" },
   { valor: "ocultista", rotulo: "Ocultista" },
 ];
+
+/** Largura do menu da engrenagem (`w-44`). */
+const LARGURA_MENU_ACOES = 176;
+/** Folga entre o menu e as bordas da viewport. */
+const MARGEM_MENU = 8;
+/** Altura estimada do menu (4 itens + padding) para decidir abrir para cima. */
+const ALTURA_MENU_ESTIMADA = 184;
+/** Distância entre o botão da engrenagem e o menu. */
+const ESPACO_MENU = 6;
+
+interface PosicaoMenuAcoes {
+  esquerda: number;
+  largura: number;
+  /** `top` quando abre para baixo; `bottom` quando abre para cima. */
+  topo?: number;
+  base?: number;
+  acima: boolean;
+}
+
+const CLASSES_ITEM_MENU =
+  "flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-foreground " +
+  "transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 " +
+  "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+interface PropsMenuAcoesAgente {
+  ficha: Ficha;
+  duplicando: boolean;
+  onDuplicar: () => void;
+  onExportar: () => void;
+  onExcluir: () => void;
+}
+
+/**
+ * Engrenagem do card + menu de ações em portal.
+ *
+ * A posição vem do `getBoundingClientRect()` do botão: borda direita alinhada
+ * à borda direita do menu, presa dentro da viewport com 8 px de margem, e
+ * abertura automática para cima quando não há espaço suficiente abaixo.
+ */
+function MenuAcoesAgente({ ficha, duplicando, onDuplicar, onExportar, onExcluir }: PropsMenuAcoesAgente) {
+  const idPainel = `${useId()}-acoes`;
+  const raizRef = useRef<HTMLDivElement | null>(null);
+  const botaoRef = useRef<HTMLButtonElement | null>(null);
+  const painelRef = useRef<HTMLDivElement | null>(null);
+
+  const [aberto, setAberto] = useState(false);
+  const [posicao, setPosicao] = useState<PosicaoMenuAcoes | null>(null);
+
+  const fechar = useCallback(() => {
+    setAberto(false);
+    setPosicao(null);
+  }, []);
+
+  const medir = useCallback(() => {
+    const botao = botaoRef.current;
+    if (!botao) return;
+
+    const retangulo = botao.getBoundingClientRect();
+    const larguraViewport = window.innerWidth;
+    const alturaViewport = window.innerHeight;
+
+    const largura = Math.min(LARGURA_MENU_ACOES, larguraViewport - MARGEM_MENU * 2);
+    const esquerda = Math.max(
+      MARGEM_MENU,
+      Math.min(retangulo.right - largura, larguraViewport - largura - MARGEM_MENU)
+    );
+
+    const espacoAbaixo = alturaViewport - retangulo.bottom - ESPACO_MENU - MARGEM_MENU;
+    const espacoAcima = retangulo.top - ESPACO_MENU - MARGEM_MENU;
+    const acima = espacoAbaixo < ALTURA_MENU_ESTIMADA && espacoAcima > espacoAbaixo;
+
+    setPosicao(
+      acima
+        ? {
+            esquerda,
+            largura,
+            base: Math.max(MARGEM_MENU, alturaViewport - retangulo.top + ESPACO_MENU),
+            acima,
+          }
+        : { esquerda, largura, topo: retangulo.bottom + ESPACO_MENU, acima }
+    );
+  }, []);
+
+  // Mede ao abrir (o painel só é montado depois de ter posição calculada).
+  useEffect(() => {
+    if (!aberto) {
+      setPosicao(null);
+      return;
+    }
+    medir();
+  }, [aberto, medir]);
+
+  // Reposiciona em resize e em qualquer scroll.
+  useEffect(() => {
+    if (!aberto) return;
+
+    const reposicionar = () => medir();
+    window.addEventListener("resize", reposicionar);
+    window.addEventListener("scroll", reposicionar, true);
+    return () => {
+      window.removeEventListener("resize", reposicionar);
+      window.removeEventListener("scroll", reposicionar, true);
+    };
+  }, [aberto, medir]);
+
+  // Fecha com clique fora (ignorando o gatilho e o portal) e com Escape.
+  useEffect(() => {
+    if (!aberto) return;
+
+    const aoClicarFora = (evento: MouseEvent) => {
+      const alvo = evento.target as Node | null;
+      if (!alvo) return;
+      if (raizRef.current?.contains(alvo)) return;
+      if (painelRef.current?.contains(alvo)) return;
+      fechar();
+    };
+    const aoTeclar = (evento: KeyboardEvent) => {
+      if (evento.key !== "Escape") return;
+      evento.preventDefault();
+      fechar();
+      botaoRef.current?.focus();
+    };
+
+    document.addEventListener("mousedown", aoClicarFora);
+    document.addEventListener("keydown", aoTeclar);
+    return () => {
+      document.removeEventListener("mousedown", aoClicarFora);
+      document.removeEventListener("keydown", aoTeclar);
+    };
+  }, [aberto, fechar]);
+
+  const painel =
+    aberto && posicao && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={painelRef}
+            id={idPainel}
+            role="menu"
+            aria-label={`Ações de ${ficha.nome}`}
+            style={{
+              left: posicao.esquerda,
+              width: posicao.largura,
+              ...(posicao.acima ? { bottom: posicao.base } : { top: posicao.topo }),
+            }}
+            className={cn(
+              "fixed z-[120] flex flex-col gap-0.5 p-1.5 opacity-100",
+              "rounded-xl border border-white/10 bg-popover text-foreground",
+              "shadow-2xl shadow-black/80 print:hidden"
+            )}
+          >
+            <Link
+              href={`/agentes/${ficha.id}`}
+              role="menuitem"
+              className={CLASSES_ITEM_MENU}
+              onClick={fechar}
+            >
+              <Eye aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
+              Abrir Ficha
+            </Link>
+            <button
+              type="button"
+              role="menuitem"
+              className={CLASSES_ITEM_MENU}
+              onClick={() => {
+                fechar();
+                onDuplicar();
+              }}
+              disabled={duplicando}
+            >
+              <Copy aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
+              {duplicando ? "Duplicando…" : "Duplicar"}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className={CLASSES_ITEM_MENU}
+              onClick={() => {
+                fechar();
+                onExportar();
+              }}
+            >
+              <Download aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
+              Exportar JSON
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className={cn(CLASSES_ITEM_MENU, "text-vital-pv hover:bg-vital-pv/10")}
+              onClick={() => {
+                fechar();
+                onExcluir();
+              }}
+            >
+              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+              Excluir
+            </button>
+          </div>,
+          document.body
+        )
+      : null;
+
+  return (
+    <div ref={raizRef} className="relative shrink-0">
+      <button
+        ref={botaoRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={aberto}
+        aria-controls={aberto ? idPainel : undefined}
+        aria-label={`Ações de ${ficha.nome}`}
+        onClick={() => (aberto ? fechar() : setAberto(true))}
+        className="btn-tatil flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Settings aria-hidden="true" className="h-4 w-4" />
+      </button>
+      {painel}
+    </div>
+  );
+}
 
 export default function PaginaAgentes() {
   const [fichas, setFichas] = useState<Ficha[]>([]);
@@ -197,8 +422,8 @@ export default function PaginaAgentes() {
               const estado = pv.atual <= 0 ? "Morrendo" : san.atual <= 0 ? "Enlouquecendo" : pv.max > 0 && pv.atual <= Math.floor(pv.max / 2) ? "Machucado" : null;
               return (
                 <li key={ficha.id} style={{ "--indice": indice } as import("react").CSSProperties} className="anim-entrada anim-stagger">
-                  <article className="card-interativo group flex min-h-52 overflow-hidden rounded-2xl border border-border bg-card">
-                    <div className="relative w-[34%] min-w-28 max-w-40 overflow-hidden bg-muted">
+                  <article className="card-interativo group flex min-h-52 rounded-2xl border border-border bg-card">
+                    <div className="relative w-[34%] min-w-28 max-w-40 overflow-hidden rounded-l-2xl bg-muted">
                       {ficha.avatarUrl ? <img src={ficha.avatarUrl} alt={`Retrato de ${ficha.nome}`} className="h-full min-h-52 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> :
                         <div className="flex h-full min-h-52 items-center justify-center bg-gradient-to-br from-accent/20 via-muted to-background">
                           <span className="font-[var(--font-titulo)] text-3xl font-semibold tracking-widest text-accent/80">{iniciaisDeNome(ficha.nome)}</span>
@@ -208,32 +433,30 @@ export default function PaginaAgentes() {
                     <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h2 className="truncate font-[var(--font-titulo)] text-lg font-semibold leading-tight">{ficha.nome}</h2>
-                          <p className="mt-1 truncate font-[var(--font-mono)] text-[10px] uppercase tracking-wide text-muted-foreground">{classe.rotulo}{ficha.subclasse ? ` · ${ficha.subclasse}` : ""} · NEX {ficha.progressao.nex}%</p>
+                          <h2 className="truncate font-[var(--font-titulo)] text-lg font-semibold leading-tight" title={ficha.nome}>{ficha.nome}</h2>
+                          <p className="mt-1 truncate font-[var(--font-mono)] text-[10px] uppercase tracking-wide text-muted-foreground" title={`${classe.rotulo}${ficha.subclasse ? ` · ${ficha.subclasse}` : ""} · NEX ${ficha.progressao.nex}%`}>{classe.rotulo}{ficha.subclasse ? ` · ${ficha.subclasse}` : ""} · NEX {ficha.progressao.nex}%</p>
                         </div>
-                        <details className="relative shrink-0" onKeyDown={(evento) => { if (evento.key === "Escape") evento.currentTarget.open = false; }} onBlur={(evento) => { if (!evento.currentTarget.contains(evento.relatedTarget as Node | null)) evento.currentTarget.open = false; }}>
-                          <summary aria-label={`Ações de ${ficha.nome}`} className="btn-tatil flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted"><Settings className="h-4 w-4" /></summary>
-                          <div className="absolute right-0 z-20 mt-2 w-44 origin-top-right animate-in rounded-xl border border-border bg-popover p-1.5 shadow-xl">
-                            <Link href={`/agentes/${ficha.id}`} className="block rounded-lg px-3 py-2.5 text-sm hover:bg-muted">Abrir Ficha</Link>
-                            <button type="button" onClick={() => void duplicar(ficha)} disabled={duplicandoId === ficha.id} className="block min-h-10 w-full rounded-lg px-3 text-left text-sm hover:bg-muted disabled:opacity-50">Duplicar</button>
-                            <button type="button" onClick={() => exportar(ficha)} className="block min-h-10 w-full rounded-lg px-3 text-left text-sm hover:bg-muted">Exportar JSON</button>
-                            <button type="button" onClick={() => setParaExcluir(ficha)} className="block min-h-10 w-full rounded-lg px-3 text-left text-sm text-vital-pv hover:bg-muted">Excluir</button>
-                          </div>
-                        </details>
+                        <MenuAcoesAgente
+                          ficha={ficha}
+                          duplicando={duplicandoId === ficha.id}
+                          onDuplicar={() => void duplicar(ficha)}
+                          onExportar={() => exportar(ficha)}
+                          onExcluir={() => setParaExcluir(ficha)}
+                        />
                       </div>
-                      <p className="mt-1 text-[10px] text-muted-foreground">Registrado em <span className="tabular-nums">{formatarDataHora(ficha.atualizadoEm)}</span></p>
+                      <p className="mt-1 truncate text-[10px] text-muted-foreground">Registrado em <span className="tabular-nums">{formatarDataHora(ficha.atualizadoEm)}</span></p>
                       <div className="mt-3 space-y-2">
                         {([{ nome: "PV", valor: pv.atual, maximo: pv.max, cor: "bg-vital-pv" }, { nome: "SAN", valor: san.atual, maximo: san.max, cor: "bg-vital-sanidade" }, { nome: "PE", valor: pe.atual, maximo: pe.max, cor: "bg-vital-pe" }] as const).map((vital) => (
                           <div key={vital.nome} className="grid grid-cols-[2rem_1fr_auto] items-center gap-2 text-[10px]">
                             <span className="font-[var(--font-mono)] text-muted-foreground">{vital.nome}</span>
                             <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={`vital-barra-fill h-full rounded-full ${vital.cor}`} style={{ width: `${percentual(vital.valor, vital.maximo)}%` }} /></div>
-                            <span className="font-[var(--font-mono)] tabular-nums text-muted-foreground">{vital.valor}/{vital.maximo}</span>
+                            <span className="whitespace-nowrap font-[var(--font-mono)] tabular-nums text-muted-foreground">{vital.valor}/{vital.maximo}</span>
                           </div>
                         ))}
                       </div>
                       <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-                        {estado ? <span className={estado === "Morrendo" || estado === "Enlouquecendo" ? "text-[10px] font-medium text-vital-pv" : "text-[10px] text-muted-foreground"}>{estado}</span> : <span className="text-[10px] text-muted-foreground">Em atividade</span>}
-                        <Link href={`/agentes/${ficha.id}`} className="btn-tatil inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground"><Eye className="h-3.5 w-3.5" />Acessar Ficha</Link>
+                        {estado ? <span className={estado === "Morrendo" || estado === "Enlouquecendo" ? "truncate text-[10px] font-medium text-vital-pv" : "truncate text-[10px] text-muted-foreground"}>{estado}</span> : <span className="truncate text-[10px] text-muted-foreground">Em atividade</span>}
+                        <Link href={`/agentes/${ficha.id}`} className="btn-tatil inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground"><Eye className="h-3.5 w-3.5" />Acessar Ficha</Link>
                       </div>
                     </div>
                   </article>

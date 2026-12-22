@@ -316,27 +316,29 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
                     const bonus = treinada && dados ? bonusGrauTreinamento(dados.grau) + dados.bonus : 0;
                     const valor = chave === "fortitude" ? bonus : treinada ? resumoDerivados.defesa + bonus : null;
                     return (
-                      <div key={chave} className="rounded-lg border border-border bg-card/70 px-2 py-1.5" title={chave === "fortitude" ? "Referência: bônus de Fortitude treinada" : "Referência: Defesa + Reflexos treinado"}>
-                        <p className="text-[9px] uppercase tracking-wide text-muted-foreground">{chave === "fortitude" ? "Bloqueio" : "Esquiva"}</p>
-                        <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{valor === null ? "—" : chave === "fortitude" && valor >= 0 ? "+" + valor : valor}</p>
+                      <div key={chave} className="min-w-0 rounded-lg border border-border bg-card/70 px-2 py-1.5" title={chave === "fortitude" ? "Referência: bônus de Fortitude treinada" : "Referência: Defesa + Reflexos treinado"}>
+                        <p className="whitespace-nowrap text-[9px] uppercase tracking-wide text-muted-foreground">{chave === "fortitude" ? "Bloqueio" : "Esquiva"}</p>
+                        <p className="truncate whitespace-nowrap font-[var(--font-mono)] text-sm font-semibold tabular-nums">{valor === null ? "—" : chave === "fortitude" && valor >= 0 ? "+" + valor : valor}</p>
                       </div>
                     );
                   })}
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <div className="rounded-lg border border-border bg-card/70 px-2 py-1.5">
-                <p className="text-[9px] uppercase tracking-wide text-muted-foreground">DT Rituais</p>
-                <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{resumoDerivados.dtRitual}</p>
+            <div className="grid min-w-0 grid-cols-2 gap-2">
+              <div className="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-card/70 px-2 py-1.5">
+                <p className="whitespace-nowrap text-[9px] uppercase tracking-wide text-muted-foreground">DT Rituais</p>
+                <p className="whitespace-nowrap font-[var(--font-mono)] text-sm font-semibold tabular-nums">{resumoDerivados.dtRitual}</p>
               </div>
-              <div className="rounded-lg border border-border bg-card/70 px-2 py-1.5">
-                <p className="text-[9px] uppercase tracking-wide text-muted-foreground">PE / turno</p>
-                <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{ficha.progressao.limitePePorTurno}</p>
+              <div className="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-card/70 px-2 py-1.5">
+                <p className="whitespace-nowrap text-[9px] uppercase tracking-wide text-muted-foreground">PE / turno</p>
+                <p className="whitespace-nowrap font-[var(--font-mono)] text-sm font-semibold tabular-nums">{ficha.progressao.limitePePorTurno}</p>
               </div>
-              <div className="col-span-2 rounded-lg border border-border bg-card/70 px-2 py-1.5 sm:col-span-1">
-                <p className="text-[9px] uppercase tracking-wide text-muted-foreground">Deslocamento</p>
-                <p className="font-[var(--font-mono)] text-sm font-semibold tabular-nums">{resumoDerivados.deslocamento.metros} m / {resumoDerivados.deslocamento.quadrados} q</p>
+              <div className="col-span-2 flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-card/70 px-3 py-2.5">
+                <span className="whitespace-nowrap text-[9px] uppercase tracking-wide text-muted-foreground">Deslocamento</span>
+                <span className="whitespace-nowrap font-[var(--font-mono)] text-sm font-semibold tabular-nums">
+                  {resumoDerivados.deslocamento.metros} m / {resumoDerivados.deslocamento.quadrados} q
+                </span>
               </div>
             </div>
             <div className="rounded-lg border border-border bg-card/70 px-2.5 py-2">
@@ -432,7 +434,7 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
             <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               Modificadores manuais
             </h3>
-            <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="mt-2 grid grid-cols-2 items-end gap-3">
               {MODIFICADORES.map((modificador) => (
                 <CampoNumeroFicha
                   key={modificador.chave}
@@ -441,6 +443,11 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
                   valor={ficha.modificadores[modificador.chave]}
                   minimo={-999}
                   maximo={999}
+                  espacamento="nenhum"
+                  className="flex h-full min-w-0 flex-col justify-end gap-1.5"
+                  classNameRotulo="truncate whitespace-nowrap leading-tight"
+                  classNameInput="text-center"
+                  tituloRotulo={modificador.rotulo}
                   onValor={(valor) =>
                     onAtualizar((atual) => ({
                       ...atual,
