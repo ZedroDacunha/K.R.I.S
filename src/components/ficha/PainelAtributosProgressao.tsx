@@ -18,8 +18,9 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useId, useState } from "react";
-import { ChevronDown, ChevronRight, Pencil, Shield } from "lucide-react";
+import { ChevronDown, ChevronRight, Shield } from "lucide-react";
 
+import { MandalaAtributos } from "@/components/atributos/MandalaAtributos";
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import {
   AvisoEstado,
@@ -42,6 +43,11 @@ import type { Atributos, Ficha, Modificadores } from "@/schemas/ficha";
 import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 
 type ChaveModificador = keyof Modificadores;
+
+/** Nome completo do atributo (usado no título da rolagem). */
+function rotuloDoAtributo(chave: ChaveAtributo): string {
+  return ATRIBUTOS.find((atributo) => atributo.chave === chave)?.rotulo ?? chave;
+}
 
 export interface PropsPainelAtributosProgressao {
   ficha: Ficha;
@@ -84,7 +90,6 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
   const idConteudo = `${idBase}-conteudo`;
 
   const [aberto, setAberto] = useState(true);
-  const [editarAtributos, setEditarAtributos] = useState(false);
   const [erroRolagem, setErroRolagem] = useState<string | null>(null);
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
@@ -106,6 +111,17 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
       (item) =>
         item.dados !== undefined && !grauLiberadoParaNex(item.dados.grau, ficha.progressao.nex, { liberarGrausSemNex: regrasOpcionais?.liberarGrausTreinamentoSemNex })
     );
+
+  /** Edição livre pós-criação: inteiros `>= 0`, sem o teto de criação. */
+  const definirAtributo = (chave: ChaveAtributo, valor: number) => {
+    const proximo = Math.max(0, Math.trunc(valor));
+    if (proximo === ficha.atributos[chave]) return;
+
+    onAtualizar((atual) => ({
+      ...atual,
+      atributos: alterarAtributo(atual.atributos, chave, proximo),
+    }));
+  };
 
   const rolarAtributo = (chave: ChaveAtributo, rotulo: string) => {
     const atributo = ficha.atributos[chave];
@@ -215,51 +231,17 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
           <div>
             <h3
               className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
-              title="Edição livre pós-criação (inteiros ≥ 0). Cada teste usa Nd20kh1; atributo 0 usa 2d20kl1."
+              title="Modo jogo: clique no número para rolar o atributo. O lápis libera a edição livre (inteiros maiores ou iguais a 0). Cada teste usa Nd20kh1; atributo 0 usa 2d20kl1."
             >
               Atributos
             </h3>
-            <div className="relative mx-auto mt-3 aspect-[240/210] w-full max-w-[280px]">
-              <svg viewBox="0 0 240 210" role="img" aria-label="Pentágono dos cinco atributos" className="absolute inset-0 h-full w-full overflow-visible">
-                <g className="anel-sigilo-horario" fill="none" stroke="currentColor" strokeWidth="0.7" opacity="0.2">
-                  <circle cx="120" cy="105" r="96" strokeDasharray="2 7" />
-                  <circle cx="120" cy="105" r="88" strokeDasharray="20 8 3 8" />
-                  <path d="M120 4 V18 M120 192 V206 M19 105 H33 M207 105 H221 M49 34 L59 44 M181 166 L191 176 M49 176 L59 166 M181 44 L191 34" />
-                </g>
-                <g className="anel-sigilo-antihorario" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.16">
-                  <circle cx="120" cy="105" r="76" strokeDasharray="42 9 5 9" />
-                  <path d="M120 29 L126 42 L120 48 L114 42 Z M196 105 L183 111 L177 105 L183 99 Z M120 181 L114 168 L120 162 L126 168 Z M44 105 L57 99 L63 105 L57 111 Z" />
-                </g>
-                <path d="M120 18 L205 78 L175 178 L65 178 L35 78 Z" fill="none" stroke="hsl(var(--accent) / .6)" strokeWidth="1.5" />
-                <path d="M120 18 L175 178 L35 78 L205 78 L65 178 Z" fill="none" stroke="currentColor" strokeWidth="0.7" opacity="0.24" />
-                <circle cx="120" cy="105" r="30" fill="hsl(var(--card))" stroke="hsl(var(--accent) / .35)" />
-                <text x="120" y="102" textAnchor="middle" fill="currentColor" fontSize="9" letterSpacing="1.5">K.R.I.S</text>
-                <text x="120" y="114" textAnchor="middle" fill="currentColor" opacity=".55" fontSize="6">ATRIBUTOS</text>
-              </svg>
-              <button type="button" onClick={() => setEditarAtributos((valor) => !valor)} aria-label={editarAtributos ? "Concluir edição dos atributos" : "Editar atributos"} aria-pressed={editarAtributos} className="btn-tatil absolute right-0 top-0 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-accent">
-                <Pencil aria-hidden="true" className="h-4 w-4" />
-              </button>
-              {([
-                { chave: "agi", rotulo: "AGI", x: 50, y: 9 },
-                { chave: "int", rotulo: "INT", x: 85, y: 37 },
-                { chave: "vig", rotulo: "VIG", x: 73, y: 85 },
-                { chave: "pre", rotulo: "PRE", x: 27, y: 85 },
-                { chave: "for", rotulo: "FOR", x: 15, y: 37 },
-              ] as const).map(({ chave, rotulo, x, y }) => (
-                <div key={chave} className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${x}%`, top: `${y}%` }}>
-                  <button type="button" onClick={() => rolarAtributo(chave, rotulo)} aria-label={`Rolar atributo ${rotulo}, valor ${ficha.atributos[chave]}`} className="card-interativo flex min-h-14 min-w-14 flex-col items-center justify-center rounded-xl border border-accent/35 bg-card/95 px-2 shadow-lg">
-                    <span className="font-[var(--font-mono)] text-2xl font-bold leading-none tabular-nums">{ficha.atributos[chave]}</span>
-                    <span className="mt-1 text-[9px] font-semibold tracking-widest text-muted-foreground">{rotulo}</span>
-                  </button>
-                  {editarAtributos ? (
-                    <div className="mt-1 flex items-center gap-1">
-                      <button type="button" disabled={ficha.atributos[chave] <= 0} aria-label={`Diminuir ${rotulo}`} onClick={() => onAtualizar((atual) => ({ ...atual, atributos: alterarAtributo(atual.atributos, chave, Math.max(0, atual.atributos[chave] - 1)) }))} className="btn-tatil min-h-8 min-w-8 rounded-md border border-border bg-card text-sm disabled:opacity-40">−</button>
-                      <button type="button" aria-label={`Aumentar ${rotulo}`} onClick={() => onAtualizar((atual) => ({ ...atual, atributos: alterarAtributo(atual.atributos, chave, atual.atributos[chave] + 1) }))} className="btn-tatil min-h-8 min-w-8 rounded-md border border-border bg-card text-sm">+</button>
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-            </div>
+            <MandalaAtributos
+              modo="ficha"
+              atributos={ficha.atributos}
+              onAlterar={definirAtributo}
+              onRolar={(chave) => rolarAtributo(chave, rotuloDoAtributo(chave))}
+              className="mx-auto mt-3 max-w-[320px]"
+            />
           </div>
 
           {erroRolagem ? (

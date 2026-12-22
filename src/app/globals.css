@@ -130,9 +130,9 @@ html[data-portrait-transparente="true"] body {
 
 @keyframes modal-entrada-key { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 .modal-entrada { animation: modal-entrada-key 260ms cubic-bezier(.22,1,.36,1) both; }
-@keyframes anim-entrada-key { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.anim-entrada { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) both; }
-.anim-stagger { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--indice, 0) * 55ms); }
+@keyframes anim-entrada-key { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.anim-entrada { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) backwards; }
+.anim-stagger { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(var(--indice, 0) * 55ms); }
 .card-interativo { transition: transform 260ms cubic-bezier(.22,1,.36,1), border-color 260ms ease, box-shadow 260ms ease, background-color 260ms ease; }
 .card-interativo:hover { transform: translateY(-2px); border-color: hsl(var(--accent) / .5); box-shadow: 0 12px 32px hsl(var(--glow-tema) / .09); }
 .card-interativo:active { transform: scale(.992); }
@@ -152,6 +152,13 @@ html[data-portrait-transparente="true"] body {
 .dado-icone:hover { transform: rotate(-8deg) scale(1.06); filter: drop-shadow(0 0 8px hsl(var(--accent) / .35)); }
 @keyframes dado-rolar { 0% { transform: rotate(0) scale(1); } 65% { transform: rotate(390deg) scale(1.12); } 100% { transform: rotate(360deg) scale(1); } }
 .dado-rolando { animation: dado-rolar 620ms cubic-bezier(.34,1.56,.64,1); }
+/* Botões -/+ da mandala: discretos com mouse, sempre visíveis no toque. */
+.mandala-botao-atributo { opacity: 1; transition: opacity 200ms ease, color 200ms ease, border-color 200ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .mandala-botao-atributo { opacity: 0; }
+  .group:hover .mandala-botao-atributo,
+  .group:focus-within .mandala-botao-atributo { opacity: 1; }
+}
 .anel-sigilo-horario { animation: sigilo-horario 60s linear infinite; transform-origin: center; }
 .anel-sigilo-antihorario { animation: sigilo-antihorario 44s linear infinite; transform-origin: center; }
 @keyframes sigilo-horario { to { transform: rotate(360deg); } }
@@ -193,6 +200,12 @@ html[data-portrait-transparente="true"] body {
     color-adjust: exact; -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
   html:not([data-portrait-transparente="true"]) body { margin: 0; background-image: none !important; }
+  .mandala-botao-atributo { opacity: 1 !important; }
+  .mandala-atributos-imagem {
+    filter: invert(1) !important;
+    mix-blend-mode: normal !important;
+    -webkit-filter: invert(1) !important;
+  }
   .area-impressao { display: block !important; width: 100%; max-width: none !important; color: #111827 !important; }
   .area-impressao-cartao, .break-inside-avoid { break-inside: avoid; page-break-inside: avoid; }
   .area-impressao table { width: 100%; border-collapse: collapse; }

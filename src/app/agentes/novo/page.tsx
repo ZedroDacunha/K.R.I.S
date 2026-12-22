@@ -41,9 +41,45 @@ import type { RascunhoAgente, ValidacaoEtapa } from "@/components/wizard/estadoW
 import { ETAPAS_WIZARD, obterIndiceEtapa } from "@/components/wizard/tipos";
 import type { EtapaWizardId } from "@/components/wizard/tipos";
 import { descreverProblemasZod, salvarFicha } from "@/lib/db/fichas";
+import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
+import { enviarFichaParaNuvem } from "@/lib/supabase/sincronizacao";
 import { validarCriacaoAtributos } from "@/lib/regras/atributos";
 import { recalcularFicha } from "@/lib/regras/motor";
 import { fichaSchema } from "@/schemas/ficha";
+
+/** Tempo máximo que o envio automático pode atrasar a ida para a ficha (ms). */
+const ESPERA_MAXIMA_ENVIO_NUVEM = 6000;
+
+/**
+ * Envia a ficha recém-criada para `public.agentes` **depois** do salvamento
+ * local, sem nunca bloqueá-lo nem desfazê-lo.
+ *
+ * Devolve `true` quando o envio ficou pendente (sem sessão, sem rede, RLS),
+ * para a ficha aberta em seguida avisar que a sincronização acontecerá depois.
+ * Sem Supabase configurado ou sem usuário autenticado o modo offline continua
+ * intacto: nada é tentado e nada é exibido.
+ */
+async function enviarFichaRecemCriada(ficha: Parameters<typeof enviarFichaParaNuvem>[0]): Promise<boolean> {
+  if (!supabaseEstaConfigurado()) return false;
+
+  try {
+    const supabase = criarClienteSupabaseNavegador();
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) return false;
+
+    const envio = enviarFichaParaNuvem(ficha);
+    const limite = new Promise<{ ok: false; erro: string }>((resolver) => {
+      setTimeout(() => resolver({ ok: false, erro: "tempo esgotado" }), ESPERA_MAXIMA_ENVIO_NUVEM);
+    });
+
+    const resultado = await Promise.race([envio, limite]);
+    return !resultado.ok;
+  } catch {
+    // Falha de rede/RLS: a ficha já está no Dexie e será enviada na próxima
+    // sincronização automática de `/agentes`.
+    return true;
+  }
+}
 
 /** Valida uma tela usando exclusivamente as funções do motor. */
 function validarEtapaWizard(id: EtapaWizardId, rascunho: RascunhoAgente): ValidacaoEtapa {
@@ -149,8 +185,15 @@ export default function PaginaNovoAgente() {
         return;
       }
 
+      // 1) Local primeiro: o Dexie é a fonte da verdade e nunca depende da nuvem.
       const salva = await salvarFicha(validada.data);
-      router.push(`/agentes/${salva.id}`);
+
+      // 2) Nuvem em seguida, quando há sessão — sem bloquear a criação.
+      const pendenteNuvem = await enviarFichaRecemCriada(salva);
+
+      router.push(
+        pendenteNuvem ? `/agentes/${salva.id}?nuvem=pendente` : `/agentes/${salva.id}`
+      );
     } catch (causa) {
       setErros([causa instanceof Error ? causa.message : String(causa)]);
     } finally {

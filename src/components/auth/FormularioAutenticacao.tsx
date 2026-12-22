@@ -1,8 +1,32 @@
 "use client";
 
+/**
+ * Formulário de entrar/criar conta.
+ *
+ * Por que **navegação completa** (`window.location.assign`) e não
+ * `router.replace` + `router.refresh`:
+ *
+ * - o `App Router` só enxerga a sessão em um novo carregamento do servidor;
+ *   `router.replace` dispara uma busca RSC imediatamente depois de o cliente
+ *   do Supabase gravar os cookies e, com o `router.refresh()` logo em seguida,
+ *   as duas transições disputam a mesma navegação;
+ * - pior: a rota `/login` que o `refresh()` revalida passa a ser redirecionada
+ *   pelo proxy (agora existe sessão) para `/agentes`, e a resposta do redirect
+ *   chega quando o roteador já trocou de URL — o resultado é o shell escuro
+ *   sem conteúdo, a "tela preta" que só some no F5.
+ *
+ * Com `window.location.assign` o documento inteiro é recarregado: o servidor
+ * lê os cookies recém-gravados, o proxy libera a rota e a página já nasce
+ * renderizada. O destino vem de `normalizarDestinoSeguro`, então `?next=`
+ * nunca é redirect aberto nem volta para a própria `/login`.
+ *
+ * Projeto de fã não oficial, gratuito e sem monetização;
+ * contém material gerado/assistido por inteligência artificial.
+ */
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+
+import { normalizarDestinoSeguro } from "@/lib/auth/destinoSeguro";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
 
 interface PropsFormularioAutenticacao {
@@ -18,8 +42,13 @@ function obterOrigemAplicacao(): string {
   return origem;
 }
 
+/** Lê `?next=` da URL atual e devolve apenas um caminho interno seguro. */
+function obterDestinoSeguro(): string {
+  if (typeof window === "undefined") return normalizarDestinoSeguro(null);
+  return normalizarDestinoSeguro(new URLSearchParams(window.location.search).get("next"));
+}
+
 export function FormularioAutenticacao({ modo }: PropsFormularioAutenticacao) {
-  const router = useRouter();
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -45,24 +74,27 @@ export function FormularioAutenticacao({ modo }: PropsFormularioAutenticacao) {
           password: senha,
           options: {
             data: { nome: nome.trim() },
-            emailRedirectTo: `${obterOrigemAplicacao()}/auth/callback`,
+            emailRedirectTo: `${obterOrigemAplicacao()}/auth/callback?next=${encodeURIComponent(obterDestinoSeguro())}`,
           },
         });
         if (error) throw error;
+
         if (data.session) {
-          router.replace("/");
-          router.refresh();
-        } else {
-          setMensagem("Cadastro iniciado. Confira seu e-mail para confirmar a conta e concluir o acesso.");
+          // Sessão já válida (confirmação de e-mail desligada no projeto):
+          // recarrega o documento para o servidor enxergar os cookies.
+          window.location.assign(obterDestinoSeguro());
+          return;
         }
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
-        if (error) throw error;
-        const solicitado = new URLSearchParams(window.location.search).get("next");
-        const destino = solicitado?.startsWith("/") && !solicitado.startsWith("//") ? solicitado : "/";
-        router.replace(destino);
-        router.refresh();
+
+        setMensagem("Cadastro iniciado. Confira seu e-mail para confirmar a conta e concluir o acesso.");
+        return;
       }
+
+      const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+      if (error) throw error;
+
+      // Navegação completa: sem depender do cache do App Router.
+      window.location.assign(obterDestinoSeguro());
     } catch (causa) {
       setErro(causa instanceof Error ? causa.message : "Não foi possível concluir a autenticação. Tente novamente.");
     } finally {

@@ -106,6 +106,28 @@ export async function salvarFicha(ficha: Ficha): Promise<Ficha> {
 }
 
 /**
+ * Grava uma ficha recebida da nuvem **preservando** o `atualizadoEm` remoto.
+ *
+ * `salvarFicha` sempre reescreve a data para "agora", o que é correto para
+ * edição, mas errado na sincronização: uma cópia antiga baixada da nuvem
+ * passaria a parecer a mais nova e voltaria no ciclo seguinte, sobrescrevendo
+ * a versão boa. Validação (`fichaSchema`), avatar e recálculo continuam iguais.
+ */
+export async function gravarFichaDaNuvem(ficha: Ficha): Promise<Ficha> {
+  const validada = validarFichaOuLancar(ficha);
+
+  const problemaAvatar = validarAvatarUrl(validada.avatarUrl);
+  if (problemaAvatar) {
+    throw new Error(`Avatar inválido: ${problemaAvatar}`);
+  }
+
+  const recalculada = recalcularFicha(validada);
+  await obterBancoLocal().fichas.put(recalculada);
+  notificarAtualizacaoPortraitLocal(recalculada.id);
+  return recalculada;
+}
+
+/**
  * Duplica uma ficha existente: novo `id`, nome com sufixo " (cópia)" e datas
  * de criação/atualização renovadas.
  */
@@ -135,6 +157,62 @@ export async function excluirFicha(id: string): Promise<void> {
 // ---------------------------------------------------------------------------
 // Preferências locais (ex.: cor de destaque do tema)
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Dono das fichas neste navegador (isolamento entre contas no mesmo aparelho)
+// ---------------------------------------------------------------------------
+
+/** Prefixo das preferências que associam uma ficha ao usuário da nuvem. */
+const PREFIXO_DONO_FICHA = "kris:nuvem:dono-ficha:";
+
+/** Preferência com o id do último usuário que sincronizou neste navegador. */
+const CHAVE_ULTIMO_DONO = "kris:nuvem:ultimo-dono";
+
+/** Donos conhecidos localmente (ver `DonosLocais` em `mesclagem.ts`). */
+export interface DonosLocaisGravados {
+  ultimoDono: string | null;
+  porFicha: Record<string, string>;
+}
+
+/**
+ * Lê a associação "ficha → conta" gravada nas preferências locais.
+ *
+ * Existe porque o `fichaSchema` não tem `dono_id` (e não deve mudar): sem esse
+ * registro, ao entrar com outra conta no mesmo navegador as fichas da conta
+ * anterior seriam enviadas para a conta nova.
+ */
+export async function carregarDonosLocais(): Promise<DonosLocaisGravados> {
+  const registros = await obterBancoLocal().preferencias.toArray();
+  const porFicha: Record<string, string> = {};
+  let ultimoDono: string | null = null;
+
+  for (const registro of registros) {
+    if (registro.chave === CHAVE_ULTIMO_DONO && typeof registro.valor === "string") {
+      ultimoDono = registro.valor;
+      continue;
+    }
+    if (registro.chave.startsWith(PREFIXO_DONO_FICHA) && typeof registro.valor === "string") {
+      porFicha[registro.chave.slice(PREFIXO_DONO_FICHA.length)] = registro.valor;
+    }
+  }
+
+  return { ultimoDono, porFicha };
+}
+
+/**
+ * Marca as fichas como pertencentes à conta informada e registra essa conta
+ * como a última que sincronizou aqui. Nunca remove ficha nem preferência de
+ * outra conta.
+ */
+export async function registrarDonosDeFichas(
+  ids: readonly string[],
+  usuarioId: string
+): Promise<void> {
+  for (const id of ids) {
+    await salvarPreferencia(`${PREFIXO_DONO_FICHA}${id}`, usuarioId);
+  }
+  await salvarPreferencia(CHAVE_ULTIMO_DONO, usuarioId);
+}
 
 /** Lê uma preferência local; `null` quando nunca foi gravada. */
 export async function obterPreferencia<T>(chave: string): Promise<T | null> {

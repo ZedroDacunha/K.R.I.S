@@ -1,0 +1,204 @@
+/**
+ * Lógica pura de mesclagem entre as fichas locais (Dexie/IndexedDB) e as
+ * fichas de `public.agentes` (Supabase).
+ *
+ * A regra é uma só: **última escrita vence**, comparando o `atualizadoEm` ISO
+ * que a própria ficha carrega (e não o `atualizado_em` da tabela, que é
+ * reescrito pelo gatilho do Postgres a cada `upsert` e por isso reflete o
+ * momento do envio, não o momento da edição).
+ *
+ * Garantias importantes:
+ * - ficha só na nuvem → desce para o local;
+ * - ficha só no local → sobe para a nuvem;
+ * - ficha nos dois lados → o `atualizadoEm` mais recente vence;
+ * - nuvem vazia ou ilegível **nunca** apaga ficha local: esta função só
+ *   devolve listas de `baixar`/`enviar`, nunca de exclusão;
+ * - linha da nuvem inválida vira uma mensagem legível em PT-BR no array
+ *   `erros`, sem derrubar as demais fichas.
+ *
+ * Módulo puro (sem React, Dexie ou Supabase) para rodar nos testes em `node`.
+ *
+ * Projeto de fã não oficial, gratuito e sem monetização;
+ * contém material gerado/assistido por inteligência artificial.
+ */
+import { recalcularFicha } from "@/lib/regras/motor";
+import { fichaSchema } from "@/schemas/ficha";
+import type { Ficha } from "@/schemas/ficha";
+
+/** Plano de mesclagem: o que descer, o que subir e o que já está igual. */
+export interface PlanoMesclagem {
+  /** Fichas que existem (ou são mais novas) na nuvem e devem ir para o Dexie. */
+  baixar: Ficha[];
+  /** Fichas que existem (ou são mais novas) no Dexie e devem subir. */
+  enviar: Ficha[];
+  /** Ids que estão idênticos dos dois lados (nada a fazer). */
+  iguais: string[];
+  /** Problemas legíveis em PT-BR (linha inválida da nuvem, id duplicado…). */
+  erros: string[];
+}
+
+/**
+ * Compara dois instantes ISO 8601.
+ *
+ * Devolve `> 0` quando `primeiro` é mais recente, `< 0` quando é mais antigo e
+ * `0` quando são iguais. Data ausente ou inválida conta como "muito antiga",
+ * ou seja: a ficha com data válida vence.
+ */
+export function compararAtualizadoEm(
+  primeiro: string | null | undefined,
+  segundo: string | null | undefined
+): number {
+  const valorPrimeiro = Date.parse(primeiro ?? "");
+  const valorSegundo = Date.parse(segundo ?? "");
+  const primeiroValido = Number.isFinite(valorPrimeiro);
+  const segundoValido = Number.isFinite(valorSegundo);
+
+  if (!primeiroValido && !segundoValido) return 0;
+  if (!primeiroValido) return -1;
+  if (!segundoValido) return 1;
+  if (valorPrimeiro === valorSegundo) return 0;
+  return valorPrimeiro > valorSegundo ? 1 : -1;
+}
+
+/**
+ * Donos conhecidos neste navegador: quem foi o último a sincronizar e a qual
+ * conta cada ficha local foi associada.
+ *
+ * O Dexie não guarda `dono_id` na ficha (o `fichaSchema` não tem esse campo e
+ * não pode mudar), então a associação vive nas preferências locais. Isso evita
+ * o pior cenário de conta compartilhada: pessoa B entra no mesmo navegador e
+ * sobe para a conta dela as fichas que a pessoa A deixou aqui.
+ */
+export interface DonosLocais {
+  /** Última conta que sincronizou neste navegador. */
+  ultimoDono: string | null;
+  /** `id da ficha` → `id do usuário` que a criou/sincronizou aqui. */
+  porFicha: Readonly<Record<string, string>>;
+}
+
+/** Resultado do filtro de envio por dono. */
+export interface FiltroEnvioPorDono {
+  /** Fichas que podem subir para a conta atual. */
+  enviar: Ficha[];
+  /** Fichas barradas por pertencerem a outra conta (só local, nunca apagadas). */
+  ignoradas: Ficha[];
+}
+
+/**
+ * Decide quais fichas locais podem ser enviadas para a conta atual.
+ *
+ * - ficha com dono registrado igual ao usuário atual → envia;
+ * - ficha com dono registrado diferente → **não** envia (fica intacta no Dexie);
+ * - ficha sem registro (criada offline antes do primeiro login): envia apenas
+ *   se este navegador nunca sincronizou com outra conta.
+ */
+export function filtrarFichasParaEnvio(
+  locais: readonly Ficha[],
+  donos: DonosLocais,
+  usuarioAtual: string
+): FiltroEnvioPorDono {
+  const filtro: FiltroEnvioPorDono = { enviar: [], ignoradas: [] };
+
+  for (const ficha of locais) {
+    const donoRegistrado = donos.porFicha[ficha.id];
+    if (donoRegistrado) {
+      if (donoRegistrado === usuarioAtual) filtro.enviar.push(ficha);
+      else filtro.ignoradas.push(ficha);
+      continue;
+    }
+
+    if (donos.ultimoDono && donos.ultimoDono !== usuarioAtual) {
+      filtro.ignoradas.push(ficha);
+      continue;
+    }
+
+    filtro.enviar.push(ficha);
+  }
+
+  return filtro;
+}
+
+/** Converte problemas do Zod em linhas curtas (`campo: mensagem`). */
+function descreverProblema(caminho: ReadonlyArray<PropertyKey>, mensagem: string): string {
+  const chave = caminho.map((parte) => String(parte)).join(".");
+  return chave ? `${chave}: ${mensagem}` : mensagem;
+}
+
+/** Valida uma linha crua de `public.agentes.dados` com `fichaSchema`. */
+export function validarFichaDaNuvem(
+  dados: unknown
+): { ok: true; ficha: Ficha } | { ok: false; erro: string } {
+  const validacao = fichaSchema.safeParse(dados);
+  if (!validacao.success) {
+    const problemas = validacao.error.issues
+      .slice(0, 3)
+      .map((problema) => descreverProblema(problema.path, problema.message));
+    const restantes = validacao.error.issues.length - problemas.length;
+    const sufixo = restantes > 0 ? ` (+${restantes} problema(s))` : "";
+    return { ok: false, erro: `ficha inválida na nuvem — ${problemas.join("; ")}${sufixo}` };
+  }
+
+  try {
+    return { ok: true, ficha: recalcularFicha(validacao.data) };
+  } catch {
+    return { ok: false, erro: "ficha inválida na nuvem — o motor não conseguiu recalcular os derivados" };
+  }
+}
+
+/**
+ * Monta o plano de mesclagem.
+ *
+ * @param locais fichas do IndexedDB.
+ * @param nuvem linhas cruas (`dados` jsonb) lidas de `public.agentes`.
+ */
+export function planejarMesclagem(locais: readonly Ficha[], nuvem: readonly unknown[]): PlanoMesclagem {
+  const plano: PlanoMesclagem = { baixar: [], enviar: [], iguais: [], erros: [] };
+
+  const locaisPorId = new Map<string, Ficha>();
+  for (const ficha of locais) {
+    if (!ficha || typeof ficha.id !== "string" || ficha.id.trim().length === 0) {
+      plano.erros.push("ficha local ignorada — registro sem identificador válido");
+      continue;
+    }
+    locaisPorId.set(ficha.id, ficha);
+  }
+
+  const idsNaNuvem = new Set<string>();
+
+  for (const [indice, dados] of nuvem.entries()) {
+    const validada = validarFichaDaNuvem(dados);
+    if (!validada.ok) {
+      plano.erros.push(`Linha ${indice + 1} de public.agentes: ${validada.erro}.`);
+      continue;
+    }
+
+    const remota = validada.ficha;
+    if (idsNaNuvem.has(remota.id)) {
+      plano.erros.push(`A nuvem devolveu a ficha "${remota.id}" mais de uma vez; a primeira foi usada.`);
+      continue;
+    }
+    idsNaNuvem.add(remota.id);
+
+    const local = locaisPorId.get(remota.id);
+    if (!local) {
+      plano.baixar.push(remota);
+      continue;
+    }
+
+    const comparacao = compararAtualizadoEm(remota.atualizadoEm, local.atualizadoEm);
+    if (comparacao > 0) {
+      plano.baixar.push(remota);
+    } else if (comparacao < 0) {
+      plano.enviar.push(local);
+    } else {
+      plano.iguais.push(remota.id);
+    }
+  }
+
+  for (const [id, local] of locaisPorId) {
+    if (idsNaNuvem.has(id)) continue;
+    plano.enviar.push(local);
+  }
+
+  return plano;
+}

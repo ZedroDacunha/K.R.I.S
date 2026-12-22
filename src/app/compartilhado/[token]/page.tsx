@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
+import { MandalaAtributos } from "@/components/atributos/MandalaAtributos";
 import { BotaoImprimir } from "@/components/ficha/BotaoImprimir";
 import { FichaImpressao } from "@/components/ficha/FichaImpressao";
 import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
@@ -86,19 +87,15 @@ export default function PaginaFichaCompartilhada() {
               <p className="mt-3 text-xs text-muted-foreground">Patente {fichaRecalculada.patente} · Prestígio {fichaRecalculada.prestigio}</p>
             </section>
 
-            <section className="card-interativo rounded-xl border border-border/70 bg-card/70 p-3">
-              <div className="relative mx-auto grid max-w-[290px] place-items-center">
-                <svg viewBox="0 0 300 270" className="col-start-1 row-start-1 w-full text-accent/50" aria-label="Pentágono de atributos">
-                  <circle cx="150" cy="135" r="116" fill="none" stroke="currentColor" strokeDasharray="2 8" />
-                  <circle cx="150" cy="135" r="101" fill="none" stroke="currentColor" strokeDasharray="1 6" />
-                  <polygon points="150,25 255,101 215,225 85,225 45,101" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M150 25 150 135 255 101 150 135 215 225 150 135 85 225 150 135 45 101Z" fill="none" stroke="currentColor" opacity=".45" />
-                </svg>
-                <div className="col-start-1 row-start-1 z-10 grid grid-cols-3 gap-3 text-center">
-                  {(["agi", "int", "vig", "pre", "for"] as const).map((chave) => <div key={chave} className="min-w-14 rounded-lg border border-border/70 bg-background/90 px-2 py-2"><p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">{chave}</p><p className="font-[var(--font-mono)] text-2xl font-bold tabular-nums">{fichaRecalculada.atributos[chave]}</p></div>)}
-                </div>
-                <p className="absolute bottom-1 rounded-full border border-accent/30 bg-background/90 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-accent">Atributos</p>
-              </div>
+            <section
+              aria-label="Atributos"
+              className="card-interativo rounded-xl border border-border/70 bg-card/70 p-3"
+            >
+              <MandalaAtributos
+                modo="leitura"
+                atributos={fichaRecalculada.atributos}
+                className="mx-auto max-w-[290px]"
+              />
             </section>
 
             <section className="space-y-3 rounded-xl border border-border/70 bg-card/70 p-3">
