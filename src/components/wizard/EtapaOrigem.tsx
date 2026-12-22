@@ -155,7 +155,13 @@ function CamadaFundo({ origemId, saindo = false }: { origemId: string; saindo?: 
           draggable={false}
           decoding="async"
           onError={() => setFalhou(true)}
-          style={{ objectPosition: posicaoComoCss(arte?.posicaoFundo) }}
+          style={{
+            objectPosition: posicaoComoCss(arte?.posicaoFundo),
+            // A classe já traz 0.55; arte mais escura pede luz própria no manifesto.
+            ...(arte?.brilhoFundo
+              ? { filter: `blur(5px) brightness(${arte.brilhoFundo}) saturate(0.85)` }
+              : null),
+          }}
           className="h-full w-full scale-105 object-cover blur-[5px] brightness-[0.55] saturate-[0.85]"
         />
       ) : null}

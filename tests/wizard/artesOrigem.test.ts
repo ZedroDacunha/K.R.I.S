@@ -31,6 +31,20 @@ describe("manifesto de artes das origens", () => {
     expect(arte?.posicaoPersonagem).toBe("bottom center");
     expect(arte?.acentoRgb).toMatch(/^\d{1,3}, \d{1,3}, \d{1,3}$/);
     expect(arte?.altPersonagem?.length ?? 0).toBeGreaterThan(20);
+    // Sem ajuste de luz: vale o padrão do palco (0.55 na classe).
+    expect(arte?.brilhoFundo).toBeUndefined();
+  });
+
+  it("aceita origem com fundo e sem recorte (silhueta até a arte chegar)", () => {
+    const arte = obterArteOrigem("agente_de_saude");
+
+    expect(arte?.fundo).toBe("/origens/fundos/agente_de_saude.jpg");
+    expect(arte?.posicaoFundo).toBe("center 50%");
+    expect(arte?.acentoRgb).toBe("124, 190, 178");
+    // Enfermaria escura: o manifesto levanta a luz do fundo.
+    expect(arte?.brilhoFundo).toBe(0.85);
+    // Sem personagem: o palco desenha a silhueta, nada é requisitado.
+    expect(arte?.personagem).toBeUndefined();
   });
 
   it("não inventa caminho para origem sem arte (zero 404)", () => {

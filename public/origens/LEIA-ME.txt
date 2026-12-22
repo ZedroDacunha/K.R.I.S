@@ -34,6 +34,9 @@ Como adicionar uma origem (1 entrada por vez)
    vira um retângulo visível.
 3. Acrescente a entrada em `ARTES_ORIGENS` com `fundo`, `personagem`,
    `posicaoFundo`, `posicaoPersonagem`, `acentoRgb` e `altPersonagem`.
+   Se o fundo for muito escuro (ou claro) para o palco, use `brilhoFundo`
+   (0 a 1; o padrão é 0,55). Só o `brilhoFundo` é ajustável — o `blur` e a
+   dessaturação são do palco, para todas as artes ficarem coesas.
 4. Rode `npm test`.
 
 Formato e peso

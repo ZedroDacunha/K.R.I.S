@@ -41,6 +41,12 @@ export interface ArteOrigem {
   acentoRgb?: string;
   /** Foco do fundo no enquadramento widescreen (`"center 45%"`). */
   posicaoFundo?: string;
+  /**
+   * Brilho do fundo (0–1) quando a arte é mais escura ou mais clara que o
+   * padrão do palco (0.55). Ausente = padrão. O `blur` e o `saturate` ficam
+   * por conta do palco; aqui só se ajusta a luz.
+   */
+  brilhoFundo?: number;
   /** Texto alternativo descritivo do personagem. */
   altPersonagem?: string;
 }
@@ -59,6 +65,15 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     acentoRgb: "214, 158, 76",
     altPersonagem:
       "Ilustração de um professor de óculos ajeitando os vidros, paletó de tweed surrado e pasta de couro cheia de papéis sob o braço",
+  },
+  agente_de_saude: {
+    fundo: "/origens/fundos/agente_de_saude.jpg",
+    posicaoFundo: "center 50%",
+    // Enfermaria escura: sem levantar a luz, o biombos e o leito somem no preto.
+    brilhoFundo: 0.85,
+    // Verde-clínico das cortinas e da parede da enfermaria.
+    acentoRgb: "124, 190, 178",
+    // Sem recorte do arquétipo ainda: o palco usa a silhueta com iniciais.
   },
 };
 
