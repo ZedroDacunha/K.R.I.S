@@ -13,6 +13,7 @@ import { validarCriacaoAtributos } from "@/lib/regras/atributos";
 import { calcularDefesa, calcularDtRitual } from "@/lib/regras/defesa";
 import { parseExpressao, avaliarExpressao } from "@/lib/regras/expressoes";
 import { calcularCargaMaxima, classificarEstadoCarga } from "@/lib/regras/inventario";
+import { bonusDefesaOrigem } from "@/lib/regras/origens";
 import { calcularProgressao } from "@/lib/regras/progressao";
 import type { GeradorAleatorio } from "@/lib/regras/rng";
 import {
@@ -90,6 +91,7 @@ export const edicaoOp1e: Edicao = {
         niveisTranscender: params.niveisTranscender,
         overrides: params.sobrescrever,
         desabilitarDescontoTranscender: params.desabilitarDescontoTranscender,
+        origemId: params.origemId,
       });
       return {
         pv: resultado.pv.maxEfetivo,
@@ -102,7 +104,12 @@ export const edicaoOp1e: Edicao = {
   defesa: {
     calcular(params) {
       return {
-        defesa: calcularDefesa(params.agi, params.modificadores.defesa),
+        // A Defesa soma o bônus fixo da Origem (ex.: Policial +2), além do
+        // modificador manual da ficha.
+        defesa: calcularDefesa(
+          params.agi,
+          params.modificadores.defesa + bonusDefesaOrigem(params.origemId)
+        ),
         dtRitual: calcularDtRitual(
           params.limitePePorTurno,
           params.pre,

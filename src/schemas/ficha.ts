@@ -194,6 +194,14 @@ export const progressaoSchema = z
       .number()
       .int({ message: "limitePePorTurno deve ser um número inteiro" })
       .min(1, { message: "limitePePorTurno deve ser maior ou igual a 1" }),
+    /**
+     * Origem da ficha: slug do catálogo `op-1e`, `"personalizada"` ou string
+     * livre (homebrew). Opcional e com default vazio, então fichas antigas
+     * continuam válidas sem migração e sem mudar `versaoSchema`.
+     */
+    origemId: z
+      .string({ message: "origemId deve ser texto" })
+      .default(""),
     niveisTranscender: z
       .array(
         z.number().refine((valor) => (PASSOS_TRANSCENDER as readonly number[]).includes(valor), {

@@ -121,6 +121,14 @@ export function CabecalhoFicha({
   const idBase = useId();
   const idPainelIdentidade = `${idBase}-identidade`;
 
+  // Impacto automático da Origem pronta (vem do motor, nunca recalculado aqui).
+  const origemNosVitais = vitaisCalculados.origem;
+  const dicaOrigem = resumoDerivados.origem?.bonus.join(" · ");
+  const dicaVital = (valor: number | undefined): string | undefined => {
+    if (!origemNosVitais || !valor) return undefined;
+    return `${origemNosVitais.nome}: ${valor > 0 ? "+" : "−"}${Math.abs(valor)} no máximo`;
+  };
+
   const [rascunho, setRascunho] = useState<RascunhoIdentidade | null>(null);
   const [erroIdentidade, setErroIdentidade] = useState<string | null>(null);
   const [erroAvatar, setErroAvatar] = useState<string | null>(null);
@@ -466,6 +474,7 @@ export function CabecalhoFicha({
           variante="pv"
           estado={ficha.vitais.pv}
           vital={vitaisCalculados.pv}
+          dicaOrigem={dicaVital(origemNosVitais?.pv)}
           onPatch={(parcial) => atualizarVital("pv", parcial)}
         />
         <BlocoVital
@@ -474,6 +483,7 @@ export function CabecalhoFicha({
           variante="pe"
           estado={ficha.vitais.pe}
           vital={vitaisCalculados.pe}
+          dicaOrigem={dicaVital(origemNosVitais?.pe)}
           onPatch={(parcial) => atualizarVital("pe", parcial)}
         />
         <BlocoVital
@@ -482,6 +492,7 @@ export function CabecalhoFicha({
           variante="sanidade"
           estado={ficha.vitais.sanidade}
           vital={vitaisCalculados.sanidade}
+          dicaOrigem={dicaVital(origemNosVitais?.sanidade)}
           onPatch={(parcial) => atualizarVital("sanidade", parcial)}
         />
       </section>
@@ -493,7 +504,11 @@ export function CabecalhoFicha({
 
       {/* Derivados */}
       <section aria-label="Derivados calculados pelo motor" className="grid grid-cols-2 gap-2 md:grid-cols-5">
-        <ItemDerivado rotulo="Defesa" valor={String(resumoDerivados.defesa)} />
+        <ItemDerivado
+          rotulo="Defesa"
+          valor={String(resumoDerivados.defesa)}
+          title={dicaOrigem}
+        />
         <ItemDerivado
           rotulo="Deslocamento"
           valor={`${formatarNumero(resumoDerivados.deslocamento.metros)} m · ${formatarNumero(
@@ -503,8 +518,17 @@ export function CabecalhoFicha({
         <ItemDerivado
           rotulo="Limite PE/turno"
           valor={String(ficha.progressao.limitePePorTurno)}
+          title={dicaOrigem}
         />
-        <ItemDerivado rotulo="DT de Rituais" valor={String(resumoDerivados.dtRitual)} />
+        <ItemDerivado
+          rotulo="DT de Rituais"
+          valor={String(resumoDerivados.dtRitual)}
+          title={
+            resumoDerivados.origem?.bonus.length
+              ? "A DT usa o limite de PE por turno base, sem o bônus de Origem"
+              : undefined
+          }
+        />
         <ItemDerivado
           rotulo="Carga"
           valor={`${formatarNumero(resumoDerivados.carga.usado)} / ${formatarNumero(
@@ -546,15 +570,22 @@ interface PropsBlocoVital {
   variante: VarianteVital;
   estado: EstadoVital;
   vital: VitalMaximo;
+  /** Impacto automático da Origem neste recurso (tooltip). */
+  dicaOrigem?: string;
   onPatch: (parcial: Partial<EstadoVital>) => void;
 }
 
 /** Barra vital com controles rápidos, temporário e override de máximo. */
-function BlocoVital({ rotulo, variante, estado, vital, onPatch }: PropsBlocoVital) {
+function BlocoVital({ rotulo, variante, estado, vital, dicaOrigem, onPatch }: PropsBlocoVital) {
   const maximoCalculado = vital.calculado;
-  const detalhe = vital.sobrescrito
-    ? `Máximo do motor: ${maximoCalculado} · em uso: ${vital.maxEfetivo}`
-    : `Máximo do motor: ${maximoCalculado}`;
+  const detalhe = [
+    vital.sobrescrito
+      ? `Máximo do motor: ${maximoCalculado} · em uso: ${vital.maxEfetivo}`
+      : `Máximo do motor: ${maximoCalculado}`,
+    dicaOrigem,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div
@@ -584,13 +615,15 @@ function ItemDerivado({
   rotulo,
   valor,
   extra,
+  title,
 }: {
   rotulo: string;
   valor: string;
   extra?: ReactNode;
+  title?: string;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-card px-2.5 py-2">
+    <div className="rounded-lg border border-border bg-card px-2.5 py-2" title={title}>
       <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{rotulo}</p>
       <p className="mt-0.5 flex items-center gap-1.5 text-base font-semibold tabular-nums text-foreground">
         {valor}

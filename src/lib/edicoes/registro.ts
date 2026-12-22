@@ -48,6 +48,11 @@ export interface ParamsVitais {
     pe?: number | null;
     sanidade?: number | null;
   };
+  /**
+   * Origem da ficha (`progressao.origemId`). Vazio, `"personalizada"` ou slug
+   * desconhecido não altera nada — o catálogo aplica bônus só quando conhece o id.
+   */
+  origemId?: string | null;
 }
 
 /** Vitais calculados (valores máximos). */
@@ -77,8 +82,14 @@ export interface ResultadoTeste {
 export interface ParamsDefesa {
   agi: number;
   pre: number;
+  /**
+   * Limite de PE por turno **base** (sem bônus de Origem). É ele que entra na
+   * DT de Rituais: o +1 do Universitário vale só para o limite exibido.
+   */
   limitePePorTurno: number;
   modificadores: ModificadoresEdicao;
+  /** Origem da ficha; bônus de Defesa aplicado quando o catálogo conhece o id. */
+  origemId?: string | null;
 }
 
 /** Parâmetros de cálculo de carga (RULES_SPEC §7). */

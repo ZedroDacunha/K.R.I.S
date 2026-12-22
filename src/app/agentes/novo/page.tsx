@@ -33,6 +33,7 @@ import {
   criarRascunhoInicial,
   montarFicha,
   nexValido,
+  periciasDaOrigemEfetivas,
   reconciliarRascunho,
   validarEtapaClasse,
   validarEtapaIdentidade,
@@ -92,15 +93,18 @@ function validarEtapaWizard(id: EtapaWizardId, rascunho: RascunhoAgente): Valida
       return rascunho.origem.trim().length > 0
         ? { valido: true, erros: [] }
         : { valido: false, erros: ["Informe o nome da origem do agente."] };
-    case "pericias-origem":
-      return rascunho.periciasOrigem.length === PERICIAS_DA_ORIGEM
+    case "pericias-origem": {
+      // Origem pronta já traz as 2 perícias: conta as efetivas.
+      const escolhidas = periciasDaOrigemEfetivas(rascunho).length;
+      return escolhidas === PERICIAS_DA_ORIGEM
         ? { valido: true, erros: [] }
         : {
             valido: false,
             erros: [
-              `Escolha exatamente ${PERICIAS_DA_ORIGEM} perícias da origem (selecionadas: ${rascunho.periciasOrigem.length}).`,
+              `Escolha exatamente ${PERICIAS_DA_ORIGEM} perícias da origem (selecionadas: ${escolhidas}).`,
             ],
           };
+    }
     case "classe":
       return nexValido(rascunho.nex)
         ? { valido: true, erros: [] }

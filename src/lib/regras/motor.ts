@@ -4,6 +4,13 @@
  * Regras: docs/ARCHITECTURE.md §8. Funções puras — sem IO, DOM, React,
  * Zustand, Dexie nem Supabase; o registro da edição vem de import de efeito
  * colateral (`@/lib/edicoes/op-1e`), carregado uma única vez.
+ *
+ * Origem (`progressao.origemId`): os bônus automáticos vêm **sempre** do
+ * catálogo `./origens` e são aplicados aqui de forma aditiva:
+ * - PV/PE/Sanidade → `calcularVitaisMaximos`;
+ * - Defesa → adaptador da edição (`bonusDefesaOrigem`);
+ * - limite de PE por turno **exibido** → soma em `progressao.limitePePorTurno`,
+ *   enquanto a DT de Rituais continua usando o limite base (sem o bônus).
  */
 import type { EstadoCarga } from "@/lib/edicoes/registro";
 import { resolverEdicao } from "@/lib/edicoes/registro";
@@ -12,8 +19,16 @@ import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 
 import "@/lib/edicoes/op-1e"; // garante "op-1e" registrada em qualquer ponto de entrada
 
+import { calcularBasesClasse } from "./classes";
 import { calcularDeslocamento } from "./defesa";
 import { calcularEstadoCarga } from "./inventario";
+import {
+  bonusDefesaOrigem,
+  bonusLimitePePorTurnoOrigem,
+  buscarOrigemPorId,
+  descreverBonusOrigem,
+  resistenciaMentalOrigem,
+} from "./origens";
 
 /**
  * Retorna uma **cópia** da ficha com `passo`, `g`, `limitePePorTurno` e
@@ -22,6 +37,7 @@ import { calcularEstadoCarga } from "./inventario";
  */
 export function recalcularFicha(ficha: Ficha, opcionais?: Partial<RegrasOpcionais>): Ficha {
   const edicao = resolverEdicao(ficha.edicaoId);
+  const origemId = ficha.progressao.origemId;
   const progressao = edicao.progressao.calcular(ficha.progressao.nex);
   const vitais = edicao.vitais.calcular({
     classe: ficha.classe,
@@ -29,6 +45,7 @@ export function recalcularFicha(ficha: Ficha, opcionais?: Partial<RegrasOpcionai
     nex: ficha.progressao.nex,
     niveisTranscender: ficha.progressao.niveisTranscender,
     desabilitarDescontoTranscender: opcionais?.desabilitarDescontoTranscender,
+    origemId,
     sobrescrever: {
       pv: ficha.vitais.pv.sobrescreverMax,
       pe: ficha.vitais.pe.sobrescreverMax,
@@ -42,7 +59,8 @@ export function recalcularFicha(ficha: Ficha, opcionais?: Partial<RegrasOpcionai
       ...ficha.progressao,
       passo: progressao.passo,
       g: progressao.g,
-      limitePePorTurno: progressao.limitePePorTurno,
+      // Limite exibido = base + bônus da origem (Universitário +1).
+      limitePePorTurno: progressao.limitePePorTurno + bonusLimitePePorTurnoOrigem(origemId),
     },
     vitais: {
       pv: { ...ficha.vitais.pv, max: vitais.pv },
@@ -52,26 +70,45 @@ export function recalcularFicha(ficha: Ficha, opcionais?: Partial<RegrasOpcionai
   };
 }
 
+/** Impacto automático da Origem nos derivados (para tooltip e leitura rápida). */
+export interface OrigemDerivados {
+  id: string;
+  nome: string;
+  /** Linhas curtas em PT-BR (ex.: `"Policial: +2 Defesa"`). */
+  bonus: string[];
+  /** Bônus fixo aplicado à Defesa. */
+  bonusDefesa: number;
+  /** `RD Mental` (`max(0, INT)`) ou `null` quando a origem não concede. */
+  resistenciaMental: number | null;
+}
+
 /** Resumo dos derivados exibidos na ficha. */
 export interface ResumoDerivados {
   defesa: number;
   dtRitual: number;
   deslocamento: { metros: number; quadrados: number };
   carga: { usado: number; espacosMax: number; estado: EstadoCarga };
+  /** Presente só quando a ficha tem uma Origem pronta do catálogo. */
+  origem?: OrigemDerivados;
 }
 
 /**
  * Resumo dos derivados da ficha: Defesa, DT de Rituais, Deslocamento
  * (base da ficha + modificador) e Carga (inventário atual).
+ *
+ * A DT de Rituais usa o limite de PE por turno **base** — o +1 do Universitário
+ * vale só para o limite exibido, nunca para a DT.
  */
 export function calcularResumoDerivados(ficha: Ficha, opcionais?: Partial<RegrasOpcionais>): ResumoDerivados {
   const edicao = resolverEdicao(ficha.edicaoId);
+  const origemId = ficha.progressao.origemId;
   const progressao = edicao.progressao.calcular(ficha.progressao.nex);
   const { defesa, dtRitual } = edicao.defesa.calcular({
     agi: ficha.atributos.agi,
     pre: ficha.atributos.pre,
     limitePePorTurno: progressao.limitePePorTurno,
     modificadores: ficha.modificadores,
+    origemId,
   });
   const deslocamento = calcularDeslocamento(
     ficha.deslocamento,
@@ -83,5 +120,31 @@ export function calcularResumoDerivados(ficha: Ficha, opcionais?: Partial<Regras
     ficha.modificadores.cargaBonus,
     { ignorarAlertasSobrecarga: opcionais?.ignorarAlertasSobrecarga }
   );
-  return { defesa, dtRitual, deslocamento, carga };
+
+  const origemDefinida = buscarOrigemPorId(origemId);
+  // Sanidade inicial da classe = base no NEX 5% (G = 0).
+  const sanidadeInicialClasse = calcularBasesClasse(ficha.classe, ficha.atributos, 5).sanidadeBase;
+
+  const resumoBase: ResumoDerivados = { defesa, dtRitual, deslocamento, carga };
+
+  if (!origemDefinida) return resumoBase;
+
+  const bonusDefesa = bonusDefesaOrigem(origemId);
+  const resistenciaMental = resistenciaMentalOrigem(origemId, ficha.atributos.int);
+
+  return {
+    ...resumoBase,
+    origem: {
+      id: origemDefinida.id,
+      nome: origemDefinida.nome,
+      bonus: descreverBonusOrigem(origemId, {
+        passo: progressao.passo,
+        sanidadeInicialClasse,
+        defesaExtra: bonusDefesa,
+        resistenciaMental,
+      }),
+      bonusDefesa,
+      resistenciaMental,
+    },
+  };
 }

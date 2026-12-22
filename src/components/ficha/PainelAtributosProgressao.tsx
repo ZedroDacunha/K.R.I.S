@@ -285,7 +285,14 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
 
           <section className="space-y-3 rounded-xl border border-border/70 bg-background/50 p-3" aria-label="Defesa e valores derivados do motor">
             <div className="flex items-center gap-3">
-              <div className="relative flex h-20 w-16 shrink-0 items-center justify-center">
+              <div
+                className="relative flex h-20 w-16 shrink-0 items-center justify-center"
+                title={
+                  resumoDerivados.origem?.bonusDefesa
+                    ? `${resumoDerivados.origem.nome}: +${resumoDerivados.origem.bonusDefesa} Defesa`
+                    : undefined
+                }
+              >
                 <Shield aria-hidden="true" className="absolute h-20 w-16 text-accent/45" strokeWidth={1.2} />
                 <span className="relative mt-1 font-[var(--font-mono)] text-2xl font-bold tabular-nums">{resumoDerivados.defesa}</span>
               </div>
@@ -312,7 +319,14 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
                 <p className="whitespace-nowrap text-[9px] uppercase tracking-wide text-muted-foreground">DT Rituais</p>
                 <p className="whitespace-nowrap font-[var(--font-mono)] text-sm font-semibold tabular-nums">{resumoDerivados.dtRitual}</p>
               </div>
-              <div className="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-card/70 px-2 py-1.5">
+              <div
+                className="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-card/70 px-2 py-1.5"
+                title={
+                  resumoDerivados.origem?.bonus.length
+                    ? resumoDerivados.origem.bonus.join(" · ")
+                    : undefined
+                }
+              >
                 <p className="whitespace-nowrap text-[9px] uppercase tracking-wide text-muted-foreground">PE / turno</p>
                 <p className="whitespace-nowrap font-[var(--font-mono)] text-sm font-semibold tabular-nums">{ficha.progressao.limitePePorTurno}</p>
               </div>

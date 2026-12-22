@@ -83,6 +83,7 @@ export function EtapaRevisao({
     atributos: rascunho.atributos,
     nex: rascunho.nex,
     niveisTranscender: rascunho.niveisTranscender,
+    origemId: rascunho.origemId,
   });
   const deslocamento = calcularDeslocamento(DESLOCAMENTO_PADRAO.metros);
 

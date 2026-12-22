@@ -2,14 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import type { RascunhoAgente } from "@/components/wizard/estadoWizard";
 import {
+  aplicarOrigemPersonalizada,
+  aplicarOrigemPronta,
   chavesPericiasEscolhidas,
   criarRascunhoInicial,
   montarFicha,
+  origemProntaDoRascunho,
+  periciasDaOrigemEfetivas,
   reconciliarRascunho,
   validarEtapaClasse,
   validarEtapaIdentidade,
   validarEtapaOrigem,
 } from "@/components/wizard/estadoWizard";
+import type { ChavePericia } from "@/lib/dados/pericias";
+import { buscarOrigemPorId, ID_ORIGEM_PERSONALIZADA } from "@/lib/regras/origens";
 import { validarCriacaoAtributos } from "@/lib/regras/atributos";
 import { fichaSchema } from "@/schemas/ficha";
 
@@ -367,5 +373,104 @@ describe("estadoWizard — validarEtapaIdentidade", () => {
 
     expect(validacao.valido).toBe(false);
     expect(validacao.erros.join(" ")).toContain("http:// ou https://");
+  });
+});
+
+describe("estadoWizard — origens do catálogo", () => {
+  const desgarrado = buscarOrigemPorId("desgarrado")!;
+  const policial = buscarOrigemPorId("policial")!;
+
+  it("aplica nome, página, poder e as 2 perícias da origem pronta", () => {
+    const rascunho = aplicarOrigemPronta(criarRascunhoInicial(), desgarrado);
+
+    expect(rascunho.origemId).toBe("desgarrado");
+    expect(rascunho.origem).toBe("Desgarrado");
+    expect(rascunho.referenciaPaginaOrigem).toBe("18");
+    expect(rascunho.habilidadeOrigem).toEqual({
+      nome: "Calejado",
+      descricao: desgarrado.poder.descricaoCurta,
+      custo: "",
+    });
+    expect(rascunho.periciasOrigem).toEqual(["fortitude", "sobrevivencia"]);
+    expect(origemProntaDoRascunho(rascunho)?.id).toBe("desgarrado");
+    expect(validarEtapaOrigem(rascunho).valido).toBe(true);
+  });
+
+  it("resolve as perícias da origem pelo catálogo, sem depender do estado local", () => {
+    const rascunho = aplicarOrigemPronta(criarRascunhoInicial(), desgarrado);
+    expect(periciasDaOrigemEfetivas({ ...rascunho, periciasOrigem: [] })).toEqual([
+      "fortitude",
+      "sobrevivencia",
+    ]);
+  });
+
+  it("mantém escolha livre de 2 perícias no Amnésico", () => {
+    const rascunho = aplicarOrigemPronta(criarRascunhoInicial(), buscarOrigemPorId("amnesico")!);
+
+    expect(rascunho.periciasOrigem).toEqual([]);
+    expect(validarEtapaOrigem(rascunho).valido).toBe(false);
+
+    const comEscolha: RascunhoAgente = {
+      ...rascunho,
+      periciasOrigem: ["artes", "crime"] as ChavePericia[],
+    };
+    expect(validarEtapaOrigem(comEscolha).valido).toBe(true);
+    expect(periciasDaOrigemEfetivas(comEscolha)).toEqual(["artes", "crime"]);
+  });
+
+  it("monta a ficha com origemId, habilidade origem:<slug> e bônus aplicados", () => {
+    const rascunho = aplicarOrigemPronta(rascunhoExemplo(), desgarrado);
+    const ficha = montarFicha(rascunho);
+
+    expect(ficha.progressao.origemId).toBe("desgarrado");
+    expect(ficha.versaoSchema).toBe("1.0.0");
+    expect(ficha.habilidades.map((habilidade) => habilidade.id)).toEqual(["origem:desgarrado"]);
+    // NEX 35% → passo 7: PV do motor (65) + 7 do Desgarrado.
+    expect(ficha.vitais.pv.max).toBe(72);
+    expect(ficha.progressao.limitePePorTurno).toBe(7);
+    expect(ficha.pericias.fortitude?.grau).toBe("treinado");
+    expect(ficha.pericias.sobrevivencia?.grau).toBe("treinado");
+    expect(fichaSchema.safeParse(ficha).success).toBe(true);
+  });
+
+  it("sobe o limite de PE/turno do Universitário no NEX 99%", () => {
+    const universitario = buscarOrigemPorId("universitario")!;
+    const rascunho = aplicarOrigemPronta(
+      { ...criarRascunhoInicial(), nex: 99, classe: "ocultista" },
+      universitario
+    );
+    const ficha = montarFicha(rascunho);
+
+    expect(ficha.progressao.limitePePorTurno).toBe(21);
+    expect(fichaSchema.safeParse(ficha).success).toBe(true);
+  });
+
+  it("troca de origem trocando as perícias e sem duplicar a habilidade", () => {
+    const comDesgarrado = aplicarOrigemPronta(rascunhoExemplo(), desgarrado);
+    const comPolicial = aplicarOrigemPronta(comDesgarrado, policial);
+
+    expect(comPolicial.origemId).toBe("policial");
+    expect(comPolicial.periciasOrigem).toEqual(["percepcao", "pontaria"]);
+    expect(comPolicial.habilidadeOrigem.nome).toBe("Patrulha");
+
+    const ficha = montarFicha(comPolicial);
+    expect(ficha.habilidades.filter((habilidade) => habilidade.id.startsWith("origem:"))).toHaveLength(1);
+    expect(ficha.habilidades[0].id).toBe("origem:policial");
+  });
+
+  it("volta para origem personalizada limpando os dados do catálogo", () => {
+    const rascunho = aplicarOrigemPersonalizada(aplicarOrigemPronta(rascunhoExemplo(), desgarrado));
+
+    expect(rascunho.origemId).toBe(ID_ORIGEM_PERSONALIZADA);
+    expect(rascunho.origem).toBe("");
+    expect(rascunho.periciasOrigem).toEqual([]);
+    expect(rascunho.habilidadeOrigem).toEqual({ nome: "", descricao: "", custo: "" });
+    expect(origemProntaDoRascunho(rascunho)).toBeNull();
+
+    const ficha = montarFicha({ ...rascunho, origem: "Origem caseira", periciasOrigem: ["artes", "crime"] });
+    expect(ficha.progressao.origemId).toBe(ID_ORIGEM_PERSONALIZADA);
+    expect(ficha.habilidades).toHaveLength(0);
+    expect(ficha.vitais.pv.max).toBe(65);
+    expect(fichaSchema.safeParse(ficha).success).toBe(true);
   });
 });
