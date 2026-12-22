@@ -1,0 +1,86 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { EtapaOrigem } from "@/components/wizard/EtapaOrigem";
+import {
+  aplicarOrigemPersonalizada,
+  aplicarOrigemPronta,
+  criarRascunhoInicial,
+} from "@/components/wizard/estadoWizard";
+import type { RascunhoAgente } from "@/components/wizard/estadoWizard";
+import { buscarOrigemPorId } from "@/lib/regras/origens";
+
+/**
+ * O palco é um componente de cliente, mas renderiza no servidor também (a
+ * página `/agentes/novo` é pré-renderizada). Estes testes garantem que o
+ * carrossel monta sem tocar em `window`/`document` e que os textos principais
+ * aparecem — sem depender de jsdom.
+ */
+function montar(rascunho: RascunhoAgente = criarRascunhoInicial()): string {
+  return renderToStaticMarkup(
+    createElement(EtapaOrigem, { rascunho, atualizar: () => undefined })
+  );
+}
+
+describe("palco de origem — renderização", () => {
+  it("abre na primeira origem e mostra o palco completo", () => {
+    const html = montar();
+
+    expect(html).toContain("palco-origem");
+    expect(html).toContain("Acadêmico");
+    expect(html).toContain("01 / 26");
+    expect(html).toContain("2d20: 2–8");
+    expect(html).toContain("p. 16");
+    expect(html).toContain("Perícias treinadas");
+    expect(html).toContain("Saber é Poder");
+    expect(html).toContain("Sortear (2d20)");
+    expect(html).toContain("Ver todas");
+    expect(html).toContain("Selecionar e continuar");
+    // Setas com área de toque e rótulos acessíveis.
+    expect(html).toContain("Origem anterior");
+    expect(html).toContain("Próxima origem");
+  });
+
+  it("abre direto na origem já escolhida (busca por origemId)", () => {
+    const desgarrado = buscarOrigemPorId("desgarrado")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), desgarrado));
+
+    expect(html).toContain("Desgarrado");
+    expect(html).toContain("09 / 26");
+    expect(html).toContain("Calejado");
+    expect(html).toContain("Fortitude");
+    expect(html).toContain("Sobrevivência");
+    expect(html).toContain("escolhida");
+  });
+
+  it("mostra o Amnésico com escolha livre de perícias", () => {
+    const amnesico = buscarOrigemPorId("amnesico")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), amnesico));
+
+    expect(html).toContain("Amnésico");
+    expect(html).toContain("03 / 26");
+    expect(html).toContain("2 à escolha");
+    expect(html).toContain("Vislumbres do Passado");
+  });
+
+  it("lista o impacto automático da origem para o jogador", () => {
+    const policial = buscarOrigemPorId("policial")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), policial));
+
+    expect(html).toContain("Patrulha");
+    expect(html).toContain("+2 Defesa");
+  });
+
+  it("cai no formulário próprio quando a origem é personalizada", () => {
+    const html = montar(aplicarOrigemPersonalizada(criarRascunhoInicial()));
+
+    expect(html).toContain("Origem personalizada");
+    expect(html).toContain("Criar a própria origem");
+    expect(html).toContain("Perícia treinada 1");
+    expect(html).toContain("Perícia treinada 2");
+    expect(html).toContain("Voltar à seleção visual");
+    // Sem o palco quando está no modo homebrew.
+    expect(html).not.toContain("Sortear (2d20)");
+  });
+});

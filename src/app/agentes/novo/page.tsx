@@ -229,7 +229,11 @@ export default function PaginaNovoAgente() {
         ) : null}
 
         {etapaAtual === "origem" ? (
-          <EtapaOrigem rascunho={rascunho} atualizar={atualizar} />
+          <EtapaOrigem
+            rascunho={rascunho}
+            atualizar={atualizar}
+            aoAvancar={() => irPara("pericias-origem")}
+          />
         ) : null}
 
         {etapaAtual === "pericias-origem" ? (

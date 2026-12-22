@@ -215,6 +215,21 @@ html[data-portrait-transparente="true"] body {
   html:not([data-portrait-transparente="true"]) #conteudo-principal { min-height: 0 !important; }
 }
 
+/* ---------------------------------------------------------------------------
+   Palco de escolha de Origem (Wizard) — só `transform` e `opacity`.
+   `--palco-dx` inverte o sentido do deslize conforme a direção da navegação.
+   --------------------------------------------------------------------------- */
+.palco-origem { isolation: isolate; }
+@keyframes palco-fundo-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes palco-fundo-sai { from { opacity: 1; } to { opacity: 0; } }
+.palco-fundo-entra { animation: palco-fundo-entra 400ms ease-out both; }
+.palco-fundo-sai { animation: palco-fundo-sai 400ms ease-out both; }
+@keyframes palco-texto-entra { from { opacity: 0; transform: translate3d(var(--palco-dx, 10px), 6px, 0); } to { opacity: 1; transform: none; } }
+@keyframes palco-arte-entra { from { opacity: 0; transform: translate3d(var(--palco-dx, 32px), 0, 0); } to { opacity: 1; transform: none; } }
+.palco-texto { --palco-dx: 10px; animation: palco-texto-entra 260ms cubic-bezier(.22,1,.36,1) 40ms both; }
+.palco-arte { --palco-dx: 32px; animation: palco-arte-entra 320ms cubic-bezier(.22,1,.36,1) both; }
+.palco-texto[data-direcao="anterior"], .palco-arte[data-direcao="anterior"] { --palco-dx: -10px; }
+.palco-arte[data-direcao="anterior"] { --palco-dx: -32px; }
 @keyframes portrait-pulso-dano { 0% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(239 68 68 / 0); } 35% { transform: scaleX(1.015); box-shadow: 0 0 0 3px rgb(239 68 68 / 28%); } 100% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(239 68 68 / 0); } }
 @keyframes portrait-pulso-cura { 0% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } 35% { transform: scaleX(1.015); box-shadow: 0 0 0 3px rgb(34 197 94 / 28%); } 100% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } }
 @keyframes portrait-badge-delta { 0% { opacity: 0; transform: translateY(5px) scale(.92); } 15%, 75% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-5px) scale(.96); } }
@@ -228,6 +243,7 @@ html[data-portrait-transparente="true"] body {
   .portrait-anim-dano, .portrait-anim-cura, .portrait-anim-delta, .portrait-anim-dado,
   .linha-espectral, .anim-entrada, .anim-stagger, .dado-rolando,
   .anel-sigilo-horario, .anel-sigilo-antihorario, .fx-machucado, .fx-morrendo,
-  .fx-enlouquecendo, .fx-d20-critico, .fx-d20-desastre, .modal-entrada { animation: none !important; }
+  .fx-enlouquecendo, .fx-d20-critico, .fx-d20-desastre, .modal-entrada,
+  .palco-fundo-entra, .palco-fundo-sai, .palco-texto, .palco-arte { animation: none !important; }
   .card-interativo, .btn-tatil, .tab-link, .acordeao, .vital-barra-fill { transition: none !important; }
 }
