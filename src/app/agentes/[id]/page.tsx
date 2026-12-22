@@ -18,6 +18,12 @@
  *    Supabase está configurado e há sessão, sempre respeitando um "false"
  *    salvo; o envio só é agendado depois de uma edição real (nunca ao abrir) e
  *    jamais reverte/atrapalha o salvamento local no IndexedDB;
+ *  - link direto em um navegador novo: se a ficha não existe no Dexie e há
+ *    sessão, ela é buscada em `public.agentes` (`buscarFichaNaNuvem`) e gravada
+ *    localmente preservando o `atualizadoEm` remoto, antes de mostrar
+ *    "Ficha não encontrada";
+ *  - `?nuvem=pendente` (vindo do Wizard, quando o envio automático falhou)
+ *    vira um aviso discreto com botão para tentar de novo;
  *  - layout responsivo em três degraus, sem sobreposição horizontal:
  *    `< lg` uma coluna com abas; `lg` duas colunas (atributos + abas com
  *    perícias); `xl`/`2xl` três colunas (atributos, perícias e abas);
@@ -62,7 +68,7 @@ import { RollDrawer } from "@/components/roll/RollDrawer";
 import { AvisoEstado, Cartao, cn } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { baixarFichaJson } from "@/lib/db/exportar";
-import { excluirFicha } from "@/lib/db/fichas";
+import { excluirFicha, gravarFichaDaNuvem } from "@/lib/db/fichas";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
 import {
   contarRegrasOpcionaisAtivas,
@@ -74,7 +80,7 @@ import { carregarRegrasEfetivasFicha } from "@/lib/config/regrasOpcionaisStorage
 import { notificarRolagemPortraitLocal } from "@/lib/portrait/config";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
-import { enviarFichaParaNuvem } from "@/lib/supabase/sincronizacao";
+import { buscarFichaNaNuvem, enviarFichaParaNuvem } from "@/lib/supabase/sincronizacao";
 import { useFichaStore } from "@/store/fichaStore";
 import { useRolagemStore } from "@/store/rolagemStore";
 
@@ -155,6 +161,7 @@ export default function PaginaAgentePorId() {
   const [statusNuvem, setStatusNuvem] = useState<StatusNuvem>("oculto");
   const [erroNuvem, setErroNuvem] = useState<string | null>(null);
   const [autoEnviarNuvem, setAutoEnviarNuvem] = useState(false);
+  const [avisoNuvemPendente, setAvisoNuvemPendente] = useState(false);
 
   const houveEdicaoRef = useRef(false);
   const fichaAtualRef = useRef(ficha);
@@ -167,20 +174,53 @@ export default function PaginaAgentePorId() {
     setRegrasEfetivas(carregadas.efetivas);
   }, [id]);
 
-  // Carrega a ficha do banco local.
+  // Carrega a ficha do banco local; se não existir aqui, tenta a nuvem.
   useEffect(() => {
     let ativo = true;
     setSituacao("carregando");
 
-    void carregarFicha(id).then((resultado) => {
+    void (async () => {
+      const local = await carregarFicha(id);
       if (!ativo) return;
-      setSituacao(resultado ? "pronta" : "ausente");
-    });
+      if (local) {
+        setSituacao("pronta");
+        return;
+      }
+
+      // Navegador novo, link direto: a ficha pode estar só em public.agentes.
+      if (supabaseEstaConfigurado()) {
+        try {
+          const remota = await buscarFichaNaNuvem(id);
+          if (!ativo) return;
+
+          if (remota.ok && remota.dados) {
+            await gravarFichaDaNuvem(remota.dados);
+            const recarregada = await carregarFicha(id);
+            if (!ativo) return;
+            if (recarregada) {
+              setSituacao("pronta");
+              return;
+            }
+          }
+        } catch {
+          // Sem rede/RLS: a tela de "não encontrada" abaixo já explica o caso.
+        }
+      }
+
+      if (ativo) setSituacao("ausente");
+    })();
 
     return () => {
       ativo = false;
     };
   }, [id, carregarFicha]);
+
+  // Aviso de envio pendente vindo do Wizard (`/agentes/novo`).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const parametros = new URLSearchParams(window.location.search);
+    setAvisoNuvemPendente(parametros.get("nuvem") === "pendente");
+  }, [id]);
 
   // Autosave com debounce: qualquer alteração pendente grava sozinha.
   useEffect(() => {
@@ -527,10 +567,12 @@ export default function PaginaAgentePorId() {
   if (situacao === "ausente" || !ficha || !fichaExibida || !derivados || !vitaisCalculados) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-16">
-        <Cartao titulo="Ficha não encontrada" descricao={`Nenhuma ficha local com o id "${id}".`}>
+        <Cartao titulo="Ficha não encontrada" descricao={`Nenhuma ficha com o id "${id}" neste navegador nem na sua conta.`}>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Ela pode ter sido excluída ou o link pertence a outro navegador. As fichas da Fase 1
-            ficam apenas no IndexedDB deste dispositivo.
+            Ela pode ter sido excluída, o link pode pertencer a outra conta ou a sincronização
+            ainda não chegou. Com sessão ativa, abrir{" "}
+            <strong className="font-medium text-foreground">Agentes</strong> busca as fichas da
+            nuvem automaticamente.
           </p>
           {erro ? <p className="mt-3 text-xs text-muted-foreground">Detalhe: {erro}</p> : null}
           <div className="mt-4 flex flex-wrap gap-2">
@@ -560,6 +602,29 @@ export default function PaginaAgentePorId() {
         <div className="mb-3">
           <AvisoEstado variante="erro" titulo="Ação não concluída">
             {erroAcao}
+          </AvisoEstado>
+        </div>
+      ) : null}
+
+      {avisoNuvemPendente ? (
+        <div className="mb-3">
+          <AvisoEstado variante="alerta" titulo="Ficha salva neste navegador">
+            O envio automático para a nuvem não foi concluído. A ficha está segura
+            no IndexedDB local e será sincronizada quando a conexão (ou a sessão) voltar.
+            {usuarioId ? (
+              <span className="ml-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAvisoNuvemPendente(false);
+                    void enviarParaNuvem();
+                  }}
+                  className="underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Tentar enviar agora
+                </button>
+              </span>
+            ) : null}
           </AvisoEstado>
         </div>
       ) : null}

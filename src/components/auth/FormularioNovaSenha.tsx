@@ -2,11 +2,9 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { criarClienteSupabaseNavegador } from "@/lib/supabase/client";
 
 export function FormularioNovaSenha() {
-  const router = useRouter();
   const [senha, setSenha] = useState("");
   const [confirmacao, setConfirmacao] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -25,8 +23,10 @@ export function FormularioNovaSenha() {
       const { error } = await supabase.auth.updateUser({ password: senha });
       if (error) throw error;
       await supabase.auth.signOut();
-      router.replace("/login?senha=atualizada");
-      router.refresh();
+      // Navegação completa: o App Router precisa reler os cookies (agora
+      // apagados) no servidor; `router.replace` + `refresh` deixava o shell
+      // vazio até um F5.
+      window.location.assign("/login?senha=atualizada");
     } catch (causa) {
       setErro(causa instanceof Error ? causa.message : "Não foi possível atualizar a senha. Solicite um novo link de recuperação.");
     } finally {

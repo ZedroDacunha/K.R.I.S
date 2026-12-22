@@ -11,13 +11,26 @@
  * fixed` e `z-[120]`: dentro do cartão ele era cortado pelo `overflow-hidden`
  * do `article`, e agora nunca é recortado nem some atrás de outro card.
  *
+ * Sincronização automática com a nuvem:
+ * - com Supabase configurado **e** sessão ativa, a página dispara sozinha uma
+ *   `sincronizarFichas()` ao carregar e em toda mudança de auth para logado;
+ * - uma `ref` de "em voo" impede execuções duplicadas (inclui a montagem dupla
+ *   do React Strict Mode e o par INITIAL_SESSION + SIGNED_IN);
+ * - o callback de `onAuthStateChange` só agenda o trabalho
+ *   (`setTimeout(0)`): chamar o cliente do Supabase de dentro dele trava o
+ *   lock interno da biblioteca;
+ * - ao terminar, a lista do Dexie é recarregada, então as fichas que vieram da
+ *   nuvem aparecem na hora, sem F5 e sem clicar em nada;
+ * - erro de rede/RLS/invalidação aparece em aviso discreto, nunca engolido —
+ *   e nunca apaga ficha local (mesclagem é só "baixar" e "enviar").
+ *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Copy, Download, Eye, Plus, Search, Settings, Trash2 } from "lucide-react";
+import { Copy, Download, Eye, Plus, RefreshCw, Search, Settings, Trash2 } from "lucide-react";
 import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
 
 import { ImportarFichaJson } from "@/components/ficha/ImportarFichaJson";
@@ -32,6 +45,8 @@ import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import type { ChaveClasse } from "@/lib/dados/classes";
 import { baixarFichaJson } from "@/lib/db/exportar";
 import { duplicarFicha, excluirFicha, listarFichas } from "@/lib/db/fichas";
+import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
+import { sincronizarFichas } from "@/lib/supabase/sincronizacao";
 import { formatarDataHora } from "@/lib/utils/data";
 import { iniciaisDeNome, normalizarTexto } from "@/lib/utils/texto";
 import type { Ficha } from "@/schemas/ficha";
@@ -285,6 +300,12 @@ export default function PaginaAgentes() {
   const [painelRegrasAberto, setPainelRegrasAberto] = useState(false);
   const [regrasGlobais, setRegrasGlobais] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
 
+  // Nuvem: sessão ativa, rodada em andamento e avisos da última sincronização.
+  const [usuarioId, setUsuarioId] = useState<string | null>(null);
+  const [sincronizando, setSincronizando] = useState(false);
+  const [errosNuvem, setErrosNuvem] = useState<string[]>([]);
+  const sincronizacaoEmVooRef = useRef(false);
+
   useEffect(() => { setRegrasGlobais(lerRegrasGlobais()); }, []);
 
   const recarregar = useCallback(async () => {
@@ -303,6 +324,86 @@ export default function PaginaAgentes() {
   useEffect(() => {
     void recarregar();
   }, [recarregar]);
+
+  /**
+   * Roda uma sincronização completa e recarrega a lista local.
+   * A trava `sincronizacaoEmVooRef` garante uma única rodada por vez.
+   */
+  const sincronizarAgora = useCallback(async () => {
+    if (sincronizacaoEmVooRef.current) return;
+    if (!supabaseEstaConfigurado()) return;
+
+    sincronizacaoEmVooRef.current = true;
+    setSincronizando(true);
+
+    try {
+      const resultado = await sincronizarFichas();
+      setErrosNuvem(resultado.erros);
+
+      // Recarrega sempre que a nuvem respondeu: mesmo com zero baixadas é
+      // bom reler, porque o envio pode ter marcado fichas como sincronizadas.
+      if (resultado.ok) await recarregar();
+    } catch (causa) {
+      setErrosNuvem([
+        causa instanceof Error
+          ? causa.message
+          : "Não foi possível sincronizar com a nuvem. As fichas deste navegador continuam intactas.",
+      ]);
+    } finally {
+      sincronizacaoEmVooRef.current = false;
+      setSincronizando(false);
+    }
+  }, [recarregar]);
+
+  // Sessão + sincronização automática (carregamento inicial e login).
+  useEffect(() => {
+    if (!supabaseEstaConfigurado()) return;
+
+    let ativo = true;
+    const supabase = criarClienteSupabaseNavegador();
+
+    const agendar = () => {
+      // Fora do callback do Supabase: chamar o cliente dentro de
+      // `onAuthStateChange` pode travar o lock interno da biblioteca.
+      window.setTimeout(() => {
+        if (ativo) void sincronizarAgora();
+      }, 0);
+    };
+
+    void supabase.auth
+      .getUser()
+      .then(({ data, error }) => {
+        if (!ativo) return;
+        if (error || !data.user) {
+          setUsuarioId(null);
+          return;
+        }
+        setUsuarioId(data.user.id);
+        agendar();
+      })
+      .catch(() => {
+        if (ativo) setUsuarioId(null);
+      });
+
+    const { data: ouvinte } = supabase.auth.onAuthStateChange((evento, sessao) => {
+      if (!ativo) return;
+      setUsuarioId(sessao?.user.id ?? null);
+      if (!sessao) {
+        // Saindo da conta: só a sessão em memória é limpa. As fichas locais
+        // permanecem no Dexie — nenhum dado do usuário é apagado.
+        setErrosNuvem([]);
+        return;
+      }
+      if (evento === "SIGNED_IN" || evento === "INITIAL_SESSION" || evento === "TOKEN_REFRESHED") {
+        agendar();
+      }
+    });
+
+    return () => {
+      ativo = false;
+      ouvinte.subscription.unsubscribe();
+    };
+  }, [sincronizarAgora]);
 
   const filtradas = useMemo(() => {
     const termo = normalizarTexto(busca);
@@ -372,6 +473,18 @@ export default function PaginaAgentes() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {usuarioId ? (
+              <Botao
+                variante="contorno"
+                onClick={() => void sincronizarAgora()}
+                disabled={sincronizando}
+                aria-busy={sincronizando || undefined}
+                title="Buscar as fichas da conta na nuvem e enviar o que ainda não subiu"
+              >
+                <RefreshCw aria-hidden="true" className={cn("h-4 w-4", sincronizando && "animate-spin")} />
+                {sincronizando ? "Sincronizando…" : "Sincronizar"}
+              </Botao>
+            ) : null}
             <Botao variante="contorno" onClick={() => setPainelRegrasAberto(true)}>
               <Settings aria-hidden="true" className="h-4 w-4" /> Regras
               {contarRegrasOpcionaisAtivas(regrasGlobais) > 0 ? <Badge variante="destaque">{contarRegrasOpcionaisAtivas(regrasGlobais)}</Badge> : null}
@@ -397,6 +510,23 @@ export default function PaginaAgentes() {
           </div>
         </div>
       </header>
+      {sincronizando && errosNuvem.length === 0 ? (
+        <p role="status" className="mb-4 text-xs text-muted-foreground">Sincronizando fichas com a nuvem…</p>
+      ) : null}
+      {errosNuvem.length > 0 ? (
+        <div className="mb-4">
+          <AvisoEstado variante="alerta" titulo="Sincronização com a nuvem incompleta">
+            <ul className="list-disc space-y-1 pl-4">
+              {errosNuvem.map((mensagem) => (
+                <li key={mensagem}>{mensagem}</li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs leading-relaxed">
+              Nenhuma ficha foi apagada: o que está neste navegador continua salvo e será enviado na próxima tentativa. Se o erro persistir, saia e entre de novo na conta.
+            </p>
+          </AvisoEstado>
+        </div>
+      ) : null}
       {erro ? <div className="mb-4"><AvisoEstado variante="erro" titulo="Algo deu errado">{erro}</AvisoEstado></div> : null}
       {carregando ? <p role="status" className="py-16 text-center text-sm text-muted-foreground">Carregando fichas…</p> :
         fichas.length === 0 ? (
