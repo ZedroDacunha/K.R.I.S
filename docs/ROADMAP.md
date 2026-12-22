@@ -73,8 +73,8 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 - [ ] Sincronização de fichas: local (Dexie) continua fonte do MVP; nuvem como espelho/opcional com resolução de conflitos simples (última escrita)
 - [ ] **Links públicos** de ficha (somente-leitura) via `compartilhamentos` + função RPC `obter_ficha_por_token` (`SECURITY DEFINER`) — sem leitura direta aberta
 - [ ] Storage `avatares` com política de escrita apenas do dono
-- [ ] **Homebrew em pacotes JSON**: exportar/importar Compêndio/Homebrew (validação Zod, merge/append)
-- [ ] Página `/homebrew` completa
+- [x] **Homebrew em pacotes JSON**: exportar/importar Compêndio/Homebrew (validação Zod, merge/append)
+- [x] Página `/homebrew` completa
 
 **Critérios de aceite (Fase 2):**
 
@@ -130,7 +130,7 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 
 ## Pós-v1.0.0 — ideias futuras
 
-- Publicar a interface de gerenciamento de pacotes Homebrew em `/homebrew`.
+- ~~Publicar a interface de gerenciamento de pacotes Homebrew em `/homebrew`.~~ **Concluído**: `/homebrew` lista, cria, edita, duplica, exclui, exporta e importa pacotes JSON com validação completa (`src/lib/homebrew/pacotes.ts`, `src/lib/db/homebrew.ts`, `src/components/homebrew/`, `tests/homebrew/pacotes.test.ts`).
 - Melhorias incrementais de experiência, desempenho e acessibilidade.
 - Expandir testes de integração para cenários de duas contas, OBS e conectividade intermitente.
 - Avaliar novas edições ou variantes somente com especificação clean-room própria.
@@ -140,6 +140,7 @@ Toda evolução deve preservar a leitura de fichas existentes em `versaoSchema: 
 ## Checkpoint de fechamento — v1.0.0
 
 - [x] Fases 1 a 4 implementadas no repositório, com a pendência de interface `/homebrew` explicitada acima.
+- [x] Interface de pacotes Homebrew em `/homebrew` entregue (exportar/importar JSON entre navegadores com validação completa, sem Supabase).
 - [x] CI verde no commit final de fechamento: `npm run lint`, `npm test` e `npm run build`.
 - [ ] Teste operacional de instalação PWA em navegador compatível.
 - [ ] Teste manual de login, callback, recuperação de senha e compartilhamento com Supabase configurado.

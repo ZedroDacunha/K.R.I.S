@@ -11,7 +11,7 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, Plus, Users, Sparkles } from "lucide-react";
+import { ArrowRight, Library, Plus, Users, Sparkles } from "lucide-react";
 import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
 import { TEMAS_ELEMENTAIS, useTemaStore } from "@/store/temaStore";
 import { supabaseEstaConfigurado } from "@/lib/supabase/client";
@@ -62,6 +62,7 @@ export default function PaginaInicial() {
             <Link href="/agentes" className="btn-tatil inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-foreground"><Users className="h-4 w-4" />Acessar Agentes</Link>
             <Link href="/agentes/novo" className="btn-tatil inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-5 text-sm font-medium hover:bg-muted"><Plus className="h-4 w-4" />Novo Agente</Link>
             <Link href="/campanhas" className="btn-tatil inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-5 text-sm font-medium hover:bg-muted"><Sparkles className="h-4 w-4" />Campanhas</Link>
+            <Link href="/homebrew" className="btn-tatil inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-5 text-sm font-medium hover:bg-muted"><Library className="h-4 w-4" />Homebrew</Link>
           </div>
         </div>
       </header>
