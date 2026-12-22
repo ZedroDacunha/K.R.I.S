@@ -365,6 +365,69 @@ export function Badge({ variante = "neutro", className, children, ...resto }: Pr
 }
 
 // ---------------------------------------------------------------------------
+// Interruptor (switch)
+// ---------------------------------------------------------------------------
+
+export interface PropsInterruptor
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onChange" | "role" | "type"> {
+  /** Estado atual do switch. */
+  ativado: boolean;
+  /** Recebe o próximo estado (invertido) ao clicar. */
+  onAlternar: (ativado: boolean) => void;
+  /** `id` do elemento que rotula o switch (texto visível ao lado). */
+  rotuladoPor?: string;
+  /** Rótulo acessível quando não há texto visível associado. */
+  rotulo?: string;
+}
+
+/**
+ * Switch acessível com dimensões fechadas: track de 44×24 px (`h-6 w-11`),
+ * padding de 2 px (`p-0.5`) e thumb de 20 px (`h-5 w-5`).
+ *
+ * A conta fecha exata: 44 − 2 − 2 = 40 px de área interna, thumb de 20 px e
+ * deslocamento de 20 px (`translate-x-5`) — a bolinha encosta na borda certa
+ * sem nunca ultrapassar o trilho, em qualquer navegador e em qualquer zoom.
+ */
+export function Interruptor({
+  ativado,
+  onAlternar,
+  rotuladoPor,
+  rotulo,
+  className,
+  disabled,
+  ...resto
+}: PropsInterruptor) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={ativado}
+      aria-label={rotulo}
+      aria-labelledby={rotuladoPor}
+      disabled={disabled}
+      onClick={() => onAlternar(!ativado)}
+      className={cn(
+        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5",
+        "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "disabled:cursor-not-allowed disabled:opacity-50",
+        ativado ? "bg-accent" : "bg-muted ring-1 ring-inset ring-border",
+        className
+      )}
+      {...resto}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150",
+          ativado ? "translate-x-5" : "translate-x-0"
+        )}
+      />
+    </button>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Aviso de estado
 // ---------------------------------------------------------------------------
 
