@@ -186,6 +186,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [12, 13],
     referenciaPagina: "p. 17",
     descricaoCurta: "Transforma o que viu em obra — e a obra em reputação.",
+    descricaoLonga:
+      "Você era um ator, músico, escritor, dançarino, influenciador… Seu trabalho pode ter sido inspirado por uma experiência paranormal do passado e o que o público acha que é pura criatividade, a Ordem sabe que tem um lado mais sombrio.",
     pericias: ["artes", "enganacao"],
     escolhaLivrePericias: false,
     poder: {

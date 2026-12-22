@@ -132,6 +132,18 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("+2 Defesa");
   });
 
+  it("carrega a arte e o histórico do Artista", () => {
+    const artista = buscarOrigemPorId("artista")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), artista));
+
+    expect(html).toContain('src="/origens/fundos/artista.jpg"');
+    expect(html).toContain('src="/origens/personagens/artista.webp"');
+    expect(html).toContain("câmera analógica pendurada a tiracolo");
+    expect(html).toContain("a Ordem sabe que tem um lado mais sombrio");
+    expect(html).toContain("Magnum Opus");
+    expect(html).toContain("filter:blur(5px) brightness(0.9) saturate(0.85)");
+  });
+
   it("cai no formulário próprio quando a origem é personalizada", () => {
     const html = montar(aplicarOrigemPersonalizada(criarRascunhoInicial()));
 

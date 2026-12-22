@@ -90,6 +90,18 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um jovem de sobretudo puído e moletom, crachá pendurado no pescoço e papéis amassados na mão",
   },
+  artista: {
+    fundo: "/origens/fundos/artista.jpg",
+    personagem: "/origens/personagens/artista.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Camarim de teatro, luz de bastidor: sem subir um pouco, o piano e o biombo somem.
+    brilhoFundo: 0.9,
+    // Vinho da cortina do palco e da camisa no retrato.
+    acentoRgb: "168, 96, 110",
+    altPersonagem:
+      "Ilustração de um artista de blazer escuro e camisa vinho, caderno de couro e câmera analógica pendurada a tiracolo",
+  },
 };
 
 /**
