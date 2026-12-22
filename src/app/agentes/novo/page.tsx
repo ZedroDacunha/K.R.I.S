@@ -1,64 +1,78 @@
 "use client";
 
 /**
- * Wizard de criação de agente em 4 etapas.
+ * Wizard de criação de agente — 7 telas, 4 marcos.
  *
- * Orquestra apenas: guarda o rascunho, valida cada etapa pelas funções do
- * motor (`validarCriacaoAtributos`, `validarEtapa*`), monta a `Ficha`,
- * recalcula com `recalcularFicha`, valida com `fichaSchema` e grava no
- * IndexedDB via `salvarFicha`. Nenhum cálculo de regra acontece aqui.
+ * Orquestra apenas: guarda o rascunho, valida cada tela com as funções do
+ * motor (`validarCriacaoAtributos`, `validarEtapa*`), monta a `Ficha`
+ * (`montarFicha`), recalcula com `recalcularFicha`, valida com `fichaSchema` e
+ * grava no IndexedDB via `salvarFicha`. Nenhuma fórmula vive aqui.
+ *
+ * Uma tela por vez, com `key={etapaAtual}` + `.anim-entrada` na transição e
+ * rolagem suave para o topo (respeitando `prefers-reduced-motion`).
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Save } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
-import { AvisoEstado, Botao, Cartao, cn } from "@/components/ui/controles";
+import { AvisoEstado, cn } from "@/components/ui/controles";
 import { EtapaAtributos } from "@/components/wizard/EtapaAtributos";
 import { EtapaClasse } from "@/components/wizard/EtapaClasse";
 import { EtapaIdentidade } from "@/components/wizard/EtapaIdentidade";
 import { EtapaOrigem } from "@/components/wizard/EtapaOrigem";
-import type { RascunhoAgente, ValidacaoEtapa } from "@/components/wizard/estadoWizard";
+import { EtapaPericiasClasse } from "@/components/wizard/EtapaPericiasClasse";
+import { EtapaPericiasOrigem } from "@/components/wizard/EtapaPericiasOrigem";
+import { EtapaRevisao } from "@/components/wizard/EtapaRevisao";
+import { StepperWizard } from "@/components/wizard/StepperWizard";
 import {
+  PERICIAS_DA_ORIGEM,
   criarRascunhoInicial,
   montarFicha,
+  nexValido,
   reconciliarRascunho,
   validarEtapaClasse,
   validarEtapaIdentidade,
-  validarEtapaOrigem,
 } from "@/components/wizard/estadoWizard";
+import type { RascunhoAgente, ValidacaoEtapa } from "@/components/wizard/estadoWizard";
+import { ETAPAS_WIZARD, obterIndiceEtapa } from "@/components/wizard/tipos";
+import type { EtapaWizardId } from "@/components/wizard/tipos";
 import { descreverProblemasZod, salvarFicha } from "@/lib/db/fichas";
 import { validarCriacaoAtributos } from "@/lib/regras/atributos";
 import { recalcularFicha } from "@/lib/regras/motor";
 import { fichaSchema } from "@/schemas/ficha";
 
-interface DefinicaoEtapa {
-  id: string;
-  titulo: string;
-  descricao: string;
-}
-
-const ETAPAS: readonly DefinicaoEtapa[] = [
-  { id: "atributos", titulo: "Atributos", descricao: "Distribua os 5 atributos" },
-  { id: "origem", titulo: "Origem", descricao: "2 perícias e habilidade" },
-  { id: "classe", titulo: "Classe e NEX", descricao: "Trilha, Transcender e perícias" },
-  { id: "identidade", titulo: "Identidade", descricao: "Nome, avatar e revisão" },
-];
-
-/** Valida a etapa atual usando as funções do motor. */
-function validarEtapa(indice: number, rascunho: RascunhoAgente): ValidacaoEtapa {
-  switch (indice) {
-    case 0: {
+/** Valida uma tela usando exclusivamente as funções do motor. */
+function validarEtapaWizard(id: EtapaWizardId, rascunho: RascunhoAgente): ValidacaoEtapa {
+  switch (id) {
+    case "atributos": {
       const resultado = validarCriacaoAtributos(rascunho.atributos);
       return { valido: resultado.valido, erros: resultado.erros };
     }
-    case 1:
-      return validarEtapaOrigem(rascunho);
-    case 2:
+    case "origem":
+      return rascunho.origem.trim().length > 0
+        ? { valido: true, erros: [] }
+        : { valido: false, erros: ["Informe o nome da origem do agente."] };
+    case "pericias-origem":
+      return rascunho.periciasOrigem.length === PERICIAS_DA_ORIGEM
+        ? { valido: true, erros: [] }
+        : {
+            valido: false,
+            erros: [
+              `Escolha exatamente ${PERICIAS_DA_ORIGEM} perícias da origem (selecionadas: ${rascunho.periciasOrigem.length}).`,
+            ],
+          };
+    case "classe":
+      return nexValido(rascunho.nex)
+        ? { valido: true, erros: [] }
+        : { valido: false, erros: ["Escolha um NEX válido (5 a 95 de 5 em 5, ou 99)."] };
+    case "pericias-classe":
       return validarEtapaClasse(rascunho);
+    case "identidade":
+    case "revisao":
     default:
       return validarEtapaIdentidade(rascunho);
   }
@@ -66,40 +80,61 @@ function validarEtapa(indice: number, rascunho: RascunhoAgente): ValidacaoEtapa 
 
 export default function PaginaNovoAgente() {
   const router = useRouter();
-  const [etapa, setEtapa] = useState(0);
+
+  const [etapaAtual, setEtapaAtual] = useState<EtapaWizardId>("atributos");
   const [rascunho, setRascunho] = useState<RascunhoAgente>(() => criarRascunhoInicial());
-  const [tentouAvancar, setTentouAvancar] = useState(false);
+  const [mostrarPendencias, setMostrarPendencias] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erros, setErros] = useState<string[]>([]);
 
-  const atualizar = (parcial: Partial<RascunhoAgente>) => {
+  const atualizar = useCallback((parcial: Partial<RascunhoAgente>) => {
     setRascunho((anterior) => reconciliarRascunho({ ...anterior, ...parcial }));
     setErros([]);
-  };
+  }, []);
 
-  const validacaoAtual = validarEtapa(etapa, rascunho);
-  const ultimaEtapa = etapa === ETAPAS.length - 1;
+  const irPara = useCallback((id: EtapaWizardId) => {
+    setEtapaAtual(id);
+    setMostrarPendencias(false);
+    setErros([]);
+
+    if (typeof window === "undefined") return;
+    const reduzirMovimento =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduzirMovimento ? "auto" : "smooth" });
+  }, []);
+
+  const etapasConcluidas = useMemo(
+    () =>
+      ETAPAS_WIZARD.filter((etapa) => validarEtapaWizard(etapa.id, rascunho).valido).map(
+        (etapa) => etapa.id
+      ),
+    [rascunho]
+  );
+
+  const indiceAtual = obterIndiceEtapa(etapaAtual);
+  const ultimaEtapa = indiceAtual === ETAPAS_WIZARD.length - 1;
+  const validacaoAtual = validarEtapaWizard(etapaAtual, rascunho);
+  const pendencia = validacaoAtual.erros[0] ?? "Complete esta etapa para continuar.";
 
   const avancar = () => {
     if (!validacaoAtual.valido) {
-      setTentouAvancar(true);
+      setMostrarPendencias(true);
       return;
     }
-    setTentouAvancar(false);
-    setErros([]);
-    setEtapa((anterior) => Math.min(anterior + 1, ETAPAS.length - 1));
+    const proxima = ETAPAS_WIZARD[indiceAtual + 1];
+    if (proxima) irPara(proxima.id);
   };
 
   const voltar = () => {
-    setTentouAvancar(false);
-    setErros([]);
-    setEtapa((anterior) => Math.max(anterior - 1, 0));
+    const anterior = ETAPAS_WIZARD[indiceAtual - 1];
+    if (anterior) irPara(anterior.id);
   };
 
   const criarAgente = async () => {
-    const validacaoFinal = validarEtapaIdentidade(rascunho);
+    const validacaoFinal = validarEtapaWizard("revisao", rascunho);
     if (!validacaoFinal.valido) {
-      setTentouAvancar(true);
+      setMostrarPendencias(true);
       setErros(validacaoFinal.erros);
       return;
     }
@@ -124,75 +159,67 @@ export default function PaginaNovoAgente() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8">
-      <header className="mb-6 space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">
-          Novo agente · Fase 1
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight">Criar agente em 4 etapas</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Tudo é salvo apenas neste navegador (IndexedDB). Nenhum dado é enviado para servidores.
-          Campos de Origem, trilha e habilidades são livres: o aplicativo não traz conteúdo de
-          livros.
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 pb-24 md:py-10">
+      <header className="mb-8 space-y-1">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Novo agente</p>
+        <h1 className="font-[var(--font-titulo)] text-2xl font-bold tracking-tight text-foreground">
+          Criar agente
+        </h1>
+        <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">
+          Tudo fica apenas neste navegador (IndexedDB). Origem, trilha e poderes são campos livres.
         </p>
       </header>
 
-      <nav aria-label="Progresso da criação" className="mb-6 space-y-3">
-        <div className="relative h-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-accent transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${((etapa + 1) / ETAPAS.length) * 100}%` }} /></div>
-        <ol className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          {ETAPAS.map((definicao, indice) => {
-            const atual = indice === etapa;
-            const concluida = indice < etapa;
+      <StepperWizard
+        etapaAtual={etapaAtual}
+        etapasConcluidas={etapasConcluidas}
+        aoSelecionarMarco={(etapa) => irPara(etapa)}
+      />
 
-            return (
-              <li key={definicao.id}>
-                <div
-                  aria-current={atual ? "step" : undefined}
-                  className={cn(
-                    "flex h-full flex-col gap-1 rounded-lg border p-3",
-                    atual
-                      ? "border-accent/60 bg-accent/10"
-                      : concluida
-                        ? "border-border bg-card"
-                        : "border-border bg-background"
-                  )}
-                >
-                  <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "flex h-5 w-5 items-center justify-center rounded-full border text-[10px]",
-                        atual
-                          ? "border-accent text-accent"
-                          : concluida
-                            ? "border-accent bg-accent text-accent-foreground"
-                            : "border-border text-muted-foreground"
-                      )}
-                    >
-                      {concluida ? <Check className="h-3 w-3" /> : String(indice + 1).padStart(2, "0")}
-                    </span>
-                    <span className={atual ? "text-accent" : "text-muted-foreground"}>
-                      {definicao.titulo}
-                    </span>
-                  </span>
-                  <span className="text-[11px] leading-snug text-muted-foreground">
-                    {definicao.descricao}
-                  </span>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+      <div key={etapaAtual} className="anim-entrada mt-10">
+        {etapaAtual === "atributos" ? (
+          <EtapaAtributos rascunho={rascunho} atualizar={atualizar} />
+        ) : null}
 
-      {etapa === 0 ? <EtapaAtributos rascunho={rascunho} atualizar={atualizar} /> : null}
-      {etapa === 1 ? <EtapaOrigem rascunho={rascunho} atualizar={atualizar} /> : null}
-      {etapa === 2 ? <EtapaClasse rascunho={rascunho} atualizar={atualizar} /> : null}
-      {etapa === 3 ? <EtapaIdentidade rascunho={rascunho} atualizar={atualizar} /> : null}
+        {etapaAtual === "origem" ? (
+          <EtapaOrigem rascunho={rascunho} atualizar={atualizar} />
+        ) : null}
 
-      {tentouAvancar && !validacaoAtual.valido ? (
-        <div className="mt-5">
-          <AvisoEstado variante="alerta" titulo="Não é possível avançar ainda">
+        {etapaAtual === "pericias-origem" ? (
+          <EtapaPericiasOrigem rascunho={rascunho} atualizar={atualizar} />
+        ) : null}
+
+        {etapaAtual === "classe" ? (
+          <EtapaClasse rascunho={rascunho} atualizar={atualizar} />
+        ) : null}
+
+        {etapaAtual === "pericias-classe" ? (
+          <EtapaPericiasClasse
+            rascunho={rascunho}
+            atualizar={atualizar}
+            onAjustarOrigem={() => irPara("pericias-origem")}
+          />
+        ) : null}
+
+        {etapaAtual === "identidade" ? (
+          <EtapaIdentidade rascunho={rascunho} atualizar={atualizar} />
+        ) : null}
+
+        {etapaAtual === "revisao" ? (
+          <EtapaRevisao
+            rascunho={rascunho}
+            atualizar={atualizar}
+            onEditar={irPara}
+            onCriar={() => void criarAgente()}
+            salvando={salvando}
+            erros={erros}
+          />
+        ) : null}
+      </div>
+
+      {mostrarPendencias && !validacaoAtual.valido ? (
+        <div className="mt-8">
+          <AvisoEstado variante="alerta" titulo="Falta pouco">
             <ul className="list-disc space-y-1 pl-4">
               {validacaoAtual.erros.map((erro) => (
                 <li key={erro}>{erro}</li>
@@ -202,9 +229,9 @@ export default function PaginaNovoAgente() {
         </div>
       ) : null}
 
-      {erros.length > 0 ? (
-        <div className="mt-5">
-          <AvisoEstado variante="erro" titulo="Não foi possível salvar a ficha">
+      {erros.length > 0 && etapaAtual !== "revisao" ? (
+        <div className="mt-8">
+          <AvisoEstado variante="erro" titulo="Não foi possível criar a ficha">
             <ul className="list-disc space-y-1 pl-4">
               {erros.map((erro) => (
                 <li key={erro}>{erro}</li>
@@ -214,40 +241,53 @@ export default function PaginaNovoAgente() {
         </div>
       ) : null}
 
-      <Cartao espacamento="compacto" className="mt-6">
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <Botao variante="fantasma" tamanho="md" onClick={voltar} disabled={etapa === 0 || salvando}>
+      <footer className="mt-10 flex items-center justify-between gap-3 border-t border-border/50 pt-8">
+        {indiceAtual === 0 ? (
+          <Link
+            href="/agentes"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Cancelar
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={voltar}
+            disabled={salvando}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          >
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             Voltar
-          </Botao>
+          </button>
+        )}
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Link
-              href="/agentes"
-              className="rounded-lg px-3 py-2 text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Cancelar e voltar para a lista
-            </Link>
-
-            {ultimaEtapa ? (
-              <Botao variante="primario" tamanho="md" carregando={salvando} onClick={criarAgente}>
-                <Save aria-hidden="true" className="h-4 w-4" />
-                Criar Agente
-              </Botao>
-            ) : (
-              <Botao variante="primario" tamanho="md" onClick={avancar}>
-                Próximo
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </Botao>
+        {ultimaEtapa ? (
+          <p className="text-xs text-muted-foreground">
+            Revise o resumo e confirme em <span className="text-foreground">Criar Agente</span>.
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={avancar}
+            disabled={!validacaoAtual.valido}
+            title={validacaoAtual.valido ? undefined : pendencia}
+            className={cn(
+              "btn-tatil inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-foreground",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              "disabled:cursor-not-allowed disabled:opacity-50"
             )}
-          </div>
-        </div>
-      </Cartao>
+          >
+            Próximo
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </button>
+        )}
+      </footer>
 
-      <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
-        Etapa {etapa + 1} de {ETAPAS.length}. Patente, Prestígio e categoria permanecem livres e
-        editáveis, sem bloqueio automático.
-      </p>
-    </div>
+      {!validacaoAtual.valido && !mostrarPendencias ? (
+        <p className="mt-3 text-right text-[11px] leading-relaxed text-muted-foreground">
+          {pendencia}
+        </p>
+      ) : null}
+    </main>
   );
 }
