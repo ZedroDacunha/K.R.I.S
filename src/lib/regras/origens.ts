@@ -258,6 +258,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [18, 18],
     referenciaPagina: "p. 18",
     descricaoCurta: "Saiu do círculo levando um pedaço do Outro Lado na memória.",
+    descricaoLonga:
+      "Você fez parte de um culto paranormal. Talvez fossem ignorantes iludidos, que acreditavam estar contatando entidades benevolentes. Talvez soubessem exatamente o que estavam fazendo. Seja como for, algo abriu seus olhos e agora você luta pelo lado certo — embora carregue para sempre traços de sua vida pregressa. Outros membros da Ordem podem desconfiar de sua conversão e você sabe que precisará se esforçar para conquistar a confiança de todos.",
     pericias: ["ocultismo", "religiao"],
     escolhaLivrePericias: false,
     poder: {

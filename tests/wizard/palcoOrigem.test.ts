@@ -182,6 +182,20 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("filter:blur(5px) brightness(0.9) saturate(0.85)");
   });
 
+  it("carrega a arte e o histórico do Cultista Arrependido", () => {
+    const cultista = buscarOrigemPorId("cultista_arrependido")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), cultista));
+
+    expect(html).toContain('src="/origens/fundos/cultista_arrependido.jpg"');
+    expect(html).toContain('src="/origens/personagens/cultista_arrependido.webp"');
+    expect(html).toContain("xale vinho");
+    expect(html).toContain("carregue para sempre traços de sua vida pregressa");
+    expect(html).toContain("Traços do Outro Lado");
+    // O bônus negativo (metade da Sanidade) precisa aparecer no palco.
+    expect(html).toMatch(/Sanidade/);
+    expect(html).toContain("filter:blur(5px) brightness(1) saturate(0.85)");
+  });
+
   it("cai no formulário próprio quando a origem é personalizada", () => {
     const html = montar(aplicarOrigemPersonalizada(criarRascunhoInicial()));
 

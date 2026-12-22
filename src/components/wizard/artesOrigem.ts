@@ -126,6 +126,18 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma ladra de jaqueta de couro e luva sem dedos, bússola na mão e estojo de gazuas no bolso",
   },
+  cultista_arrependido: {
+    fundo: "/origens/fundos/cultista_arrependido.jpg",
+    personagem: "/origens/personagens/cultista_arrependido.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Cripta de pedra com vela: 1.0 para os arcos e a janela não virarem borrão.
+    brilhoFundo: 1,
+    // Roxo profundo do Outro Lado, irmão do violeta pálido do Amnésico.
+    acentoRgb: "126, 96, 170",
+    altPersonagem:
+      "Ilustração de uma ex-cultista de casaco de campo e xale vinho, cruz no peito, livro encadernado e terço na mão",
+  },
   artista: {
     fundo: "/origens/fundos/artista.jpg",
     personagem: "/origens/personagens/artista.webp",
