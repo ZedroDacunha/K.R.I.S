@@ -14,6 +14,7 @@ import { useTemaStore } from "@/store/temaStore";
 const NAVEGACAO = [
   { href: "/agentes", rotulo: "Agentes" },
   { href: "/campanhas", rotulo: "Campanhas" },
+  { href: "/homebrew", rotulo: "Homebrew" },
 ] as const;
 
 export interface PropsShellApp { children: ReactNode; }
