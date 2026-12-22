@@ -223,6 +223,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [16, 16],
     referenciaPagina: "p. 17",
     descricaoCurta: "Sabe que moral também se cozinha — e que ninguém esquece uma boa refeição.",
+    descricaoLonga:
+      "Você é um cozinheiro amador ou profissional. Talvez trabalhasse em um restaurante, talvez simplesmente gostasse de cozinhar para a família e amigos. Como sua comida fez com que você se envolvesse com o paranormal? Ninguém sabe. Mas os outros agentes adoram quando você vai para a missão!",
     pericias: ["fortitude", "profissao"],
     detalhePericias: { profissao: "Cozinheiro" },
     escolhaLivrePericias: false,

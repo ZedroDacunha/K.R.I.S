@@ -102,6 +102,18 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma atleta de jaqueta esportiva e mão enfaixada, com garrafa e toalha na bolsa a tiracolo",
   },
+  chef: {
+    fundo: "/origens/fundos/chef.jpg",
+    personagem: "/origens/personagens/chef.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Cozinha industrial em fim de turno: 0.85 mantém o fogão e as prateleiras legíveis.
+    brilhoFundo: 0.85,
+    // Ocre do avental do retrato e da luz pendurada.
+    acentoRgb: "176, 152, 108",
+    altPersonagem:
+      "Ilustração de um chef de avental gasto e dólmã escuro, concha na mão e vidrinho de tempero na outra",
+  },
   artista: {
     fundo: "/origens/fundos/artista.jpg",
     personagem: "/origens/personagens/artista.webp",
