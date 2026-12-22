@@ -2,6 +2,9 @@
 
 import type { ReactNode, SVGProps } from "react";
 
+import { cn } from "@/components/ui/controles";
+import { arteDoElemento } from "@/lib/dados/artesElementos";
+
 export type ElementoKris = "padrao" | "sangue" | "morte" | "conhecimento" | "energia" | "medo" | "realidade";
 
 export const METADADOS_ELEMENTOS: Record<ElementoKris, { rotulo: string; cor: string; descricao: string }> = {
@@ -24,7 +27,31 @@ const CAMINHOS: Record<ElementoKris, ReactNode> = {
   realidade: <><path d="M3 12h18M12 3v18" /><circle cx="12" cy="12" r="8.5" /><path d="m6 6 12 12M18 6 6 18" /></>,
 };
 
+/**
+ * Emblema de um elemento.
+ *
+ * Os cinco elementos (sangue, morte, conhecimento, energia e medo) usam as
+ * artes próprias de `public/elementos/`; `padrao` e `realidade` continuam com
+ * o desenho vetorial, que herda a cor do texto (`currentColor`).
+ *
+ * O tamanho vem de `className` (ex.: `h-7 w-7`); na arte a caixa é quadrada e
+ * a imagem é encaixada com `bg-contain`.
+ */
 export function EmblemaElemento({ elemento, className, ...props }: { elemento: ElementoKris; className?: string } & Omit<SVGProps<SVGSVGElement>, "children">) {
-  // Para usar arte raster/vetorial própria no futuro, substitua este SVG por arquivos em public/elementos/.
+  const arte = arteDoElemento(elemento);
+
+  if (arte) {
+    return (
+      <span
+        aria-hidden="true"
+        style={{ backgroundImage: `url(${arte})` }}
+        className={cn(
+          "inline-block shrink-0 rounded-[18%] bg-contain bg-center bg-no-repeat",
+          className
+        )}
+      />
+    );
+  }
+
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} {...props}>{CAMINHOS[elemento]}</svg>;
 }

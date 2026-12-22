@@ -1,0 +1,15 @@
+Símbolos elementais — K.R.I.S
+=============================
+
+Os cinco sigilos (sangue, morte, conhecimento, energia e medo) são artes do
+próprio projeto: desenhos fornecidos pelo autor e gerados/assistidos por
+inteligência artificial. Não há arte, ícone ou texto de terceiros aqui.
+
+Uso: emblema dos elementos no tema, no cadastro, na ficha e nas campanhas.
+`padrao` e `realidade` não têm arte própria e seguem com o desenho vetorial do
+componente `EmblemaElemento`.
+
+Arquivos otimizados para a web (320x320, WebP, ~10-22 KB cada). Os originais
+ficam fora do repositório.
+
+Projeto de fã não oficial, gratuito e sem monetização.
