@@ -180,7 +180,7 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
           <h2 id={`${idBase}-titulo`} className="text-sm font-semibold text-foreground">
             Atributos, progressão e modificadores
           </h2>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="min-w-0 whitespace-normal text-[11px] leading-snug text-muted-foreground">
             {classe.rotulo} · NEX {ficha.progressao.nex}% · passo {ficha.progressao.passo} · G{" "}
             {ficha.progressao.g}
             {transcender.penalidadeAplicada > 0
@@ -216,7 +216,7 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
             <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               Atributos
             </h3>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
+            <p className="mt-0.5 min-w-0 whitespace-normal text-[11px] leading-snug text-muted-foreground">
               Edição livre pós-criação (inteiros ≥ 0). Cada teste usa{" "}
               <code className="rounded bg-muted px-1">Nd20kh1</code> e atributo 0 usa{" "}
               <code className="rounded bg-muted px-1">2d20kl1</code>.
@@ -271,7 +271,7 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
           ) : null}
 
           {/* Classe e NEX */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-3">
             <SelectCampo
               id={`${idBase}-classe`}
               rotulo="Classe"
@@ -281,6 +281,7 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
               }
               opcoes={CLASSES.map((item) => ({ valor: item.chave, rotulo: item.rotulo }))}
               dica="Muda as fórmulas de PV/PE/Sanidade aplicadas pelo motor."
+              className="min-w-0"
             />
             <SelectCampo
               id={`${idBase}-nex`}
@@ -293,14 +294,12 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
                   progressao: { ...atual.progressao, nex },
                 }));
               }}
-              opcoes={PASSOS_NEX.map((passo) => {
-                const progressao = edicao.progressao.calcular(passo);
-                return {
-                  valor: String(passo),
-                  rotulo: `${passo}% · passo ${progressao.passo} · G ${progressao.g}`,
-                };
-              })}
-              dica="Passos de 5 em 5, mais 99%."
+              opcoes={PASSOS_NEX.map((passo) => ({
+                valor: String(passo),
+                rotulo: `${passo}%`,
+              }))}
+              dica="Passos de 5 em 5, mais 99%. Passo e G aparecem no subtítulo do painel."
+              className="min-w-0"
             />
           </div>
 

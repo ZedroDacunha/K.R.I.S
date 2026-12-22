@@ -223,12 +223,12 @@ export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaComb
             <X aria-hidden="true" className="h-3.5 w-3.5" />
             Fechar formulário
           </Botao>
-        ) : (
+        ) : ficha.ataques.length > 0 ? (
           <Botao tamanho="sm" onClick={abrirNovo}>
             <Plus aria-hidden="true" className="h-3.5 w-3.5" />
             Novo ataque
           </Botao>
-        )
+        ) : null
       }
     >
       <div className="space-y-3">
@@ -332,11 +332,11 @@ export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaComb
             </div>
           </div>
         ) : (
-          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
             {ficha.ataques.map((ataque) => (
               <li
                 key={ataque.id}
-                className="space-y-2 rounded-xl border border-border bg-background p-3"
+                className="min-w-0 space-y-2 rounded-xl border border-border bg-background p-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
