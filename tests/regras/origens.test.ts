@@ -101,6 +101,27 @@ describe("origens — catálogo", () => {
     }
   });
 
+  it("escreve o histórico com palavras próprias, em frases completas", () => {
+    const comHistorico = ORIGENS_OP_1E.filter((origem) => origem.descricaoLonga);
+
+    // As origens já trabalhadas no palco têm histórico; as demais seguem na curta.
+    expect(comHistorico.map((origem) => origem.id)).toEqual(
+      expect.arrayContaining(["academico", "agente_de_saude"])
+    );
+
+    for (const origem of comHistorico) {
+      const texto = origem.descricaoLonga ?? "";
+
+      expect(texto.trim().length, `${origem.id}: histórico curto demais`).toBeGreaterThan(150);
+      expect(texto, `${origem.id}: histórico igual à linha curta`).not.toBe(origem.descricaoCurta);
+      // Sem marcação, sem quebra de linha e com pontuação final.
+      expect(texto).not.toMatch(/[<>\n]/);
+      expect(texto.trimEnd()).toMatch(/[.!?]$/);
+      // Português: acentuação presente.
+      expect(texto).toMatch(/[áàâãéêíóôõúç]/i);
+    }
+  });
+
   it("traz 2 perícias por origem, exceto o Amnésico (escolha livre)", () => {
     for (const origem of ORIGENS_OP_1E) {
       if (origem.id === "amnesico") {

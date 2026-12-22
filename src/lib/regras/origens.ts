@@ -96,6 +96,13 @@ export interface DefinicaoOrigem {
   referenciaPagina: string;
   /** Uma linha de sabor, escrita com palavras próprias. */
   descricaoCurta: string;
+  /**
+   * Histórico do arquétipo em 2 a 4 frases, para o palco: quem a pessoa era
+   * antes, como o paranormal cruzou o caminho dela e por que a Ordem a chamou.
+   * Escrito com palavras próprias (clean-room). Ausente = o palco usa a
+   * `descricaoCurta`.
+   */
+  descricaoLonga?: string;
   /** As 2 perícias treinadas (`[]` quando a escolha é manual). */
   pericias: readonly ChavePericia[];
   /** Especialização embutida na perícia (ex.: Profissão do Chef = Cozinheiro). */
@@ -121,6 +128,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [2, 8],
     referenciaPagina: "p. 16",
     descricaoCurta: "Viveu entre papers, bibliotecas e bancas — e aprendeu a duvidar de tudo.",
+    descricaoLonga:
+      "Anos entre papers, bibliotecas e bancas, ensinando e pesquisando com o rigor que a academia cobra. Num arquivo que ninguém abria, num experimento que insistia em falhar ou num orientando que desapareceu, você encontrou um assunto que nenhum artigo explicava — e a Ordem bateu na sua porta quando você já estava investigando sozinho.",
     pericias: ["ciencias", "investigacao"],
     escolhaLivrePericias: false,
     poder: {
@@ -138,6 +147,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [9, 10],
     referenciaPagina: "p. 16",
     descricaoCurta: "Corredor de hospital, plantão duplo e mãos firmes no pior momento.",
+    descricaoLonga:
+      "Plantão de madrugada, ambulância, enfermaria: você passou a carreira cuidando de gente no pior dia dela, como enfermeiro, farmacêutico, médico, psicólogo ou socorrista. O sobrenatural entrou pela porta do trabalho — um paciente que não deveria estar vivo, uma noite em que nada fazia sentido, um agente da Ordem que você manteve estável até o resgate. Foi a sua calma sob pressão que chamou atenção.",
     pericias: ["intuicao", "medicina"],
     escolhaLivrePericias: false,
     poder: {

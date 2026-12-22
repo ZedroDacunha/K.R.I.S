@@ -42,6 +42,13 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("Próxima origem");
   });
 
+  it("mostra o histórico do Acadêmico, não só a linha de sabor", () => {
+    const html = montar();
+
+    expect(html).toContain("a Ordem bateu na sua porta");
+    expect(html).toContain("bibliotecas e bancas");
+  });
+
   it("carrega a arte real do Acadêmico (fundo + personagem do manifesto)", () => {
     const html = montar();
 
@@ -72,6 +79,7 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain('src="/origens/fundos/agente_de_saude.jpg"');
     expect(html).toContain('src="/origens/personagens/agente_de_saude.webp"');
     expect(html).toContain("colete tático");
+    expect(html).toContain("Foi a sua calma sob pressão que chamou atenção.");
     // Recorte real no lugar da silhueta.
     expect(html).not.toContain(">AS</span>");
     expect(html).toContain("object-position:center 50%");
