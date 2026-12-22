@@ -1,166 +1,107 @@
 "use client";
 
 /**
- * Etapa 1 do Wizard — distribuição dos 5 atributos.
+ * Tela 1 de 7 — Atributos.
  *
- * Regras vêm de `validarCriacaoAtributos` (`src/lib/regras/atributos.ts`) e de
- * `calcularCargaMaxima` (`src/lib/regras/inventario.ts`): este componente não
- * conhece nenhuma fórmula, apenas renderiza o resultado.
+ * Uma coisa só: distribuir os 5 atributos na mandala. O texto explica o
+ * essencial em um parágrafo e a faixa de status mostra apenas os pontos que
+ * faltam (ou a redução 1 → 0 quando ela está ativa).
+ *
+ * Nenhuma fórmula aqui: os limites vêm de `src/lib/dados/atributos.ts` e o
+ * veredito de `validarCriacaoAtributos` (`src/lib/regras/atributos.ts`).
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { Minus, Plus } from "lucide-react";
-
-import { AvisoEstado, Botao, Cartao } from "@/components/ui/controles";
+import { cn } from "@/components/ui/controles";
 import {
-  ATRIBUTOS,
   MAX_INICIAL_ATRIBUTO,
   MIN_INICIAL_ATRIBUTO,
+  PONTOS_CRIACAO,
   SOMA_CRIACAO_ATRIBUTOS,
+  VALOR_INICIAL_ATRIBUTO,
 } from "@/lib/dados/atributos";
 import type { ChaveAtributo } from "@/lib/dados/atributos";
 import { validarCriacaoAtributos } from "@/lib/regras/atributos";
-import { calcularCargaMaxima } from "@/lib/regras/inventario";
 
-import type { PropsEtapaWizard } from "./estadoWizard";
+import { MandalaAtributos } from "./MandalaAtributos";
+import type { PropsEtapaWizard } from "./tipos";
 
-/** Etapa 1 — atributos com reserva de pontos e prévia de carga máxima. */
+/** Tela 1 — mandala dos atributos com faixa mínima de status. */
 export function EtapaAtributos({ rascunho, atualizar }: PropsEtapaWizard) {
   const validacao = validarCriacaoAtributos(rascunho.atributos);
-  const cargaMaxima = calcularCargaMaxima(rascunho.atributos.for);
 
-  const alterarAtributo = (chave: ChaveAtributo, passo: number) => {
-    const valorAtual = rascunho.atributos[chave];
+  const alterarAtributo = (chave: ChaveAtributo, valor: number) => {
+    const atual = rascunho.atributos[chave];
     const proximo = Math.min(
       MAX_INICIAL_ATRIBUTO,
-      Math.max(MIN_INICIAL_ATRIBUTO, valorAtual + passo)
+      Math.max(MIN_INICIAL_ATRIBUTO, Math.trunc(valor))
     );
 
-    if (proximo === valorAtual) return;
-    // Não permite gastar ponto que não existe na reserva.
-    if (passo > 0 && validacao.pontosRestantes <= 0) return;
+    if (proximo === atual) return;
+    // Gastar ponto só vale enquanto existe reserva (o aumento de 0 → 1 também gasta).
+    if (proximo > atual && validacao.pontosRestantes <= 0) return;
 
     atualizar({ atributos: { ...rascunho.atributos, [chave]: proximo } });
   };
 
+  const nota =
+    validacao.pontosRestantes < 0
+      ? `Você gastou ${Math.abs(validacao.pontosRestantes)} ponto(s) além da reserva — reduza algum atributo para voltar à soma ${SOMA_CRIACAO_ATRIBUTOS}.`
+      : validacao.reducoes > 0
+        ? `Redução ${VALOR_INICIAL_ATRIBUTO} → ${MIN_INICIAL_ATRIBUTO} ativa: +1 ponto liberado (teste rola 2d20 e pega o menor).`
+        : validacao.pontosRestantes > 0
+          ? `Distribua os ${validacao.pontosRestantes} ponto(s) restantes (soma atual ${validacao.soma} de ${SOMA_CRIACAO_ATRIBUTOS}).`
+          : null;
+
   return (
-    <div className="space-y-5">
-      <Cartao
-        className="card-interativo"
-        titulo="Etapa 1 — Atributos"
-        descricao={`Cada atributo começa em 1. Distribua ${SOMA_CRIACAO_ATRIBUTOS - 5} pontos para chegar à soma ${SOMA_CRIACAO_ATRIBUTOS}; reduzir um atributo de 1 para 0 devolve +1 ponto à reserva.`}
-      >
-        <div className="relative mx-auto mb-3 grid max-w-sm place-items-center"><svg aria-hidden="true" viewBox="0 0 300 230" className="pointer-events-none col-start-1 row-start-1 w-full opacity-35"><circle cx="150" cy="115" r="91" fill="none" stroke="currentColor" strokeDasharray="3 7" /><circle cx="150" cy="115" r="76" fill="none" stroke="currentColor" strokeDasharray="1 8" /><polygon points="150,22 238,86 204,190 96,190 62,86" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg><div className="col-start-1 row-start-1 z-10 rounded-full border border-accent/30 bg-background/90 px-5 py-3 text-center shadow-lg"><p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Atributos</p><p className="font-[var(--font-mono)] text-2xl font-bold tabular-nums">{validacao.soma} / {SOMA_CRIACAO_ATRIBUTOS}</p><p className="text-[10px] text-muted-foreground">{validacao.pontosRestantes} pontos restantes</p></div></div><ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {ATRIBUTOS.map(({ chave, rotulo }) => {
-            const valor = rascunho.atributos[chave];
-            const podeAumentar = valor < MAX_INICIAL_ATRIBUTO && validacao.pontosRestantes > 0;
-            const podeDiminuir = valor > MIN_INICIAL_ATRIBUTO;
+    <div className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
+      <div className="mx-auto w-full max-w-md space-y-6 lg:mx-0">
+        <h2 className="sr-only">Atributos</h2>
 
-            return (
-              <li
-                key={chave}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background p-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground">
-                    {rotulo}{" "}
-                    <span className="text-xs font-normal uppercase tracking-wide text-muted-foreground">
-                      ({chave})
-                    </span>
-                  </p>
-                  <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                    {valor === 0
-                      ? "Reduzido de 1 para 0: a reserva ganhou +1 ponto."
-                      : `Limite de criação: ${MIN_INICIAL_ATRIBUTO} a ${MAX_INICIAL_ATRIBUTO}.`}
-                  </p>
-                </div>
+        <p className="text-base leading-relaxed text-foreground/90 sm:text-lg">
+          Quando você cria um personagem, todos os seus atributos começam em{" "}
+          {VALOR_INICIAL_ATRIBUTO} e você recebe {PONTOS_CRIACAO} pontos para distribuir entre
+          eles como quiser. Você também pode reduzir um atributo para {MIN_INICIAL_ATRIBUTO} para
+          receber 1 ponto adicional. O valor máximo inicial que você pode ter em cada atributo é{" "}
+          {MAX_INICIAL_ATRIBUTO}.
+        </p>
 
-                <div className="flex items-center gap-1.5">
-                  <Botao
-                    variante="contorno"
-                    tamanho="sm"
-                    aria-label={`Diminuir ${rotulo}`}
-                    disabled={!podeDiminuir}
-                    onClick={() => alterarAtributo(chave, -1)}
-                  >
-                    <Minus aria-hidden="true" className="h-3.5 w-3.5" />
-                  </Botao>
-                  <span
-                    aria-live="polite"
-                    className="w-8 text-center text-lg font-semibold tabular-nums text-foreground"
-                  >
-                    {valor}
-                  </span>
-                  <Botao
-                    variante="contorno"
-                    tamanho="sm"
-                    aria-label={`Aumentar ${rotulo}`}
-                    disabled={!podeAumentar}
-                    onClick={() => alterarAtributo(chave, 1)}
-                  >
-                    <Plus aria-hidden="true" className="h-3.5 w-3.5" />
-                  </Botao>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </Cartao>
+        <div aria-live="polite" className="space-y-1.5">
+          <p className="flex items-baseline gap-2">
+            <span className="text-sm text-muted-foreground">Pontos restantes:</span>
+            <span
+              className={cn(
+                "font-[var(--font-mono)] text-2xl font-semibold leading-none tabular-nums",
+                validacao.pontosRestantes === 0
+                  ? "text-pericia-treinada"
+                  : validacao.pontosRestantes < 0
+                    ? "text-vital-pv"
+                    : "text-foreground"
+              )}
+            >
+              {validacao.pontosRestantes}
+            </span>
+          </p>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Cartao espacamento="compacto">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Pontos restantes</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
-            {validacao.pontosRestantes}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            Soma atual {validacao.soma} de {SOMA_CRIACAO_ATRIBUTOS}
-          </p>
-        </Cartao>
-
-        <Cartao espacamento="compacto">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-            Reduções (1 → 0)
-          </p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
-            {validacao.reducoes}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            Cada redução devolve +1 ponto e não muda o total final.
-          </p>
-        </Cartao>
-
-        <Cartao espacamento="compacto">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Carga máxima</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
-            {cargaMaxima}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            {rascunho.atributos.for === 0 ? "FOR 0 → 2 espaços" : "5 × FOR"} (calculado pelo motor)
-          </p>
-        </Cartao>
+          {nota ? (
+            <p
+              className={cn(
+                "max-w-sm text-xs leading-relaxed",
+                validacao.pontosRestantes < 0 ? "text-vital-pv" : "text-muted-foreground"
+              )}
+            >
+              {nota}
+            </p>
+          ) : null}
+        </div>
       </div>
 
-      {validacao.valido ? (
-        <AvisoEstado variante="sucesso" titulo="Distribuição válida">
-          Soma {validacao.soma} com todos os atributos entre {MIN_INICIAL_ATRIBUTO} e{" "}
-          {MAX_INICIAL_ATRIBUTO}. Você já pode avançar para a Origem.
-        </AvisoEstado>
-      ) : (
-        <AvisoEstado variante="alerta" titulo="Distribuição incompleta">
-          <ul className="list-disc space-y-1 pl-4">
-            {validacao.erros.map((erro) => (
-              <li key={erro}>{erro}</li>
-            ))}
-            {validacao.erros.length === 0 ? (
-              <li>
-                Distribua os pontos restantes para somar {SOMA_CRIACAO_ATRIBUTOS} antes de avançar.
-              </li>
-            ) : null}
-          </ul>
-        </AvisoEstado>
-      )}
+      <MandalaAtributos
+        atributos={rascunho.atributos}
+        onAlterar={alterarAtributo}
+        bloqueadoAumentar={validacao.pontosRestantes <= 0}
+      />
     </div>
   );
 }
