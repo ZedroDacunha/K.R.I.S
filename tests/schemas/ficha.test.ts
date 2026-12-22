@@ -183,6 +183,28 @@ describe("schema da ficha — aceitações de borda", () => {
     expect(comRitual.referenciaPagina).toBe("pág. 42");
   });
 
+  it("aceita progressao.origemId como string livre (slug, homebrew ou vazio)", () => {
+    for (const origemId of ["desgarrado", "minha_origem_caseira", "personalizada", ""]) {
+      const ficha = mutarExemplo((atual) => ({
+        ...atual,
+        progressao: { ...atual.progressao, origemId },
+      }));
+      const resultado = fichaSchema.safeParse(ficha);
+      expect(resultado.success).toBe(true);
+      expect(fichaSchema.parse(ficha).progressao.origemId).toBe(origemId);
+    }
+  });
+
+  it("preenche origemId vazio quando o campo está ausente (ficha antiga)", () => {
+    const ficha = criarExemploFichaPadrao();
+    const { origemId: _ignorado, ...progressaoSemOrigem } = ficha.progressao;
+
+    const validada = fichaSchema.parse({ ...ficha, progressao: progressaoSemOrigem });
+
+    expect(validada.progressao.origemId).toBe("");
+    expect(validada.versaoSchema).toBe("1.0.0");
+  });
+
   it("aceita multiplicadorCritico: 3 em ataque", () => {
     const comCritico = mutarExemplo((f) => ({
       ...f,

@@ -1,0 +1,749 @@
+/**
+ * Catálogo das 26 Origens da base da 1ª edição (`edicaoId: "op-1e"`).
+ *
+ * Clean-room: aqui ficam **somente** os dados estruturais (faixa de 2d20,
+ * página, quais perícias, nome do poder) e descrições curtas escritas com
+ * palavras próprias. Nenhum texto do livro é reproduzido.
+ *
+ * Contrato com o resto do app:
+ * - `id` é o valor gravado em `ficha.progressao.origemId` (slug em snake_case,
+ *   sem acento). Campo livre: qualquer outra string (homebrew, `"personalizada"`
+ *   ou vazio) simplesmente **não** aplica bônus automático e não gera erro.
+ * - as 2 perícias treinadas e o poder viram dados da ficha no Wizard;
+ * - `modificadoresAutomaticos` é a única fonte dos bônus numéricos lidos pelo
+ *   motor (`src/lib/regras/vitais.ts`, `defesa.ts` e `motor.ts`).
+ *
+ * Módulo puro: sem IO, React, Dexie ou Supabase.
+ *
+ * Projeto de fã não oficial, gratuito e sem monetização;
+ * contém material gerado/assistido por inteligência artificial.
+ */
+import type { ChaveAtributo } from "@/lib/dados/atributos";
+import type { ChavePericia } from "@/lib/dados/pericias";
+import { rngCriptografico } from "@/lib/regras/rng";
+import type { GeradorAleatorio } from "@/lib/regras/rng";
+import type { Habilidade } from "@/schemas/ficha";
+
+/** Frequência de uso declarada por um poder de Origem. */
+export type FrequenciaPoder = "livre" | "turno" | "cena" | "sessao" | "missao" | "interludio";
+
+/** Como o poder se comporta na mesa (usado só para rótulo na interface). */
+export type TagAutomacaoPoder = "auto" | "combate" | "ativavel" | "narrativa";
+
+/** Poder/habilidade que acompanha uma Origem. */
+export interface PoderOrigem {
+  nome: string;
+  /** Uma frase, clean-room, descrevendo o efeito. */
+  descricaoCurta: string;
+  /** Custo em PE; ausente = sem custo. */
+  custoPe?: number;
+  frequencia?: FrequenciaPoder;
+  /** Fórmula auxiliar em notação do motor (ex.: `"1d4"`, `"1d6"`). */
+  formulaAuxiliar?: string;
+  /** Atributo somado à rolagem auxiliar (ex.: `"pre"` na cura do Religioso). */
+  somaAtributoNaRolagem?: ChaveAtributo;
+  tagAutomacao?: TagAutomacaoPoder;
+}
+
+/** Rolagem auxiliar pronta para o motor de dados. */
+export interface RolagemAuxiliarOrigem {
+  /** Fórmula sem atributo (`"1d4"`, `"1d6"`). */
+  formula: string;
+  /** Atributo a somar como valor fixo (`PRE`, por exemplo), se houver. */
+  atributo?: ChaveAtributo;
+  /** Nome do poder, para o título do histórico. */
+  rotulo: string;
+}
+
+/**
+ * Bônus numéricos aplicados pelo motor de cálculo.
+ *
+ * Nenhum deles é recalculado na UI: `calcularVitaisMaximos`,
+ * `calcularResumoDerivados` e `recalcularFicha` leem daqui.
+ */
+export interface ModificadoresAutomaticosOrigem {
+  /** Soma `passo` ao PV máximo (Desgarrado). */
+  pvPorPasso?: boolean;
+  /** Soma `passo` à Sanidade máxima (Vítima). */
+  sanidadePorPasso?: boolean;
+  /** Subtrai `floor(sanidadeInicialClasse / 2)` da Sanidade máxima (Cultista). */
+  sanidadeMetadeInicial?: boolean;
+  /** Soma `1 + floor((passo - 1) / 2)` ao PE máximo (Universitário). */
+  pePorPassoUniversitario?: boolean;
+  /** Soma N ao limite de PE por turno **exibido** (não entra na DT de Rituais). */
+  limitePePorTurnoExtra?: number;
+  /** Soma N à Defesa (Policial). */
+  defesaExtra?: number;
+  /** Expõe `resistenciaMental = max(0, INT)` (Teórico da Conspiração). */
+  resistenciaMentalPorIntelecto?: boolean;
+}
+
+/** Definição completa de uma Origem pronta. */
+export interface DefinicaoOrigem {
+  /** Slug em snake_case, sem acento (chave estável em `progressao.origemId`). */
+  id: string;
+  /** Nome exibido, em PT-BR. */
+  nome: string;
+  /** Faixa de resultado em 2d20, inclusiva nas duas pontas. */
+  faixa2d20: readonly [number, number];
+  /** Referência de página do material do usuário. */
+  referenciaPagina: string;
+  /** Uma linha de sabor, escrita com palavras próprias. */
+  descricaoCurta: string;
+  /** As 2 perícias treinadas (`[]` quando a escolha é manual). */
+  pericias: readonly ChavePericia[];
+  /** Especialização embutida na perícia (ex.: Profissão do Chef = Cozinheiro). */
+  detalhePericias?: Readonly<Partial<Record<ChavePericia, string>>>;
+  /** `true` quando o jogador escolhe as 2 perícias livremente (Amnésico). */
+  escolhaLivrePericias: boolean;
+  poder: PoderOrigem;
+  /** Bônus puros lidos pelo motor; ausente = nenhum. */
+  modificadoresAutomaticos?: ModificadoresAutomaticosOrigem;
+}
+
+/** Id reservado para origem criada pelo próprio jogador. */
+export const ID_ORIGEM_PERSONALIZADA = "personalizada";
+
+/** Prefixo dos ids de habilidade gerados a partir de uma Origem pronta. */
+export const PREFIXO_HABILIDADE_ORIGEM = "origem:";
+
+/** Catálogo completo, na ordem da tabela de 2d20. */
+export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
+  {
+    id: "academico",
+    nome: "Acadêmico",
+    faixa2d20: [2, 8],
+    referenciaPagina: "p. 16",
+    descricaoCurta: "Viveu entre papers, bibliotecas e bancas — e aprendeu a duvidar de tudo.",
+    pericias: ["ciencias", "investigacao"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Saber é Poder",
+      descricaoCurta: "Gasta 2 PE para somar +5 em um teste de Intelecto.",
+      custoPe: 2,
+      frequencia: "livre",
+      formulaAuxiliar: "+5",
+      tagAutomacao: "ativavel",
+    },
+  },
+  {
+    id: "agente_de_saude",
+    nome: "Agente de Saúde",
+    faixa2d20: [9, 10],
+    referenciaPagina: "p. 16",
+    descricaoCurta: "Corredor de hospital, plantão duplo e mãos firmes no pior momento.",
+    pericias: ["intuicao", "medicina"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Técnica Medicinal",
+      descricaoCurta: "Some o Intelecto ao total de PV curados por você.",
+      frequencia: "livre",
+      tagAutomacao: "auto",
+    },
+  },
+  {
+    id: "amnesico",
+    nome: "Amnésico",
+    faixa2d20: [11, 11],
+    referenciaPagina: "p. 16",
+    descricaoCurta: "Acordou sem passado e com duas habilidades que ninguém explica.",
+    pericias: [],
+    escolhaLivrePericias: true,
+    poder: {
+      nome: "Vislumbres do Passado",
+      descricaoCurta: "Uma vez por sessão: teste de Intelecto DT 10 para 1d4 PE temporário e uma pista.",
+      frequencia: "sessao",
+      formulaAuxiliar: "1d4",
+      tagAutomacao: "narrativa",
+    },
+  },
+  {
+    id: "artista",
+    nome: "Artista",
+    faixa2d20: [12, 13],
+    referenciaPagina: "p. 17",
+    descricaoCurta: "Transforma o que viu em obra — e a obra em reputação.",
+    pericias: ["artes", "enganacao"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Magnum Opus",
+      descricaoCurta: "Uma vez por missão: +5 em Presença contra quem reconhece a sua obra.",
+      frequencia: "missao",
+      formulaAuxiliar: "+5",
+      tagAutomacao: "narrativa",
+    },
+  },
+  {
+    id: "atleta",
+    nome: "Atleta",
+    faixa2d20: [14, 15],
+    referenciaPagina: "p. 17",
+    descricaoCurta: "Treinou o corpo até ele obedecer antes da cabeça pensar.",
+    pericias: ["acrobacia", "atletismo"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "110%",
+      descricaoCurta: "Gasta 2 PE para +5 em perícia de Força ou Agilidade (exceto Luta e Pontaria).",
+      custoPe: 2,
+      frequencia: "livre",
+      formulaAuxiliar: "+5",
+      tagAutomacao: "ativavel",
+    },
+  },
+  {
+    id: "chef",
+    nome: "Chef",
+    faixa2d20: [16, 16],
+    referenciaPagina: "p. 17",
+    descricaoCurta: "Sabe que moral também se cozinha — e que ninguém esquece uma boa refeição.",
+    pericias: ["fortitude", "profissao"],
+    detalhePericias: { profissao: "Cozinheiro" },
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Ingrediente Secreto",
+      descricaoCurta: "No interlúdio, a refeição concede o benefício de dois pratos e acumula.",
+      frequencia: "interludio",
+      tagAutomacao: "narrativa",
+    },
+  },
+  {
+    id: "criminoso",
+    nome: "Criminoso",
+    faixa2d20: [17, 17],
+    referenciaPagina: "p. 17–18",
+    descricaoCurta: "Conhece o valor de uma porta destrancada e o custo de ser visto.",
+    pericias: ["crime", "furtividade"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "O Crime Compensa",
+      descricaoCurta: "Mantém um item da missão anterior sem ele contar no limite de patente.",
+      frequencia: "missao",
+      tagAutomacao: "narrativa",
+    },
+  },
+  {
+    id: "cultista_arrependido",
+    nome: "Cultista Arrependido",
+    faixa2d20: [18, 18],
+    referenciaPagina: "p. 18",
+    descricaoCurta: "Saiu do círculo levando um pedaço do Outro Lado na memória.",
+    pericias: ["ocultismo", "religiao"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Traços do Outro Lado",
+      descricaoCurta: "Um poder paranormal extra à escolha; entra em jogo com metade da Sanidade inicial da classe.",
+      frequencia: "livre",
+      tagAutomacao: "auto",
+    },
+    modificadoresAutomaticos: { sanidadeMetadeInicial: true },
+  },
+  {
+    id: "desgarrado",
+    nome: "Desgarrado",
+    faixa2d20: [19, 19],
+    referenciaPagina: "p. 18",
+    descricaoCurta: "Cresceu longe de qualquer conforto e aprendeu a aguentar calado.",
+    pericias: ["fortitude", "sobrevivencia"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Calejado",
+      descricaoCurta: "Soma +1 PV por cada 5% de NEX (o passo) ao máximo de PV.",
+      frequencia: "livre",
+      tagAutomacao: "auto",
+    },
+    modificadoresAutomaticos: { pvPorPasso: true },
+  },
+  {
+    id: "engenheiro",
+    nome: "Engenheiro",
+    faixa2d20: [20, 20],
+    referenciaPagina: "p. 18",
+    descricaoCurta: "Resolve problema com o que tem na mão — e sabe exatamente o que tem.",
+    pericias: ["profissao", "tecnologia"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Ferramenta Favorita",
+      descricaoCurta: "Um item escolhido (exceto arma) conta uma categoria de carga abaixo.",
+      frequencia: "livre",
+      tagAutomacao: "narrativa",
+    },
+  },
+  {
+    id: "executivo",
+    nome: "Executivo",
+    faixa2d20: [21, 21],
+    referenciaPagina: "p. 18",
+    descricaoCurta: "Fechou contratos piores que monstros e nunca perdeu o tom de voz.",
+    pericias: ["diplomacia", "profissao"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Processo Otimizado",
+      descricaoCurta: "Gasta 2 PE para +5 em teste estendido ou em revisão de documentos.",
+      custoPe: 2,
+      frequencia: "livre",
+      formulaAuxiliar: "+5",
+      tagAutomacao: "ativavel",
+    },
+  },
+  {
+    id: "investigador",
+    nome: "Investigador",
+    faixa2d20: [22, 23],
+    referenciaPagina: "p. 19",
+    descricaoCurta: "Aprendeu que detalhe pequeno é onde a história sempre racha.",
+    pericias: ["investigacao", "percepcao"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Faro para Pistas",
+      descricaoCurta: "Uma vez por cena, gasta 1 PE para +5 ao procurar pistas.",
+      custoPe: 1,
+      frequencia: "cena",
+      formulaAuxiliar: "+5",
+      tagAutomacao: "ativavel",
+    },
+  },
+  {
+    id: "lutador",
+    nome: "Lutador",
+    faixa2d20: [24, 24],
+    referenciaPagina: "p. 19",
+    descricaoCurta: "Passou tempo suficiente apanhando para saber onde dói mais.",
+    pericias: ["luta", "reflexos"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Mão Pesada",
+      descricaoCurta: "Soma +2 de dano em ataques corpo a corpo.",
+      frequencia: "livre",
+      formulaAuxiliar: "+2",
+      tagAutomacao: "combate",
+    },
+  },
+  {
+    id: "magnata",
+    nome: "Magnata",
+    faixa2d20: [25, 25],
+    referenciaPagina: "p. 19",
+    descricaoCurta: "Compra o silêncio e a pressa de quem precisa — quase sempre com desconto.",
+    pericias: ["diplomacia", "pilotagem"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Patrocinador da Ordem",
+      descricaoCurta: "Seu limite de crédito fica sempre uma categoria acima do atual.",
+      frequencia: "livre",
+      formulaAuxiliar: "+1",
+      tagAutomacao: "auto",
+    },
+  },
+  {
+    id: "mercenario",
+    nome: "Mercenário",
+    faixa2d20: [26, 26],
+    referenciaPagina: "p. 20",
+    descricaoCurta: "Já entrou em fogo cruzado por dinheiro e saiu por instinto.",
+    pericias: ["iniciativa", "intimidacao"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Posição de Combate",
+      descricaoCurta: "No primeiro turno de uma cena de ação, gasta 2 PE para uma ação de movimento extra.",
+      custoPe: 2,
+      frequencia: "cena",
+      tagAutomacao: "combate",
+    },
+  },
+  {
+    id: "militar",
+    nome: "Militar",
+    faixa2d20: [27, 27],
+    referenciaPagina: "p. 20",
+    descricaoCurta: "Disciplina, cadência de tiro e a certeza de que piorar é possível.",
+    pericias: ["pontaria", "tatica"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Para Bellum",
+      descricaoCurta: "Soma +2 de dano com armas de fogo.",
+      frequencia: "livre",
+      formulaAuxiliar: "+2",
+      tagAutomacao: "combate",
+    },
+  },
+  {
+    id: "operario",
+    nome: "Operário",
+    faixa2d20: [28, 28],
+    referenciaPagina: "p. 20",
+    descricaoCurta: "Conhece o peso das ferramentas e o barulho certo de cada máquina.",
+    pericias: ["fortitude", "profissao"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Ferramenta de Trabalho",
+      descricaoCurta: "Uma arma simples ou tática da profissão: proficiência e +1 em ataque, dano e margem de ameaça.",
+      frequencia: "livre",
+      formulaAuxiliar: "+1",
+      tagAutomacao: "combate",
+    },
+  },
+  {
+    id: "policial",
+    nome: "Policial",
+    faixa2d20: [29, 30],
+    referenciaPagina: "p. 20",
+    descricaoCurta: "Viu demais nas ruas e aprendeu a ficar de pé mesmo assim.",
+    pericias: ["percepcao", "pontaria"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Patrulha",
+      descricaoCurta: "Soma +2 na Defesa.",
+      frequencia: "livre",
+      formulaAuxiliar: "+2",
+      tagAutomacao: "auto",
+    },
+    modificadoresAutomaticos: { defesaExtra: 2 },
+  },
+  {
+    id: "religioso",
+    nome: "Religioso",
+    faixa2d20: [31, 31],
+    referenciaPagina: "p. 20",
+    descricaoCurta: "Leva fé a sério demais para duvidar do que viu no altar.",
+    pericias: ["religiao", "vontade"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Acalentar",
+      descricaoCurta: "+5 em Religião para acalmar alguém; também cura 1d6 + Presença de Sanidade.",
+      frequencia: "livre",
+      formulaAuxiliar: "1d6",
+      somaAtributoNaRolagem: "pre",
+      tagAutomacao: "ativavel",
+    },
+  },
+  {
+    id: "servidor_publico",
+    nome: "Servidor Público",
+    faixa2d20: [32, 32],
+    referenciaPagina: "p. 20",
+    descricaoCurta: "Sabe onde o processo trava — e a quem pedir para destravar.",
+    pericias: ["intuicao", "vontade"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Espírito Cívico",
+      descricaoCurta: "Ao ajudar alguém, gasta 1 PE para somar +2 no bônus concedido.",
+      custoPe: 1,
+      frequencia: "livre",
+      formulaAuxiliar: "+2",
+      tagAutomacao: "ativavel",
+    },
+  },
+  {
+    id: "teorico_da_conspiracao",
+    nome: "Teórico da Conspiração",
+    faixa2d20: [33, 33],
+    referenciaPagina: "p. 21",
+    descricaoCurta: "Passou anos ligando fios soltos — e às vezes acertou.",
+    pericias: ["investigacao", "ocultismo"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Eu Já Sabia",
+      descricaoCurta: "Redução de dano mental igual ao seu Intelecto.",
+      frequencia: "livre",
+      tagAutomacao: "auto",
+    },
+    modificadoresAutomaticos: { resistenciaMentalPorIntelecto: true },
+  },
+  {
+    id: "ti",
+    nome: "TI",
+    faixa2d20: [34, 34],
+    referenciaPagina: "p. 21",
+    descricaoCurta: "Resolve em cinco minutos o que a equipe inteira não achou em cinco horas.",
+    pericias: ["investigacao", "tecnologia"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Motor de Busca",
+      descricaoCurta: "Com internet, gasta 2 PE para trocar um teste de perícia por Tecnologia.",
+      custoPe: 2,
+      frequencia: "livre",
+      tagAutomacao: "ativavel",
+    },
+  },
+  {
+    id: "trabalhador_rural",
+    nome: "Trabalhador Rural",
+    faixa2d20: [35, 35],
+    referenciaPagina: "p. 21",
+    descricaoCurta: "Leu o mato antes de saber ler placa — e nunca se perdeu de verdade.",
+    pericias: ["adestramento", "sobrevivencia"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Desbravador",
+      descricaoCurta: "Gasta 2 PE para +5 em Adestramento ou Sobrevivência; ignora terreno difícil.",
+      custoPe: 2,
+      frequencia: "livre",
+      formulaAuxiliar: "+5",
+      tagAutomacao: "ativavel",
+    },
+  },
+  {
+    id: "trambiqueiro",
+    nome: "Trambiqueiro",
+    faixa2d20: [36, 36],
+    referenciaPagina: "p. 21",
+    descricaoCurta: "Entra em qualquer lugar como se fosse o dono dele.",
+    pericias: ["crime", "enganacao"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Impostor",
+      descricaoCurta: "Uma vez por cena, gasta 2 PE para trocar um teste de perícia por Enganação.",
+      custoPe: 2,
+      frequencia: "cena",
+      tagAutomacao: "ativavel",
+    },
+  },
+  {
+    id: "universitario",
+    nome: "Universitário",
+    faixa2d20: [37, 38],
+    referenciaPagina: "p. 21",
+    descricaoCurta: "Estuda em turno dobrado e ainda aparece nas aulas — quase sempre.",
+    pericias: ["atualidades", "investigacao"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Dedicação",
+      descricaoCurta: "+1 PE e +1 a cada NEX ímpar; +1 no limite de PE por turno (sem mexer na DT de rituais).",
+      frequencia: "livre",
+      formulaAuxiliar: "+1",
+      tagAutomacao: "auto",
+    },
+    modificadoresAutomaticos: { pePorPassoUniversitario: true, limitePePorTurnoExtra: 1 },
+  },
+  {
+    id: "vitima",
+    nome: "Vítima",
+    faixa2d20: [39, 40],
+    referenciaPagina: "p. 21",
+    descricaoCurta: "Sobreviveu a algo que ninguém acreditaria, e isso deixou marcas úteis.",
+    pericias: ["reflexos", "vontade"],
+    escolhaLivrePericias: false,
+    poder: {
+      nome: "Cicatrizes Psicológicas",
+      descricaoCurta: "Soma +1 de Sanidade por cada 5% de NEX (o passo) ao máximo de Sanidade.",
+      frequencia: "livre",
+      tagAutomacao: "auto",
+    },
+    modificadoresAutomaticos: { sanidadePorPasso: true },
+  },
+] as const;
+
+/** Índice por id, para busca O(1). */
+export const ORIGENS_POR_ID: Readonly<Record<string, DefinicaoOrigem>> = Object.freeze(
+  ORIGENS_OP_1E.reduce<Record<string, DefinicaoOrigem>>((mapa, origem) => {
+    mapa[origem.id] = origem;
+    return mapa;
+  }, {})
+);
+
+/**
+ * Busca uma Origem pronta pelo id.
+ *
+ * Devolve `null` para `undefined`/vazio, `"personalizada"` e qualquer slug
+ * desconhecido — é o que mantém o fallback seguro do catálogo no motor.
+ */
+export function buscarOrigemPorId(id: string | null | undefined): DefinicaoOrigem | null {
+  if (typeof id !== "string") return null;
+  const chave = id.trim();
+  if (chave.length === 0) return null;
+  if (chave === ID_ORIGEM_PERSONALIZADA) return null;
+  return ORIGENS_POR_ID[chave] ?? null;
+}
+
+/** `true` quando o id existe no catálogo (usado pelo Wizard). */
+export function ehOrigemPronta(id: string | null | undefined): boolean {
+  return buscarOrigemPorId(id) !== null;
+}
+
+/**
+ * Sorteia (ou resolve) uma Origem pela tabela de 2d20.
+ *
+ * @param valor resultado já conhecido (2..40) — útil para repetir um teste.
+ * @param gerador PRNG injetável; padrão: `rngCriptografico`.
+ */
+export function sortearOrigem2d20(
+  valor?: number,
+  gerador: GeradorAleatorio = rngCriptografico
+): DefinicaoOrigem | null {
+  const total = typeof valor === "number" ? valor : gerador(20) + gerador(20);
+
+  if (!Number.isInteger(total) || total < 2 || total > 40) {
+    throw new Error(`Resultado de 2d20 inválido: "${total}". Use um inteiro de 2 a 40.`);
+  }
+
+  return ORIGENS_OP_1E.find(({ faixa2d20: [minimo, maximo] }) => total >= minimo && total <= maximo) ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Leitura dos bônus automáticos (consumida pelo motor)
+// ---------------------------------------------------------------------------
+
+/** Modificadores da origem, ou `{}` quando o id não é de uma origem pronta. */
+function modificadoresDe(origemId: string | null | undefined): ModificadoresAutomaticosOrigem {
+  return buscarOrigemPorId(origemId)?.modificadoresAutomaticos ?? {};
+}
+
+/** `true` quando a origem pronta soma o passo ao PV máximo. */
+export function origemSomaPassoAoPv(origemId: string | null | undefined): boolean {
+  return modificadoresDe(origemId).pvPorPasso === true;
+}
+
+/** `true` quando a origem pronta soma o passo à Sanidade máxima. */
+export function origemSomaPassoASanidade(origemId: string | null | undefined): boolean {
+  return modificadoresDe(origemId).sanidadePorPasso === true;
+}
+
+/** `true` quando a origem pronta retira metade da Sanidade inicial da classe. */
+export function origemDescontaMetadeSanidadeInicial(origemId: string | null | undefined): boolean {
+  return modificadoresDe(origemId).sanidadeMetadeInicial === true;
+}
+
+/** Bônus de PE máximo de uma origem pronta no passo de NEX informado. */
+export function bonusPeOrigem(origemId: string | null | undefined, passo: number): number {
+  const modificadores = modificadoresDe(origemId);
+  if (modificadores.pePorPassoUniversitario !== true) return 0;
+  return 1 + Math.floor((Math.max(1, passo) - 1) / 2);
+}
+
+/** Bônus no limite de PE por turno **exibido** (nunca entra na DT de Rituais). */
+export function bonusLimitePePorTurnoOrigem(origemId: string | null | undefined): number {
+  return modificadoresDe(origemId).limitePePorTurnoExtra ?? 0;
+}
+
+/** Bônus fixo de Defesa. */
+export function bonusDefesaOrigem(origemId: string | null | undefined): number {
+  return modificadoresDe(origemId).defesaExtra ?? 0;
+}
+
+/**
+ * Redução de dano mental (`RD Mental = INT`, piso 0) ou `null` quando a origem
+ * não concede essa proteção.
+ */
+export function resistenciaMentalOrigem(
+  origemId: string | null | undefined,
+  intelecto: number
+): number | null {
+  if (modificadoresDe(origemId).resistenciaMentalPorIntelecto !== true) return null;
+  return Math.max(0, Math.trunc(intelecto));
+}
+
+/**
+ * Rolagem auxiliar de um poder de Origem, pronta para o motor de dados.
+ *
+ * Só devolve algo quando a fórmula é realmente uma rolagem (`NdF`): `+5` e
+ * `+2` são modificadores fixos, não dados. `null` para origem desconhecida.
+ */
+export function rolagemAuxiliarOrigem(
+  origemId: string | null | undefined
+): RolagemAuxiliarOrigem | null {
+  const origem = buscarOrigemPorId(origemId);
+  const formula = origem?.poder.formulaAuxiliar;
+  if (!origem || !formula || !/\d+d\d+/i.test(formula)) return null;
+
+  return {
+    formula,
+    ...(origem.poder.somaAtributoNaRolagem ? { atributo: origem.poder.somaAtributoNaRolagem } : {}),
+    rotulo: origem.poder.nome,
+  };
+}
+
+/** Id determinístico da habilidade gerada por uma Origem pronta. */
+export function idHabilidadeOrigem(origemId: string): string {
+  return `${PREFIXO_HABILIDADE_ORIGEM}${origemId}`;
+}
+
+/** `true` quando o id da habilidade foi gerado pelo catálogo de Origens. */
+export function ehHabilidadeDeOrigem(idHabilidade: string): boolean {
+  return idHabilidade.startsWith(PREFIXO_HABILIDADE_ORIGEM);
+}
+
+/**
+ * Monta a habilidade da Origem no formato de `ficha.habilidades`.
+ *
+ * O `id` é determinístico (`origem:<slug>`), então regerar ao trocar de origem
+ * substitui a anterior em vez de duplicar — sem precisar de campo novo no
+ * schema da ficha.
+ */
+export function criarHabilidadeOrigem(origem: DefinicaoOrigem): Habilidade {
+  return {
+    id: idHabilidadeOrigem(origem.id),
+    nome: origem.poder.nome,
+    descricao: origem.poder.descricaoCurta,
+    custo: origem.poder.custoPe ?? null,
+    referenciaPagina: origem.referenciaPagina,
+  };
+}
+
+/**
+ * Refaz a lista de habilidades trocando a habilidade de Origem.
+ *
+ * Remove **todas** as entradas com prefixo `origem:` (inclusive de uma origem
+ * anterior) e, quando o id é conhecido, coloca a nova no início. Resultado:
+ * trocar de Origem nunca duplica nem deixa poder órfão. Ids desconhecidos
+ * (homebrew/vazio) apenas limpam a anterior. `ajustes` permite preservar o
+ * texto/custo que o jogador editou no Wizard sem perder o id estável.
+ */
+export function habilidadesComOrigem(
+  habilidades: readonly Habilidade[],
+  origemId: string | null | undefined,
+  ajustes?: { descricao?: string; custo?: number | null }
+): Habilidade[] {
+  const semOrigem = habilidades.filter((habilidade) => !ehHabilidadeDeOrigem(habilidade.id));
+  const origem = buscarOrigemPorId(origemId);
+  if (!origem) return [...semOrigem];
+
+  const gerada = criarHabilidadeOrigem(origem);
+  const descricao = ajustes?.descricao?.trim();
+  const habilidade: Habilidade = {
+    ...gerada,
+    ...(descricao && descricao.length > 0 ? { descricao } : {}),
+    ...(ajustes && "custo" in ajustes ? { custo: ajustes.custo ?? gerada.custo } : {}),
+  };
+  return [habilidade, ...semOrigem];
+}
+
+/**
+ * Texto curto do impacto automático da origem, para `title`/tooltip na ficha.
+ *
+ * Só lista o que realmente se aplica: origem desconhecida devolve `[]`.
+ */
+export function descreverBonusOrigem(
+  origemId: string | null | undefined,
+  contexto: { passo: number; sanidadeInicialClasse: number; defesaExtra?: number; resistenciaMental?: number | null }
+): string[] {
+  const origem = buscarOrigemPorId(origemId);
+  if (!origem) return [];
+
+  const linhas: string[] = [];
+  const { passo } = contexto;
+
+  if (origemSomaPassoAoPv(origemId)) {
+    linhas.push(`${origem.nome}: +${passo} PV máx.`);
+  }
+  if (origemSomaPassoASanidade(origemId)) {
+    linhas.push(`${origem.nome}: +${passo} SAN máx.`);
+  }
+  if (origemDescontaMetadeSanidadeInicial(origemId)) {
+    const desconto = Math.floor(Math.max(0, contexto.sanidadeInicialClasse) / 2);
+    linhas.push(`${origem.nome}: −${desconto} SAN máx.`);
+  }
+  const bonusPe = bonusPeOrigem(origemId, passo);
+  if (bonusPe > 0) linhas.push(`${origem.nome}: +${bonusPe} PE máx.`);
+
+  const limite = bonusLimitePePorTurnoOrigem(origemId);
+  if (limite > 0) linhas.push(`${origem.nome}: +${limite} limite PE/turno (DT de ritual inalterada)`);
+
+  const defesa = contexto.defesaExtra ?? bonusDefesaOrigem(origemId);
+  if (defesa > 0) linhas.push(`${origem.nome}: +${defesa} Defesa`);
+
+  if (typeof contexto.resistenciaMental === "number" && contexto.resistenciaMental > 0) {
+    linhas.push(`${origem.nome}: RD Mental = ${contexto.resistenciaMental}`);
+  }
+
+  return linhas;
+}
