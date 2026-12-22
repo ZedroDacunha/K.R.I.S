@@ -342,89 +342,91 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
           </p>
         ) : (
           <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {habilidades.map((habilidade) => (
-              <li
-                key={habilidade.id}
-                className="space-y-2 rounded-xl border border-border bg-background p-3"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                      <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
-                      <span className="truncate">{habilidade.nome}</span>
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      {ehHabilidadeDeOrigem(habilidade.id) ? (
-                        <Badge variante="neutro" title="Habilidade concedida pela Origem">
-                          Origem
-                        </Badge>
-                      ) : null}
-                      {habilidade.custo !== null ? (
-                        <Badge variante={habilidade.custo > 0 ? "destaque" : "neutro"}>
-                          {habilidade.custo} PE
-                        </Badge>
-                      ) : (
-                        <Badge variante="neutro">sem custo</Badge>
-                      )}
-                      {habilidade.referenciaPagina ? (
-                        <Badge variante="neutro">ref. {habilidade.referenciaPagina}</Badge>
-                      ) : null}
+            {habilidades.map((habilidade) => {
+              const rolagem = ehHabilidadeDeOrigem(habilidade.id)
+                ? rolagemAuxiliarOrigem(habilidade.id.slice(PREFIXO_HABILIDADE_ORIGEM.length))
+                : null;
+
+              return (
+                <li
+                  key={habilidade.id}
+                  className="space-y-2 rounded-xl border border-border bg-background p-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                        <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
+                        <span className="truncate">{habilidade.nome}</span>
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {ehHabilidadeDeOrigem(habilidade.id) ? (
+                          <Badge variante="neutro" title="Habilidade concedida pela Origem">
+                            Origem
+                          </Badge>
+                        ) : null}
+                        {habilidade.custo !== null ? (
+                          <Badge variante={habilidade.custo > 0 ? "destaque" : "neutro"}>
+                            {habilidade.custo} PE
+                          </Badge>
+                        ) : (
+                          <Badge variante="neutro">sem custo</Badge>
+                        )}
+                        {habilidade.referenciaPagina ? (
+                          <Badge variante="neutro">ref. {habilidade.referenciaPagina}</Badge>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 gap-1">
+                      <Botao
+                        variante="fantasma"
+                        tamanho="sm"
+                        onClick={() => abrirEdicao(habilidade)}
+                        aria-label={`Editar ${habilidade.nome}`}
+                      >
+                        <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                      </Botao>
+                      <Botao
+                        variante="fantasma"
+                        tamanho="sm"
+                        onClick={() => setExcluindo(habilidade)}
+                        aria-label={`Excluir ${habilidade.nome}`}
+                      >
+                        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                      </Botao>
                     </div>
                   </div>
-                  <div className="flex shrink-0 gap-1">
+
+                  {habilidade.descricao.trim().length > 0 ? (
+                    <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
+                      {habilidade.descricao}
+                    </p>
+                  ) : null}
+
+                  {rolagem ? (
                     <Botao
-                      variante="fantasma"
+                      variante="contorno"
                       tamanho="sm"
-                      onClick={() => abrirEdicao(habilidade)}
-                      aria-label={`Editar ${habilidade.nome}`}
+                      larguraTotal
+                      onClick={() => rolarAuxiliar(habilidade)}
+                      title="Rola os dados auxiliares deste poder"
                     >
-                      <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                      <Dices aria-hidden="true" className="h-3.5 w-3.5" />
+                      {`Rolar ${rolagem.formula}`}
                     </Botao>
-                    <Botao
-                      variante="fantasma"
-                      tamanho="sm"
-                      onClick={() => setExcluindo(habilidade)}
-                      aria-label={`Excluir ${habilidade.nome}`}
-                    >
-                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                    </Botao>
-                  </div>
-                </div>
+                  ) : null}
 
-                {habilidade.descricao.trim().length > 0 ? (
-                  <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                    {habilidade.descricao}
-                  </p>
-                ) : null}
-
-                {ehHabilidadeDeOrigem(habilidade.id) &&
-                rolagemAuxiliarOrigem(habilidade.id.slice(PREFIXO_HABILIDADE_ORIGEM.length)) ? (
-                  <Botao
-                    variante="contorno"
-                    tamanho="sm"
-                    larguraTotal
-                    onClick={() => rolarAuxiliar(habilidade)}
-                    title="Rola os dados auxiliares deste poder"
-                  >
-                    <Dices aria-hidden="true" className="h-3.5 w-3.5" />
-                    {`Rolar ${
-                      rolagemAuxiliarOrigem(habilidade.id.slice(PREFIXO_HABILIDADE_ORIGEM.length))
-                        ?.formula ?? "dados"
-                    }`}
-                  </Botao>
-                ) : null}
-
-                {habilidade.custo !== null && habilidade.custo > 0 ? (
-                  <BotaoGastoPe
-                    custo={habilidade.custo}
-                    rotulo={habilidade.nome}
-                    peAtual={ficha.vitais.pe.atual}
-                    onGastar={(novoPe) => gastarPe(habilidade, habilidade.custo ?? 0, novoPe)}
-                    larguraTotal
-                  />
-                ) : null}
-              </li>
-            ))}
+                  {habilidade.custo !== null && habilidade.custo > 0 ? (
+                    <BotaoGastoPe
+                      custo={habilidade.custo}
+                      rotulo={habilidade.nome}
+                      peAtual={ficha.vitais.pe.atual}
+                      onGastar={(novoPe) => gastarPe(habilidade, habilidade.custo ?? 0, novoPe)}
+                      larguraTotal
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         )}
 
