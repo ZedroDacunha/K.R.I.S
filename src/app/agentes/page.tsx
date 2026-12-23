@@ -47,6 +47,7 @@ import { baixarFichaJson } from "@/lib/db/exportar";
 import { duplicarFicha, excluirFicha, listarFichas } from "@/lib/db/fichas";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
 import { sincronizarFichas } from "@/lib/supabase/sincronizacao";
+import { descreverResultadoSincronizacao } from "@/lib/supabase/mesclagem";
 import { formatarDataHora } from "@/lib/utils/data";
 import { iniciaisDeNome, normalizarTexto } from "@/lib/utils/texto";
 import type { Ficha } from "@/schemas/ficha";
@@ -304,6 +305,7 @@ export default function PaginaAgentes() {
   const [usuarioId, setUsuarioId] = useState<string | null>(null);
   const [sincronizando, setSincronizando] = useState(false);
   const [errosNuvem, setErrosNuvem] = useState<string[]>([]);
+  const [resumoNuvem, setResumoNuvem] = useState<string | null>(null);
   const sincronizacaoEmVooRef = useRef(false);
 
   useEffect(() => { setRegrasGlobais(lerRegrasGlobais()); }, []);
@@ -339,6 +341,8 @@ export default function PaginaAgentes() {
     try {
       const resultado = await sincronizarFichas();
       setErrosNuvem(resultado.erros);
+      // O que a rodada mudou (baixadas/enviadas/excluídas) — `null` se nada mudou.
+      setResumoNuvem(resultado.ok ? descreverResultadoSincronizacao(resultado) : null);
 
       // Recarrega sempre que a nuvem respondeu: mesmo com zero baixadas é
       // bom reler, porque o envio pode ter marcado fichas como sincronizadas.
@@ -516,6 +520,9 @@ export default function PaginaAgentes() {
       </header>
       {sincronizando && errosNuvem.length === 0 ? (
         <p role="status" className="mb-4 text-xs text-muted-foreground">Sincronizando fichas com a nuvem…</p>
+      ) : null}
+      {!sincronizando && errosNuvem.length === 0 && resumoNuvem ? (
+        <p role="status" className="mb-4 text-xs text-muted-foreground">{resumoNuvem}</p>
       ) : null}
       {errosNuvem.length > 0 ? (
         <div className="mb-4">
