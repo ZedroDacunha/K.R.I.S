@@ -160,6 +160,51 @@ export function validarFichaDaNuvem(
 }
 
 // ---------------------------------------------------------------------------
+// Resumo legível de uma rodada de sincronização (para a interface)
+// ---------------------------------------------------------------------------
+
+/** Contadores de uma rodada de sincronização. */
+export interface ContagemSincronizacao {
+  baixadas: number;
+  enviadas: number;
+  iguais: number;
+  excluidas: number;
+}
+
+/** "1 baixada", "3 excluídas"… ou `null` quando nada aconteceu. */
+function descreverContagem(quantidade: number, singular: string, plural: string): string | null {
+  if (!Number.isFinite(quantidade) || quantidade <= 0) return null;
+  const inteiro = Math.trunc(quantidade);
+  if (inteiro <= 0) return null;
+  return `${inteiro} ${inteiro === 1 ? singular : plural}`;
+}
+
+/**
+ * Frase curta com o que a rodada mudou (PT-BR), pronta para a interface.
+ *
+ * Devolve `null` quando nada precisou ser movido — assim a página não fica
+ * repetindo "nada a fazer" em toda sincronização automática.
+ */
+export function descreverResultadoSincronizacao(
+  contagem: ContagemSincronizacao
+): string | null {
+  const partes = [
+    descreverContagem(contagem.baixadas, "baixada", "baixadas"),
+    descreverContagem(contagem.enviadas, "enviada", "enviadas"),
+    descreverContagem(contagem.excluidas, "excluída", "excluídas"),
+  ].filter((parte): parte is string => parte !== null);
+
+  if (partes.length === 0) return null;
+
+  const lista =
+    partes.length === 1
+      ? partes[0]
+      : `${partes.slice(0, -1).join(", ")} e ${partes[partes.length - 1]}`;
+
+  return `Nuvem atualizada: ${lista}.`;
+}
+
+// ---------------------------------------------------------------------------
 // Lápides (fichas excluídas neste navegador)
 // ---------------------------------------------------------------------------
 
@@ -280,6 +325,13 @@ export function planejarMesclagem(
     lapidesSuperadas.add(id);
     return true;
   };
+
+  // Primeiro a ficha local: se ela foi recriada/importada **depois** da
+  // exclusão, a lápide cai antes de a nuvem ser analisada — senão a linha
+  // antiga seria apagada e a cópia nova nunca subiria.
+  for (const [id, local] of locaisPorId) {
+    revivida(id, local.atualizadoEm);
+  }
 
   const idsNaNuvem = new Set<string>();
 

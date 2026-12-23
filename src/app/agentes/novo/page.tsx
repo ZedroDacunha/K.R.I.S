@@ -29,14 +29,17 @@ import { EtapaPericiasOrigem } from "@/components/wizard/EtapaPericiasOrigem";
 import { EtapaRevisao } from "@/components/wizard/EtapaRevisao";
 import { StepperWizard } from "@/components/wizard/StepperWizard";
 import {
-  PERICIAS_DA_ORIGEM,
   criarRascunhoInicial,
+  combinarValidacoes,
   montarFicha,
-  nexValido,
-  periciasDaOrigemEfetivas,
   reconciliarRascunho,
+  validarCustoHabilidadeOrigem,
   validarEtapaClasse,
   validarEtapaIdentidade,
+  validarEtapaOrigem,
+  validarNomeOrigem,
+  validarNex,
+  validarPericiasOrigem,
 } from "@/components/wizard/estadoWizard";
 import type { RascunhoAgente, ValidacaoEtapa } from "@/components/wizard/estadoWizard";
 import { ETAPAS_WIZARD, obterIndiceEtapa } from "@/components/wizard/tipos";
@@ -90,31 +93,34 @@ function validarEtapaWizard(id: EtapaWizardId, rascunho: RascunhoAgente): Valida
       return { valido: resultado.valido, erros: resultado.erros };
     }
     case "origem":
-      return rascunho.origem.trim().length > 0
-        ? { valido: true, erros: [] }
-        : { valido: false, erros: ["Informe o nome da origem do agente."] };
-    case "pericias-origem": {
-      // Origem pronta já traz as 2 perícias: conta as efetivas.
-      const escolhidas = periciasDaOrigemEfetivas(rascunho).length;
-      return escolhidas === PERICIAS_DA_ORIGEM
-        ? { valido: true, erros: [] }
-        : {
-            valido: false,
-            erros: [
-              `Escolha exatamente ${PERICIAS_DA_ORIGEM} perícias da origem (selecionadas: ${escolhidas}).`,
-            ],
-          };
-    }
+      // Nome e custo da habilidade vivem nesta tela.
+      return combinarValidacoes(
+        validarNomeOrigem(rascunho),
+        validarCustoHabilidadeOrigem(rascunho)
+      );
+    case "pericias-origem":
+      // As perícias desta tela + o custo (o jogador pode ter voltado e mexido).
+      return combinarValidacoes(
+        validarPericiasOrigem(rascunho),
+        validarCustoHabilidadeOrigem(rascunho)
+      );
     case "classe":
-      return nexValido(rascunho.nex)
-        ? { valido: true, erros: [] }
-        : { valido: false, erros: ["Escolha um NEX válido (5 a 95 de 5 em 5, ou 99)."] };
+      return validarNex(rascunho);
     case "pericias-classe":
       return validarEtapaClasse(rascunho);
     case "identidade":
+      return validarEtapaIdentidade(rascunho);
     case "revisao":
     default:
-      return validarEtapaIdentidade(rascunho);
+      // Tela final (e id desconhecido): confere tudo — o stepper permite pular
+      // direto para cá, e nada pode chegar em `montarFicha` sem validação.
+      return combinarValidacoes(
+        validarCriacaoAtributos(rascunho.atributos),
+        validarEtapaOrigem(rascunho),
+        validarNex(rascunho),
+        validarEtapaClasse(rascunho),
+        validarEtapaIdentidade(rascunho)
+      );
   }
 }
 

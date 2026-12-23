@@ -9,6 +9,7 @@ import {
   planejarMesclagem,
   validarFichaDaNuvem,
 } from "@/lib/supabase/mesclagem";
+import { descreverResultadoSincronizacao } from "@/lib/supabase/mesclagem";
 import type { LapideFicha } from "@/lib/supabase/mesclagem";
 import { criarExemploFichaPadrao } from "@/schemas/ficha";
 import type { Ficha } from "@/schemas/ficha";
@@ -20,6 +21,8 @@ function ficha(id: string, atualizadoEm: string, nome = "Agente de Teste"): Fich
 
 const ANTIGA = "2026-12-01T10:00:00.000Z";
 const NOVA = "2026-12-19T10:00:00.000Z";
+/** Instante entre as duas datas acima (usado como momento da exclusão). */
+const MEIO = "2026-12-10T10:00:00.000Z";
 
 /** Lápide de exclusão com id, instante e (opcionalmente) dono/aplicação. */
 function lapide(
@@ -252,6 +255,34 @@ describe("planejarMesclagem com lápides de exclusão", () => {
     expect(plano.excluirNaNuvem).toEqual([]);
   });
 
+  it("a ficha importada depois da exclusão sobe de novo e a lápide cai", () => {
+    // Cenário: o usuário excluiu a ficha e depois importou o JSON dela.
+    const plano = planejarMesclagem(
+      [ficha("recriada", NOVA)],
+      [ficha("recriada", ANTIGA)],
+      [lapide("recriada", MEIO)]
+    );
+
+    expect(plano.enviar.map((item) => item.id)).toEqual(["recriada"]);
+    expect(plano.baixar).toEqual([]);
+    expect(plano.excluirNaNuvem).toEqual([]);
+    expect(plano.lapidesSuperadas).toEqual(["recriada"]);
+  });
+
+  it("a ficha importada sobe mesmo quando a nuvem não tem mais a linha", () => {
+    const plano = planejarMesclagem([ficha("recriada", NOVA)], [], [lapide("recriada", MEIO)]);
+
+    expect(plano.enviar.map((item) => item.id)).toEqual(["recriada"]);
+    expect(plano.lapidesSuperadas).toEqual(["recriada"]);
+  });
+
+  it("cópia local mais antiga que a exclusão continua barrada", () => {
+    const plano = planejarMesclagem([ficha("velha", ANTIGA)], [], [lapide("velha", MEIO)]);
+
+    expect(plano.enviar).toEqual([]);
+    expect(plano.lapidesSuperadas).toEqual([]);
+  });
+
   it("ignora lápide sem identificador em vez de derrubar o plano", () => {
     const plano = planejarMesclagem([], [], [lapide("   ", NOVA)]);
 
@@ -292,5 +323,40 @@ describe("filtrarLapidesDoDono", () => {
     );
 
     expect(filtradas.map((item) => item.fichaId)).toEqual(["da-a", "offline"]);
+  });
+});
+
+describe("descreverResultadoSincronizacao", () => {
+  it("não escreve nada quando a rodada não moveu ficha", () => {
+    expect(
+      descreverResultadoSincronizacao({ baixadas: 0, enviadas: 0, iguais: 4, excluidas: 0 })
+    ).toBeNull();
+  });
+
+  it("usa singular com uma ficha", () => {
+    expect(
+      descreverResultadoSincronizacao({ baixadas: 1, enviadas: 0, iguais: 0, excluidas: 0 })
+    ).toBe("Nuvem atualizada: 1 baixada.");
+  });
+
+  it("lista as três operações com plural e 'e' antes da última", () => {
+    expect(
+      descreverResultadoSincronizacao({ baixadas: 2, enviadas: 3, iguais: 1, excluidas: 0 })
+    ).toBe("Nuvem atualizada: 2 baixadas e 3 enviadas.");
+
+    expect(
+      descreverResultadoSincronizacao({ baixadas: 2, enviadas: 1, iguais: 0, excluidas: 4 })
+    ).toBe("Nuvem atualizada: 2 baixadas, 1 enviada e 4 excluídas.");
+  });
+
+  it("ignora contagens inválidas", () => {
+    expect(
+      descreverResultadoSincronizacao({
+        baixadas: Number.NaN,
+        enviadas: -3,
+        iguais: 0,
+        excluidas: 0,
+      })
+    ).toBeNull();
   });
 });

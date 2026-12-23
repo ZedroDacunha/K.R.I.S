@@ -429,6 +429,13 @@ export function nexValido(nex: number): boolean {
   return (PASSOS_NEX as readonly number[]).includes(nex);
 }
 
+/** Etapa 3 (NEX): o valor precisa existir na tabela de passos. */
+export function validarNex(rascunho: RascunhoAgente): ValidacaoEtapa {
+  return nexValido(rascunho.nex)
+    ? { valido: true, erros: [] }
+    : { valido: false, erros: ["Escolha um NEX válido (5 a 95 de 5 em 5, ou 99)."] };
+}
+
 /** Etapa 3: grupos preenchidos e quantidade exata de escolhas livres. */
 export function validarEtapaClasse(rascunho: RascunhoAgente): ValidacaoEtapa {
   const erros: string[] = [];
@@ -469,29 +476,75 @@ export function validarEtapaClasse(rascunho: RascunhoAgente): ValidacaoEtapa {
   return { valido: erros.length === 0, erros };
 }
 
-/** Etapa 2: origem nomeada e exatamente 2 perícias escolhidas. */
-export function validarEtapaOrigem(rascunho: RascunhoAgente): ValidacaoEtapa {
+/**
+ * Junta várias validações de etapa em uma só (ordem preservada, sem repetir
+ * mensagem). A UI usa isso para validar telas que compartilham campos — como
+ * `origem` e `pericias-origem`, que dividem o custo da habilidade.
+ */
+export function combinarValidacoes(...validacoes: ValidacaoEtapa[]): ValidacaoEtapa {
   const erros: string[] = [];
-
-  if (rascunho.origem.trim().length === 0) {
-    erros.push("Informe o nome da Origem do agente.");
-  }
-  const periciasOrigem = periciasDaOrigemEfetivas(rascunho);
-  if (periciasOrigem.length !== PERICIAS_DA_ORIGEM) {
-    erros.push(
-      `Escolha exatamente ${PERICIAS_DA_ORIGEM} perícias da Origem (selecionadas: ${periciasOrigem.length}).`
-    );
-  }
-
-  const custoTexto = rascunho.habilidadeOrigem.custo.trim();
-  if (custoTexto.length > 0) {
-    const custo = Number(custoTexto);
-    if (!Number.isFinite(custo) || custo < 0 || !Number.isInteger(custo)) {
-      erros.push("O custo da habilidade deve ser um número inteiro maior ou igual a 0.");
+  for (const validacao of validacoes) {
+    for (const erro of validacao.erros) {
+      if (!erros.includes(erro)) erros.push(erro);
     }
   }
-
   return { valido: erros.length === 0, erros };
+}
+
+/** Etapa 2a: nome da Origem preenchido. */
+export function validarNomeOrigem(rascunho: RascunhoAgente): ValidacaoEtapa {
+  return rascunho.origem.trim().length > 0
+    ? { valido: true, erros: [] }
+    : { valido: false, erros: ["Informe o nome da Origem do agente."] };
+}
+
+/**
+ * Etapa 2b: exatamente as perícias concedidas pela Origem.
+ *
+ * A origem pronta do catálogo já traz as duas; o Amnésico (e a origem
+ * personalizada) dependem da escolha do jogador — por isso a contagem é feita
+ * sobre as perícias **efetivas**.
+ */
+export function validarPericiasOrigem(rascunho: RascunhoAgente): ValidacaoEtapa {
+  const escolhidas = periciasDaOrigemEfetivas(rascunho);
+  if (escolhidas.length === PERICIAS_DA_ORIGEM) return { valido: true, erros: [] };
+
+  return {
+    valido: false,
+    erros: [
+      `Escolha exatamente ${PERICIAS_DA_ORIGEM} perícias da Origem (selecionadas: ${escolhidas.length}).`,
+    ],
+  };
+}
+
+/**
+ * Custo da habilidade da Origem: vazio (sem custo) ou inteiro ≥ 0.
+ *
+ * Sem isso o Wizard aceitava `"12,5"` ou `"-3"` e `montarFicha` gravava
+ * `custo: null` sem avisar — o valor digitado desaparecia em silêncio.
+ */
+export function validarCustoHabilidadeOrigem(rascunho: RascunhoAgente): ValidacaoEtapa {
+  const custoTexto = rascunho.habilidadeOrigem.custo.trim();
+  if (custoTexto.length === 0) return { valido: true, erros: [] };
+
+  const custo = Number(custoTexto);
+  if (Number.isFinite(custo) && custo >= 0 && Number.isInteger(custo)) {
+    return { valido: true, erros: [] };
+  }
+
+  return {
+    valido: false,
+    erros: ["O custo da habilidade deve ser um número inteiro maior ou igual a 0."],
+  };
+}
+
+/** Etapa 2 completa: nome, perícias e custo da habilidade da Origem. */
+export function validarEtapaOrigem(rascunho: RascunhoAgente): ValidacaoEtapa {
+  return combinarValidacoes(
+    validarNomeOrigem(rascunho),
+    validarPericiasOrigem(rascunho),
+    validarCustoHabilidadeOrigem(rascunho)
+  );
 }
 
 /** Etapa 4: nome obrigatório, prestígio inteiro e avatar em formato aceito. */

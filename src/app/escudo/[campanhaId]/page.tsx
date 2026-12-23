@@ -17,6 +17,7 @@ import { listarAtribuicoesCampanha, listarMinhasCampanhas } from "@/lib/supabase
 import {
   atualizarSessaoEscudo,
   enviarRolagemSessao,
+  excluirRolagemSessao,
   listarAmeacasCampanha,
   listarRolagensSessao,
   obterOuCriarSessaoAtiva,
@@ -27,7 +28,7 @@ import type { CanalCampanha } from "@/lib/supabase/realtime";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
 import { itemIniciativaSchema, sessaoEscudoSchema } from "@/schemas/escudo";
 import type { Campanha } from "@/schemas/campanha";
-import type { ItemIniciativa, SessaoEscudo } from "@/schemas/escudo";
+import type { ItemIniciativa, RolagemSessao, SessaoEscudo } from "@/schemas/escudo";
 import type { RegistroRolagem } from "@/store/rolagemStore";
 import { useSessaoStore } from "@/store/sessaoStore";
 
@@ -64,6 +65,7 @@ export default function PaginaEscudo() {
   const [erroAmeacas, setErroAmeacas] = useState<string | null>(null);
   const [carregandoAmeacas, setCarregandoAmeacas] = useState(true);
   const [salvando, setSalvando] = useState(false);
+  const [excluindoRolagemId, setExcluindoRolagemId] = useState<string | null>(null);
   const [abaAtiva, setAbaAtiva] = useState<AbaEscudo>("iniciativa");
   const [statusCanal, setStatusCanal] = useState<"conectando" | "conectado" | "erro" | "desconectado">("conectando");
   const [agentesVinculados, setAgentesVinculados] = useState<AgenteVinculadoEscudo[]>([]);
@@ -81,6 +83,7 @@ export default function PaginaEscudo() {
   const upsertAmeaca = useSessaoStore((estado) => estado.upsertAmeaca);
   const removerAmeaca = useSessaoStore((estado) => estado.removerAmeaca);
   const adicionarRolagem = useSessaoStore((estado) => estado.adicionarRolagem);
+  const removerRolagem = useSessaoStore((estado) => estado.removerRolagem);
   const rolagens = useSessaoStore((estado) => estado.rolagens);
   const definirRolagens = useSessaoStore((estado) => estado.definirRolagens);
   const definirStatusConexao = useSessaoStore((estado) => estado.definirStatusConexao);
@@ -325,6 +328,20 @@ export default function PaginaEscudo() {
     }
   }
 
+  /**
+   * Remove uma rolagem do feed da sessão. A policy `rolagens_sessao_mestre_delete`
+   * já limita a exclusão ao mestre; o botão só aparece para ele.
+   */
+  async function excluirRolagemDoFeed(rolagem: RolagemSessao) {
+    if (!ehMestre) return;
+    setExcluindoRolagemId(rolagem.id);
+    setErro(null);
+    const resultado = await excluirRolagemSessao(rolagem.id);
+    if (resultado.ok) removerRolagem(rolagem.id);
+    else setErro(resultado.erro);
+    setExcluindoRolagemId(null);
+  }
+
   async function mudarTurno(direcao: "avancar" | "voltar") {
     if (!sessao) return;
     const itens = ordenarIniciativa(sessao.iniciativa);
@@ -452,7 +469,12 @@ export default function PaginaEscudo() {
           )}
           <div className="grid min-w-0 gap-3 lg:grid-cols-2">
             <RoladorSessao ehMestre={ehMestre} enviando={salvando} onEnviar={enviarRolagemDeAmeaca} />
-            <FeedRolagens rolagens={rolagens} ehMestre={ehMestre} />
+            <FeedRolagens
+              rolagens={rolagens}
+              ehMestre={ehMestre}
+              aoExcluirRolagem={excluirRolagemDoFeed}
+              excluindoId={excluindoRolagemId}
+            />
           </div>
         </div>
       ) : null}
