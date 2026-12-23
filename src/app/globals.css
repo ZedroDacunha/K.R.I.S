@@ -230,6 +230,21 @@ html[data-portrait-transparente="true"] body {
 .palco-arte { --palco-dx: 32px; animation: palco-arte-entra 320ms cubic-bezier(.22,1,.36,1) both; }
 .palco-texto[data-direcao="anterior"], .palco-arte[data-direcao="anterior"] { --palco-dx: -10px; }
 .palco-arte[data-direcao="anterior"] { --palco-dx: -32px; }
+/* ---------------------------------------------------------------------------
+   Palco de escolha de Classe (Wizard) — três classes lado a lado, uma em
+   evidência. Só `transform` e `opacity`; o fundo reaproveita o fade do palco
+   de Origem (`palco-fundo-entra` / `palco-fundo-sai`).
+   --------------------------------------------------------------------------- */
+.palco-classe { isolation: isolate; }
+@keyframes palco-classe-destaque { from { opacity: .6; transform: scale(.985); } to { opacity: 1; transform: none; } }
+.palco-classe-cartao {
+  transition: transform 260ms cubic-bezier(.22,1,.36,1), border-color 260ms ease,
+    background-color 260ms ease, box-shadow 260ms ease, opacity 260ms ease;
+}
+.palco-classe-cartao[data-ativa="true"] { animation: palco-classe-destaque 320ms cubic-bezier(.22,1,.36,1) both; }
+@media (hover: hover) and (pointer: fine) {
+  .palco-classe-cartao[data-ativa="false"]:hover { transform: translateY(-2px); }
+}
 @keyframes portrait-pulso-dano { 0% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(239 68 68 / 0); } 35% { transform: scaleX(1.015); box-shadow: 0 0 0 3px rgb(239 68 68 / 28%); } 100% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(239 68 68 / 0); } }
 @keyframes portrait-pulso-cura { 0% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } 35% { transform: scaleX(1.015); box-shadow: 0 0 0 3px rgb(34 197 94 / 28%); } 100% { transform: scaleX(1); box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } }
 @keyframes portrait-badge-delta { 0% { opacity: 0; transform: translateY(5px) scale(.92); } 15%, 75% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-5px) scale(.96); } }
@@ -244,6 +259,8 @@ html[data-portrait-transparente="true"] body {
   .linha-espectral, .anim-entrada, .anim-stagger, .dado-rolando,
   .anel-sigilo-horario, .anel-sigilo-antihorario, .fx-machucado, .fx-morrendo,
   .fx-enlouquecendo, .fx-d20-critico, .fx-d20-desastre, .modal-entrada,
-  .palco-fundo-entra, .palco-fundo-sai, .palco-texto, .palco-arte { animation: none !important; }
-  .card-interativo, .btn-tatil, .tab-link, .acordeao, .vital-barra-fill { transition: none !important; }
+  .palco-fundo-entra, .palco-fundo-sai, .palco-texto, .palco-arte,
+  .palco-classe-cartao, .palco-classe-cartao[data-ativa="true"] { animation: none !important; }
+  .card-interativo, .btn-tatil, .tab-link, .acordeao, .vital-barra-fill,
+  .palco-classe-cartao { transition: none !important; }
 }

@@ -1,21 +1,34 @@
 "use client";
 
 /**
- * Tela 4 de 7 — Classe e NEX.
+ * Tela 4 de 7 — Classe e NEX, no mesmo palco cinematográfico da Origem.
  *
- * Foco único: escolher a classe e o NEX. A grade de perícias fica na tela
- * seguinte. Os números de PV/PE/SAN de cada card vêm de
- * `calcularBasesClasse` e o desconto de Sanidade de
- * `calcularPenalidadeTranscender` — nada é calculado na UI.
+ * Diferença central em relação a `EtapaOrigem`: **as três classes ficam sempre
+ * visíveis lado a lado**. Clicar em uma delas entra em evidência (arte,
+ * acento e moldura) e o fundo dinâmico daquela classe aparece atrás, com blur
+ * suave. Nada de carrossel: comparação à vista.
  *
- * Revelação progressiva: trilha e Transcender só aparecem a partir de NEX
- * 10%, para não amontoar campos em NEX 5%.
+ * Regras de arquitetura (as mesmas da etapa de Origem):
+ * - **zero fórmula aqui**: PV/PE/Sanidade vêm de `calcularBasesClasse`, o
+ *   desconto de Transcender de `calcularPenalidadeTranscender`, o catálogo de
+ *   `CLASSES` e as artes de `./artesClasse`;
+ * - fundo e `blur` isolados por `isolation: isolate` + `overflow-hidden` — só
+ *   no palco, para não quebrar `z-index` de menus/modais do resto do app;
+ * - apenas `opacity`/`transform` animam, e `prefers-reduced-motion: reduce`
+ *   desliga tudo (o bloco global em `globals.css` cobre as classes daqui);
+ * - nenhuma arte é obrigatória: com `onError` (ou sem caminho no manifesto) a
+ *   classe cai na silhueta, sem ícone de imagem quebrada e sem 404.
+ *
+ * Revelação progressiva: trilha e Transcender só aparecem a partir de NEX 10%,
+ * para não amontoar campos em NEX 5%.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { Check, Plus } from "lucide-react";
+import { Check, Eye, Plus, Swords, Target } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 
 import { SelectCampo, cn } from "@/components/ui/controles";
 import { CLASSES } from "@/lib/dados/classes";
@@ -24,6 +37,8 @@ import { PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/nex";
 import { calcularBasesClasse } from "@/lib/regras/classes";
 import { calcularPenalidadeTranscender } from "@/lib/regras/transcender";
 
+import { obterArteClasse } from "./artesClasse";
+import { posicaoComoCss } from "./artesOrigem";
 import type { PropsEtapaWizard } from "./tipos";
 
 /** Frase curta e neutra de cada classe (sem conteúdo de livro). */
@@ -33,15 +48,134 @@ const DESCRICOES_CLASSE: Readonly<Record<ChaveClasse, string>> = {
   ocultista: "Rituais e resistência mental.",
 };
 
+/** Ícone que acompanha a silhueta quando a arte da classe ainda não existe. */
+const ICONE_CLASSE: Readonly<Record<ChaveClasse, LucideIcon>> = {
+  combatente: Swords,
+  especialista: Target,
+  ocultista: Eye,
+};
+
+/** Acento de reserva — o mesmo do palco de Origem sem arte no manifesto. */
+const ACENTO_RESERVA = "176, 196, 214";
+
 /** NEX mínimo que libera trilha e Transcender. */
 const NEX_MINIMO_AVANCADO = 10;
 
 /** Rótulo de campo em linha (`.input-linha`). */
 const CLASSES_ROTULO = "text-[11px] font-medium uppercase tracking-wide text-muted-foreground";
 
-/** Tela 4 — classe, NEX, trilha e Transcender opcionais. */
+/** Vinheta que garante contraste do texto sobre qualquer arte. */
+const VINHETA =
+  "linear-gradient(90deg, rgba(4,4,8,0.90) 0%, rgba(4,4,8,0.66) 46%, rgba(4,4,8,0.30) 74%, rgba(4,4,8,0.16) 100%)," +
+  "linear-gradient(180deg, rgba(4,4,8,0.74) 0%, rgba(4,4,8,0.12) 38%, rgba(4,4,8,0.22) 66%, rgba(4,4,8,0.88) 100%)";
+
+/** Textura discreta do fallback (linhas finíssimas, sem imagem). */
+const TEXTURA =
+  "repeating-linear-gradient(115deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, transparent 1px, transparent 7px)";
+
+/** Acento RGB da classe, com reserva neutra para id desconhecido. */
+function acentoDaClasse(classeId: string): string {
+  return obterArteClasse(classeId)?.acentoRgb ?? ACENTO_RESERVA;
+}
+
+/** Fundo atmosférico do fallback, matizado pelo acento da classe. */
+function gradienteFallback(acentoRgb: string): string {
+  return (
+    `radial-gradient(115% 85% at 22% 14%, rgba(${acentoRgb}, 0.34) 0%, transparent 58%),` +
+    `radial-gradient(90% 70% at 78% 86%, rgba(${acentoRgb}, 0.18) 0%, transparent 62%),` +
+    "linear-gradient(155deg, hsl(240 10% 10%) 0%, hsl(240 12% 6%) 55%, hsl(240 14% 3%) 100%)"
+  );
+}
+
+/** `"Combatente"` → `"CO"` (silhueta de fallback). */
+function iniciaisClasse(rotulo: string): string {
+  return rotulo.trim().slice(0, 2).toUpperCase();
+}
+
+/**
+ * Camada de fundo da classe (arte opcional + fallback em CSS).
+ *
+ * Montada com `key` do id: ao trocar de classe, uma camada nova entra por cima
+ * (fade) e a anterior sai. O `blur` fica contido no palco.
+ */
+function CamadaFundoClasse({ classeId, saindo = false }: { classeId: string; saindo?: boolean }) {
+  const arte = obterArteClasse(classeId);
+  const acentoRgb = acentoDaClasse(classeId);
+  const [falhou, setFalhou] = useState(false);
+
+  // Sem caminho no manifesto nada é requisitado: zero 404 no console.
+  const fundo = falhou ? undefined : arte?.fundo;
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn("absolute inset-0", saindo ? "palco-fundo-sai" : "palco-fundo-entra")}
+    >
+      <div className="absolute inset-0" style={{ backgroundImage: gradienteFallback(acentoRgb) }} />
+      <div className="absolute inset-0 opacity-[0.035]" style={{ backgroundImage: TEXTURA }} />
+      {fundo ? (
+        <img
+          src={fundo}
+          alt=""
+          draggable={false}
+          decoding="async"
+          onError={() => setFalhou(true)}
+          style={{ objectPosition: posicaoComoCss(arte?.posicaoFundo) }}
+          className="h-full w-full scale-105 object-cover blur-[6px] brightness-[0.6] saturate-[0.85]"
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** Silhueta da classe quando a arte do personagem ainda não existe. */
+function SilhuetaClasse({ chave, rotulo, acento }: { chave: ChaveClasse; rotulo: string; acento: string }) {
+  const Icone = ICONE_CLASSE[chave];
+
+  return (
+    <span
+      aria-hidden="true"
+      className="relative flex h-full w-full max-w-[7.5rem] flex-col items-center justify-end rounded-t-[4.5rem] rounded-b-lg border border-white/10 bg-gradient-to-b from-white/[0.07] via-white/[0.02] to-transparent"
+      style={{ boxShadow: `inset 0 -52px 62px -46px rgba(${acento}, 0.65)` }}
+    >
+      <span className="absolute inset-x-0 top-6 text-center font-[var(--font-mono)] text-4xl font-bold tracking-tight text-white/10 sm:text-5xl">
+        {iniciaisClasse(rotulo)}
+      </span>
+      <Icone className="mb-4 h-7 w-7 text-white/15 sm:h-8 sm:w-8" />
+    </span>
+  );
+}
+
+/** Recorte do personagem da classe (PNG transparente) ou a silhueta. */
+function ArteClasse({ chave, rotulo, acento }: { chave: ChaveClasse; rotulo: string; acento: string }) {
+  const arte = obterArteClasse(chave);
+  const [falhou, setFalhou] = useState(false);
+
+  if (!arte?.personagem || falhou) {
+    return <SilhuetaClasse chave={chave} rotulo={rotulo} acento={acento} />;
+  }
+
+  return (
+    <img
+      src={arte.personagem}
+      alt={arte.altPersonagem ?? `Ilustração da classe ${rotulo}`}
+      draggable={false}
+      decoding="async"
+      onError={() => setFalhou(true)}
+      style={{
+        objectPosition: posicaoComoCss(arte.posicaoPersonagem),
+        maskImage: "linear-gradient(to bottom, #000 78%, transparent 100%)",
+        WebkitMaskImage: "linear-gradient(to bottom, #000 78%, transparent 100%)",
+      }}
+      className="h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_16px_34px_rgba(0,0,0,0.7)]"
+    />
+  );
+}
+
+/** Tela 4 — palco de escolha da Classe, NEX, trilha e Transcender. */
 export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
   const [transcenderAberto, setTranscenderAberto] = useState(false);
+  const [anuncio, setAnuncio] = useState<string | null>(null);
 
   const classeAtual = CLASSES.find((classe) => classe.chave === rascunho.classe);
   const penalidadePorNivel = classeAtual?.penalidadeTranscender ?? 0;
@@ -56,6 +190,29 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
     (passo) => passo >= NEX_MINIMO_AVANCADO && passo <= rascunho.nex
   );
 
+  /** Grava a classe e anuncia a troca (leitores de tela). */
+  const escolherClasse = (chave: ChaveClasse, rotulo: string) => {
+    if (rascunho.classe === chave) return;
+    atualizar({ classe: chave });
+    setAnuncio(`Classe ${rotulo} selecionada.`);
+  };
+
+  /** Setas movem a escolha entre as três classes visíveis. */
+  const navegarPorTeclado = (evento: KeyboardEvent<HTMLDivElement>) => {
+    const passo =
+      evento.key === "ArrowRight" || evento.key === "ArrowDown"
+        ? 1
+        : evento.key === "ArrowLeft" || evento.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (passo === 0) return;
+
+    evento.preventDefault();
+    const indice = CLASSES.findIndex((classe) => classe.chave === rascunho.classe);
+    const alvo = CLASSES[(indice + passo + CLASSES.length) % CLASSES.length];
+    escolherClasse(alvo.chave, alvo.rotulo);
+  };
+
   const alternarTranscender = (passo: number) => {
     const selecionados = rascunho.niveisTranscender;
     atualizar({
@@ -66,7 +223,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="space-y-6">
       <header className="space-y-2">
         <h2 className="font-[var(--font-titulo)] text-xl font-semibold text-foreground">Classe</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -74,71 +231,171 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
         </p>
       </header>
 
-      <div role="radiogroup" aria-label="Classe do agente" className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {CLASSES.map((classe) => {
-          const ativa = rascunho.classe === classe.chave;
-          const bases = calcularBasesClasse(classe.chave, rascunho.atributos, rascunho.nex);
+      <div className="palco-classe relative isolate overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl shadow-black/50">
+        {/* Camada 0 — fundo dinâmico da classe em evidência */}
+        <div className="absolute inset-0 -z-20">
+          <CamadaFundoClasse key={`fundo-${rascunho.classe}`} classeId={rascunho.classe} />
+        </div>
+        <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: VINHETA }} />
 
-          return (
-            <button
-              key={classe.chave}
-              type="button"
-              role="radio"
-              aria-checked={ativa}
-              onClick={() => atualizar({ classe: classe.chave })}
-              className={cn(
-                "flex flex-col gap-3 rounded-xl border p-4 text-left transition-all duration-200",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                ativa
-                  ? "border-accent/70 bg-accent/[0.07] shadow-[0_0_0_1px_hsl(var(--accent)/0.35)]"
-                  : "border-border bg-card/60 hover:border-border-forte hover:bg-muted/50"
-              )}
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span
+        <div className="relative flex flex-col">
+          {/* Linha de contexto do palco */}
+          <div className="flex flex-wrap items-center gap-2 px-3 pt-3 font-[var(--font-mono)] text-[11px] uppercase tracking-wide text-white/70 sm:px-5">
+            <span className="tabular-nums text-white">04 / 07</span>
+            <span aria-hidden="true">·</span>
+            <span className="rounded-full border border-white/15 bg-black/40 px-2 py-0.5">
+              {classeAtual?.rotulo ?? "Classe"}
+            </span>
+            <span className="text-white/50">NEX {rascunho.nex}%</span>
+            <span className="ml-auto hidden text-white/45 sm:inline">as três lado a lado</span>
+          </div>
+
+          {/* As três classes, sempre visíveis */}
+          <div
+            role="radiogroup"
+            aria-label="Classe do agente"
+            onKeyDown={navegarPorTeclado}
+            className="grid grid-cols-3 items-end gap-2 px-2 py-3 sm:gap-4 sm:px-5 sm:py-5"
+          >
+            {CLASSES.map((classe) => {
+              const ativa = rascunho.classe === classe.chave;
+              const acento = acentoDaClasse(classe.chave);
+              const bases = calcularBasesClasse(classe.chave, rascunho.atributos, rascunho.nex);
+              const estilo: CSSProperties = ativa
+                ? {
+                    borderColor: `rgba(${acento}, 0.66)`,
+                    backgroundImage: `linear-gradient(180deg, rgba(${acento}, 0.16) 0%, rgba(8,8,12,0.55) 62%, rgba(4,4,8,0.72) 100%)`,
+                    boxShadow: `0 18px 44px -22px rgba(${acento}, 0.55), inset 0 1px 0 rgba(${acento}, 0.22)`,
+                  }
+                : {
+                    borderColor: "rgba(255,255,255,0.10)",
+                    backgroundImage:
+                      "linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(4,4,8,0.55) 100%)",
+                  };
+
+              return (
+                <button
+                  key={classe.chave}
+                  type="button"
+                  role="radio"
+                  aria-checked={ativa}
+                  aria-label={`${classe.rotulo}: ${DESCRICOES_CLASSE[classe.chave]} PV ${bases.pvBase}, PE ${bases.peBase}, Sanidade ${bases.sanidadeBase}.`}
+                  onClick={() => escolherClasse(classe.chave, classe.rotulo)}
+                  data-ativa={ativa ? "true" : "false"}
+                  style={estilo}
                   className={cn(
-                    "text-sm font-semibold",
-                    ativa ? "text-accent" : "text-foreground"
+                    "palco-classe-cartao group relative flex min-w-0 flex-col overflow-hidden rounded-xl border text-left backdrop-blur-sm",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-black",
+                    ativa ? "opacity-100" : "opacity-80 hover:opacity-95"
                   )}
                 >
-                  {classe.rotulo}
-                </span>
-                {ativa ? <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" /> : null}
-              </span>
+                  {/* Área da arte — halo do acento atrás do recorte */}
+                  <span className="relative flex h-28 items-end justify-center overflow-hidden pt-2 sm:h-44 md:h-52">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3"
+                      style={{
+                        background: `radial-gradient(62% 74% at 50% 100%, rgba(${acento}, ${
+                          ativa ? 0.42 : 0.22
+                        }) 0%, transparent 72%)`,
+                      }}
+                    />
+                    <span
+                      className={cn(
+                        "flex h-full w-full items-end justify-center transition-[filter,opacity,transform] duration-300 motion-reduce:transition-none",
+                        ativa
+                          ? "opacity-100 grayscale-0"
+                          : "scale-[0.97] opacity-70 grayscale-[0.45] group-hover:opacity-90"
+                      )}
+                    >
+                      <ArteClasse chave={classe.chave} rotulo={classe.rotulo} acento={acento} />
+                    </span>
+                    {ativa ? (
+                      <span
+                        className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-[var(--font-mono)] text-[9px] uppercase tracking-wide text-white sm:text-[10px]"
+                        style={{
+                          borderColor: `rgba(${acento}, 0.5)`,
+                          backgroundColor: `rgba(${acento}, 0.18)`,
+                        }}
+                      >
+                        <Check aria-hidden="true" className="h-2.5 w-2.5" />
+                        ativa
+                      </span>
+                    ) : null}
+                  </span>
 
-              <span className="text-xs leading-relaxed text-muted-foreground">
-                {DESCRICOES_CLASSE[classe.chave]}
-              </span>
+                  {/* Nome + frase curta */}
+                  <span className="block px-2 pt-2 sm:px-3">
+                    <span
+                      className="block truncate font-[var(--font-titulo)] text-[13px] font-semibold leading-tight text-white sm:text-base"
+                      title={classe.rotulo}
+                    >
+                      {classe.rotulo}
+                    </span>
+                    <span className="mt-1 hidden text-[11px] leading-snug text-white/60 sm:block">
+                      {DESCRICOES_CLASSE[classe.chave]}
+                    </span>
+                  </span>
 
-              <span className="mt-auto flex flex-wrap items-baseline gap-x-3 gap-y-1 font-[var(--font-mono)] text-[11px] tabular-nums text-muted-foreground">
-                <span>
-                  PV <strong className="font-semibold text-foreground">{bases.pvBase}</strong>
-                </span>
-                <span>
-                  PE <strong className="font-semibold text-foreground">{bases.peBase}</strong>
-                </span>
-                <span>
-                  SAN <strong className="font-semibold text-foreground">{bases.sanidadeBase}</strong>
-                </span>
-              </span>
-            </button>
-          );
-        })}
+                  {/* Vitais — sempre visíveis, vindos do motor */}
+                  <span className="mt-auto grid grid-cols-3 gap-1 px-2 pb-2 pt-2 font-[var(--font-mono)] text-[10px] tabular-nums text-white/45 sm:flex sm:items-baseline sm:gap-2.5 sm:px-3 sm:pb-3 sm:text-[11px]">
+                    <span className="text-center sm:text-left">
+                      <span className="block sm:inline">PV </span>
+                      <strong className="block font-semibold text-white sm:inline">{bases.pvBase}</strong>
+                    </span>
+                    <span className="text-center sm:text-left">
+                      <span className="block sm:inline">PE </span>
+                      <strong className="block font-semibold text-white sm:inline">{bases.peBase}</strong>
+                    </span>
+                    <span className="text-center sm:text-left">
+                      <span className="block sm:inline">SAN </span>
+                      <strong className="block font-semibold text-white sm:inline">
+                        {bases.sanidadeBase}
+                      </strong>
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Barra inferior do palco — NEX e status */}
+          <div className="relative z-10 flex flex-wrap items-end justify-between gap-3 border-t border-white/10 bg-black/45 px-3 py-3 backdrop-blur-sm sm:px-5">
+            <div className="w-full max-w-[11rem]">
+              <SelectCampo
+                id="classe-nex"
+                rotulo="NEX"
+                value={String(rascunho.nex)}
+                onChange={(evento) => {
+                  atualizar({ nex: Number(evento.target.value) });
+                  setAnuncio(null);
+                }}
+                opcoes={PASSOS_NEX.map((passo) => ({
+                  valor: String(passo),
+                  rotulo: `${passo}%`,
+                }))}
+                dica="Passo, G e limite de PE por turno vêm do motor para o NEX escolhido."
+              />
+            </div>
+
+            <p aria-live="polite" className="text-[11px] text-white/55">
+              {anuncio ??
+                `${classeAtual?.rotulo ?? "Classe"} · Transcender custa ${penalidadePorNivel} SAN por nível`}
+            </p>
+          </div>
+        </div>
+
+        <p className="sr-only" aria-live="polite">
+          {`Classe ${classeAtual?.rotulo ?? ""} selecionada, NEX ${rascunho.nex} por cento.`}
+        </p>
       </div>
 
-      <div className="max-w-xs">
-        <SelectCampo
-          id="classe-nex"
-          rotulo="NEX"
-          value={String(rascunho.nex)}
-          onChange={(evento) => atualizar({ nex: Number(evento.target.value) })}
-          opcoes={PASSOS_NEX.map((passo) => ({ valor: String(passo), rotulo: `${passo}%` }))}
-          dica={`Passo, G e limite de PE por turno vêm do motor para o NEX escolhido.`}
-        />
-      </div>
+      <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+        setas, teclado ou clique para trocar a classe em evidência
+      </p>
 
       {revelarAvancado ? (
-        <div className="space-y-6">
+        <div className="space-y-6 rounded-xl border border-border bg-card/40 p-4">
           <div className="max-w-md space-y-1.5">
             <label htmlFor="classe-trilha" className={CLASSES_ROTULO}>
               Trilha (opcional)
