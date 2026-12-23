@@ -50,19 +50,49 @@ export function SeletorTema({ className }: { className?: string }) {
         <EmblemaElemento elemento={EMBLEMAS[tema]} className="h-4 w-4 text-accent" />
       </Botao>
       {aberto ? (
-        <div id={idPainel} role="dialog" aria-label="Escolher tema elemental" className="anim-entrada absolute right-0 z-50 mt-2 w-64 rounded-xl border border-border bg-card p-3 shadow-2xl shadow-black/40">
-          <div className="mb-2 flex items-center justify-between gap-2 px-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Afinidade paranormal</p>
-            <Badge variante="destaque">{temaAtual.nome}</Badge>
+        <div id={idPainel} role="dialog" aria-label="Escolher tema elemental" className="anim-entrada absolute right-0 z-50 mt-2 w-[18rem] max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-card p-3 shadow-2xl shadow-black/40">
+          <div className="mb-2 flex items-start justify-between gap-2 px-1">
+            <p className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-muted-foreground">
+              Afinidade paranormal
+            </p>
+            <Badge variante="destaque" className="shrink-0">{temaAtual.nome}</Badge>
           </div>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-2 items-stretch gap-1.5">
             {TEMAS_ELEMENTAIS.map((opcao) => {
               const ativo = opcao.id === tema;
               return (
-                <button key={opcao.id} type="button" aria-pressed={ativo} onClick={() => { void selecionarTema(opcao.id); setAberto(false); }} className={cn("flex min-h-16 items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", ativo ? "border-accent/60 bg-accent/10 text-foreground" : "border-border/70 text-muted-foreground hover:border-accent/40 hover:bg-muted hover:text-foreground")}>
-                  <EmblemaElemento elemento={EMBLEMAS[opcao.id]} className="h-5 w-5 shrink-0 text-accent" />
-                  <span className="min-w-0 flex-1"><span className="block text-xs font-medium">{opcao.nome}</span><span className="mt-0.5 block text-[10px] leading-tight text-muted-foreground">{opcao.descricao}</span></span>
-                  {ativo ? <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" /> : null}
+                <button
+                  key={opcao.id}
+                  type="button"
+                  aria-pressed={ativo}
+                  onClick={() => { void selecionarTema(opcao.id); setAberto(false); }}
+                  className={cn(
+                    "group relative flex h-full min-h-[4.5rem] items-start gap-1.5 rounded-lg border px-2.5 py-2 text-left transition-colors",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    ativo
+                      ? "border-accent/60 bg-accent/10"
+                      : "border-border/70 hover:border-accent/40 hover:bg-muted"
+                  )}
+                >
+                  <EmblemaElemento
+                    elemento={EMBLEMAS[opcao.id]}
+                    className={cn(
+                      "mt-0.5 h-4 w-4 shrink-0 transition-colors",
+                      ativo ? "text-accent" : "text-muted-foreground group-hover:text-accent"
+                    )}
+                  />
+                  {/* pr constante: o check é absoluto e nunca rouba largura do texto. */}
+                  <span className="min-w-0 flex-1 pr-3">
+                    <span className="block break-words text-xs font-medium leading-tight text-foreground">
+                      {opcao.nome}
+                    </span>
+                    <span className="mt-1 block text-[10px] leading-snug text-muted-foreground">
+                      {opcao.descricao}
+                    </span>
+                  </span>
+                  {ativo ? (
+                    <Check aria-hidden="true" className="absolute right-1.5 top-1.5 h-3 w-3 text-accent" />
+                  ) : null}
                 </button>
               );
             })}
