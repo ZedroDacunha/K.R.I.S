@@ -15,11 +15,19 @@
  * (Amnésico `1d4`, Religioso `1d6+PRE`), uma rolagem auxiliar que passa pelo
  * motor de dados real (`avaliarExpressao` + histórico de `rolagemStore`).
  *
+ * Imagem: cada habilidade pode ter uma arte. A arte vem do manifesto
+ * `artesHabilidade.ts` (registro explícito, sem caminho inventado e sem 404)
+ * ou de uma imagem anexada pelo próprio usuário (`habilidade.imagemUrl`),
+ * validada por `validarImagemHabilidade` — mesma régua do avatar: URL, caminho
+ * do site ou PNG/JPEG/WebP até 500 KB. Sem arte, o cartão fica limpo, sem
+ * `<img>` e sem requisição.
+ *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useId, useState } from "react";
-import { Dices, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import type { ChangeEvent } from "react";
+import { Dices, ImagePlus, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 
 import { BotaoGastoPe } from "@/components/ficha/BotaoGastoPe";
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
@@ -30,8 +38,15 @@ import {
   Botao,
   CampoTexto,
   Cartao,
+  cn,
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
+import {
+  listarArtesHabilidades,
+  posicaoDaArteHabilidade,
+  resolverArteHabilidade,
+} from "@/components/ficha/artesHabilidade";
+import type { ArteHabilidade } from "@/components/ficha/artesHabilidade";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
 import {
@@ -39,6 +54,10 @@ import {
   PREFIXO_HABILIDADE_ORIGEM,
   rolagemAuxiliarOrigem,
 } from "@/lib/regras/origens";
+import {
+  validarArquivoImagemHabilidade,
+  validarImagemHabilidade,
+} from "@/lib/utils/imagemHabilidade";
 import { normalizarTexto } from "@/lib/utils/texto";
 import { useRolagemStore } from "@/store/rolagemStore";
 import type { Ficha, Habilidade } from "@/schemas/ficha";
@@ -55,10 +74,69 @@ interface RascunhoHabilidade {
   /** Texto para aceitar campo vazio (custo opcional). */
   custo: string;
   referenciaPagina: string;
+  /** Imagem anexada (URL, caminho do site ou Data URL). Vazio = sem imagem. */
+  imagemUrl: string;
+  /** Chave de uma arte pronta do manifesto. Vazio = sem escolha explícita. */
+  arteId: string;
 }
 
 function rascunhoVazio(): RascunhoHabilidade {
-  return { id: null, nome: "", descricao: "", custo: "", referenciaPagina: "" };
+  return {
+    id: null,
+    nome: "",
+    descricao: "",
+    custo: "",
+    referenciaPagina: "",
+    imagemUrl: "",
+    arteId: "",
+  };
+}
+
+/** Acento de reserva quando a arte não declara cor (azul-aço discreto). */
+const ACENTO_PADRAO_HABILIDADE = "176, 196, 214";
+
+/** Moldura da arte: cena com fundo (`object-cover`) ou recorte transparente. */
+function ImagemDaHabilidade({ arte, alt }: { arte: ArteHabilidade; alt: string }) {
+  const [falhou, setFalhou] = useState(false);
+  if (falhou) return null;
+
+  const recorte = arte.modo === "recorte";
+  const acento = arte.acentoRgb ?? ACENTO_PADRAO_HABILIDADE;
+
+  return (
+    <div
+      className={cn("relative overflow-hidden border-b", recorte ? "h-32 sm:h-36" : "h-28 sm:h-32")}
+      style={{ borderColor: `rgba(${acento}, 0.28)` }}
+    >
+      {recorte ? (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background: `radial-gradient(70% 90% at 50% 100%, rgba(${acento}, 0.22) 0%, transparent 72%)`,
+          }}
+        />
+      ) : null}
+      <img
+        src={arte.imagem}
+        alt={alt}
+        draggable={false}
+        decoding="async"
+        loading="lazy"
+        onError={() => setFalhou(true)}
+        style={{ objectPosition: posicaoDaArteHabilidade(arte.posicao) }}
+        className={cn(
+          "relative h-full w-full",
+          recorte ? "object-contain object-bottom p-1" : "object-cover"
+        )}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{ background: "linear-gradient(180deg, transparent 52%, rgba(0,0,0,0.45) 100%)" }}
+      />
+    </div>
+  );
 }
 
 /** Habilidades e poderes com busca e gasto de PE. */
@@ -71,8 +149,18 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
   const [excluindo, setExcluindo] = useState<Habilidade | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [erroRolagem, setErroRolagem] = useState<string | null>(null);
+  const [erroImagem, setErroImagem] = useState<string | null>(null);
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
+  const artesProntas = listarArtesHabilidades();
+  const previaDoRascunho = rascunho
+    ? resolverArteHabilidade({
+        id: rascunho.id ?? undefined,
+        nome: rascunho.nome,
+        arteId: rascunho.arteId.length > 0 ? rascunho.arteId : undefined,
+        imagemUrl: rascunho.imagemUrl,
+      })
+    : null;
 
   const termo = normalizarTexto(busca);
   const habilidades = ficha.habilidades.filter((habilidade) => {
@@ -86,6 +174,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
   const abrirNovo = () => {
     setRascunho(rascunhoVazio());
     setErro(null);
+    setErroImagem(null);
     setFeedback(null);
   };
 
@@ -96,8 +185,11 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
       descricao: habilidade.descricao,
       custo: habilidade.custo === null ? "" : String(habilidade.custo),
       referenciaPagina: habilidade.referenciaPagina ?? "",
+      imagemUrl: habilidade.imagemUrl ?? "",
+      arteId: habilidade.arteId ?? "",
     });
     setErro(null);
+    setErroImagem(null);
     setFeedback(null);
   };
 
@@ -121,6 +213,13 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
       custo = numero;
     }
 
+    const imagemUrl = rascunho.imagemUrl.trim();
+    const erroDaImagem = validarImagemHabilidade(imagemUrl);
+    if (erroDaImagem) {
+      setErroImagem(erroDaImagem);
+      return;
+    }
+
     const referencia = rascunho.referenciaPagina.trim();
     const habilidade: Habilidade = {
       id: rascunho.id ?? gerarIdentificadorUnico(),
@@ -128,6 +227,8 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
       descricao: rascunho.descricao,
       custo,
       referenciaPagina: referencia.length > 0 ? referencia : null,
+      ...(imagemUrl.length > 0 ? { imagemUrl } : {}),
+      ...(rascunho.arteId.length > 0 ? { arteId: rascunho.arteId } : {}),
     };
 
     onAtualizar((atual) => {
@@ -142,6 +243,39 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
 
     setRascunho(null);
     setErro(null);
+  };
+
+  /** Anexa um arquivo local como Data URL (mesmo limite do avatar: 500 KB). */
+  const anexarImagem = (evento: ChangeEvent<HTMLInputElement>) => {
+    const arquivo = evento.target.files?.[0];
+    // Limpa o input para permitir reanexar o mesmo arquivo depois.
+    evento.target.value = "";
+    if (!arquivo) return;
+
+    const erroDoArquivo = validarArquivoImagemHabilidade(arquivo);
+    if (erroDoArquivo) {
+      setErroImagem(erroDoArquivo);
+      return;
+    }
+
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      const resultado = typeof leitor.result === "string" ? leitor.result : "";
+      const erroDoDataUrl = validarImagemHabilidade(resultado);
+      if (erroDoDataUrl) {
+        setErroImagem(erroDoDataUrl);
+        return;
+      }
+      setErroImagem(null);
+      setRascunho((atual) => (atual ? { ...atual, imagemUrl: resultado, arteId: "" } : atual));
+    };
+    leitor.onerror = () => setErroImagem("Não foi possível ler a imagem escolhida.");
+    leitor.readAsDataURL(arquivo);
+  };
+
+  const limparImagem = () => {
+    setErroImagem(null);
+    setRascunho((atual) => (atual ? { ...atual, imagemUrl: "", arteId: "" } : atual));
   };
 
   const excluir = (habilidade: Habilidade) => {
@@ -315,6 +449,100 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                   }
                 />
               </div>
+
+              {/* Imagem — arte pronta do manifesto ou arquivo do usuário */}
+              <div className="space-y-2 rounded-lg border border-border bg-card/40 p-3 sm:col-span-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Imagem (opcional)
+                </p>
+
+                {artesProntas.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {artesProntas.map((arte) => {
+                      const escolhida = rascunho.arteId === arte.chave;
+                      return (
+                        <button
+                          key={arte.chave}
+                          type="button"
+                          aria-pressed={escolhida}
+                          onClick={() =>
+                            setRascunho((atual) =>
+                              atual
+                                ? {
+                                    ...atual,
+                                    arteId: escolhida ? "" : arte.chave,
+                                    imagemUrl: escolhida ? atual.imagemUrl : "",
+                                  }
+                                : atual
+                            )
+                          }
+                          className={cn(
+                            "rounded-full border px-2.5 py-1 text-[11px] transition-colors motion-reduce:transition-none",
+                            escolhida
+                              ? "border-accent bg-accent/15 text-foreground"
+                              : "border-border bg-background text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          {arte.rotulo ?? arte.chave}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Nenhuma arte pronta registrada — anexe a sua abaixo.
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-border-forte motion-reduce:transition-none">
+                    <ImagePlus aria-hidden="true" className="h-3.5 w-3.5" />
+                    Anexar imagem
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="sr-only"
+                      onChange={anexarImagem}
+                    />
+                  </label>
+                  {rascunho.imagemUrl.length > 0 || rascunho.arteId.length > 0 ? (
+                    <Botao variante="fantasma" tamanho="sm" type="button" onClick={limparImagem}>
+                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                      Remover imagem
+                    </Botao>
+                  ) : null}
+                  <span className="text-[11px] text-muted-foreground">
+                    PNG, JPEG ou WebP até 500 KB.
+                  </span>
+                </div>
+
+                <CampoTexto
+                  id={`${idBase}-imagem`}
+                  rotulo="Ou informe uma URL"
+                  placeholder="https://… ou /habilidades/minha_arte.jpg"
+                  value={rascunho.imagemUrl}
+                  erro={erroImagem}
+                  autoComplete="off"
+                  onChange={(evento) => {
+                    setErroImagem(null);
+                    setRascunho((atual) =>
+                      atual
+                        ? { ...atual, imagemUrl: evento.target.value, arteId: "" }
+                        : atual
+                    );
+                  }}
+                />
+
+                {previaDoRascunho ? (
+                  <ImagemDaHabilidade
+                    arte={previaDoRascunho}
+                    alt={
+                      previaDoRascunho.alt ??
+                      `Prévia da imagem ${rascunho.nome.trim().length > 0 ? `de ${rascunho.nome.trim()}` : "da habilidade"}`
+                    }
+                  />
+                ) : null}
+              </div>
             </div>
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -346,12 +574,20 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
               const rolagem = ehHabilidadeDeOrigem(habilidade.id)
                 ? rolagemAuxiliarOrigem(habilidade.id.slice(PREFIXO_HABILIDADE_ORIGEM.length))
                 : null;
+              const arte = resolverArteHabilidade(habilidade);
 
               return (
                 <li
                   key={habilidade.id}
-                  className="space-y-2 rounded-xl border border-border bg-background p-3"
+                  className="overflow-hidden rounded-xl border border-border bg-background"
                 >
+                  {arte ? (
+                    <ImagemDaHabilidade
+                      arte={arte}
+                      alt={arte.alt ?? `Imagem da habilidade ${habilidade.nome}`}
+                    />
+                  ) : null}
+                  <div className="space-y-2 p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
@@ -424,6 +660,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                       larguraTotal
                     />
                   ) : null}
+                  </div>
                 </li>
               );
             })}
