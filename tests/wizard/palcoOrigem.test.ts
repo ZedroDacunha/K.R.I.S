@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Militar é a primeira origem do catálogo ainda sem arte no manifesto.
-    const militar = buscarOrigemPorId("militar")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), militar));
+    // Operário é a primeira origem do catálogo ainda sem arte no manifesto.
+    const operario = buscarOrigemPorId("operario")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), operario));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">MI</span>");
+    expect(html).toContain(">OP</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -294,6 +294,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Iniciativa e Intimidação");
     expect(html).toContain("filter:blur(5px) brightness(1.1) saturate(0.85)");
     expect(html).toContain("rgba(124, 132, 86");
+  });
+
+  it("carrega a arte e o histórico do Militar", () => {
+    const militar = buscarOrigemPorId("militar")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), militar));
+
+    expect(html).toContain('src="/origens/fundos/militar.jpg"');
+    expect(html).toContain('src="/origens/personagens/militar.webp"');
+    expect(html).toContain("protetor auricular no pescoço");
+    expect(html).toContain("Acostumado a obedecer ordens e partir em missões");
+    expect(html).toContain("Para Bellum");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Pontaria e Tática");
+    expect(html).toContain("filter:blur(5px) brightness(1) saturate(0.85)");
+    expect(html).toContain("rgba(176, 200, 190");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

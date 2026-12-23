@@ -403,6 +403,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [27, 27],
     referenciaPagina: "p. 20",
     descricaoCurta: "Disciplina, cadência de tiro e a certeza de que piorar é possível.",
+    descricaoLonga:
+      "Você serviu em uma força militar, como o exército ou a marinha. Passou muito tempo treinando com armas de fogo, até se tornar um perito no uso delas. Acostumado a obedecer ordens e partir em missões, está em casa na Ordo Realitas. O inimigo é diferente, mas um tiro bem dado continua resolvendo o problema.",
     pericias: ["pontaria", "tatica"],
     escolhaLivrePericias: false,
     poder: {

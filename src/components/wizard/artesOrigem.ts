@@ -210,6 +210,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um mercenário de barba e colete tático oliva, fuzil atravessado no peito e rádio no ombro",
   },
+  militar: {
+    fundo: "/origens/fundos/militar.jpg",
+    personagem: "/origens/personagens/militar.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Estande de tiro interno com lâmpadas frias: 1.0 mantém o reflexo da
+    // vidraça e a mesa de mapas legíveis sem lavar o cimento claro.
+    brilhoFundo: 1,
+    // Luz fria dos tubos fluorescentes do estande — o tom claro e gélido da
+    // série, oposto ao champanhe quente da Magnata.
+    acentoRgb: "176, 200, 190",
+    altPersonagem:
+      "Ilustração de uma militar de farda verde-oliva e protetor auricular no pescoço, fuzil com luneta apoiado no ombro e luva tática",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",
