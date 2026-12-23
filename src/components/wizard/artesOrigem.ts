@@ -280,6 +280,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma servidora pública de óculos e blazer cinza, crachá no pescoço, molho de chaves na mão e pasta de documentos sob o braço",
   },
+  teorico_da_conspiracao: {
+    fundo: "/origens/fundos/teorico_da_conspiracao.jpg",
+    personagem: "/origens/personagens/teorico_da_conspiracao.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Porão com uma única lâmpada: 1.05 é onde a parede de recortes, o barbante
+    // vermelho e as prateleiras de caixas aparecem.
+    brilhoFundo: 1.05,
+    // Verde-acinzentado do radar no monitor de tubo — mais apagado e mais cinza
+    // que o teal de enfermaria do Agente de Saúde.
+    acentoRgb: "133, 168, 162",
+    altPersonagem:
+      "Ilustração de um teórico da conspiração de jaqueta de campo surrada, medidor de campo eletromagnético na mão e caderno cheio de marcadores sob o braço",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

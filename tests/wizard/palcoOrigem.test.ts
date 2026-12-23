@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Teórico da Conspiração é a primeira origem do catálogo ainda sem arte no manifesto.
-    const teorico = buscarOrigemPorId("teorico_da_conspiracao")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), teorico));
+    // TI é a primeira origem do catálogo ainda sem arte no manifesto.
+    const ti = buscarOrigemPorId("ti")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), ti));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">TC</span>");
+    expect(html).toContain(">TI</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -369,6 +369,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Intuição e Vontade");
     expect(html).toContain("filter:blur(5px) brightness(0.9) saturate(0.85)");
     expect(html).toContain("rgba(112, 160, 88");
+  });
+
+  it("carrega a arte e o histórico do Teórico da Conspiração", () => {
+    const teorico = buscarOrigemPorId("teorico_da_conspiracao")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), teorico));
+
+    expect(html).toContain('src="/origens/fundos/teorico_da_conspiracao.jpg"');
+    expect(html).toContain('src="/origens/personagens/teorico_da_conspiracao.webp"');
+    expect(html).toContain("medidor de campo eletromagnético");
+    expect(html).toContain("Reptilianos ocupam importantes cargos públicos");
+    expect(html).toContain("Eu Já Sabia");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Investigação e Ocultismo");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(133, 168, 162");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

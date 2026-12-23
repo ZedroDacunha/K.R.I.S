@@ -496,6 +496,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [33, 33],
     referenciaPagina: "p. 21",
     descricaoCurta: "Passou anos ligando fios soltos — e às vezes acertou.",
+    descricaoLonga:
+      "A humanidade nunca pisou na lua. Reptilianos ocupam importantes cargos públicos. A Terra é plana… E secretamente governada pelos Illuminati. Você sabe isso tudo, pois investigou a fundo esses importantes assuntos. Quando sua pesquisa esbarrou no paranormal, você foi recrutado. Na Ordem, sua loucura determinação será usada para um bom propósito.",
     pericias: ["investigacao", "ocultismo"],
     escolhaLivrePericias: false,
     poder: {
