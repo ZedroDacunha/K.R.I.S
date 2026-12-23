@@ -55,11 +55,20 @@ describe("manifesto de artes das origens", () => {
     }
   });
 
+  it("cobre as 26 origens do catálogo, sem sobra", () => {
+    // Série fechada: toda origem tem fundo e recorte, e nada fica de fora.
+    for (const origem of ORIGENS_OP_1E) {
+      expect(temArteOrigem(origem.id), `${origem.id}: sem arte no manifesto`).toBe(true);
+      expect(obterArteOrigem(origem.id)?.fundo, `${origem.id}: sem fundo`).toBeTruthy();
+      expect(obterArteOrigem(origem.id)?.personagem, `${origem.id}: sem recorte`).toBeTruthy();
+    }
+    expect(Object.keys(ARTES_ORIGENS).length).toBe(ORIGENS_OP_1E.length);
+  });
+
   it("não inventa caminho para origem sem arte (zero 404)", () => {
-    // Origem do catálogo ainda sem ilustração: nada é requisitado.
-    expect(obterArteOrigem("policial")).toBeNull();
-    expect(obterArteOrigem("policial")).toBeNull();
-    expect(temArteOrigem("policial")).toBe(false);
+    // Id fora do manifesto: nada é requisitado.
+    expect(obterArteOrigem("origem_sem_arte")).toBeNull();
+    expect(temArteOrigem("origem_sem_arte")).toBe(false);
 
     // Entradas inválidas também devolvem null, nunca string montada.
     expect(obterArteOrigem("")).toBeNull();
@@ -75,7 +84,7 @@ describe("manifesto de artes das origens", () => {
     for (const id of Object.keys(ARTES_ORIGENS)) {
       expect(ids.has(id), `id fora do catálogo: ${id}`).toBe(true);
     }
-    expect(Object.keys(ARTES_ORIGENS).length).toBeLessThanOrEqual(ORIGENS_OP_1E.length);
+    expect(Object.keys(ARTES_ORIGENS).length).toBe(ORIGENS_OP_1E.length);
   });
 
   it("aponta apenas para arquivos que existem em public/", () => {
@@ -97,9 +106,9 @@ describe("manifesto de artes das origens", () => {
     expect(acentoRgbDaOrigem("academico")).toBe("214, 158, 76");
     expect(acentoRgbDaOrigem("academico")).toBe(acentoRgbDaOrigem("academico"));
 
-    const reserva = acentoRgbDaOrigem("policial");
+    const reserva = acentoRgbDaOrigem("origem_sem_arte");
     expect(reserva).toMatch(/^\d{1,3}, \d{1,3}, \d{1,3}$/);
-    expect(reserva).toBe(acentoRgbDaOrigem("policial"));
+    expect(reserva).toBe(acentoRgbDaOrigem("origem_sem_arte"));
 
     // Ids diferentes não podem cair todos no mesmo tom.
     const distintos = new Set(ORIGENS_OP_1E.map((origem) => acentoRgbDaOrigem(origem.id)));

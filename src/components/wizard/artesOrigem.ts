@@ -10,14 +10,21 @@
  * Como plugar uma origem nova (1 entrada por vez):
  * 1. salve o fundo em `public/origens/fundos/<id>.jpg` (ou `.webp`/`.png`);
  * 2. salve o recorte em `public/origens/personagens/<id>.webp` (PNG/WebP **com
- *    alfa real** — nunca fundo branco sólido: no palco escuro vira um retângulo);
+ *    alfa real** — nunca fundo branco sólido: no palco escuro vira um retângulo).
+ *    O WebP precisa ser gravado **lossless com `exact`**: por padrão o libwebp
+ *    reescreve o RGB dos pixels transparentes com a cor da vizinhança e, em
+ *    qualquer visualizador que ignore o alfa, sobra uma caixa clara fantasma
+ *    atrás do personagem. Aqui os 26 recortes usam RGB escuro contínuo sob o
+ *    alfa (gradiente sem emenda) e ficam byte a byte idênticos no personagem;
  * 3. acrescente uma entrada em `ARTES_ORIGENS` com o `id` do catálogo
  *    (`src/lib/regras/origens.ts`);
  * 4. rode `npm test` — o teste falha se algum caminho do manifesto não existir.
  *
  * Origem sem entrada no manifesto continua funcionando: o palco cai para o
  * fundo atmosférico em CSS (matizado pelo acento) e para a silhueta com
- * iniciais, sem nenhuma requisição de imagem.
+ * iniciais, sem nenhuma requisição de imagem. Com a série fechada, todas as 26
+ * origens do catálogo têm entrada — o fallback fica para origens futuras.
+ * As entradas ficam em ordem alfabética pelo `id`.
  *
  * Módulo puro: só declaras caminhos, cores e nomes. Nenhum acesso ao DOM.
  *
@@ -90,6 +97,18 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um jovem de sobretudo puído e moletom, crachá pendurado no pescoço e papéis amassados na mão",
   },
+  artista: {
+    fundo: "/origens/fundos/artista.jpg",
+    personagem: "/origens/personagens/artista.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Camarim de teatro, luz de bastidor: sem subir um pouco, o piano e o biombo somem.
+    brilhoFundo: 0.9,
+    // Vinho da cortina do palco e da camisa no retrato.
+    acentoRgb: "168, 96, 110",
+    altPersonagem:
+      "Ilustração de um artista de blazer escuro e camisa vinho, caderno de couro e câmera analógica pendurada a tiracolo",
+  },
   atleta: {
     fundo: "/origens/fundos/atleta.jpg",
     personagem: "/origens/personagens/atleta.webp",
@@ -126,6 +145,30 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma ladra de jaqueta de couro e luva sem dedos, bússola na mão e estojo de gazuas no bolso",
   },
+  cultista_arrependido: {
+    fundo: "/origens/fundos/cultista_arrependido.jpg",
+    personagem: "/origens/personagens/cultista_arrependido.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Cripta de pedra com vela: 1.0 para os arcos e a janela não virarem borrão.
+    brilhoFundo: 1,
+    // Roxo profundo do Outro Lado, irmão do violeta pálido do Amnésico.
+    acentoRgb: "126, 96, 170",
+    altPersonagem:
+      "Ilustração de uma ex-cultista de casaco de campo e xale vinho, cruz no peito, livro encadernado e terço na mão",
+  },
+  desgarrado: {
+    fundo: "/origens/fundos/desgarrado.jpg",
+    personagem: "/origens/personagens/desgarrado.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Viaduto em fim de tarde: 0.9 para o abrigo de lona e a fogueira aparecerem.
+    brilhoFundo: 0.9,
+    // Brasa do tonel aceso debaixo do viaduto.
+    acentoRgb: "194, 122, 74",
+    altPersonagem:
+      "Ilustração de um homem de gorro e casaco de campo remendado, lamparina de querosene na mão e caneca pendurada no peito",
+  },
   engenheiro: {
     fundo: "/origens/fundos/engenheiro.jpg",
     personagem: "/origens/personagens/engenheiro.webp",
@@ -152,21 +195,6 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     acentoRgb: "158, 72, 76",
     altPersonagem:
       "Ilustração de um executivo de óculos ajeitando a gravata vinho, terno cinza escuro e pasta de papelão cheia de documentos sob o braço",
-  },
-  magnata: {
-    fundo: "/origens/fundos/magnata.jpg",
-    personagem: "/origens/personagens/magnata.webp",
-    posicaoFundo: "center 50%",
-    posicaoPersonagem: "bottom center",
-    // Salão de madeira escura com abajur e lareira: a arte é desenhada no
-    // escuro (luma 54). 1.3 é onde a redoma com o d20, os quadros e a lareira
-    // aparecem sem apagar a penumbra de mansão antiga.
-    brilhoFundo: 1.3,
-    // Champanhe das molduras douradas, do relógio e da calota do abajur — o
-    // único tom claro da série, contra o âmbar alaranjado do Acadêmico.
-    acentoRgb: "226, 198, 146",
-    altPersonagem:
-      "Ilustração de uma magnata de cabelo grisalho preso e colete vinho sob casaco longo cinza, luvas e chaves na mão, bolsa de couro a tiracolo",
   },
   investigador: {
     fundo: "/origens/fundos/investigador.jpg",
@@ -195,6 +223,21 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     acentoRgb: "180, 78, 72",
     altPersonagem:
       "Ilustração de um lutador de colete jeans sem mangas e mãos enfaixadas, luvas de boxe penduradas no ombro e um curativo no rosto",
+  },
+  magnata: {
+    fundo: "/origens/fundos/magnata.jpg",
+    personagem: "/origens/personagens/magnata.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Salão de madeira escura com abajur e lareira: a arte é desenhada no
+    // escuro (luma 54). 1.3 é onde a redoma com o d20, os quadros e a lareira
+    // aparecem sem apagar a penumbra de mansão antiga.
+    brilhoFundo: 1.3,
+    // Champanhe das molduras douradas, do relógio e da calota do abajur — o
+    // único tom claro da série, contra o âmbar alaranjado do Acadêmico.
+    acentoRgb: "226, 198, 146",
+    altPersonagem:
+      "Ilustração de uma magnata de cabelo grisalho preso e colete vinho sob casaco longo cinza, luvas e chaves na mão, bolsa de couro a tiracolo",
   },
   mercenario: {
     fundo: "/origens/fundos/mercenario.jpg",
@@ -238,41 +281,131 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um operário de bigode e camisa azul de trabalho, marreta apoiada no ombro, máscara de poeira no peito e capacete amarelo na mão",
   },
-  desgarrado: {
-    fundo: "/origens/fundos/desgarrado.jpg",
-    personagem: "/origens/personagens/desgarrado.webp",
+  policial: {
+    fundo: "/origens/fundos/policial.jpg",
+    personagem: "/origens/personagens/policial.webp",
     posicaoFundo: "center 50%",
     posicaoPersonagem: "bottom center",
-    // Viaduto em fim de tarde: 0.9 para o abrigo de lona e a fogueira aparecerem.
-    brilhoFundo: 0.9,
-    // Brasa do tonel aceso debaixo do viaduto.
-    acentoRgb: "194, 122, 74",
+    // Garagem da delegacia com o carro na chuva: 1.05 para a mesa, o mural e a
+    // viatura do lado de fora não virarem silhueta.
+    brilhoFundo: 1.05,
+    // Vermelho do giroflex na chuva — o único vermelho puro da série, contra o
+    // tijolo do Lutador e o oxblood do Executivo.
+    acentoRgb: "206, 70, 64",
     altPersonagem:
-      "Ilustração de um homem de gorro e casaco de campo remendado, lamparina de querosene na mão e caneca pendurada no peito",
+      "Ilustração de uma policial de farda azul-escura e colete balístico, lanterna erguida em uma mão e pistola na outra, rádio no ombro",
   },
-  cultista_arrependido: {
-    fundo: "/origens/fundos/cultista_arrependido.jpg",
-    personagem: "/origens/personagens/cultista_arrependido.webp",
+  religioso: {
+    fundo: "/origens/fundos/religioso.jpg",
+    personagem: "/origens/personagens/religioso.webp",
     posicaoFundo: "center 50%",
     posicaoPersonagem: "bottom center",
-    // Cripta de pedra com vela: 1.0 para os arcos e a janela não virarem borrão.
-    brilhoFundo: 1,
-    // Roxo profundo do Outro Lado, irmão do violeta pálido do Amnésico.
-    acentoRgb: "126, 96, 170",
+    // Capela de pedra com vela e lampadário: 1.05 é onde o altar, o cibório e
+    // o confessionário aparecem sem perder a penumbra.
+    brilhoFundo: 1.05,
+    // Prata da luz da lua entrando pela janela gótica — o único tom frio
+    // claro-lavanda da série, já que todos os ouros estão ocupados.
+    acentoRgb: "156, 164, 190",
     altPersonagem:
-      "Ilustração de uma ex-cultista de casaco de campo e xale vinho, cruz no peito, livro encadernado e terço na mão",
+      "Ilustração de um religioso de barba grisalha e colarinho clerical, cruz no peito, terço entre os dedos e livro encadernado sob o braço",
   },
-  artista: {
-    fundo: "/origens/fundos/artista.jpg",
-    personagem: "/origens/personagens/artista.webp",
+  servidor_publico: {
+    fundo: "/origens/fundos/servidor_publico.jpg",
+    personagem: "/origens/personagens/servidor_publico.webp",
     posicaoFundo: "center 50%",
     posicaoPersonagem: "bottom center",
-    // Camarim de teatro, luz de bastidor: sem subir um pouco, o piano e o biombo somem.
+    // Repartição vazia sob luz fria: a arte mais clara da série (luma 80), que
+    // pede 0.9 para não lavar a parede descascada.
     brilhoFundo: 0.9,
-    // Vinho da cortina do palco e da camisa no retrato.
-    acentoRgb: "168, 96, 110",
+    // Verde da cúpula da luminária de balcão — mais saturado que o verde-musgo
+    // do Criminoso e sem o amarelo do oliva do Mercenário.
+    acentoRgb: "112, 160, 88",
     altPersonagem:
-      "Ilustração de um artista de blazer escuro e camisa vinho, caderno de couro e câmera analógica pendurada a tiracolo",
+      "Ilustração de uma servidora pública de óculos e blazer cinza, crachá no pescoço, molho de chaves na mão e pasta de documentos sob o braço",
+  },
+  teorico_da_conspiracao: {
+    fundo: "/origens/fundos/teorico_da_conspiracao.jpg",
+    personagem: "/origens/personagens/teorico_da_conspiracao.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Porão com uma única lâmpada: 1.05 é onde a parede de recortes, o barbante
+    // vermelho e as prateleiras de caixas aparecem.
+    brilhoFundo: 1.05,
+    // Verde-acinzentado do radar no monitor de tubo — mais apagado e mais cinza
+    // que o teal de enfermaria do Agente de Saúde.
+    acentoRgb: "133, 168, 162",
+    altPersonagem:
+      "Ilustração de um teórico da conspiração de jaqueta de campo surrada, medidor de campo eletromagnético na mão e caderno cheio de marcadores sob o braço",
+  },
+  ti: {
+    fundo: "/origens/fundos/ti.jpg",
+    personagem: "/origens/personagens/ti.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Sala de servidores quase apagada: 1.05 é onde os racks, os três monitores
+    // e a mesa aparecem.
+    brilhoFundo: 1.05,
+    // Azul de tela acesa no escuro — o único azul-céu saturado da série, entre
+    // o índigo do Engenheiro e o teal do Agente de Saúde.
+    acentoRgb: "106, 176, 200",
+    altPersonagem:
+      "Ilustração de um técnico de TI de moletom e óculos, fones no pescoço, pendrive com cabo na mão e notebook aberto sob o braço",
+  },
+  trabalhador_rural: {
+    fundo: "/origens/fundos/trabalhador_rural.jpg",
+    personagem: "/origens/personagens/trabalhador_rural.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Noite no campo: a varanda e o lampião só aparecem em 1.2. Fica entre a
+    // Magnata (1.3) e as outras cenas noturnas (1.05).
+    brilhoFundo: 1.2,
+    // Laranja da fogueira — saturado como o ouro do Operário não é, e mais
+    // quente que o ferrugem do Desgarrado.
+    acentoRgb: "214, 132, 52",
+    altPersonagem:
+      "Ilustração de uma trabalhadora rural de chapéu de aba e camisa xadrez, lampião aceso na mão, corda no ombro, faca na cintura e luva pendurada no bolso",
+  },
+  trambiqueiro: {
+    fundo: "/origens/fundos/trambiqueiro.jpg",
+    personagem: "/origens/personagens/trambiqueiro.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Salão de jogos com uma única lâmpada pendente: 1.15 é onde as mesas de
+    // feltro, a cortina e o balcão saem do breu.
+    brilhoFundo: 1.15,
+    // Verde de feltro — o único esmeralda da série, ao lado do verde-lima do
+    // Servidor e do oliva encardido do Mercenário.
+    acentoRgb: "74, 138, 88",
+    altPersonagem:
+      "Ilustração de um trambiqueiro de terno cinza e colete vinho, baralho aberto em leque na mão e moeda de ouro entre os dedos",
+  },
+  universitario: {
+    fundo: "/origens/fundos/universitario.jpg",
+    personagem: "/origens/personagens/universitario.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Biblioteca alta e sem luz no teto: 1.15 é onde as estantes, a mesa do
+    // lampião e os arcos aparecem.
+    brilhoFundo: 1.15,
+    // Marrom do tomo de couro debaixo do braço — a família que faltava na série,
+    // longe do tan do Chef e do ferrugem do Desgarrado.
+    acentoRgb: "112, 78, 58",
+    altPersonagem:
+      "Ilustração de uma universitária de jaqueta jeans, lápis erguido em uma mão e caderno de argolas mais um tomo de couro sob o braço, bolsa a tiracolo",
+  },
+  vitima: {
+    fundo: "/origens/fundos/vitima.jpg",
+    personagem: "/origens/personagens/vitima.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Quarto abandonado com uma luminária fraca: 1.15 é onde o espelho
+    // quebrado, a cama e a corda no chão aparecem.
+    brilhoFundo: 1.15,
+    // Prata gélida do espelho rachado — o único cinza neutro da série, sem o
+    // lilás do Religioso nem o verde-cinza do Teórico.
+    acentoRgb: "150, 158, 166",
+    altPersonagem:
+      "Ilustração de um sobrevivente de jaqueta de campo, lanterna acesa numa mão, bússola pendurada no peito, atadura no punho e mochila nas costas",
   },
 };
 

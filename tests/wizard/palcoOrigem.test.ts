@@ -9,7 +9,7 @@ import {
   criarRascunhoInicial,
 } from "@/components/wizard/estadoWizard";
 import type { RascunhoAgente } from "@/components/wizard/estadoWizard";
-import { buscarOrigemPorId } from "@/lib/regras/origens";
+import { ORIGENS_OP_1E, buscarOrigemPorId } from "@/lib/regras/origens";
 
 /**
  * O palco é um componente de cliente, mas renderiza no servidor também (a
@@ -62,15 +62,18 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("rgba(214, 158, 76");
   });
 
-  it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Policial é a primeira origem do catálogo ainda sem arte no manifesto.
-    const policial = buscarOrigemPorId("policial")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), policial));
+  it("não deixa nenhuma origem do catálogo cair na silhueta (zero 404)", () => {
+    // Série completa: cada uma das 26 origens requisita fundo e recorte reais.
+    for (const origem of ORIGENS_OP_1E) {
+      const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), origem));
 
-    expect(html).not.toContain("/origens/fundos/");
-    expect(html).not.toContain("/origens/personagens/");
-    // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">PO</span>");
+      expect(html, `${origem.id}: palco sem fundo`).toContain(
+        `src="/origens/fundos/${origem.id}.jpg"`
+      );
+      expect(html, `${origem.id}: palco sem recorte`).toContain(
+        `src="/origens/personagens/${origem.id}.webp"`
+      );
+    }
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -324,6 +327,141 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Fortitude e Profissão");
     expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
     expect(html).toContain("rgba(220, 186, 62");
+  });
+
+  it("carrega a arte e o histórico do Policial", () => {
+    const policial = buscarOrigemPorId("policial")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), policial));
+
+    expect(html).toContain('src="/origens/fundos/policial.jpg"');
+    expect(html).toContain('src="/origens/personagens/policial.webp"');
+    expect(html).toContain("lanterna erguida em uma mão");
+    expect(html).toContain("se deparou com um caso paranormal");
+    expect(html).toContain("Patrulha");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Percepção e Pontaria");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(206, 70, 64");
+  });
+
+  it("carrega a arte e o histórico do Religioso", () => {
+    const religioso = buscarOrigemPorId("religioso")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), religioso));
+
+    expect(html).toContain('src="/origens/fundos/religioso.jpg"');
+    expect(html).toContain('src="/origens/personagens/religioso.webp"');
+    expect(html).toContain("terço entre os dedos");
+    expect(html).toContain("Independentemente da religião que pratica");
+    expect(html).toContain("Acalentar");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Religião e Vontade");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(156, 164, 190");
+  });
+
+  it("carrega a arte e o histórico do Servidor Público", () => {
+    const servidor = buscarOrigemPorId("servidor_publico")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), servidor));
+
+    expect(html).toContain('src="/origens/fundos/servidor_publico.jpg"');
+    expect(html).toContain('src="/origens/personagens/servidor_publico.webp"');
+    expect(html).toContain("molho de chaves na mão");
+    expect(html).toContain("o prefeito era um cultista");
+    expect(html).toContain("Espírito Cívico");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Intuição e Vontade");
+    expect(html).toContain("filter:blur(5px) brightness(0.9) saturate(0.85)");
+    expect(html).toContain("rgba(112, 160, 88");
+  });
+
+  it("carrega a arte e o histórico do Teórico da Conspiração", () => {
+    const teorico = buscarOrigemPorId("teorico_da_conspiracao")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), teorico));
+
+    expect(html).toContain('src="/origens/fundos/teorico_da_conspiracao.jpg"');
+    expect(html).toContain('src="/origens/personagens/teorico_da_conspiracao.webp"');
+    expect(html).toContain("medidor de campo eletromagnético");
+    expect(html).toContain("Reptilianos ocupam importantes cargos públicos");
+    expect(html).toContain("Eu Já Sabia");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Investigação e Ocultismo");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(133, 168, 162");
+  });
+
+  it("carrega a arte e o histórico do TI", () => {
+    const ti = buscarOrigemPorId("ti")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), ti));
+
+    expect(html).toContain('src="/origens/fundos/ti.jpg"');
+    expect(html).toContain('src="/origens/personagens/ti.webp"');
+    expect(html).toContain("pendrive com cabo na mão");
+    expect(html).toContain("“o cara da T.I.”");
+    expect(html).toContain("Motor de Busca");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Investigação e Tecnologia");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(106, 176, 200");
+  });
+
+  it("carrega a arte e o histórico do Trabalhador Rural", () => {
+    const trabalhador = buscarOrigemPorId("trabalhador_rural")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), trabalhador));
+
+    expect(html).toContain('src="/origens/fundos/trabalhador_rural.jpg"');
+    expect(html).toContain('src="/origens/personagens/trabalhador_rural.webp"');
+    expect(html).toContain("lampião aceso na mão");
+    expect(html).toContain("história de fantasmas ao redor da fogueira");
+    expect(html).toContain("Desbravador");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Adestramento e Sobrevivência");
+    expect(html).toContain("filter:blur(5px) brightness(1.2) saturate(0.85)");
+    expect(html).toContain("rgba(214, 132, 52");
+  });
+
+  it("carrega a arte e o histórico do Trambiqueiro", () => {
+    const trambiqueiro = buscarOrigemPorId("trambiqueiro")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), trambiqueiro));
+
+    expect(html).toContain('src="/origens/fundos/trambiqueiro.jpg"');
+    expect(html).toContain('src="/origens/personagens/trambiqueiro.webp"');
+    expect(html).toContain("moeda de ouro entre os dedos");
+    expect(html).toContain("enganou a pessoa errada");
+    expect(html).toContain("Impostor");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Crime e Enganação");
+    expect(html).toContain("filter:blur(5px) brightness(1.15) saturate(0.85)");
+    expect(html).toContain("rgba(74, 138, 88");
+  });
+
+  it("carrega a arte e o histórico do Universitário", () => {
+    const universitario = buscarOrigemPorId("universitario")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), universitario));
+
+    expect(html).toContain('src="/origens/fundos/universitario.jpg"');
+    expect(html).toContain('src="/origens/personagens/universitario.webp"');
+    expect(html).toContain("tomo de couro sob o braço");
+    expect(html).toContain("um livro amaldiçoado na antiga biblioteca do campus");
+    expect(html).toContain("Dedicação");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Atualidades e Investigação");
+    expect(html).toContain("filter:blur(5px) brightness(1.15) saturate(0.85)");
+    expect(html).toContain("rgba(112, 78, 58");
+  });
+
+  it("carrega a arte e o histórico da Vítima", () => {
+    const vitima = buscarOrigemPorId("vitima")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), vitima));
+
+    expect(html).toContain('src="/origens/fundos/vitima.jpg"');
+    expect(html).toContain('src="/origens/personagens/vitima.webp"');
+    expect(html).toContain("bússola pendurada no peito");
+    expect(html).toContain("sequestrado para ser sacrificado");
+    expect(html).toContain("Cicatrizes Psicológicas");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Reflexos e Vontade");
+    expect(html).toContain("filter:blur(5px) brightness(1.15) saturate(0.85)");
+    expect(html).toContain("rgba(150, 158, 166");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

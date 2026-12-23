@@ -439,6 +439,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [29, 30],
     referenciaPagina: "p. 20",
     descricaoCurta: "Viu demais nas ruas e aprendeu a ficar de pé mesmo assim.",
+    descricaoLonga:
+      "Você fez parte de uma força de segurança pública, civil ou militar. Em alguma patrulha ou chamado se deparou com um caso paranormal e sobreviveu para contar a história.",
     pericias: ["percepcao", "pontaria"],
     escolhaLivrePericias: false,
     poder: {
@@ -456,6 +458,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [31, 31],
     referenciaPagina: "p. 20",
     descricaoCurta: "Leva fé a sério demais para duvidar do que viu no altar.",
+    descricaoLonga:
+      "Você é devoto ou sacerdote de uma fé. Independentemente da religião que pratica, se dedica a auxiliar as pessoas com problemas espirituais. A partir disso, teve contato com o paranormal, o que fez com que fosse convocado pela Ordem.",
     pericias: ["religiao", "vontade"],
     escolhaLivrePericias: false,
     poder: {
@@ -473,6 +477,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [32, 32],
     referenciaPagina: "p. 20",
     descricaoCurta: "Sabe onde o processo trava — e a quem pedir para destravar.",
+    descricaoLonga:
+      "Você possuía carreira em um órgão do governo, lidando com burocracia e atendendo pessoas. Sua rotina foi quebrada quando você viu que o prefeito era um cultista ou que a câmara de vereadores se reunia à noite para realizar rituais. Quando os próprios representantes do povo estão dispostos a sacrificá-lo para entidades malignas, onde reside nossa esperança? Hoje, você sabe a resposta para essa pergunta: na Ordo Realitas.",
     pericias: ["intuicao", "vontade"],
     escolhaLivrePericias: false,
     poder: {
@@ -490,6 +496,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [33, 33],
     referenciaPagina: "p. 21",
     descricaoCurta: "Passou anos ligando fios soltos — e às vezes acertou.",
+    descricaoLonga:
+      "A humanidade nunca pisou na lua. Reptilianos ocupam importantes cargos públicos. A Terra é plana… E secretamente governada pelos Illuminati. Você sabe isso tudo, pois investigou a fundo esses importantes assuntos. Quando sua pesquisa esbarrou no paranormal, você foi recrutado. Na Ordem, sua loucura determinação será usada para um bom propósito.",
     pericias: ["investigacao", "ocultismo"],
     escolhaLivrePericias: false,
     poder: {
@@ -506,6 +514,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [34, 34],
     referenciaPagina: "p. 21",
     descricaoCurta: "Resolve em cinco minutos o que a equipe inteira não achou em cinco horas.",
+    descricaoLonga:
+      "Programador, engenheiro de software ou simplesmente “o cara da T.I.”, você tem treinamento e experiência para lidar com sistemas informatizados. Seu talento (ou curiosidade exagerada) chamou a atenção da Ordem.",
     pericias: ["investigacao", "tecnologia"],
     escolhaLivrePericias: false,
     poder: {
@@ -522,6 +532,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [35, 35],
     referenciaPagina: "p. 21",
     descricaoCurta: "Leu o mato antes de saber ler placa — e nunca se perdeu de verdade.",
+    descricaoLonga:
+      "Você trabalhava no campo ou em áreas isoladas, como fazendeiro, pescador, biólogo, veterinário… Você se acostumou com o convívio com a natureza e os animais e talvez tenha ouvido uma ou outra história de fantasmas ao redor da fogueira. Em algum momento da sua vida, porém, descobriu que muitas dessas histórias são verdadeiras.",
     pericias: ["adestramento", "sobrevivencia"],
     escolhaLivrePericias: false,
     poder: {
@@ -539,6 +551,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [36, 36],
     referenciaPagina: "p. 21",
     descricaoCurta: "Entra em qualquer lugar como se fosse o dono dele.",
+    descricaoLonga:
+      "Uma vida digna exige muito trabalho, então é melhor nem tentar. Você vivia de pequenos golpes, jogatina ilegal e falcatruas. Certo dia, enganou a pessoa errada; no dia seguinte, se viu servindo à Ordem. Pelo menos agora tem a chance de usar sua lábia para o bem.",
     pericias: ["crime", "enganacao"],
     escolhaLivrePericias: false,
     poder: {
@@ -555,6 +569,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [37, 38],
     referenciaPagina: "p. 21",
     descricaoCurta: "Estuda em turno dobrado e ainda aparece nas aulas — quase sempre.",
+    descricaoLonga:
+      "Você era aluno de uma faculdade. Em sua rotina de estudos, provas e festas, acabou descobrindo algo — talvez um livro amaldiçoado na antiga biblioteca do campus? Por seu achado, foi convocado pela Ordem. Agora, estuda com mais afinco: nesse novo curso, ouviu dizer que as provas podem ser mortais.",
     pericias: ["atualidades", "investigacao"],
     escolhaLivrePericias: false,
     poder: {
@@ -572,6 +588,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [39, 40],
     referenciaPagina: "p. 21",
     descricaoCurta: "Sobreviveu a algo que ninguém acreditaria, e isso deixou marcas úteis.",
+    descricaoLonga:
+      "Em algum momento de sua vida — infância, juventude ou início da vida adulta — você encontrou o paranormal… E a experiência não foi nada boa. Você viu os espíritos dos mortos, foi atacado por uma entidade ou mesmo foi sequestrado para ser sacrificado em um ritual impedido no último momento. A experiência foi traumática, mas você não se abateu; em vez disso, decidiu lutar para impedir que outros inocentes passem pelo mesmo. E, já tendo sido vítima do paranormal, se tornou habilidoso em evitar perigos.",
     pericias: ["reflexos", "vontade"],
     escolhaLivrePericias: false,
     poder: {
