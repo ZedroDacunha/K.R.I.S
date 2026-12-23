@@ -4,9 +4,13 @@
  * Tela 4 de 7 — Classe e NEX, no mesmo palco cinematográfico da Origem.
  *
  * Diferença central em relação a `EtapaOrigem`: **as três classes ficam sempre
- * visíveis lado a lado**. Clicar em uma delas entra em evidência (arte,
- * acento e moldura) e o fundo dinâmico daquela classe aparece atrás, com blur
- * suave. Nada de carrossel: comparação à vista.
+ * visíveis lado a lado**. Nada de carrossel: comparação à vista.
+ *
+ * A composição é a mesma do palco de Origem, só que em três cartões: **o
+ * cenário da classe fica atrás do recorte**, dentro do próprio cartão, e o
+ * palco inteiro repete o cenário da classe em evidência desfocado, como
+ * moldura. Clicar em um cartão troca a evidência (acento, moldura e cenário
+ * full-bleed).
  *
  * Regras de arquitetura (as mesmas da etapa de Origem):
  * - **zero fórmula aqui**: PV/PE/Sanidade vêm de `calcularBasesClasse`, o
@@ -124,8 +128,10 @@ function CamadaFundoClasse({ classeId, saindo = false }: { classeId: string; sai
         <img
           src={fundo}
           alt=""
+          aria-hidden="true"
           draggable={false}
           decoding="async"
+          data-camada="palco"
           onError={() => setFalhou(true)}
           style={{ objectPosition: posicaoComoCss(arte?.posicaoFundo) }}
           className="h-full w-full scale-105 object-cover blur-[6px] brightness-[0.6] saturate-[0.85]"
@@ -265,6 +271,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
             {CLASSES.map((classe) => {
               const ativa = rascunho.classe === classe.chave;
               const acento = acentoDaClasse(classe.chave);
+              const arteDaClasse = obterArteClasse(classe.chave);
               const bases = calcularBasesClasse(classe.chave, rascunho.atributos, rascunho.nex);
               const estilo: CSSProperties = ativa
                 ? {
@@ -294,8 +301,34 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                     ativa ? "opacity-100" : "opacity-80 hover:opacity-95"
                   )}
                 >
-                  {/* Área da arte — halo do acento atrás do recorte */}
+                  {/* Área da arte — cenário da classe atrás, recorte na frente */}
                   <span className="relative flex h-28 items-end justify-center overflow-hidden pt-2 sm:h-44 md:h-52">
+                    {arteDaClasse?.fundo ? (
+                      <img
+                        src={arteDaClasse.fundo}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                        decoding="async"
+                        data-camada="cartao"
+                        style={{ objectPosition: posicaoComoCss(arteDaClasse.posicaoFundo) }}
+                        className={cn(
+                          "absolute inset-0 h-full w-full object-cover transition-[filter,opacity] duration-300 motion-reduce:transition-none",
+                          ativa
+                            ? "opacity-95 grayscale-0"
+                            : "opacity-55 grayscale-[0.35] group-hover:opacity-75 group-hover:grayscale-0"
+                        )}
+                      />
+                    ) : null}
+                    {/* Costura do cenário com o corpo do cartão (o recorte some no escuro) */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0"
+                      style={{
+                        background:
+                          "linear-gradient(180deg, rgba(4,4,8,0.10) 0%, rgba(5,5,9,0.42) 56%, rgba(5,5,9,0.94) 100%)",
+                      }}
+                    />
                     <span
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3"
@@ -307,7 +340,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                     />
                     <span
                       className={cn(
-                        "flex h-full w-full items-end justify-center transition-[filter,opacity,transform] duration-300 motion-reduce:transition-none",
+                        "relative flex h-full w-full items-end justify-center transition-[filter,opacity,transform] duration-300 motion-reduce:transition-none",
                         ativa
                           ? "opacity-100 grayscale-0"
                           : "scale-[0.97] opacity-70 grayscale-[0.45] group-hover:opacity-90"

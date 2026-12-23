@@ -17,6 +17,20 @@ function montar(rascunho: RascunhoAgente = criarRascunhoInicial()): string {
   );
 }
 
+/** Fundo do palco (full-bleed, atrás dos cartões) — só da classe em evidência. */
+function fundoDoPalco(html: string): string[] {
+  return [...html.matchAll(/<img[^>]*src="(\/classes\/fundos\/[^"]+)"[^>]*data-camada="palco"/g)].map(
+    (achado) => achado[1]
+  );
+}
+
+/** Fundo dentro de cada cartão, atrás do recorte — um por classe. */
+function fundosDosCartoes(html: string): string[] {
+  return [
+    ...html.matchAll(/<img[^>]*src="(\/classes\/fundos\/[^"]+)"[^>]*data-camada="cartao"/g),
+  ].map((achado) => achado[1]);
+}
+
 describe("palco de classe — renderização", () => {
   it("mostra as três classes ao mesmo tempo, lado a lado", () => {
     const html = montar();
@@ -58,7 +72,7 @@ describe("palco de classe — renderização", () => {
     expect(html).toContain(">20<");
   });
 
-  it("mostra os três recortes e o fundo da classe em evidência", () => {
+  it("mostra os três recortes e o cenário de cada classe atrás deles", () => {
     const html = montar();
 
     // Os recortes das três classes aparecem nos cards.
@@ -71,10 +85,16 @@ describe("palco de classe — renderização", () => {
       "Dois especialistas lado a lado: um pesquisador de jaleco com óculos e uma técnica de jaqueta, fones e celular na mão, em um arquivo de pesquisa."
     );
 
-    // O fundo é o da classe em evidência (Combatente, do rascunho inicial):
-    // trocar de classe troca o cenário, não empilha três cenários.
-    expect(html).toContain('src="/classes/fundos/combatente.jpg"');
-    expect(html).not.toContain('src="/classes/fundos/especialista.jpg"');
+    // Cada cartão leva o próprio cenário, atrás do recorte (como no palco de
+    // Origem): os três convivem, um por cartão.
+    expect(fundosDosCartoes(html)).toEqual([
+      "/classes/fundos/combatente.jpg",
+      "/classes/fundos/especialista.jpg",
+      "/classes/fundos/ocultista.jpg",
+    ]);
+
+    // O fundo full-bleed do palco é só o da classe em evidência.
+    expect(fundoDoPalco(html)).toEqual(["/classes/fundos/combatente.jpg"]);
 
     expect(html).toContain('src="/classes/personagens/ocultista.png"');
     expect(html).toContain(
@@ -82,12 +102,12 @@ describe("palco de classe — renderização", () => {
     );
   });
 
-  it("troca o cenário ao escolher a outra classe com arte", () => {
+  it("troca o cenário full-bleed ao escolher a outra classe", () => {
     const html = montar({ ...criarRascunhoInicial(), classe: "especialista" });
 
-    expect(html).toContain('src="/classes/fundos/especialista.jpg"');
-    expect(html).not.toContain('src="/classes/fundos/combatente.jpg"');
-    // Os recortes continuam nos três cards.
+    expect(fundoDoPalco(html)).toEqual(["/classes/fundos/especialista.jpg"]);
+    // Os cenários dos cartões e os recortes continuam nos três cards.
+    expect(fundosDosCartoes(html)).toHaveLength(3);
     expect(html).toContain('src="/classes/personagens/combatente.png"');
     expect(html).toContain('src="/classes/personagens/especialista.png"');
   });
@@ -95,9 +115,8 @@ describe("palco de classe — renderização", () => {
   it("leva o cenário do Ocultista ao escolhê-lo", () => {
     const html = montar({ ...criarRascunhoInicial(), classe: "ocultista" });
 
-    expect(html).toContain('src="/classes/fundos/ocultista.jpg"');
-    expect(html).not.toContain('src="/classes/fundos/combatente.jpg"');
-    expect(html).not.toContain('src="/classes/fundos/especialista.jpg"');
+    expect(fundoDoPalco(html)).toEqual(["/classes/fundos/ocultista.jpg"]);
+    expect(fundosDosCartoes(html)).toContain("/classes/fundos/ocultista.jpg");
     expect(html).toContain('src="/classes/personagens/ocultista.png"');
   });
 
