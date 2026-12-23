@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // TI é a primeira origem do catálogo ainda sem arte no manifesto.
-    const ti = buscarOrigemPorId("ti")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), ti));
+    // Trabalhador Rural é a primeira origem do catálogo ainda sem arte no manifesto.
+    const trabalhador = buscarOrigemPorId("trabalhador_rural")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), trabalhador));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">TI</span>");
+    expect(html).toContain(">TR</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -384,6 +384,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Investigação e Ocultismo");
     expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
     expect(html).toContain("rgba(133, 168, 162");
+  });
+
+  it("carrega a arte e o histórico do TI", () => {
+    const ti = buscarOrigemPorId("ti")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), ti));
+
+    expect(html).toContain('src="/origens/fundos/ti.jpg"');
+    expect(html).toContain('src="/origens/personagens/ti.webp"');
+    expect(html).toContain("pendrive com cabo na mão");
+    expect(html).toContain("“o cara da T.I.”");
+    expect(html).toContain("Motor de Busca");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Investigação e Tecnologia");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(106, 176, 200");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

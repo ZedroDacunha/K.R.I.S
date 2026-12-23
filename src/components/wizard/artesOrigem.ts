@@ -294,6 +294,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um teórico da conspiração de jaqueta de campo surrada, medidor de campo eletromagnético na mão e caderno cheio de marcadores sob o braço",
   },
+  ti: {
+    fundo: "/origens/fundos/ti.jpg",
+    personagem: "/origens/personagens/ti.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Sala de servidores quase apagada: 1.05 é onde os racks, os três monitores
+    // e a mesa aparecem.
+    brilhoFundo: 1.05,
+    // Azul de tela acesa no escuro — o único azul-céu saturado da série, entre
+    // o índigo do Engenheiro e o teal do Agente de Saúde.
+    acentoRgb: "106, 176, 200",
+    altPersonagem:
+      "Ilustração de um técnico de TI de moletom e óculos, fones no pescoço, pendrive com cabo na mão e notebook aberto sob o braço",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

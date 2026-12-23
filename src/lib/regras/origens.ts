@@ -514,6 +514,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [34, 34],
     referenciaPagina: "p. 21",
     descricaoCurta: "Resolve em cinco minutos o que a equipe inteira não achou em cinco horas.",
+    descricaoLonga:
+      "Programador, engenheiro de software ou simplesmente “o cara da T.I.”, você tem treinamento e experiência para lidar com sistemas informatizados. Seu talento (ou curiosidade exagerada) chamou a atenção da Ordem.",
     pericias: ["investigacao", "tecnologia"],
     escolhaLivrePericias: false,
     poder: {
