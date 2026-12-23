@@ -182,6 +182,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma investigadora de trancas com sobretudo cáqui e luvas de nitrila, saco de evidências na mão e lanterna na outra",
   },
+  lutador: {
+    fundo: "/origens/fundos/lutador.jpg",
+    personagem: "/origens/personagens/lutador.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Ginásio de porão: o ringue, os sacos e o balde só aparecem com a luz
+    // levada acima do neutro — 1.1, sem lavar o cimento frio.
+    brilhoFundo: 1.1,
+    // Couro das luvas penduradas no ombro: vermelho de sangue, mais claro e
+    // mais saturado que o oxblood do Executivo.
+    acentoRgb: "180, 78, 72",
+    altPersonagem:
+      "Ilustração de um lutador de colete jeans sem mangas e mãos enfaixadas, luvas de boxe penduradas no ombro e um curativo no rosto",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

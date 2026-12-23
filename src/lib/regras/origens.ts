@@ -349,6 +349,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [24, 24],
     referenciaPagina: "p. 19",
     descricaoCurta: "Passou tempo suficiente apanhando para saber onde dói mais.",
+    descricaoLonga:
+      "Você pratica uma arte marcial ou esporte de luta, ou cresceu em um bairro perigoso onde aprendeu briga de rua. Já quebrou muitos ossos, tanto seus quanto dos outros. Pode ter conhecido a Ordem após um torneio secreto envolvendo entidades do Outro Lado ou ter sido recrutado pela sua capacidade de luta.",
     pericias: ["luta", "reflexos"],
     escolhaLivrePericias: false,
     poder: {

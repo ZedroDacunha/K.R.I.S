@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Lutador é a primeira origem do catálogo ainda sem arte no manifesto.
-    const lutador = buscarOrigemPorId("lutador")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), lutador));
+    // Mercenário é a primeira origem do catálogo ainda sem arte no manifesto.
+    const mercenario = buscarOrigemPorId("mercenario")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), mercenario));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">LU</span>");
+    expect(html).toContain(">ME</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -264,6 +264,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Investigação e Percepção");
     expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
     expect(html).toContain("rgba(86, 130, 148");
+  });
+
+  it("carrega a arte e o histórico do Lutador", () => {
+    const lutador = buscarOrigemPorId("lutador")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), lutador));
+
+    expect(html).toContain('src="/origens/fundos/lutador.jpg"');
+    expect(html).toContain('src="/origens/personagens/lutador.webp"');
+    expect(html).toContain("luvas de boxe penduradas no ombro");
+    expect(html).toContain("cresceu em um bairro perigoso onde aprendeu briga de rua");
+    expect(html).toContain("Mão Pesada");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Luta e Reflexos");
+    expect(html).toContain("filter:blur(5px) brightness(1.1) saturate(0.85)");
+    expect(html).toContain("rgba(180, 78, 72");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {
