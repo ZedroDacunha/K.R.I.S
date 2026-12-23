@@ -24,10 +24,12 @@ const CLASSES_COM_ARTE = [
     fundo: "/classes/fundos/especialista.jpg",
     personagem: "/classes/personagens/especialista.png",
   },
+  {
+    id: "ocultista",
+    fundo: "/classes/fundos/ocultista.jpg",
+    personagem: "/classes/personagens/ocultista.png",
+  },
 ] as const;
-
-/** Classes que ainda dependem do fallback em CSS (sem nenhum caminho). */
-const CLASSES_SEM_ARTE = ["ocultista"] as const;
 
 /** Caminho absoluto no disco para uma URL pública ("/classes/x.png"). */
 function caminhoNoDisco(url: string): string {
@@ -82,14 +84,17 @@ describe("manifesto de artes das classes", () => {
     }
   });
 
-  it("mantém as classes sem arte no fallback em CSS", () => {
-    for (const id of CLASSES_SEM_ARTE) {
-      const arte = obterArteClasse(id);
-      // Sem caminho declarado o palco não requisita nada: zero 404.
-      expect(arte?.fundo, `${id}: fundo fantasma`).toBeUndefined();
-      expect(arte?.personagem, `${id}: recorte fantasma`).toBeUndefined();
+  it("fecha a série: todas as classes do catálogo têm fundo e recorte", () => {
+    // O fallback em CSS (gradiente + silhueta) continua existindo para classes
+    // futuras, mas hoje nenhuma fica sem arte — e o teste avisa se alguma ficar.
+    for (const classe of CLASSES) {
+      const arte = obterArteClasse(classe.chave);
+      expect(arte?.fundo, `${classe.chave}: sem fundo`).toBeTruthy();
+      expect(arte?.personagem, `${classe.chave}: sem recorte`).toBeTruthy();
       expect(arte?.acentoRgb).toMatch(/^\d{1,3}, \d{1,3}, \d{1,3}$/);
     }
+
+    expect(CLASSES_COM_ARTE).toHaveLength(CLASSES.length);
   });
 
   it("grava os recortes em PNG com canal alfa (RGBA ou cinza+alfa)", () => {

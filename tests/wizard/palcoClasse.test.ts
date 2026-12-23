@@ -58,10 +58,10 @@ describe("palco de classe — renderização", () => {
     expect(html).toContain(">20<");
   });
 
-  it("mostra os dois recortes e o fundo da classe em evidência", () => {
+  it("mostra os três recortes e o fundo da classe em evidência", () => {
     const html = montar();
 
-    // Os recortes das duas classes com arte aparecem nos três cards.
+    // Os recortes das três classes aparecem nos cards.
     expect(html).toContain('src="/classes/personagens/combatente.png"');
     expect(html).toContain(
       "Dois combatentes da Ordem lado a lado: um espadachim de colete e um agente tático com fuzil, em um arsenal subterrâneo."
@@ -76,11 +76,10 @@ describe("palco de classe — renderização", () => {
     expect(html).toContain('src="/classes/fundos/combatente.jpg"');
     expect(html).not.toContain('src="/classes/fundos/especialista.jpg"');
 
-    // Ocultista segue no fallback: silhueta com iniciais e ícone, sem nenhuma
-    // requisição de imagem (zero 404).
-    expect(html).not.toContain("/classes/personagens/ocultista");
-    expect(html).not.toContain("/classes/fundos/ocultista");
-    expect(html).toContain("OC");
+    expect(html).toContain('src="/classes/personagens/ocultista.png"');
+    expect(html).toContain(
+      "Dois ocultistas lado a lado: uma mulher de jaqueta vermelha com a mão erguida e um homem de cabelos grisalhos com um caderno, em um gabinete de estudos ocultos."
+    );
   });
 
   it("troca o cenário ao escolher a outra classe com arte", () => {
@@ -93,11 +92,20 @@ describe("palco de classe — renderização", () => {
     expect(html).toContain('src="/classes/personagens/especialista.png"');
   });
 
+  it("leva o cenário do Ocultista ao escolhê-lo", () => {
+    const html = montar({ ...criarRascunhoInicial(), classe: "ocultista" });
+
+    expect(html).toContain('src="/classes/fundos/ocultista.jpg"');
+    expect(html).not.toContain('src="/classes/fundos/combatente.jpg"');
+    expect(html).not.toContain('src="/classes/fundos/especialista.jpg"');
+    expect(html).toContain('src="/classes/personagens/ocultista.png"');
+  });
+
   it("declara preload do recorte que o palco vai usar", () => {
     const html = montar();
     // O Next injeta o preload da primeira imagem usada pelo palco.
     expect(html).toMatch(
-      /<link rel="preload" as="image" href="\/classes\/(personagens|fundos)\/(combatente|especialista)\.(png|jpg)"/
+      /<link rel="preload" as="image" href="\/classes\/(personagens|fundos)\/(combatente|especialista|ocultista)\.(png|jpg)"/
     );
   });
 

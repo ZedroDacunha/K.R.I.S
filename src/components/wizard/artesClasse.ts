@@ -16,10 +16,13 @@
  * palco cai para o gradiente atmosférico em CSS (matizado pelo `acentoRgb`) e
  * para a silhueta da classe, sem nenhuma requisição de imagem.
  *
- * Estado da série: **Combatente** (arsenal subterrâneo, espadachim + agente
- * tático) e **Especialista** (arquivo de pesquisa, pesquisador de jaleco +
- * técnica com fones) já têm fundo e recorte. Ocultista continua no fallback até
- * a arte dela entrar — basta preencher os dois caminhos aqui.
+ * Estado da série: **fechada (3/3)** — Combatente (arsenal subterrâneo,
+ * espadachim + agente tático), Especialista (arquivo de pesquisa, pesquisador
+ * de jaleco + técnica com fones) e Ocultista (gabinete de estudos ocultos,
+ * mulher de jaqueta vermelha + homem com caderno) têm fundo e recorte.
+ *
+ * O fallback em CSS continua valendo para qualquer classe futura que entrar no
+ * catálogo sem arte: basta omitir os caminhos aqui.
  *
  * Módulo puro: só declara caminhos, cores e nomes. Nenhum acesso ao DOM.
  *
@@ -66,6 +69,10 @@ export const ARTES_CLASSES: Record<IdClasseArte, ArteClasse> = {
     posicaoPersonagem: "object-bottom",
   },
   ocultista: {
+    fundo: "/classes/fundos/ocultista.jpg",
+    personagem: "/classes/personagens/ocultista.png",
+    altPersonagem:
+      "Dois ocultistas lado a lado: uma mulher de jaqueta vermelha com a mão erguida e um homem de cabelos grisalhos com um caderno, em um gabinete de estudos ocultos.",
     acentoRgb: "138, 108, 214", // violeta paranormal
     posicaoFundo: "center center",
     posicaoPersonagem: "object-bottom",
