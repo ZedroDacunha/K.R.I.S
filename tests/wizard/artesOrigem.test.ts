@@ -57,9 +57,9 @@ describe("manifesto de artes das origens", () => {
 
   it("não inventa caminho para origem sem arte (zero 404)", () => {
     // Origem do catálogo ainda sem ilustração: nada é requisitado.
-    expect(obterArteOrigem("desgarrado")).toBeNull();
     expect(obterArteOrigem("policial")).toBeNull();
-    expect(temArteOrigem("desgarrado")).toBe(false);
+    expect(obterArteOrigem("policial")).toBeNull();
+    expect(temArteOrigem("policial")).toBe(false);
 
     // Entradas inválidas também devolvem null, nunca string montada.
     expect(obterArteOrigem("")).toBeNull();
@@ -97,9 +97,9 @@ describe("manifesto de artes das origens", () => {
     expect(acentoRgbDaOrigem("academico")).toBe("214, 158, 76");
     expect(acentoRgbDaOrigem("academico")).toBe(acentoRgbDaOrigem("academico"));
 
-    const reserva = acentoRgbDaOrigem("desgarrado");
+    const reserva = acentoRgbDaOrigem("policial");
     expect(reserva).toMatch(/^\d{1,3}, \d{1,3}, \d{1,3}$/);
-    expect(reserva).toBe(acentoRgbDaOrigem("desgarrado"));
+    expect(reserva).toBe(acentoRgbDaOrigem("policial"));
 
     // Ids diferentes não podem cair todos no mesmo tom.
     const distintos = new Set(ORIGENS_OP_1E.map((origem) => acentoRgbDaOrigem(origem.id)));

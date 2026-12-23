@@ -63,13 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    const desgarrado = buscarOrigemPorId("desgarrado")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), desgarrado));
+    // Policial é a primeira origem do catálogo ainda sem arte no manifesto.
+    const policial = buscarOrigemPorId("policial")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), policial));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">DE</span>");
+    expect(html).toContain(">PO</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -111,12 +112,218 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("Vislumbres do Passado");
   });
 
+  it("carrega a arte e o histórico do Amnésico", () => {
+    const amnesico = buscarOrigemPorId("amnesico")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), amnesico));
+
+    expect(html).toContain('src="/origens/fundos/amnesico.jpg"');
+    expect(html).toContain('src="/origens/personagens/amnesico.webp"');
+    expect(html).toContain("crachá pendurado no pescoço");
+    expect(html).toContain("hoje a Ordem é a única família que conhece");
+    // Mecânica não entra no parágrafo: perícias e poder já têm bloco próprio.
+    expect(html).not.toContain("Duas à escolha do mestre");
+    expect(html).toContain("filter:blur(5px) brightness(0.95) saturate(0.85)");
+  });
+
   it("lista o impacto automático da origem para o jogador", () => {
     const policial = buscarOrigemPorId("policial")!;
     const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), policial));
 
     expect(html).toContain("Patrulha");
     expect(html).toContain("+2 Defesa");
+  });
+
+  it("carrega a arte e o histórico do Artista", () => {
+    const artista = buscarOrigemPorId("artista")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), artista));
+
+    expect(html).toContain('src="/origens/fundos/artista.jpg"');
+    expect(html).toContain('src="/origens/personagens/artista.webp"');
+    expect(html).toContain("câmera analógica pendurada a tiracolo");
+    expect(html).toContain("a Ordem sabe que tem um lado mais sombrio");
+    expect(html).toContain("Magnum Opus");
+    expect(html).toContain("filter:blur(5px) brightness(0.9) saturate(0.85)");
+  });
+
+  it("carrega a arte e o histórico do Atleta", () => {
+    const atleta = buscarOrigemPorId("atleta")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), atleta));
+
+    expect(html).toContain('src="/origens/fundos/atleta.jpg"');
+    expect(html).toContain('src="/origens/personagens/atleta.webp"');
+    expect(html).toContain("mão enfaixada");
+    expect(html).toContain("algum evento relacionado ao Outro Lado");
+    expect(html).toContain("110%");
+    // Ginásio escuro: o manifesto levanta a luz até 1.0.
+    expect(html).toContain("filter:blur(5px) brightness(1) saturate(0.85)");
+  });
+
+  it("carrega a arte e o histórico do Chef", () => {
+    const chef = buscarOrigemPorId("chef")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), chef));
+
+    expect(html).toContain('src="/origens/fundos/chef.jpg"');
+    expect(html).toContain('src="/origens/personagens/chef.webp"');
+    expect(html).toContain("concha na mão");
+    expect(html).toContain("os outros agentes adoram quando você vai para a missão");
+    expect(html).toContain("Ingrediente Secreto");
+    expect(html).toContain("Cozinheiro");
+    expect(html).toContain("filter:blur(5px) brightness(0.85) saturate(0.85)");
+  });
+
+  it("carrega a arte e o histórico do Criminoso", () => {
+    const criminoso = buscarOrigemPorId("criminoso")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), criminoso));
+
+    expect(html).toContain('src="/origens/fundos/criminoso.jpg"');
+    expect(html).toContain('src="/origens/personagens/criminoso.webp"');
+    expect(html).toContain("estojo de gazuas");
+    expect(html).toContain("recrutar seus talentos");
+    expect(html).toContain("O Crime Compensa");
+    expect(html).toContain("filter:blur(5px) brightness(0.9) saturate(0.85)");
+  });
+
+  it("carrega a arte e o histórico do Cultista Arrependido", () => {
+    const cultista = buscarOrigemPorId("cultista_arrependido")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), cultista));
+
+    expect(html).toContain('src="/origens/fundos/cultista_arrependido.jpg"');
+    expect(html).toContain('src="/origens/personagens/cultista_arrependido.webp"');
+    expect(html).toContain("xale vinho");
+    expect(html).toContain("carregue para sempre traços de sua vida pregressa");
+    expect(html).toContain("Traços do Outro Lado");
+    // O bônus negativo (metade da Sanidade) precisa aparecer no palco.
+    expect(html).toMatch(/Sanidade/);
+    expect(html).toContain("filter:blur(5px) brightness(1) saturate(0.85)");
+  });
+
+  it("carrega a arte e o histórico do Desgarrado", () => {
+    const desgarrado = buscarOrigemPorId("desgarrado")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), desgarrado));
+
+    expect(html).toContain('src="/origens/fundos/desgarrado.jpg"');
+    expect(html).toContain('src="/origens/personagens/desgarrado.webp"');
+    expect(html).toContain("lamparina de querosene");
+    expect(html).toContain("a vida sem os confortos modernos o deixou mais forte");
+    expect(html).toContain("Calejado");
+    expect(html).toContain("filter:blur(5px) brightness(0.9) saturate(0.85)");
+  });
+
+  it("carrega a arte e o histórico do Engenheiro", () => {
+    const engenheiro = buscarOrigemPorId("engenheiro")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), engenheiro));
+
+    expect(html).toContain('src="/origens/fundos/engenheiro.jpg"');
+    expect(html).toContain('src="/origens/personagens/engenheiro.webp"');
+    expect(html).toContain("chave de fenda na mão");
+    expect(html).toContain("inventor de garagem");
+    expect(html).toContain("Ferramenta Favorita");
+    expect(html).toContain("filter:blur(5px) brightness(0.85) saturate(0.85)");
+  });
+
+  it("carrega a arte e o histórico do Executivo", () => {
+    const executivo = buscarOrigemPorId("executivo")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), executivo));
+
+    expect(html).toContain('src="/origens/fundos/executivo.jpg"');
+    expect(html).toContain('src="/origens/personagens/executivo.webp"');
+    expect(html).toContain("gravata vinho");
+    expect(html).toContain("Talvez toda a corporação fosse fachada para um culto");
+    // Mecânica não entra no parágrafo: perícias e poder já têm bloco próprio.
+    expect(html).not.toContain("Diplomacia e Profissão");
+    expect(html).toContain("Processo Otimizado");
+    // Única origem da série com fundo levantado acima do neutro.
+    expect(html).toContain("filter:blur(5px) brightness(1.25) saturate(0.85)");
+    expect(html).toContain("rgba(158, 72, 76");
+  });
+
+  it("carrega a arte e o histórico da Magnata", () => {
+    const magnata = buscarOrigemPorId("magnata")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), magnata));
+
+    expect(html).toContain('src="/origens/fundos/magnata.jpg"');
+    expect(html).toContain('src="/origens/personagens/magnata.webp"');
+    expect(html).toContain("luvas e chaves na mão");
+    expect(html).toContain("herdeiro de uma família antiga ligada ao oculto");
+    expect(html).toContain("Patrocinador da Ordem");
+    // Segunda origem com fundo acima do neutro, e a mais clara da série.
+    expect(html).toContain("filter:blur(5px) brightness(1.3) saturate(0.85)");
+    expect(html).toContain("rgba(226, 198, 146");
+  });
+
+  it("carrega a arte e o histórico do Investigador", () => {
+    const investigador = buscarOrigemPorId("investigador")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), investigador));
+
+    expect(html).toContain('src="/origens/fundos/investigador.jpg"');
+    expect(html).toContain('src="/origens/personagens/investigador.webp"');
+    expect(html).toContain("luvas de nitrila");
+    expect(html).toContain("como um perito forense ou policial federal");
+    expect(html).toContain("Faro para Pistas");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Investigação e Percepção");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(86, 130, 148");
+  });
+
+  it("carrega a arte e o histórico do Lutador", () => {
+    const lutador = buscarOrigemPorId("lutador")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), lutador));
+
+    expect(html).toContain('src="/origens/fundos/lutador.jpg"');
+    expect(html).toContain('src="/origens/personagens/lutador.webp"');
+    expect(html).toContain("luvas de boxe penduradas no ombro");
+    expect(html).toContain("cresceu em um bairro perigoso onde aprendeu briga de rua");
+    expect(html).toContain("Mão Pesada");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Luta e Reflexos");
+    expect(html).toContain("filter:blur(5px) brightness(1.1) saturate(0.85)");
+    expect(html).toContain("rgba(180, 78, 72");
+  });
+
+  it("carrega a arte e o histórico do Mercenário", () => {
+    const mercenario = buscarOrigemPorId("mercenario")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), mercenario));
+
+    expect(html).toContain('src="/origens/fundos/mercenario.jpg"');
+    expect(html).toContain('src="/origens/personagens/mercenario.webp"');
+    expect(html).toContain("fuzil atravessado no peito");
+    expect(html).toContain("soldado de aluguel");
+    expect(html).toContain("Posição de Combate");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Iniciativa e Intimidação");
+    expect(html).toContain("filter:blur(5px) brightness(1.1) saturate(0.85)");
+    expect(html).toContain("rgba(124, 132, 86");
+  });
+
+  it("carrega a arte e o histórico do Militar", () => {
+    const militar = buscarOrigemPorId("militar")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), militar));
+
+    expect(html).toContain('src="/origens/fundos/militar.jpg"');
+    expect(html).toContain('src="/origens/personagens/militar.webp"');
+    expect(html).toContain("protetor auricular no pescoço");
+    expect(html).toContain("Acostumado a obedecer ordens e partir em missões");
+    expect(html).toContain("Para Bellum");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Pontaria e Tática");
+    expect(html).toContain("filter:blur(5px) brightness(1) saturate(0.85)");
+    expect(html).toContain("rgba(176, 200, 190");
+  });
+
+  it("carrega a arte e o histórico do Operário", () => {
+    const operario = buscarOrigemPorId("operario")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), operario));
+
+    expect(html).toContain('src="/origens/fundos/operario.jpg"');
+    expect(html).toContain('src="/origens/personagens/operario.webp"');
+    expect(html).toContain("capacete amarelo na mão");
+    expect(html).toContain("foi confrontada de alguma forma pelo paranormal");
+    expect(html).toContain("Ferramenta de Trabalho");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Fortitude e Profissão");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(220, 186, 62");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

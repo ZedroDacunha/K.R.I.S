@@ -245,9 +245,12 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
     });
   }, [origem.id, rascunho.nex, rascunho.classe, rascunho.atributos]);
 
-  const periciasDoCatalogo = origem.pericias.map(
-    (chave) => PERICIAS.find((pericia) => pericia.chave === chave)?.nome ?? chave
-  );
+  // A especialização entra junto do nome ("Profissão (Cozinheiro)"), como no material.
+  const periciasDoCatalogo = origem.pericias.map((chave) => {
+    const nome = PERICIAS.find((pericia) => pericia.chave === chave)?.nome ?? chave;
+    const detalhe = origem.detalhePericias?.[chave];
+    return detalhe ? `${nome} (${detalhe})` : nome;
+  });
   const selecionada = rascunho.origemId === origem.id;
 
   useEffect(() => {

@@ -168,6 +168,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [11, 11],
     referenciaPagina: "p. 16",
     descricaoCurta: "Acordou sem passado e com duas habilidades que ninguém explica.",
+    descricaoLonga:
+      "Você perdeu a maior parte da memória. Sabe apenas o próprio nome, ou nem isso. Sua amnésia pode ser resultado de um trauma paranormal ou mesmo de um ritual. Talvez você tenha sido vítima de cultistas? Talvez você tenha sido um cultista? Seja como for, hoje a Ordem é a única família que conhece. Quem sabe, cumprindo missões, você descubra algo sobre seu passado.",
     pericias: [],
     escolhaLivrePericias: true,
     poder: {
@@ -184,6 +186,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [12, 13],
     referenciaPagina: "p. 17",
     descricaoCurta: "Transforma o que viu em obra — e a obra em reputação.",
+    descricaoLonga:
+      "Você era um ator, músico, escritor, dançarino, influenciador… Seu trabalho pode ter sido inspirado por uma experiência paranormal do passado e o que o público acha que é pura criatividade, a Ordem sabe que tem um lado mais sombrio.",
     pericias: ["artes", "enganacao"],
     escolhaLivrePericias: false,
     poder: {
@@ -200,6 +204,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [14, 15],
     referenciaPagina: "p. 17",
     descricaoCurta: "Treinou o corpo até ele obedecer antes da cabeça pensar.",
+    descricaoLonga:
+      "Você competia em um esporte individual ou coletivo, como natação ou futebol. Seu desempenho pode ser fruto de uma influência paranormal que nem mesmo você conhecia ou você pode ter se envolvido em algum evento relacionado ao Outro Lado em uma de suas competições.",
     pericias: ["acrobacia", "atletismo"],
     escolhaLivrePericias: false,
     poder: {
@@ -217,6 +223,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [16, 16],
     referenciaPagina: "p. 17",
     descricaoCurta: "Sabe que moral também se cozinha — e que ninguém esquece uma boa refeição.",
+    descricaoLonga:
+      "Você é um cozinheiro amador ou profissional. Talvez trabalhasse em um restaurante, talvez simplesmente gostasse de cozinhar para a família e amigos. Como sua comida fez com que você se envolvesse com o paranormal? Ninguém sabe. Mas os outros agentes adoram quando você vai para a missão!",
     pericias: ["fortitude", "profissao"],
     detalhePericias: { profissao: "Cozinheiro" },
     escolhaLivrePericias: false,
@@ -233,6 +241,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [17, 17],
     referenciaPagina: "p. 17–18",
     descricaoCurta: "Conhece o valor de uma porta destrancada e o custo de ser visto.",
+    descricaoLonga:
+      "Você vivia uma vida fora da lei, seja como mero batedor de carteiras, seja como membro de uma facção criminosa. Em algum momento, você se envolveu em um assunto da Ordem — talvez tenha roubado um item amaldiçoado? A organização, por sua vez, achou melhor recrutar seus talentos do que ter você como um estorvo.",
     pericias: ["crime", "furtividade"],
     escolhaLivrePericias: false,
     poder: {
@@ -248,6 +258,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [18, 18],
     referenciaPagina: "p. 18",
     descricaoCurta: "Saiu do círculo levando um pedaço do Outro Lado na memória.",
+    descricaoLonga:
+      "Você fez parte de um culto paranormal. Talvez fossem ignorantes iludidos, que acreditavam estar contatando entidades benevolentes. Talvez soubessem exatamente o que estavam fazendo. Seja como for, algo abriu seus olhos e agora você luta pelo lado certo — embora carregue para sempre traços de sua vida pregressa. Outros membros da Ordem podem desconfiar de sua conversão e você sabe que precisará se esforçar para conquistar a confiança de todos.",
     pericias: ["ocultismo", "religiao"],
     escolhaLivrePericias: false,
     poder: {
@@ -264,6 +276,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [19, 19],
     referenciaPagina: "p. 18",
     descricaoCurta: "Cresceu longe de qualquer conforto e aprendeu a aguentar calado.",
+    descricaoLonga:
+      "Você não vivia de acordo com as normas da sociedade. Podia ser um eremita, uma pessoa em situação de rua ou simplesmente alguém que descobriu o paranormal e abandonou sua rotina — sabendo o quão frágil era a existência humana, não conseguia simplesmente continuar indo para o trabalho todo dia. De qualquer forma, a vida sem os confortos modernos o deixou mais forte.",
     pericias: ["fortitude", "sobrevivencia"],
     escolhaLivrePericias: false,
     poder: {
@@ -280,6 +294,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [20, 20],
     referenciaPagina: "p. 18",
     descricaoCurta: "Resolve problema com o que tem na mão — e sabe exatamente o que tem.",
+    descricaoLonga:
+      "Enquanto os acadêmicos estão preocupados com teorias, você coloca a mão na massa, seja como engenheiro profissional, seja como inventor de garagem. Provavelmente você criou algum dispositivo paranormal que chamou a atenção da Ordem.",
     pericias: ["profissao", "tecnologia"],
     escolhaLivrePericias: false,
     poder: {
@@ -295,6 +311,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [21, 21],
     referenciaPagina: "p. 18",
     descricaoCurta: "Fechou contratos piores que monstros e nunca perdeu o tom de voz.",
+    descricaoLonga:
+      "Você possuía um trabalho de escritório em uma grande empresa, banco ou corporação. Era um administrador, advogado, contador ou de qualquer outra profissão que lida com papelada e burocracia. Sua vida era bastante normal, até que você descobriu algo que não devia. Talvez o sucesso da empresa residisse em um ritual? Talvez toda a corporação fosse fachada para um culto e o presidente, um líder cultista envolvido com entidades paranormais? Após essa descoberta, você foi recrutado pela Ordem e trocou seu trabalho de escritório por missões de campo — hoje, sua vida é tudo, menos normal.",
     pericias: ["diplomacia", "profissao"],
     escolhaLivrePericias: false,
     poder: {
@@ -312,6 +330,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [22, 23],
     referenciaPagina: "p. 19",
     descricaoCurta: "Aprendeu que detalhe pequeno é onde a história sempre racha.",
+    descricaoLonga:
+      "Você era um investigador do governo, como um perito forense ou policial federal, ou privado, como um detetive particular. Pode ter tido contato com o paranormal em algum caso ou ter sido recrutado pela Ordem por suas habilidades de resolução de mistérios.",
     pericias: ["investigacao", "percepcao"],
     escolhaLivrePericias: false,
     poder: {
@@ -329,6 +349,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [24, 24],
     referenciaPagina: "p. 19",
     descricaoCurta: "Passou tempo suficiente apanhando para saber onde dói mais.",
+    descricaoLonga:
+      "Você pratica uma arte marcial ou esporte de luta, ou cresceu em um bairro perigoso onde aprendeu briga de rua. Já quebrou muitos ossos, tanto seus quanto dos outros. Pode ter conhecido a Ordem após um torneio secreto envolvendo entidades do Outro Lado ou ter sido recrutado pela sua capacidade de luta.",
     pericias: ["luta", "reflexos"],
     escolhaLivrePericias: false,
     poder: {
@@ -345,6 +367,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [25, 25],
     referenciaPagina: "p. 19",
     descricaoCurta: "Compra o silêncio e a pressa de quem precisa — quase sempre com desconto.",
+    descricaoLonga:
+      "Você possui muito dinheiro ou patrimônio. Pode ser o herdeiro de uma família antiga ligada ao oculto, ter criado e vendido uma empresa e decidido usar sua riqueza para uma causa maior, ou ter ganho uma loteria após inadvertidamente escolher números amaldiçoados que formavam um ritual.",
     pericias: ["diplomacia", "pilotagem"],
     escolhaLivrePericias: false,
     poder: {
@@ -361,6 +385,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [26, 26],
     referenciaPagina: "p. 20",
     descricaoCurta: "Já entrou em fogo cruzado por dinheiro e saiu por instinto.",
+    descricaoLonga:
+      "Você é um soldado de aluguel, que trabalha sozinho ou como parte de alguma organização que vende serviços militares. Escoltas e assassinatos fizeram parte de sua rotina por tempo o suficiente para você se envolver em alguma situação com o paranormal.",
     pericias: ["iniciativa", "intimidacao"],
     escolhaLivrePericias: false,
     poder: {
@@ -377,6 +403,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [27, 27],
     referenciaPagina: "p. 20",
     descricaoCurta: "Disciplina, cadência de tiro e a certeza de que piorar é possível.",
+    descricaoLonga:
+      "Você serviu em uma força militar, como o exército ou a marinha. Passou muito tempo treinando com armas de fogo, até se tornar um perito no uso delas. Acostumado a obedecer ordens e partir em missões, está em casa na Ordo Realitas. O inimigo é diferente, mas um tiro bem dado continua resolvendo o problema.",
     pericias: ["pontaria", "tatica"],
     escolhaLivrePericias: false,
     poder: {
@@ -393,6 +421,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [28, 28],
     referenciaPagina: "p. 20",
     descricaoCurta: "Conhece o peso das ferramentas e o barulho certo de cada máquina.",
+    descricaoLonga:
+      "Pedreiro, industriário, operador de máquinas em uma fábrica… Você passou uma parte de sua vida em um emprego braçal, desempenhando atividades práticas que lhe deram uma visão pragmática do mundo. Sua rotina mundana, entretanto, foi confrontada de alguma forma pelo paranormal, e você não consegue mais esquecer tudo que viu sobre os mistérios do mundo.",
     pericias: ["fortitude", "profissao"],
     escolhaLivrePericias: false,
     poder: {

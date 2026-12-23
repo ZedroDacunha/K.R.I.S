@@ -78,6 +78,202 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma agente de saúde de scrub verde-cirúrgico e colete tático, estetoscópio no pescoço, lanterna e bolsa de atendimento na mão",
   },
+  amnesico: {
+    fundo: "/origens/fundos/amnesico.jpg",
+    personagem: "/origens/personagens/amnesico.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Rua noturna quase toda em sombra: sem subir a luz, o beco e a escada de incêndio somem.
+    brilhoFundo: 0.95,
+    // Violeta frio da neblina no fim da rua.
+    acentoRgb: "150, 136, 196",
+    altPersonagem:
+      "Ilustração de um jovem de sobretudo puído e moletom, crachá pendurado no pescoço e papéis amassados na mão",
+  },
+  atleta: {
+    fundo: "/origens/fundos/atleta.jpg",
+    personagem: "/origens/personagens/atleta.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Ginásio fechado, azul-aço e quase sem luz: 1.0 é o mínimo para a pista e o banco aparecerem.
+    brilhoFundo: 1,
+    // Azul-aço do concreto das arquibancadas.
+    acentoRgb: "118, 150, 172",
+    altPersonagem:
+      "Ilustração de uma atleta de jaqueta esportiva e mão enfaixada, com garrafa e toalha na bolsa a tiracolo",
+  },
+  chef: {
+    fundo: "/origens/fundos/chef.jpg",
+    personagem: "/origens/personagens/chef.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Cozinha industrial em fim de turno: 0.85 mantém o fogão e as prateleiras legíveis.
+    brilhoFundo: 0.85,
+    // Ocre do avental do retrato e da luz pendurada.
+    acentoRgb: "176, 152, 108",
+    altPersonagem:
+      "Ilustração de um chef de avental gasto e dólmã escuro, concha na mão e vidrinho de tempero na outra",
+  },
+  criminoso: {
+    fundo: "/origens/fundos/criminoso.jpg",
+    personagem: "/origens/personagens/criminoso.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Depósito sem janela decente: 0.9 para as prateleiras e o cofre não virarem mancha.
+    brilhoFundo: 0.9,
+    // Verde-musgo frio do muro e das lonas do depósito.
+    acentoRgb: "150, 176, 118",
+    altPersonagem:
+      "Ilustração de uma ladra de jaqueta de couro e luva sem dedos, bússola na mão e estojo de gazuas no bolso",
+  },
+  engenheiro: {
+    fundo: "/origens/fundos/engenheiro.jpg",
+    personagem: "/origens/personagens/engenheiro.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Oficina bem iluminada na bancada e escura nas bordas: 0.85 equilibra.
+    brilhoFundo: 0.85,
+    // Azul de planta baixa, o rolo de projeto sobre a bancada.
+    acentoRgb: "96, 124, 190",
+    altPersonagem:
+      "Ilustração de uma engenheira de óculos de proteção na testa e avental de couro, chave de fenda na mão e um dispositivo paranormal na outra",
+  },
+  executivo: {
+    fundo: "/origens/fundos/executivo.jpg",
+    personagem: "/origens/personagens/executivo.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Escritório noturno já desenhado no escuro: a vidraça, os arquivos e a
+    // mesa somem abaixo de 1. Primeira origem da série acima de 1 — 1.25 é o
+    // ponto onde a sala volta a ter contorno sem estourar o abajur.
+    brilhoFundo: 1.25,
+    // Oxblood da gravata do retrato: o único vermelho fechado da série (o
+    // vinho do Artista é rosado, a brasa do Desgarrado é laranja).
+    acentoRgb: "158, 72, 76",
+    altPersonagem:
+      "Ilustração de um executivo de óculos ajeitando a gravata vinho, terno cinza escuro e pasta de papelão cheia de documentos sob o braço",
+  },
+  magnata: {
+    fundo: "/origens/fundos/magnata.jpg",
+    personagem: "/origens/personagens/magnata.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Salão de madeira escura com abajur e lareira: a arte é desenhada no
+    // escuro (luma 54). 1.3 é onde a redoma com o d20, os quadros e a lareira
+    // aparecem sem apagar a penumbra de mansão antiga.
+    brilhoFundo: 1.3,
+    // Champanhe das molduras douradas, do relógio e da calota do abajur — o
+    // único tom claro da série, contra o âmbar alaranjado do Acadêmico.
+    acentoRgb: "226, 198, 146",
+    altPersonagem:
+      "Ilustração de uma magnata de cabelo grisalho preso e colete vinho sob casaco longo cinza, luvas e chaves na mão, bolsa de couro a tiracolo",
+  },
+  investigador: {
+    fundo: "/origens/fundos/investigador.jpg",
+    personagem: "/origens/personagens/investigador.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Delegacia de porão com abajur de mesa: a luz morre fora do círculo da
+    // lâmpada. 1.05 é onde o mural de cortiça com as fotos aparece.
+    brilhoFundo: 1.05,
+    // Azul de luva de nitrila e da chuva na vidraça — petróleo, mais escuro
+    // que o aço do Atleta e mais frio que o índigo do Engenheiro.
+    acentoRgb: "86, 130, 148",
+    altPersonagem:
+      "Ilustração de uma investigadora de trancas com sobretudo cáqui e luvas de nitrila, saco de evidências na mão e lanterna na outra",
+  },
+  lutador: {
+    fundo: "/origens/fundos/lutador.jpg",
+    personagem: "/origens/personagens/lutador.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Ginásio de porão: o ringue, os sacos e o balde só aparecem com a luz
+    // levada acima do neutro — 1.1, sem lavar o cimento frio.
+    brilhoFundo: 1.1,
+    // Couro das luvas penduradas no ombro: vermelho de sangue, mais claro e
+    // mais saturado que o oxblood do Executivo.
+    acentoRgb: "180, 78, 72",
+    altPersonagem:
+      "Ilustração de um lutador de colete jeans sem mangas e mãos enfaixadas, luvas de boxe penduradas no ombro e um curativo no rosto",
+  },
+  mercenario: {
+    fundo: "/origens/fundos/mercenario.jpg",
+    personagem: "/origens/personagens/mercenario.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Garagem-depósito com lâmpada industrial e chuva no portão: 1.1 é onde o
+    // painel de ferramentas, os engradados e a bancada aparecem.
+    brilhoFundo: 1.1,
+    // Verde-oliva do colete tático e dos engradados — mais escuro e mais sujo
+    // que o verde-musgo do Criminoso.
+    acentoRgb: "124, 132, 86",
+    altPersonagem:
+      "Ilustração de um mercenário de barba e colete tático oliva, fuzil atravessado no peito e rádio no ombro",
+  },
+  militar: {
+    fundo: "/origens/fundos/militar.jpg",
+    personagem: "/origens/personagens/militar.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Estande de tiro interno com lâmpadas frias: 1.0 mantém o reflexo da
+    // vidraça e a mesa de mapas legíveis sem lavar o cimento claro.
+    brilhoFundo: 1,
+    // Luz fria dos tubos fluorescentes do estande — o tom claro e gélido da
+    // série, oposto ao champanhe quente da Magnata.
+    acentoRgb: "176, 200, 190",
+    altPersonagem:
+      "Ilustração de uma militar de farda verde-oliva e protetor auricular no pescoço, fuzil com luneta apoiado no ombro e luva tática",
+  },
+  operario: {
+    fundo: "/origens/fundos/operario.jpg",
+    personagem: "/origens/personagens/operario.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Obra parada: 1.05 é o mínimo para a parede de tijolo, o buraco no muro e
+    // os sacos de cimento saírem da sombra.
+    brilhoFundo: 1.05,
+    // Amarelo de capacete de obra — mais limpo e mais frio que o âmbar
+    // alaranjado do Acadêmico.
+    acentoRgb: "220, 186, 62",
+    altPersonagem:
+      "Ilustração de um operário de bigode e camisa azul de trabalho, marreta apoiada no ombro, máscara de poeira no peito e capacete amarelo na mão",
+  },
+  desgarrado: {
+    fundo: "/origens/fundos/desgarrado.jpg",
+    personagem: "/origens/personagens/desgarrado.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Viaduto em fim de tarde: 0.9 para o abrigo de lona e a fogueira aparecerem.
+    brilhoFundo: 0.9,
+    // Brasa do tonel aceso debaixo do viaduto.
+    acentoRgb: "194, 122, 74",
+    altPersonagem:
+      "Ilustração de um homem de gorro e casaco de campo remendado, lamparina de querosene na mão e caneca pendurada no peito",
+  },
+  cultista_arrependido: {
+    fundo: "/origens/fundos/cultista_arrependido.jpg",
+    personagem: "/origens/personagens/cultista_arrependido.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Cripta de pedra com vela: 1.0 para os arcos e a janela não virarem borrão.
+    brilhoFundo: 1,
+    // Roxo profundo do Outro Lado, irmão do violeta pálido do Amnésico.
+    acentoRgb: "126, 96, 170",
+    altPersonagem:
+      "Ilustração de uma ex-cultista de casaco de campo e xale vinho, cruz no peito, livro encadernado e terço na mão",
+  },
+  artista: {
+    fundo: "/origens/fundos/artista.jpg",
+    personagem: "/origens/personagens/artista.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Camarim de teatro, luz de bastidor: sem subir um pouco, o piano e o biombo somem.
+    brilhoFundo: 0.9,
+    // Vinho da cortina do palco e da camisa no retrato.
+    acentoRgb: "168, 96, 110",
+    altPersonagem:
+      "Ilustração de um artista de blazer escuro e camisa vinho, caderno de couro e câmera analógica pendurada a tiracolo",
+  },
 };
 
 /**
