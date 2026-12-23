@@ -18,6 +18,7 @@ import { fichaSchema } from "@/schemas/ficha";
 import type { Ficha } from "@/schemas/ficha";
 
 import { obterBancoLocal } from "./indice";
+import { registrarLapide } from "./lapides";
 
 // ---------------------------------------------------------------------------
 // Utilidades internas
@@ -149,9 +150,37 @@ export async function duplicarFicha(id: string): Promise<Ficha> {
   return salvarFicha(copia);
 }
 
-/** Remove uma ficha do banco local. Não lança erro se o `id` não existir. */
+/**
+ * Remove uma ficha do banco local **e registra a lápide** que impede a cópia da
+ * nuvem de voltar.
+ *
+ * Sem a lápide, a sincronização seguinte via a ficha só em `public.agentes` e
+ * baixava de novo — a ficha excluída "ressuscitava" a cada recarregamento.
+ *
+ * Não lança erro se o `id` não existir localmente: a lápide é gravada mesmo
+ * assim, porque a cópia pode estar apenas na nuvem.
+ */
 export async function excluirFicha(id: string): Promise<void> {
-  await obterBancoLocal().fichas.delete(id);
+  const banco = obterBancoLocal();
+
+  const ficha = await banco.fichas.get(id).catch(() => undefined);
+  const donos: DonosLocaisGravados = await carregarDonosLocais().catch(() => ({
+    ultimoDono: null,
+    porFicha: {},
+  }));
+
+  await banco.fichas.delete(id);
+
+  await registrarLapide({
+    fichaId: id,
+    excluidaEm: criarInstanteAgora(),
+    dono: donos.porFicha[id] ?? donos.ultimoDono,
+    nome: ficha?.nome ?? null,
+    aplicadaEm: null,
+  });
+
+  // A associação "ficha → conta" perde a utilidade depois da exclusão.
+  await banco.preferencias.delete(`${PREFIXO_DONO_FICHA}${id}`);
 }
 
 // ---------------------------------------------------------------------------

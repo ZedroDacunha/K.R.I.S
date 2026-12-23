@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   compararAtualizadoEm,
+  DIAS_RETENCAO_LAPIDE,
   filtrarFichasParaEnvio,
+  filtrarLapidesDoDono,
+  lapideVencida,
   planejarMesclagem,
   validarFichaDaNuvem,
 } from "@/lib/supabase/mesclagem";
+import type { LapideFicha } from "@/lib/supabase/mesclagem";
 import { criarExemploFichaPadrao } from "@/schemas/ficha";
 import type { Ficha } from "@/schemas/ficha";
 
@@ -16,6 +20,21 @@ function ficha(id: string, atualizadoEm: string, nome = "Agente de Teste"): Fich
 
 const ANTIGA = "2026-12-01T10:00:00.000Z";
 const NOVA = "2026-12-19T10:00:00.000Z";
+
+/** Lápide de exclusão com id, instante e (opcionalmente) dono/aplicação. */
+function lapide(
+  fichaId: string,
+  excluidaEm: string,
+  extras: Partial<Pick<LapideFicha, "dono" | "nome" | "aplicadaEm">> = {}
+): LapideFicha {
+  return {
+    fichaId,
+    excluidaEm,
+    dono: extras.dono ?? null,
+    nome: extras.nome ?? "Agente de Teste",
+    aplicadaEm: extras.aplicadaEm ?? null,
+  };
+}
 
 describe("compararAtualizadoEm", () => {
   it("indica qual instante ISO é mais recente", () => {
@@ -191,5 +210,87 @@ describe("filtrarFichasParaEnvio", () => {
 
     expect(filtro.enviar).toEqual([]);
     expect(filtro.ignoradas.map((item) => item.id)).toEqual(["ambigua"]);
+  });
+});
+
+describe("planejarMesclagem com lápides de exclusão", () => {
+  it("não baixa de volta a ficha excluída e manda removê-la da nuvem", () => {
+    const plano = planejarMesclagem([], [ficha("apagada", ANTIGA)], [lapide("apagada", NOVA)]);
+
+    expect(plano.baixar).toEqual([]);
+    expect(plano.enviar).toEqual([]);
+    expect(plano.excluirNaNuvem.map((item) => item.fichaId)).toEqual(["apagada"]);
+    expect(plano.lapidesSuperadas).toEqual([]);
+  });
+
+  it("a exclusão vence quando a nuvem tem a mesma versão de antes", () => {
+    const plano = planejarMesclagem([], [ficha("apagada", NOVA)], [lapide("apagada", NOVA)]);
+
+    expect(plano.baixar).toEqual([]);
+    expect(plano.excluirNaNuvem.map((item) => item.fichaId)).toEqual(["apagada"]);
+  });
+
+  it("não reenvia para a nuvem a cópia local de uma ficha marcada como excluída", () => {
+    const plano = planejarMesclagem([ficha("apagada", ANTIGA)], [], [lapide("apagada", NOVA)]);
+
+    expect(plano.enviar).toEqual([]);
+    expect(plano.baixar).toEqual([]);
+  });
+
+  it("ressuscita a ficha editada em outro aparelho depois da exclusão", () => {
+    const plano = planejarMesclagem([], [ficha("editada", NOVA)], [lapide("editada", ANTIGA)]);
+
+    expect(plano.baixar.map((item) => item.id)).toEqual(["editada"]);
+    expect(plano.excluirNaNuvem).toEqual([]);
+    expect(plano.lapidesSuperadas).toEqual(["editada"]);
+  });
+
+  it("não mexe em fichas sem lápide", () => {
+    const plano = planejarMesclagem([], [ficha("viva", NOVA)], [lapide("outra", NOVA)]);
+
+    expect(plano.baixar.map((item) => item.id)).toEqual(["viva"]);
+    expect(plano.excluirNaNuvem).toEqual([]);
+  });
+
+  it("ignora lápide sem identificador em vez de derrubar o plano", () => {
+    const plano = planejarMesclagem([], [], [lapide("   ", NOVA)]);
+
+    expect(plano.erros.length).toBe(1);
+    expect(plano.excluirNaNuvem).toEqual([]);
+  });
+});
+
+describe("lapideVencida", () => {
+  const AGORA = "2026-12-19T12:00:00.000Z";
+
+  it("nunca vence enquanto não foi aplicada na nuvem", () => {
+    expect(lapideVencida(lapide("x", ANTIGA), AGORA)).toBe(false);
+  });
+
+  it("não vence antes do prazo de retenção", () => {
+    expect(lapideVencida(lapide("x", ANTIGA, { aplicadaEm: NOVA }), AGORA)).toBe(false);
+  });
+
+  it("vence depois do prazo de retenção", () => {
+    const aplicada = new Date(Date.parse(AGORA) - (DIAS_RETENCAO_LAPIDE + 1) * 86_400_000).toISOString();
+    expect(lapideVencida(lapide("x", ANTIGA, { aplicadaEm: aplicada }), AGORA)).toBe(true);
+  });
+
+  it("data inválida não expira a lápide", () => {
+    expect(lapideVencida(lapide("x", ANTIGA, { aplicadaEm: "não é data" }), AGORA)).toBe(false);
+  });
+});
+
+describe("filtrarLapidesDoDono", () => {
+  const USUARIO_A = "11111111-1111-1111-1111-111111111111";
+  const USUARIO_B = "22222222-2222-2222-2222-222222222222";
+
+  it("mantém lápides da conta atual e as criadas offline", () => {
+    const filtradas = filtrarLapidesDoDono(
+      [lapide("da-a", NOVA, { dono: USUARIO_A }), lapide("offline", NOVA), lapide("da-b", NOVA, { dono: USUARIO_B })],
+      USUARIO_A
+    );
+
+    expect(filtradas.map((item) => item.fichaId)).toEqual(["da-a", "offline"]);
   });
 });

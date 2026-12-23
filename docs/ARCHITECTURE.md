@@ -436,6 +436,14 @@ grant execute on function public.obter_ficha_por_token(text) to anon, authentica
 - **Realtime (Fase 3):** `alter publication supabase_realtime add table public.sessoes_escudo;` — usado pelo Escudo do Mestre e pela janela `/portrait/[id]` (OBS) para atualizar iniciativa/ameaças ao vivo.
 - **Env:** variáveis em `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_APP_URL`). Sem valores reais no repositório.
 
+### 6.3 Mesclagem local ↔ nuvem (última escrita vence + lápides)
+
+- A comparação usa o `atualizadoEm` que a **própria ficha** carrega (não o `atualizado_em` da tabela, reescrito pelo gatilho a cada `upsert`). Regras puras e testadas em `src/lib/supabase/mesclagem.ts`; o ciclo completo fica em `src/lib/supabase/sincronizacao.ts`.
+- Só no local → sobe; só na nuvem → desce; nos dois → o `atualizadoEm` mais novo vence. Nuvem vazia ou ilegível **nunca** apaga ficha local.
+- **Exclusão (`excluirFicha`):** além de apagar do Dexie, grava uma **lápide** em `preferencias` (`kris:lapide:<id>`, ver `src/lib/db/lapides.ts`). A próxima sincronização remove a linha de `public.agentes` e a ficha não é baixada de volta — sem isso, a cópia da nuvem ressuscitava a ficha a cada recarregamento.
+- Lápide é **superada** se a ficha foi editada em outro aparelho depois da exclusão (aí ela volta a viver) e é descartada depois de `DIAS_RETENCAO_LAPIDE` (180 dias) contados da remoção na nuvem; lápides pendentes (nunca aplicadas) ficam para sempre.
+- Lápides ficam no navegador: um aparelho que ainda tenha a ficha desatualizada pode reenviá-la, e o próximo ciclo da lápide remove de novo. Para exclusão definitiva em várias máquinas seria preciso uma tabela de lápides no servidor (fora do escopo atual, sem migração).
+
 ## 7. Tokens CSS — tema escuro e cor de destaque
 
 `src/app/globals.css` define tokens semânticos (padrão shadcn/ui adaptado ao PT-BR). O projeto usa **Tailwind CSS v4** (padrão atual do `create-next-app`): **não existe `tailwind.config.ts`** — o mapeamento dos tokens de `:root` para os utilitários Tailwind é feito via **`@theme inline`** em `src/app/globals.css`:

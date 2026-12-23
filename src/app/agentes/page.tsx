@@ -453,6 +453,10 @@ export default function PaginaAgentes() {
       await excluirFicha(paraExcluir.id);
       setParaExcluir(null);
       await recarregar();
+
+      // Exclusão registrada: tenta remover a cópia da nuvem agora mesmo. Se a
+      // rodada falhar (offline), a lápide local remove na próxima sincronização.
+      if (usuarioId && supabaseEstaConfigurado()) void sincronizarAgora();
     } catch (causa) {
       setErro(causa instanceof Error ? causa.message : String(causa));
     } finally {
@@ -598,7 +602,7 @@ export default function PaginaAgentes() {
       <PainelRegrasOpcionais aberto={painelRegrasAberto} modo="global" aoFechar={() => setPainelRegrasAberto(false)}
         aoAplicar={(regras) => { salvarRegrasGlobais(regras); setRegrasGlobais(regras); }} />
       <ModalConfirmacao idBase="excluir-agente" aberto={paraExcluir !== null} titulo="Excluir este agente?"
-        descricao={paraExcluir ? `A ficha "${paraExcluir.nome}" será removida deste navegador. Exporte um JSON antes se quiser manter uma cópia.` : ""}
+        descricao={paraExcluir ? `A ficha "${paraExcluir.nome}" será removida deste navegador e também da sua conta na nuvem. Exporte um JSON antes se quiser manter uma cópia.` : ""}
         rotuloConfirmar="Excluir definitivamente" rotuloCancelar="Manter ficha" varianteConfirmar="perigo" carregando={excluindo}
         onConfirmar={() => void confirmarExclusao()} onCancelar={() => setParaExcluir(null)} />
     </main>
