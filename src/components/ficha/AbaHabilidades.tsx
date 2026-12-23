@@ -48,7 +48,13 @@ import {
 } from "@/components/ficha/artesHabilidade";
 import type { ArteHabilidade } from "@/components/ficha/artesHabilidade";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
+import { habilidadesDisponiveis } from "@/lib/dados/habilidades";
+import type { DefinicaoHabilidadeClasse } from "@/lib/dados/habilidades";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
+import {
+  adicionarHabilidadeDaClasse,
+  idHabilidadeClasse,
+} from "@/lib/regras/habilidadesClasse";
 import {
   ehHabilidadeDeOrigem,
   PREFIXO_HABILIDADE_ORIGEM,
@@ -153,6 +159,8 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
   const artesProntas = listarArtesHabilidades();
+  const catalogo = habilidadesDisponiveis(ficha.classe, ficha.progressao.nex);
+  const idsNaFicha = new Set(ficha.habilidades.map((item) => item.id));
   const previaDoRascunho = rascunho
     ? resolverArteHabilidade({
         id: rascunho.id ?? undefined,
@@ -243,6 +251,21 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
 
     setRascunho(null);
     setErro(null);
+  };
+
+  /** Acrescenta uma habilidade pronta da classe (id determinístico, sem duplicar). */
+  const adicionarDoCatalogo = (definicao: DefinicaoHabilidadeClasse) => {
+    if (idsNaFicha.has(idHabilidadeClasse(definicao.chave))) {
+      setFeedback(`"${definicao.nome}" já está na ficha.`);
+      return;
+    }
+
+    onAtualizar((atual) => {
+      const resultado = adicionarHabilidadeDaClasse(atual.habilidades, definicao);
+      return resultado.adicionada ? { ...atual, habilidades: resultado.habilidades } : atual;
+    });
+    setErro(null);
+    setFeedback(`"${definicao.nome}" adicionada da classe.`);
   };
 
   /** Anexa um arquivo local como Data URL (mesmo limite do avatar: 500 KB). */
@@ -367,6 +390,43 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
           />
           <Badge variante="neutro">PE atual: {ficha.vitais.pe.atual}</Badge>
         </div>
+
+        {catalogo.length > 0 ? (
+          <details className="rounded-lg border border-border bg-card/40 px-3 py-2">
+            <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Habilidades da classe ({catalogo.length})
+            </summary>
+            <ul className="mt-1 divide-y divide-border/60">
+              {catalogo.map((definicao) => {
+                const adicionada = idsNaFicha.has(idHabilidadeClasse(definicao.chave));
+                return (
+                  <li
+                    key={definicao.chave}
+                    className="flex items-center justify-between gap-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {definicao.nome}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {definicao.custoPe === null ? "sem custo" : `${definicao.custoPe} PE`} · NEX{" "}
+                        {definicao.nexMinimo}%+
+                      </p>
+                    </div>
+                    <Botao
+                      variante={adicionada ? "fantasma" : "contorno"}
+                      tamanho="sm"
+                      disabled={adicionada}
+                      onClick={() => adicionarDoCatalogo(definicao)}
+                    >
+                      {adicionada ? "Na ficha" : "Adicionar"}
+                    </Botao>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        ) : null}
 
         {erro ? (
           <AvisoEstado variante="erro" titulo="Verifique os dados">
