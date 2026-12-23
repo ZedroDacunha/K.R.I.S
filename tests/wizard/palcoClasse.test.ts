@@ -58,14 +58,28 @@ describe("palco de classe — renderização", () => {
     expect(html).toContain(">20<");
   });
 
-  it("não requisita arte enquanto o manifesto está sem caminhos (zero 404)", () => {
+  it("carrega a arte do Combatente e mantém as outras duas na silhueta", () => {
     const html = montar();
 
-    expect(html).not.toContain('src="/classes/');
-    // O palco continua completo: fundo em CSS, silhueta com iniciais e ícone.
-    expect(html).toContain("CO");
+    // Combatente já tem fundo e recorte no manifesto.
+    expect(html).toContain('src="/classes/personagens/combatente.png"');
+    expect(html).toContain('src="/classes/fundos/combatente.jpg"');
+    expect(html).toContain(
+      "Dois combatentes da Ordem lado a lado: um espadachim de colete e um agente tático com fuzil, em um arsenal subterrâneo."
+    );
+
+    // Especialista e Ocultista seguem no fallback: silhueta com iniciais e ícone,
+    // sem nenhuma requisição de imagem (zero 404).
+    expect(html).not.toContain("/classes/personagens/especialista");
+    expect(html).not.toContain("/classes/personagens/ocultista");
     expect(html).toContain("ES");
     expect(html).toContain("OC");
+  });
+
+  it("declara preload do recorte que o palco vai usar", () => {
+    const html = montar();
+    // O Next injeta o preload da imagem; aqui só garantimos que é a do Combatente.
+    expect(html).toMatch(/<link rel="preload" as="image" href="\/classes\/(personagens|fundos)\/combatente\.(png|jpg)"/);
   });
 
   it("usa o acento da classe ativa na moldura do card", () => {
