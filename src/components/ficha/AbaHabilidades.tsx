@@ -48,12 +48,19 @@ import {
 } from "@/components/ficha/artesHabilidade";
 import type { ArteHabilidade } from "@/components/ficha/artesHabilidade";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
-import { habilidadesDisponiveis } from "@/lib/dados/habilidades";
-import type { DefinicaoHabilidadeClasse } from "@/lib/dados/habilidades";
+import {
+  degrausAte,
+  definicaoPorChave,
+  gruposVisiveis,
+  marcosDaClasse,
+} from "@/lib/dados/habilidades";
+import type { DefinicaoHabilidade } from "@/lib/dados/habilidades";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
 import {
   adicionarHabilidadeDaClasse,
+  ehHabilidadeDeClasse,
   idHabilidadeClasse,
+  PREFIXO_HABILIDADE_CLASSE,
 } from "@/lib/regras/habilidadesClasse";
 import {
   ehHabilidadeDeOrigem,
@@ -71,6 +78,11 @@ import type { Ficha, Habilidade } from "@/schemas/ficha";
 export interface PropsAbaHabilidades {
   ficha: Ficha;
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
+}
+
+interface Feedback {
+  titulo: string;
+  texto: string;
 }
 
 interface RascunhoHabilidade {
@@ -153,13 +165,18 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
   const [rascunho, setRascunho] = useState<RascunhoHabilidade | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [excluindo, setExcluindo] = useState<Habilidade | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [erroRolagem, setErroRolagem] = useState<string | null>(null);
   const [erroImagem, setErroImagem] = useState<string | null>(null);
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
   const artesProntas = listarArtesHabilidades();
-  const catalogo = habilidadesDisponiveis(ficha.classe, ficha.progressao.nex);
+  const secoesCatalogo = gruposVisiveis(ficha.classe, ficha.progressao.nex);
+  const totalCatalogo = secoesCatalogo.reduce(
+    (soma, secao) => soma + secao.definicoes.length,
+    0
+  );
+  const marcos = marcosDaClasse(ficha.classe);
   const idsNaFicha = new Set(ficha.habilidades.map((item) => item.id));
   const previaDoRascunho = rascunho
     ? resolverArteHabilidade({
@@ -254,9 +271,9 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
   };
 
   /** Acrescenta uma habilidade pronta da classe (id determinístico, sem duplicar). */
-  const adicionarDoCatalogo = (definicao: DefinicaoHabilidadeClasse) => {
+  const adicionarDoCatalogo = (definicao: DefinicaoHabilidade) => {
     if (idsNaFicha.has(idHabilidadeClasse(definicao.chave))) {
-      setFeedback(`"${definicao.nome}" já está na ficha.`);
+      setFeedback({ titulo: "Já está na ficha", texto: `"${definicao.nome}" já está na ficha.` });
       return;
     }
 
@@ -265,7 +282,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
       return resultado.adicionada ? { ...atual, habilidades: resultado.habilidades } : atual;
     });
     setErro(null);
-    setFeedback(`"${definicao.nome}" adicionada da classe.`);
+    setFeedback({ titulo: "Habilidade adicionada", texto: `"${definicao.nome}" entrou na ficha.` });
   };
 
   /** Anexa um arquivo local como Data URL (mesmo limite do avatar: 500 KB). */
@@ -315,11 +332,12 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
       ...atual,
       vitais: { ...atual.vitais, pe: { ...atual.vitais.pe, atual: novoPe } },
     }));
-    setFeedback(
-      `Gasto de ${Math.max(0, antes - novoPe)} PE em "${habilidade.nome}". PE: ${antes} → ${novoPe}${
+    setFeedback({
+      titulo: "PE atualizado",
+      texto: `Gasto de ${Math.max(0, antes - novoPe)} PE em "${habilidade.nome}". PE: ${antes} → ${novoPe}${
         antes < custo ? " (o valor não fica negativo)" : ""
-      }.`
-    );
+      }.`,
+    });
   };
 
   /**
@@ -391,36 +409,82 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
           <Badge variante="neutro">PE atual: {ficha.vitais.pe.atual}</Badge>
         </div>
 
-        {catalogo.length > 0 ? (
+        {secoesCatalogo.length > 0 ? (
           <details className="rounded-lg border border-border bg-card/40 px-3 py-2">
             <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Habilidades da classe ({catalogo.length})
+              Habilidades prontas ({totalCatalogo})
             </summary>
-            <ul className="mt-1 divide-y divide-border/60">
-              {catalogo.map((definicao) => {
-                const adicionada = idsNaFicha.has(idHabilidadeClasse(definicao.chave));
+
+            <div className="mt-1 space-y-3">
+              {secoesCatalogo.map((secao) => (
+                <section key={secao.grupo} aria-label={`Habilidades — ${secao.titulo}`}>
+                  <h3 className="pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {secao.titulo} ({secao.definicoes.length})
+                  </h3>
+                  <ul className="divide-y divide-border/60">
+                    {secao.definicoes.map((definicao) => {
+                      const adicionada = idsNaFicha.has(idHabilidadeClasse(definicao.chave));
+                      const degraus = degrausAte(definicao, ficha.progressao.nex);
+                      return (
+                        <li
+                          key={definicao.chave}
+                          className="flex items-center justify-between gap-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-foreground">
+                              {definicao.nome}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {definicao.custoPe === null ? "sem custo" : `${definicao.custoPe} PE`}{" "}
+                              · NEX {definicao.nexMinimo}%+
+                              {degraus.length > 1
+                                ? ` · escala até ${degraus[degraus.length - 1]?.custoPe ?? definicao.custoPe} PE`
+                                : ""}
+                            </p>
+                          </div>
+                          <Botao
+                            variante={adicionada ? "fantasma" : "contorno"}
+                            tamanho="sm"
+                            disabled={adicionada}
+                            onClick={() => adicionarDoCatalogo(definicao)}
+                          >
+                            {adicionada ? "Na ficha" : "Adicionar"}
+                          </Botao>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </details>
+        ) : null}
+
+        {marcos.length > 0 ? (
+          <details className="rounded-lg border border-border bg-card/40 px-3 py-2">
+            <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Progressão da classe ({marcos.length})
+            </summary>
+            <ul className="mt-1 grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+              {marcos.map((marco) => {
+                const atual = marco.nex <= ficha.progressao.nex;
                 return (
                   <li
-                    key={definicao.chave}
-                    className="flex items-center justify-between gap-3 py-2"
+                    key={`${marco.nex}-${marco.nome}`}
+                    className={cn(
+                      "flex items-baseline gap-2 border-b border-border/60 py-1 text-[11px] last:border-b-0",
+                      atual ? "text-foreground" : "text-muted-foreground"
+                    )}
                   >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">
-                        {definicao.nome}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {definicao.custoPe === null ? "sem custo" : `${definicao.custoPe} PE`} · NEX{" "}
-                        {definicao.nexMinimo}%+
-                      </p>
-                    </div>
-                    <Botao
-                      variante={adicionada ? "fantasma" : "contorno"}
-                      tamanho="sm"
-                      disabled={adicionada}
-                      onClick={() => adicionarDoCatalogo(definicao)}
-                    >
-                      {adicionada ? "Na ficha" : "Adicionar"}
-                    </Botao>
+                    <span className="w-9 shrink-0 tabular-nums text-muted-foreground">
+                      {marco.nex}%
+                    </span>
+                    <span className="min-w-0">
+                      {marco.nome}
+                      {marco.detalhe ? (
+                        <span className="text-muted-foreground"> ({marco.detalhe})</span>
+                      ) : null}
+                    </span>
                   </li>
                 );
               })}
@@ -435,8 +499,8 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
         ) : null}
 
         {feedback ? (
-          <AvisoEstado variante="sucesso" titulo="PE atualizado">
-            {feedback}
+          <AvisoEstado variante="sucesso" titulo={feedback.titulo}>
+            {feedback.texto}
           </AvisoEstado>
         ) : null}
 
@@ -635,6 +699,12 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                 ? rolagemAuxiliarOrigem(habilidade.id.slice(PREFIXO_HABILIDADE_ORIGEM.length))
                 : null;
               const arte = resolverArteHabilidade(habilidade);
+              const definicao = ehHabilidadeDeClasse(habilidade.id)
+                ? definicaoPorChave(habilidade.id.slice(PREFIXO_HABILIDADE_CLASSE.length))
+                : null;
+              const degraus = definicao ? degrausAte(definicao, ficha.progressao.nex) : [];
+              const custoMinimo = degraus.length > 0 ? Math.min(...degraus.map((item) => item.custoPe)) : null;
+              const custoMaximo = degraus.length > 0 ? Math.max(...degraus.map((item) => item.custoPe)) : null;
 
               return (
                 <li
@@ -660,7 +730,13 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                             Origem
                           </Badge>
                         ) : null}
-                        {habilidade.custo !== null ? (
+                        {custoMinimo !== null && custoMaximo !== null ? (
+                          <Badge variante="destaque">
+                            {custoMinimo === custoMaximo
+                              ? `${custoMinimo} PE`
+                              : `${custoMinimo}–${custoMaximo} PE`}
+                          </Badge>
+                        ) : habilidade.custo !== null ? (
                           <Badge variante={habilidade.custo > 0 ? "destaque" : "neutro"}>
                             {habilidade.custo} PE
                           </Badge>
@@ -711,7 +787,21 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                     </Botao>
                   ) : null}
 
-                  {habilidade.custo !== null && habilidade.custo > 0 ? (
+                  {degraus.length > 1 ? (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {degraus.map((degrau) => (
+                        <BotaoGastoPe
+                          key={degrau.nex}
+                          custo={degrau.custoPe}
+                          rotulo={`${habilidade.nome} +${degrau.bonus}`}
+                          rotuloBotao={`+${degrau.bonus} · ${degrau.custoPe} PE`}
+                          peAtual={ficha.vitais.pe.atual}
+                          onGastar={(novoPe) => gastarPe(habilidade, degrau.custoPe, novoPe)}
+                          larguraTotal
+                        />
+                      ))}
+                    </div>
+                  ) : habilidade.custo !== null && habilidade.custo > 0 ? (
                     <BotaoGastoPe
                       custo={habilidade.custo}
                       rotulo={habilidade.nome}

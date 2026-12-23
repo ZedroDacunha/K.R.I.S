@@ -7,12 +7,25 @@ import { AbaHabilidades } from "@/components/ficha/AbaHabilidades";
 import { ARTES_HABILIDADES } from "@/components/ficha/artesHabilidade";
 import { CLASSES } from "@/lib/dados/classes";
 import {
-  HABILIDADES_DE_CLASSE,
+  CATALOGO_POR_GRUPO,
+  HABILIDADES_PRONTAS,
+  MARCOS_POR_CLASSE,
+  ROTULOS_GRUPO,
   classeValidaNoCatalogo,
+  custoPeNoNex,
+  definicaoPorChave,
+  degrauNoNex,
+  degrausAte,
+  definicoesDoGrupo,
+  grupoValido,
+  gruposVisiveis,
   habilidadesDaClasse,
   habilidadesDisponiveis,
+  habilidadesGerais,
+  marcosDaClasse,
   nexValidoNoCatalogo,
 } from "@/lib/dados/habilidades";
+import { PASSOS_NEX } from "@/lib/dados/nex";
 import {
   PREFIXO_HABILIDADE_CLASSE,
   adicionarHabilidadeDaClasse,
@@ -22,6 +35,8 @@ import {
 } from "@/lib/regras/habilidadesClasse";
 import type { Ficha } from "@/schemas/ficha";
 import { criarExemploFichaPadrao, habilidadeSchema } from "@/schemas/ficha";
+
+const ATAQUE_ESPECIAL = definicaoPorChave("ataque_especial")!;
 
 function fichaCom(parcial: { classe?: Ficha["classe"]; nex?: number } = {}): Ficha {
   const ficha = criarExemploFichaPadrao();
@@ -36,129 +51,247 @@ function montar(ficha: Ficha): string {
   );
 }
 
-describe("catálogo de habilidades de classe", () => {
-  it("tem chaves únicas, classes válidas e NEX da tabela de passos", () => {
-    const chaves = new Set<string>();
+describe("catálogo separado por grupo", () => {
+  it("expõe um grupo por classe e um grupo de gerais", () => {
+    expect(Object.keys(CATALOGO_POR_GRUPO).sort()).toEqual(
+      [...CLASSES.map((classe) => classe.chave), "gerais"].sort()
+    );
 
-    for (const definicao of HABILIDADES_DE_CLASSE) {
+    for (const classe of CLASSES) {
+      expect(definicoesDoGrupo(classe.chave)).toBe(habilidadesDaClasse(classe.chave));
+      expect(ROTULOS_GRUPO[classe.chave]).toBe(classe.rotulo);
+    }
+
+    expect(definicoesDoGrupo("gerais")).toBe(habilidadesGerais());
+    expect(ROTULOS_GRUPO.gerais).toBe("Gerais");
+    expect(grupoValido("gerais")).toBe(true);
+    expect(grupoValido("combatente")).toBe(true);
+    expect(grupoValido("andarilho")).toBe(false);
+  });
+
+  it("não mistura grupos: toda entrada pertence à lista do seu grupo", () => {
+    for (const [grupo, definicoes] of Object.entries(CATALOGO_POR_GRUPO)) {
+      for (const definicao of definicoes) {
+        expect(definicao.grupo, `${definicao.chave}: grupo errado`).toBe(grupo);
+      }
+    }
+
+    expect(HABILIDADES_PRONTAS).toHaveLength(
+      Object.values(CATALOGO_POR_GRUPO).reduce((soma, lista) => soma + lista.length, 0)
+    );
+  });
+
+  it("mantém chaves únicas no catálogo inteiro", () => {
+    const chaves = HABILIDADES_PRONTAS.map((definicao) => definicao.chave);
+    expect(new Set(chaves).size).toBe(chaves.length);
+  });
+
+  it("valida cada entrada: grupo, NEX da tabela, descrição e custo", () => {
+    for (const definicao of HABILIDADES_PRONTAS) {
       expect(definicao.chave).toMatch(/^[a-z0-9_]+$/);
-      expect(chaves.has(definicao.chave), `${definicao.chave}: chave repetida`).toBe(false);
-      chaves.add(definicao.chave);
-
-      expect(classeValidaNoCatalogo(definicao.classe), `${definicao.chave}: classe`).toBe(true);
+      expect(grupoValido(definicao.grupo), `${definicao.chave}: grupo`).toBe(true);
       expect(nexValidoNoCatalogo(definicao.nexMinimo), `${definicao.chave}: NEX`).toBe(true);
-      expect(definicao.descricao.trim().length, `${definicao.chave}: sem descrição`).toBeGreaterThan(
-        40
-      );
+      expect(
+        definicao.descricao.trim().length,
+        `${definicao.chave}: descrição curta demais`
+      ).toBeGreaterThan(40);
       if (definicao.custoPe !== null) {
         expect(Number.isInteger(definicao.custoPe)).toBe(true);
         expect(definicao.custoPe).toBeGreaterThanOrEqual(0);
       }
     }
-  });
 
-  it("cobre só classes do catálogo e mantém ao menos uma habilidade por classe entregue", () => {
-    for (const classe of CLASSES) {
-      const definicoes = habilidadesDaClasse(classe.chave);
-      // Nem toda classe precisa estar completa ainda; se tiver entrada, o NEX
-      // mínimo precisa ser coerente com a progressão.
-      for (const definicao of definicoes) {
-        expect(definicao.nexMinimo).toBeGreaterThanOrEqual(5);
-        expect(definicao.nexMinimo).toBeLessThanOrEqual(99);
-      }
-    }
-
+    // O Combatente é o grupo que já tem material: Ataque Especial no NEX 5%.
     expect(habilidadesDaClasse("combatente").map((item) => item.chave)).toContain(
       "ataque_especial"
     );
+    expect(ATAQUE_ESPECIAL.grupo).toBe("combatente");
+    expect(ATAQUE_ESPECIAL.nexMinimo).toBe(5);
+    expect(ATAQUE_ESPECIAL.custoPe).toBe(2);
   });
 
-  it("filtra pela classe e pelo NEX da ficha", () => {
+  it("liga a arte pelo nome da chave, sem 404", () => {
+    for (const definicao of HABILIDADES_PRONTAS) {
+      const arte = ARTES_HABILIDADES[definicao.chave];
+      if (!arte) continue; // arte é opcional: o cartão cai no layout limpo
+      expect(arte.imagem.startsWith("/habilidades/")).toBe(true);
+    }
+
+    expect(ARTES_HABILIDADES.ataque_especial?.imagem).toBe("/habilidades/ataque_especial.jpg");
+  });
+});
+
+describe("progressão por NEX", () => {
+  it("segue a Tabela 1.3: 2/+5, 3/+10, 4/+15 e 5/+20", () => {
+    expect(ATAQUE_ESPECIAL.degraus).toEqual([
+      { nex: 5, custoPe: 2, bonus: 5 },
+      { nex: 25, custoPe: 3, bonus: 10 },
+      { nex: 55, custoPe: 4, bonus: 15 },
+      { nex: 85, custoPe: 5, bonus: 20 },
+    ]);
+  });
+
+  it("libera só os degraus do NEX atual", () => {
+    expect(degrausAte(ATAQUE_ESPECIAL, 5).map((degrau) => degrau.custoPe)).toEqual([2]);
+    expect(degrausAte(ATAQUE_ESPECIAL, 24).map((degrau) => degrau.custoPe)).toEqual([2]);
+    expect(degrausAte(ATAQUE_ESPECIAL, 25).map((degrau) => degrau.custoPe)).toEqual([2, 3]);
+    expect(degrausAte(ATAQUE_ESPECIAL, 55).map((degrau) => degrau.bonus)).toEqual([5, 10, 15]);
+    expect(degrausAte(ATAQUE_ESPECIAL, 99)).toHaveLength(4);
+
+    expect(degrauNoNex(ATAQUE_ESPECIAL, 55)).toEqual({ nex: 55, custoPe: 4, bonus: 15 });
+    expect(custoPeNoNex(ATAQUE_ESPECIAL, 25)).toBe(3);
+    expect(custoPeNoNex(ATAQUE_ESPECIAL, 35)).toBe(3);
+    expect(custoPeNoNex(ATAQUE_ESPECIAL, 99)).toBe(5);
+  });
+
+  it("mantém os marcos da classe na tabela de passos e no mesmo degrau", () => {
+    for (const classe of CLASSES) {
+      const marcos = marcosDaClasse(classe.chave);
+      const ordenados = [...marcos].sort((a, b) => a.nex - b.nex);
+      expect(marcos.map((marco) => `${marco.nex}-${marco.nome}`)).toEqual(
+        ordenados.map((marco) => `${marco.nex}-${marco.nome}`)
+      );
+
+      for (const marco of marcos) {
+        expect(nexValidoNoCatalogo(marco.nex), `${marco.nome}: NEX`).toBe(true);
+        if (!marco.chave) continue;
+
+        const definicao = definicaoPorChave(marco.chave);
+        expect(definicao, `${marco.chave}: chave do marco fora do catálogo`).not.toBeNull();
+        expect(definicao?.grupo).toBe(classe.chave);
+
+        // O detalhe do marco ("4 PE, +15") tem de ser o degrau daquele NEX.
+        const degrau = definicao ? degrauNoNex(definicao, marco.nex) : null;
+        expect(degrau).not.toBeNull();
+        expect(marco.detalhe).toBe(`${degrau?.custoPe} PE, +${degrau?.bonus}`);
+      }
+    }
+
+    expect(marcosDaClasse("combatente")).toHaveLength(21);
+    expect(MARCOS_POR_CLASSE.combatente.map((marco) => marco.nex)).toEqual(
+      expect.arrayContaining([5, 25, 55, 85, 99])
+    );
+    expect(
+      marcosDaClasse("combatente").every((marco) =>
+        (PASSOS_NEX as readonly number[]).includes(marco.nex)
+      )
+    ).toBe(true);
+  });
+});
+
+describe("seções visíveis na ficha", () => {
+  it("mostra a classe da ficha e depois as gerais", () => {
+    expect(gruposVisiveis("combatente", 35).map((secao) => secao.grupo)).toEqual(["combatente"]);
+    expect(gruposVisiveis("ocultista", 99)).toHaveLength(0);
+    // A classe só aparece a partir do NEX mínimo da habilidade.
+    expect(gruposVisiveis("combatente", 5)).toHaveLength(1);
+  });
+
+  it("filtra por classe e por NEX", () => {
     expect(habilidadesDisponiveis("combatente", 35).map((item) => item.chave)).toContain(
       "ataque_especial"
     );
     expect(habilidadesDisponiveis("especialista", 99).map((item) => item.chave)).not.toContain(
       "ataque_especial"
     );
-    // NEX abaixo do mínimo da habilidade não a libera.
-    expect(habilidadesDisponiveis("combatente", 5).map((item) => item.chave)).toContain(
-      "ataque_especial"
-    );
-    expect(habilidadesDisponiveis("ocultista", 99)).toHaveLength(0);
-  });
-
-  it("toda arte do catálogo aponta para uma arte registrada no manifesto", () => {
-    for (const definicao of HABILIDADES_DE_CLASSE) {
-      const arte = ARTES_HABILIDADES[definicao.chave];
-      if (!arte) continue; // arte é opcional: o cartão cai no layout limpo
-      expect(arte.imagem.startsWith("/habilidades/")).toBe(true);
-    }
-
-    // A primeira habilidade da série já tem arte.
-    expect(ARTES_HABILIDADES["ataque_especial"]?.imagem).toBe("/habilidades/ataque_especial.jpg");
+    expect(classeValidaNoCatalogo("ocultista")).toBe(true);
   });
 });
 
 describe("conversão para a ficha", () => {
-  const ataqueEspecial = HABILIDADES_DE_CLASSE[0];
-
   it("gera id determinístico com prefixo de classe", () => {
-    const habilidade = criarHabilidadeDaClasse(ataqueEspecial);
+    const habilidade = criarHabilidadeDaClasse(ATAQUE_ESPECIAL);
 
     expect(habilidade.id).toBe("classe:ataque_especial");
     expect(idHabilidadeClasse("ataque_especial")).toBe(habilidade.id);
     expect(ehHabilidadeDeClasse(habilidade.id)).toBe(true);
     expect(ehHabilidadeDeClasse("origem:academico")).toBe(false);
+    expect(PREFIXO_HABILIDADE_CLASSE).toBe("classe:");
   });
 
   it("produz uma habilidade válida pelo schema, com arteId e custo base", () => {
-    const habilidade = habilidadeSchema.parse(criarHabilidadeDaClasse(ataqueEspecial));
+    const habilidade = habilidadeSchema.parse(criarHabilidadeDaClasse(ATAQUE_ESPECIAL));
 
     expect(habilidade.nome).toBe("Ataque Especial");
     expect(habilidade.custo).toBe(2);
     expect(habilidade.arteId).toBe("ataque_especial");
-    expect(habilidade.referenciaPagina).toBeNull();
-    expect(PREFIXO_HABILIDADE_CLASSE).toBe("classe:");
+    expect(habilidade.referenciaPagina).toBe("Tabela 1.3");
   });
 
   it("não duplica ao adicionar duas vezes", () => {
-    const primeira = adicionarHabilidadeDaClasse([], ataqueEspecial);
+    const primeira = adicionarHabilidadeDaClasse([], ATAQUE_ESPECIAL);
     expect(primeira.adicionada).toBe(true);
     expect(primeira.habilidades).toHaveLength(1);
 
-    const segunda = adicionarHabilidadeDaClasse(primeira.habilidades, ataqueEspecial);
+    const segunda = adicionarHabilidadeDaClasse(primeira.habilidades, ATAQUE_ESPECIAL);
     expect(segunda.adicionada).toBe(false);
     expect(segunda.habilidades).toHaveLength(1);
-    // A lista original não é mutada.
     expect(primeira.habilidades).toHaveLength(1);
   });
 });
 
 describe("aba de habilidades — catálogo na interface", () => {
-  it("lista as habilidades da classe liberadas no NEX", () => {
+  it("mostra a seção do grupo da ficha com as habilidades liberadas", () => {
     const html = montar(fichaCom({ classe: "combatente", nex: 35 }));
 
-    expect(html).toContain("Habilidades da classe");
+    expect(html).toContain("Habilidades prontas");
+    expect(html).toContain('aria-label="Habilidades — Combatente"');
     expect(html).toContain("Ataque Especial");
-    expect(html).toContain("2 PE · NEX 5%+");
+    expect(html).toContain("2 PE");
+    expect(html).toContain("NEX 5%+");
+    expect(html).toContain("escala até 3 PE");
     expect(html).toContain("Adicionar");
   });
 
-  it("esconde o catálogo quando a classe não tem habilidades registradas", () => {
+  it("mostra a progressão da classe a partir da tabela", () => {
+    const html = montar(fichaCom({ classe: "combatente", nex: 35 }));
+
+    expect(html).toContain("Progressão da classe");
+    expect(html).toContain("Poder de combate");
+    expect(html).toContain("Grau de treinamento");
+    expect(html).toContain("2 PE, +5");
+    expect(html).toContain("5 PE, +20");
+  });
+
+  it("não mostra seção para classe sem material nem progressão", () => {
     const html = montar(fichaCom({ classe: "ocultista", nex: 35 }));
 
-    expect(html).not.toContain("Habilidades da classe");
+    expect(html).not.toContain("Habilidades prontas");
+    expect(html).not.toContain("Progressão da classe");
     expect(html).not.toContain("Ataque Especial");
   });
 
   it("marca como já adicionada a habilidade que está na ficha", () => {
     const ficha = fichaCom({ classe: "combatente", nex: 35 });
-    ficha.habilidades = [criarHabilidadeDaClasse(HABILIDADES_DE_CLASSE[0])];
+    ficha.habilidades = [criarHabilidadeDaClasse(ATAQUE_ESPECIAL)];
 
     const html = montar(ficha);
 
     expect(html).toContain("Na ficha");
-    // O botão da habilidade já adicionada fica desabilitado.
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Na ficha<\/button>/);
+  });
+
+  it("oferece um gasto de PE por degrau já liberado no NEX", () => {
+    const ficha = fichaCom({ classe: "combatente", nex: 55 });
+    ficha.habilidades = [criarHabilidadeDaClasse(ATAQUE_ESPECIAL)];
+
+    const html = montar(ficha);
+
+    expect(html).toContain("2–4 PE");
+    expect(html).toContain("+5 · 2 PE");
+    expect(html).toContain("+10 · 3 PE");
+    expect(html).toContain("+15 · 4 PE");
+    expect(html).not.toContain("+20 · 5 PE");
+  });
+
+  it("no primeiro degrau mantém um único botão de gasto", () => {
+    const ficha = fichaCom({ classe: "combatente", nex: 5 });
+    ficha.habilidades = [criarHabilidadeDaClasse(ATAQUE_ESPECIAL)];
+
+    const html = montar(ficha);
+
+    expect(html).toContain("Gastar (-2 PE)");
+    expect(html).not.toContain("+10 · 3 PE");
+    expect(html).not.toContain("2–5 PE");
   });
 });

@@ -34,6 +34,18 @@ Estado da série
   ataque_especial   Combatente — mão enfaixada com faca e clarão vermelho
                     (900x900, JPEG q82, 158 KB, posicao "center 35%")
 
+Grupos do catálogo
+------------------
+O catálogo de habilidades prontas é separado por grupo, um arquivo por grupo:
+
+  src/lib/dados/habilidades/combatente.ts    Combatente
+  src/lib/dados/habilidades/especialista.ts  Especialista
+  src/lib/dados/habilidades/ocultista.ts     Ocultista
+  src/lib/dados/habilidades/gerais.ts        Gerais (sem classe)
+
+A chave da habilidade no catálogo é a mesma do manifesto de artes: cadastrar a
+arte aqui é o único passo para ela aparecer no cartão, na seção do grupo.
+
 Notas de produção
 -----------------
 - A prancha original vem quadrada (1024x1024). Como o cartão é largo e baixo,

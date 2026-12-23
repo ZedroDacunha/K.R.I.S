@@ -11,7 +11,7 @@
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import type { DefinicaoHabilidadeClasse } from "@/lib/dados/habilidades";
+import type { DefinicaoHabilidade } from "@/lib/dados/habilidades";
 import type { Habilidade } from "@/schemas/ficha";
 
 /** Prefixo dos ids gerados pelo catálogo de habilidades de classe. */
@@ -32,8 +32,13 @@ export function ehHabilidadeDeClasse(idHabilidade: string): boolean {
  *
  * `arteId` recebe a própria chave: é a mesma usada no manifesto
  * `ARTES_HABILIDADES`, então a arte aparece sem nenhum passo extra.
+ *
+ * `custo` é o custo base (`custoPe`). Habilidades que escalam com o NEX
+ * (Ataque Especial) guardam `degraus` no catálogo; a aba oferece os gastos já
+ * liberados lendo a definição pela chave do id, então o valor base nunca
+ * esconde a progressão.
  */
-export function criarHabilidadeDaClasse(definicao: DefinicaoHabilidadeClasse): Habilidade {
+export function criarHabilidadeDaClasse(definicao: DefinicaoHabilidade): Habilidade {
   return {
     id: idHabilidadeClasse(definicao.chave),
     nome: definicao.nome,
@@ -50,7 +55,7 @@ export function criarHabilidadeDaClasse(definicao: DefinicaoHabilidadeClasse): H
  */
 export function adicionarHabilidadeDaClasse(
   habilidades: readonly Habilidade[],
-  definicao: DefinicaoHabilidadeClasse
+  definicao: DefinicaoHabilidade
 ): { habilidades: Habilidade[]; adicionada: boolean } {
   const habilidade = criarHabilidadeDaClasse(definicao);
   if (habilidades.some((item) => item.id === habilidade.id)) {
