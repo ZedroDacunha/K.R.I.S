@@ -330,6 +330,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [22, 23],
     referenciaPagina: "p. 19",
     descricaoCurta: "Aprendeu que detalhe pequeno é onde a história sempre racha.",
+    descricaoLonga:
+      "Você era um investigador do governo, como um perito forense ou policial federal, ou privado, como um detetive particular. Pode ter tido contato com o paranormal em algum caso ou ter sido recrutado pela Ordem por suas habilidades de resolução de mistérios.",
     pericias: ["investigacao", "percepcao"],
     escolhaLivrePericias: false,
     poder: {

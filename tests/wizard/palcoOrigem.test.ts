@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Investigador é a primeira origem do catálogo ainda sem arte no manifesto.
-    const investigador = buscarOrigemPorId("investigador")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), investigador));
+    // Lutador é a primeira origem do catálogo ainda sem arte no manifesto.
+    const lutador = buscarOrigemPorId("lutador")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), lutador));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">IN</span>");
+    expect(html).toContain(">LU</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -249,6 +249,21 @@ describe("palco de origem — renderização", () => {
     // Segunda origem com fundo acima do neutro, e a mais clara da série.
     expect(html).toContain("filter:blur(5px) brightness(1.3) saturate(0.85)");
     expect(html).toContain("rgba(226, 198, 146");
+  });
+
+  it("carrega a arte e o histórico do Investigador", () => {
+    const investigador = buscarOrigemPorId("investigador")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), investigador));
+
+    expect(html).toContain('src="/origens/fundos/investigador.jpg"');
+    expect(html).toContain('src="/origens/personagens/investigador.webp"');
+    expect(html).toContain("luvas de nitrila");
+    expect(html).toContain("como um perito forense ou policial federal");
+    expect(html).toContain("Faro para Pistas");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Investigação e Percepção");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(86, 130, 148");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

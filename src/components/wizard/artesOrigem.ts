@@ -168,6 +168,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma magnata de cabelo grisalho preso e colete vinho sob casaco longo cinza, luvas e chaves na mão, bolsa de couro a tiracolo",
   },
+  investigador: {
+    fundo: "/origens/fundos/investigador.jpg",
+    personagem: "/origens/personagens/investigador.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Delegacia de porão com abajur de mesa: a luz morre fora do círculo da
+    // lâmpada. 1.05 é onde o mural de cortiça com as fotos aparece.
+    brilhoFundo: 1.05,
+    // Azul de luva de nitrila e da chuva na vidraça — petróleo, mais escuro
+    // que o aço do Atleta e mais frio que o índigo do Engenheiro.
+    acentoRgb: "86, 130, 148",
+    altPersonagem:
+      "Ilustração de uma investigadora de trancas com sobretudo cáqui e luvas de nitrila, saco de evidências na mão e lanterna na outra",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",
