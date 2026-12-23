@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { JetBrains_Mono, Roboto_Slab, Space_Grotesk } from "next/font/google";
 
 import { ShellApp } from "@/components/layout/ShellApp";
 
 import "./globals.css";
 
-const corpo = Inter({
+const corpo = Roboto_Slab({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-corpo",
-  fallback: ["Arial", "sans-serif"],
+  fallback: ["Georgia", "serif"],
 });
 
 const titulo = Space_Grotesk({
