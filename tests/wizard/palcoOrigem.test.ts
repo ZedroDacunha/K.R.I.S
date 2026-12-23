@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Trambiqueiro é a primeira origem do catálogo ainda sem arte no manifesto.
-    const trambiqueiro = buscarOrigemPorId("trambiqueiro")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), trambiqueiro));
+    // Universitário é a primeira origem do catálogo ainda sem arte no manifesto.
+    const universitario = buscarOrigemPorId("universitario")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), universitario));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">TR</span>");
+    expect(html).toContain(">UN</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -414,6 +414,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Adestramento e Sobrevivência");
     expect(html).toContain("filter:blur(5px) brightness(1.2) saturate(0.85)");
     expect(html).toContain("rgba(214, 132, 52");
+  });
+
+  it("carrega a arte e o histórico do Trambiqueiro", () => {
+    const trambiqueiro = buscarOrigemPorId("trambiqueiro")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), trambiqueiro));
+
+    expect(html).toContain('src="/origens/fundos/trambiqueiro.jpg"');
+    expect(html).toContain('src="/origens/personagens/trambiqueiro.webp"');
+    expect(html).toContain("moeda de ouro entre os dedos");
+    expect(html).toContain("enganou a pessoa errada");
+    expect(html).toContain("Impostor");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Crime e Enganação");
+    expect(html).toContain("filter:blur(5px) brightness(1.15) saturate(0.85)");
+    expect(html).toContain("rgba(74, 138, 88");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

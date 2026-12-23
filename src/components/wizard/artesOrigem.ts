@@ -322,6 +322,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma trabalhadora rural de chapéu de aba e camisa xadrez, lampião aceso na mão, corda no ombro, faca na cintura e luva pendurada no bolso",
   },
+  trambiqueiro: {
+    fundo: "/origens/fundos/trambiqueiro.jpg",
+    personagem: "/origens/personagens/trambiqueiro.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Salão de jogos com uma única lâmpada pendente: 1.15 é onde as mesas de
+    // feltro, a cortina e o balcão saem do breu.
+    brilhoFundo: 1.15,
+    // Verde de feltro — o único esmeralda da série, ao lado do verde-lima do
+    // Servidor e do oliva encardido do Mercenário.
+    acentoRgb: "74, 138, 88",
+    altPersonagem:
+      "Ilustração de um trambiqueiro de terno cinza e colete vinho, baralho aberto em leque na mão e moeda de ouro entre os dedos",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

@@ -551,6 +551,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [36, 36],
     referenciaPagina: "p. 21",
     descricaoCurta: "Entra em qualquer lugar como se fosse o dono dele.",
+    descricaoLonga:
+      "Uma vida digna exige muito trabalho, então é melhor nem tentar. Você vivia de pequenos golpes, jogatina ilegal e falcatruas. Certo dia, enganou a pessoa errada; no dia seguinte, se viu servindo à Ordem. Pelo menos agora tem a chance de usar sua lábia para o bem.",
     pericias: ["crime", "enganacao"],
     escolhaLivrePericias: false,
     poder: {
