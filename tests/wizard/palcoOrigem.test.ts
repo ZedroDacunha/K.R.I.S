@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Engenheiro é a primeira origem do catálogo ainda sem arte no manifesto.
-    const engenheiro = buscarOrigemPorId("engenheiro")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), engenheiro));
+    // Executivo é a primeira origem do catálogo ainda sem arte no manifesto.
+    const executivo = buscarOrigemPorId("executivo")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), executivo));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">EN</span>");
+    expect(html).toContain(">EX</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -207,6 +207,18 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("a vida sem os confortos modernos o deixou mais forte");
     expect(html).toContain("Calejado");
     expect(html).toContain("filter:blur(5px) brightness(0.9) saturate(0.85)");
+  });
+
+  it("carrega a arte e o histórico do Engenheiro", () => {
+    const engenheiro = buscarOrigemPorId("engenheiro")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), engenheiro));
+
+    expect(html).toContain('src="/origens/fundos/engenheiro.jpg"');
+    expect(html).toContain('src="/origens/personagens/engenheiro.webp"');
+    expect(html).toContain("chave de fenda na mão");
+    expect(html).toContain("inventor de garagem");
+    expect(html).toContain("Ferramenta Favorita");
+    expect(html).toContain("filter:blur(5px) brightness(0.85) saturate(0.85)");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

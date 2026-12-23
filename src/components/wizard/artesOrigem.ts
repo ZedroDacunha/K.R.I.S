@@ -126,6 +126,18 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma ladra de jaqueta de couro e luva sem dedos, bússola na mão e estojo de gazuas no bolso",
   },
+  engenheiro: {
+    fundo: "/origens/fundos/engenheiro.jpg",
+    personagem: "/origens/personagens/engenheiro.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Oficina bem iluminada na bancada e escura nas bordas: 0.85 equilibra.
+    brilhoFundo: 0.85,
+    // Azul de planta baixa, o rolo de projeto sobre a bancada.
+    acentoRgb: "96, 124, 190",
+    altPersonagem:
+      "Ilustração de uma engenheira de óculos de proteção na testa e avental de couro, chave de fenda na mão e um dispositivo paranormal na outra",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

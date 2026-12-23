@@ -294,6 +294,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [20, 20],
     referenciaPagina: "p. 18",
     descricaoCurta: "Resolve problema com o que tem na mão — e sabe exatamente o que tem.",
+    descricaoLonga:
+      "Enquanto os acadêmicos estão preocupados com teorias, você coloca a mão na massa, seja como engenheiro profissional, seja como inventor de garagem. Provavelmente você criou algum dispositivo paranormal que chamou a atenção da Ordem.",
     pericias: ["profissao", "tecnologia"],
     escolhaLivrePericias: false,
     poder: {
