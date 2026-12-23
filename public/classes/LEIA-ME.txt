@@ -1,0 +1,54 @@
+Artes das Classes — K.R.I.S
+===========================
+
+Ilustrações do palco de escolha de Classe (as três classes lado a lado).
+São artes do próprio projeto, geradas/assistidas por inteligência artificial a
+partir de material do autor. Não há obra de terceiro, personagem licenciado nem
+trecho de texto do livro: são ilustrações genéricas de arquétipos.
+
+Estrutura
+---------
+  fundos/<id>.jpg        imagem de palco, widescreen (1344x756 ou maior)
+  personagens/<id>.png   recorte do arquétipo, COM TRANSPARÊNCIA REAL
+
+O <id> é sempre a chave do catálogo em `src/lib/dados/classes.ts`
+(`combatente`, `especialista`, `ocultista`) — a mesma gravada em `ficha.classe`.
+
+O palco não adivinha caminho
+----------------------------
+Nada é carregado "no chute" (`/classes/fundos/${id}.jpg`). O palco lê o
+manifesto em `src/components/wizard/artesClasse.ts`, e só requisita o que está
+declarado ali. Classe sem entrada cai para o fundo atmosférico em CSS (matizado
+pelo `acentoRgb`) e para a silhueta com ícone — sem nenhuma requisição e sem 404
+no console. Um teste (`tests/wizard/artesClasse.test.ts`) falha se algum caminho
+do manifesto não existir no disco.
+
+Como adicionar uma classe (1 entrada por vez)
+---------------------------------------------
+1. Coloque o fundo em `fundos/<id>.jpg` e o recorte em
+   `personagens/<id>.png`.
+2. Confira que o recorte tem alfa real: se o fundo vier branco sólido, remova só
+   a área conectada às bordas externas (flood-fill com tolerância suave e
+   feather). Color-key global apaga olhos, reflexo dos óculos e detalhes
+   metálicos — não use. `mix-blend-multiply` também não: no palco escuro o
+   branco vira um retângulo visível.
+3. Enquadre o recorte pela bounding box do alfa (descartei margem transparente
+   com `-alpha extract -threshold 5%`), para o personagem ocupar a altura do
+   cartão sem sobra.
+4. Preencha `fundo`, `personagem` e `altPersonagem` (mais de 20 caracteres) na
+   entrada da classe em `ARTES_CLASSES`; `posicaoFundo` e `posicaoPersonagem`
+   já vêm preenchidos para o palco atual.
+5. Rode `npm test`.
+
+Estado da série
+---------------
+  combatente    fundo + recorte  (arsenal subterrâneo; espadachim e agente tático)
+  especialista  fallback em CSS
+  ocultista     fallback em CSS
+
+Notas de produção da arte do Combatente
+---------------------------------------
+- fundo: 1344x756, JPEG qualidade 82, 220 KB.
+- recorte: 666x821, PNG RGBA (color type 6), 610 KB. Os pixels fora da silhueta
+  ficam com alfa 0 e RGB preto — sem "caixa fantasma" atrás do personagem em
+  visualizadores que ignoram o alfa.

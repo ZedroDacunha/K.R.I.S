@@ -16,6 +16,10 @@
  * palco cai para o gradiente atmosférico em CSS (matizado pelo `acentoRgb`) e
  * para a silhueta da classe, sem nenhuma requisição de imagem.
  *
+ * Estado da série: **Combatente** já tem fundo (arsenal subterrâneo) e recorte
+ * (espadachim + agente tático). Especialista e Ocultista continuam no fallback
+ * até as artes delas entrarem — basta preencher os dois caminhos aqui.
+ *
  * Módulo puro: só declara caminhos, cores e nomes. Nenhum acesso ao DOM.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
@@ -43,6 +47,10 @@ export interface ArteClasse {
  */
 export const ARTES_CLASSES: Record<IdClasseArte, ArteClasse> = {
   combatente: {
+    fundo: "/classes/fundos/combatente.jpg",
+    personagem: "/classes/personagens/combatente.png",
+    altPersonagem:
+      "Dois combatentes da Ordem lado a lado: um espadachim de colete e um agente tático com fuzil, em um arsenal subterrâneo.",
     acentoRgb: "190, 72, 62", // tom quente/carmesim sóbrio
     posicaoFundo: "center center",
     posicaoPersonagem: "object-bottom",

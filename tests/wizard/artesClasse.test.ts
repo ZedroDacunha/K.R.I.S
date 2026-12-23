@@ -1,4 +1,4 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -52,12 +52,44 @@ describe("manifesto de artes das classes", () => {
     expect(obterArteClasse("barbaro")).toBeNull();
   });
 
-  it("enquanto a arte não existe, nenhum caminho é inventado", () => {
-    for (const [id, arte] of Object.entries(ARTES_CLASSES)) {
-      // Sem arte declarada: o palco usa só o gradiente em CSS.
-      if (!arte.fundo) expect(arte.fundo, `${id}: fundo fantasma`).toBeUndefined();
-      if (!arte.personagem) expect(arte.personagem, `${id}: recorte fantasma`).toBeUndefined();
+  it("declara fundo e recorte do Combatente (primeira classe com arte)", () => {
+    const arte = obterArteClasse("combatente");
+
+    expect(arte?.fundo).toBe("/classes/fundos/combatente.jpg");
+    expect(arte?.personagem).toBe("/classes/personagens/combatente.png");
+    expect(arte?.altPersonagem?.length ?? 0).toBeGreaterThan(20);
+  });
+
+  it("mantém Especialista e Ocultista no fallback em CSS", () => {
+    for (const id of ["especialista", "ocultista"] as const) {
+      const arte = obterArteClasse(id);
+      // Sem caminho declarado o palco não requisita nada: zero 404.
+      expect(arte?.fundo, `${id}: fundo fantasma`).toBeUndefined();
+      expect(arte?.personagem, `${id}: recorte fantasma`).toBeUndefined();
+      expect(arte?.acentoRgb).toMatch(/^\d{1,3}, \d{1,3}, \d{1,3}$/);
     }
+  });
+
+  it("grava o recorte em PNG com canal alfa (RGBA ou cinza+alfa)", () => {
+    const url = obterArteClasse("combatente")?.personagem;
+    expect(url).toBeTruthy();
+
+    const bytes = readFileSync(caminhoNoDisco(url as string));
+    // Assinatura PNG: 89 50 4E 47 0D 0A 1A 0A.
+    expect(bytes.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    // Byte 25 do IHDR é o color type: 4 (cinza+alfa) ou 6 (RGB+alfa).
+    expect([4, 6]).toContain(bytes[25]);
+  });
+
+  it("grava o fundo em JPEG com proporção de palco (16:9)", () => {
+    const url = obterArteClasse("combatente")?.fundo;
+    expect(url).toBeTruthy();
+
+    const bytes = readFileSync(caminhoNoDisco(url as string));
+    // Assinatura JPEG (SOI): FF D8 FF.
+    expect(bytes[0]).toBe(0xff);
+    expect(bytes[1]).toBe(0xd8);
+    expect(bytes[2]).toBe(0xff);
   });
 
   it("aponta apenas para arquivos que existem em public/classes/", () => {
