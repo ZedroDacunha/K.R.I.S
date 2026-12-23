@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Inter, JetBrains_Mono, Roboto_Slab, Space_Grotesk } from "next/font/google";
+import { JetBrains_Mono, Roboto_Slab, Space_Grotesk } from "next/font/google";
 
 import { ShellApp } from "@/components/layout/ShellApp";
 
