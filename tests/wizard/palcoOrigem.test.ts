@@ -63,14 +63,15 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Universitário é a primeira origem do catálogo ainda sem arte no manifesto.
-    const universitario = buscarOrigemPorId("universitario")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), universitario));
+    // Vítima é a primeira origem do catálogo ainda sem arte no manifesto.
+    const vitima = buscarOrigemPorId("vitima")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), vitima));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">UN</span>");
+    // Uma palavra só: a silhueta usa as duas primeiras letras.
+    expect(html).toContain(">VÍ</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -429,6 +430,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Crime e Enganação");
     expect(html).toContain("filter:blur(5px) brightness(1.15) saturate(0.85)");
     expect(html).toContain("rgba(74, 138, 88");
+  });
+
+  it("carrega a arte e o histórico do Universitário", () => {
+    const universitario = buscarOrigemPorId("universitario")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), universitario));
+
+    expect(html).toContain('src="/origens/fundos/universitario.jpg"');
+    expect(html).toContain('src="/origens/personagens/universitario.webp"');
+    expect(html).toContain("tomo de couro sob o braço");
+    expect(html).toContain("um livro amaldiçoado na antiga biblioteca do campus");
+    expect(html).toContain("Dedicação");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Atualidades e Investigação");
+    expect(html).toContain("filter:blur(5px) brightness(1.15) saturate(0.85)");
+    expect(html).toContain("rgba(112, 78, 58");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

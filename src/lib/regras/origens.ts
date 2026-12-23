@@ -569,6 +569,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [37, 38],
     referenciaPagina: "p. 21",
     descricaoCurta: "Estuda em turno dobrado e ainda aparece nas aulas — quase sempre.",
+    descricaoLonga:
+      "Você era aluno de uma faculdade. Em sua rotina de estudos, provas e festas, acabou descobrindo algo — talvez um livro amaldiçoado na antiga biblioteca do campus? Por seu achado, foi convocado pela Ordem. Agora, estuda com mais afinco: nesse novo curso, ouviu dizer que as provas podem ser mortais.",
     pericias: ["atualidades", "investigacao"],
     escolhaLivrePericias: false,
     poder: {

@@ -336,6 +336,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um trambiqueiro de terno cinza e colete vinho, baralho aberto em leque na mão e moeda de ouro entre os dedos",
   },
+  universitario: {
+    fundo: "/origens/fundos/universitario.jpg",
+    personagem: "/origens/personagens/universitario.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Biblioteca alta e sem luz no teto: 1.15 é onde as estantes, a mesa do
+    // lampião e os arcos aparecem.
+    brilhoFundo: 1.15,
+    // Marrom do tomo de couro debaixo do braço — a família que faltava na série,
+    // longe do tan do Chef e do ferrugem do Desgarrado.
+    acentoRgb: "112, 78, 58",
+    altPersonagem:
+      "Ilustração de uma universitária de jaqueta jeans, lápis erguido em uma mão e caderno de argolas mais um tomo de couro sob o braço, bolsa a tiracolo",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",
