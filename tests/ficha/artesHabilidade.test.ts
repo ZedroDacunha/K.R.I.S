@@ -122,6 +122,23 @@ describe("seletor de artes prontas", () => {
   });
 });
 
+describe("artes já registradas", () => {
+  it("Ataque Especial resolve pelo nome e pelo arteId", () => {
+    const porNome = obterArteHabilidade({ id: "uuid-qualquer", nome: "Ataque Especial" });
+
+    expect(porNome?.imagem).toBe("/habilidades/ataque_especial.jpg");
+    expect(porNome?.modo).toBe("cena");
+    expect(porNome?.acentoRgb).toBe("190, 72, 62");
+    expect(obterArteHabilidade({ arteId: "ataque_especial" })).toBe(porNome);
+  });
+
+  it("a ficha acha a arte sem imagem anexada, ignorando caixa e acento do nome", () => {
+    const arte = resolverArteHabilidade({ id: "habilidade-solta", nome: "ataque especial" });
+
+    expect(arte?.imagem).toBe("/habilidades/ataque_especial.jpg");
+  });
+});
+
 describe("manifesto aponta só para arquivos que existem", () => {
   it("cada entrada usa /habilidades/ e tem arquivo real com mais de 10 KB", () => {
     for (const [chave, arte] of Object.entries(ARTES_HABILIDADES)) {

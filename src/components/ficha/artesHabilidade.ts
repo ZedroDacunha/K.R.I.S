@@ -57,15 +57,16 @@ export interface ArteHabilidade {
  * limpo sem disparar 404.
  */
 export const ARTES_HABILIDADES: Record<string, ArteHabilidade> = {
-  // Exemplo (descomente/ajuste apenas quando o arquivo existir em public/habilidades/):
-  // saber_e_poder: {
-  //   imagem: "/habilidades/saber_e_poder.jpg",
-  //   modo: "cena",
-  //   posicao: "center center",
-  //   acentoRgb: "214, 158, 76",
-  //   rotulo: "Saber é Poder (Acadêmico)",
-  //   alt: "Ilustração de uma mesa de pesquisa com anotações iluminada por luminária âmbar",
-  // },
+  // Habilidade de Combatente. Casa por slug do nome ("Ataque Especial") e por
+  // `arteId` escolhido no formulário.
+  ataque_especial: {
+    imagem: "/habilidades/ataque_especial.jpg",
+    modo: "cena",
+    posicao: "center 35%",
+    acentoRgb: "190, 72, 62",
+    rotulo: "Ataque Especial (Combatente)",
+    alt: "Mão enfaixada empunhando uma faca de caça serrilhada contra um clarão vermelho e faíscas, num beco de tijolos.",
+  },
 };
 
 /** Normaliza um texto livre em slug snake_case sem acentos (`Saber é Poder` → `saber_e_poder`). */

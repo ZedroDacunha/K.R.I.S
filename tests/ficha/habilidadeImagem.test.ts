@@ -103,6 +103,16 @@ describe("imagem nas habilidades — cartão da aba", () => {
     expect(html).toContain("rgba(214, 158, 76");
   });
 
+  it("habilidade chamada Ataque Especial mostra a arte registrada no manifesto", () => {
+    const html = montar(fichaCom({ nome: "Ataque Especial" }));
+
+    expect(html).toContain('src="/habilidades/ataque_especial.jpg"');
+    expect(html).toContain(
+      'alt="Mão enfaixada empunhando uma faca de caça serrilhada contra um clarão vermelho e faíscas, num beco de tijolos."'
+    );
+    expect(html).toContain("rgba(190, 72, 62");
+  });
+
   it("a imagem anexada vence a arte do manifesto achada pelo nome", () => {
     ARTES_HABILIDADES["teste_cena"] = {
       imagem: "/habilidades/teste_cena.jpg",

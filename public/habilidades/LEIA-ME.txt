@@ -1,0 +1,43 @@
+Artes das Habilidades — K.R.I.S
+===============================
+
+Ilustrações que aparecem no cartão de cada habilidade, na aba Habilidades da
+ficha. São artes do próprio projeto, geradas/assistidas por inteligência
+artificial a partir de material do autor. Não há obra de terceiro, personagem
+licenciado nem trecho de texto do livro.
+
+Arquivo por habilidade
+----------------------
+  <slug>.jpg | .png | .webp
+
+O <slug> segue a chave registrada em `ARTES_HABILIDADES`
+(`src/components/ficha/artesHabilidade.ts`) e é sempre snake_case sem acentos:
+`ataque_especial`, `saber_e_poder`.
+
+A arte é opcional e declarada uma a uma. A aba nunca monta caminho "no chute"
+(`/habilidades/${slug}.jpg`): o que não está no manifesto simplesmente não é
+requisitado — zero 404 no console. Um teste
+(`tests/ficha/artesHabilidade.test.ts`) falha se algum caminho do manifesto não
+existir no disco.
+
+Como a arte é exibida
+---------------------
+  modo: "cena"      ilustração com fundo, cortada em object-cover na moldura
+  modo: "recorte"   PNG com transparência real, contido em object-contain
+
+`posicao` controla o enquadramento da cena (`"center 35%"` sobe o corte para
+mostrar mais do topo; aceita também atalhos como `object-bottom`). `acentoRgb`
+pinta a moldura e o brilho do cartão.
+
+Estado da série
+---------------
+  ataque_especial   Combatente — mão enfaixada com faca e clarão vermelho
+                    (900x900, JPEG q82, 158 KB, posicao "center 35%")
+
+Notas de produção
+-----------------
+- A prancha original vem quadrada (1024x1024). Como o cartão é largo e baixo,
+  o corte central cortava o punho: `posicao "center 35%"` mantém mão, faca e o
+  choque no mesmo quadro.
+- JPEG qualidade 82 é suficiente: a arte tem muito traço e pouca gradação fina,
+  e o cartão é exibido com no máximo ~300 px de largura.
