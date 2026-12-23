@@ -749,7 +749,7 @@ export default function PaginaAgentePorId() {
         idBase={`${idBase}-excluir-ficha`}
         aberto={confirmandoExclusao}
         titulo="Excluir esta ficha"
-        descricao={`A ficha "${ficha.nome}" será removida deste dispositivo. Esta ação não pode ser desfeita — exporte o JSON antes se quiser guardar uma cópia.`}
+        descricao={`A ficha "${ficha.nome}" será removida deste dispositivo e da sua conta na nuvem. Esta ação não pode ser desfeita — exporte o JSON antes se quiser guardar uma cópia.`}
         rotuloConfirmar="Excluir ficha"
         rotuloCancelar="Manter ficha"
         varianteConfirmar="perigo"
