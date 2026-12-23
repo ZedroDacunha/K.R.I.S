@@ -5,14 +5,19 @@ import {
   aplicarOrigemPersonalizada,
   aplicarOrigemPronta,
   chavesPericiasEscolhidas,
+  combinarValidacoes,
   criarRascunhoInicial,
   montarFicha,
   origemProntaDoRascunho,
   periciasDaOrigemEfetivas,
   reconciliarRascunho,
+  validarCustoHabilidadeOrigem,
   validarEtapaClasse,
   validarEtapaIdentidade,
   validarEtapaOrigem,
+  validarNomeOrigem,
+  validarNex,
+  validarPericiasOrigem,
 } from "@/components/wizard/estadoWizard";
 import type { ChavePericia } from "@/lib/dados/pericias";
 import { buscarOrigemPorId, ID_ORIGEM_PERSONALIZADA } from "@/lib/regras/origens";
@@ -472,5 +477,92 @@ describe("estadoWizard — origens do catálogo", () => {
     expect(ficha.habilidades).toHaveLength(0);
     expect(ficha.vitais.pv.max).toBe(65);
     expect(fichaSchema.safeParse(ficha).success).toBe(true);
+  });
+});
+
+describe("estadoWizard — validações por campo da Origem", () => {
+  it("cobra o nome da Origem (vazio ou só espaços reprovam)", () => {
+    const vazio = { ...criarRascunhoInicial(), origem: "   " };
+    expect(validarNomeOrigem(vazio).valido).toBe(false);
+    expect(validarNomeOrigem({ ...vazio, origem: "Assombrado" }).valido).toBe(true);
+  });
+
+  it("cobra exatamente as duas perícias da Origem", () => {
+    const base = { ...criarRascunhoInicial(), origem: "Assombrado" };
+    expect(validarPericiasOrigem({ ...base, periciasOrigem: ["furtividade"] }).valido).toBe(false);
+    expect(
+      validarPericiasOrigem({ ...base, periciasOrigem: ["furtividade", "intuicao"] }).valido
+    ).toBe(true);
+  });
+
+  it("aceita origem do catálogo sem depender da escolha manual", () => {
+    const definicao = buscarOrigemPorId("artista");
+    expect(definicao).not.toBeNull();
+    if (!definicao) throw new Error("origem do catálogo ausente");
+
+    const rascunho = aplicarOrigemPronta(criarRascunhoInicial(), definicao);
+    expect(periciasDaOrigemEfetivas(rascunho)).toHaveLength(2);
+    expect(validarPericiasOrigem(rascunho).valido).toBe(true);
+    expect(validarNomeOrigem(rascunho).valido).toBe(true);
+  });
+
+  it("aceita custo vazio, zero e inteiro positivo", () => {
+    const base = criarRascunhoInicial();
+    for (const custo of ["", "  ", "0", "2", "12"]) {
+      expect(validarCustoHabilidadeOrigem({ ...base, habilidadeOrigem: { nome: "", descricao: "", custo } }).valido).toBe(true);
+    }
+  });
+
+  it("recusa custo fracionário, negativo ou não numérico", () => {
+    const base = criarRascunhoInicial();
+    for (const custo of ["12,5", "2.5", "-3", "abc", "3 PE"]) {
+      const resultado = validarCustoHabilidadeOrigem({
+        ...base,
+        habilidadeOrigem: { nome: "", descricao: "", custo },
+      });
+      expect(resultado.valido).toBe(false);
+      expect(resultado.erros[0]).toContain("número inteiro");
+    }
+  });
+
+  it("validarEtapaOrigem junta nome, perícias e custo", () => {
+    const rascunho = {
+      ...criarRascunhoInicial(),
+      origem: "",
+      periciasOrigem: [] as ChavePericia[],
+      habilidadeOrigem: { nome: "", descricao: "", custo: "abc" },
+    };
+
+    const resultado = validarEtapaOrigem(rascunho);
+    expect(resultado.valido).toBe(false);
+    expect(resultado.erros).toHaveLength(3);
+    expect(resultado.erros.join(" ")).toContain("nome da Origem");
+    expect(resultado.erros.join(" ")).toContain("perícias");
+    expect(resultado.erros.join(" ")).toContain("número inteiro");
+  });
+});
+
+describe("estadoWizard — combinarValidacoes e NEX", () => {
+  it("concatena sem repetir a mesma mensagem", () => {
+    const repetida = { valido: false, erros: ["mesma mensagem"] };
+    const resultado = combinarValidacoes(repetida, repetida, { valido: true, erros: [] });
+
+    expect(resultado.valido).toBe(false);
+    expect(resultado.erros).toEqual(["mesma mensagem"]);
+  });
+
+  it("aprova quando todas as validações aprovam", () => {
+    const resultado = combinarValidacoes(
+      { valido: true, erros: [] },
+      { valido: true, erros: [] }
+    );
+    expect(resultado).toEqual({ valido: true, erros: [] });
+  });
+
+  it("valida o NEX contra a tabela de passos", () => {
+    expect(validarNex({ ...criarRascunhoInicial(), nex: 5 }).valido).toBe(true);
+    expect(validarNex({ ...criarRascunhoInicial(), nex: 99 }).valido).toBe(true);
+    expect(validarNex({ ...criarRascunhoInicial(), nex: 33 }).valido).toBe(false);
+    expect(validarNex({ ...criarRascunhoInicial(), nex: 100 }).valido).toBe(false);
   });
 });
