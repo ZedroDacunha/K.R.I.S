@@ -38,6 +38,16 @@ function mensagemDeErro(causa: unknown): string {
   return causa instanceof Error ? causa.message : String(causa);
 }
 
+/**
+ * Fila de gravação: **uma gravação por vez**, sempre na ordem das chamadas.
+ *
+ * O autosave pode chamar `salvarFichaAtual` de novo enquanto a gravação
+ * anterior ainda está no IndexedDB. Sem a fila, as duas terminavam em ordem
+ * arbitrária (o banco ficava com a versão antiga) e o `set` da primeira
+ * descartava o que o usuário digitou no meio — perda silenciosa de edição.
+ */
+let filaDeGravacao: Promise<unknown> = Promise.resolve();
+
 // ---------------------------------------------------------------------------
 // Store
 // ---------------------------------------------------------------------------
@@ -125,22 +135,42 @@ export const useFichaStore = create<EstadoFicha>()((set, get) => ({
     set({ ficha: recalculada.ficha, salva: false, erro: null });
   },
 
-  async salvarFichaAtual() {
-    const atual = get().ficha;
-    if (!atual) {
-      set({ erro: "Nenhuma ficha aberta para salvar." });
-      return null;
-    }
+  salvarFichaAtual() {
+    // A leitura do rascunho acontece **na vez da fila**: se o usuário editou
+    // enquanto outra gravação rodava, é a versão nova que vai para o banco.
+    const gravar = async (): Promise<Ficha | null> => {
+      const atual = get().ficha;
+      if (!atual) {
+        set({ erro: "Nenhuma ficha aberta para salvar." });
+        return null;
+      }
 
-    set({ salvando: true, erro: null });
-    try {
-      const gravada = await salvarFicha(atual);
-      set({ ficha: gravada, salva: true, salvando: false, erro: null });
-      return gravada;
-    } catch (causa) {
-      set({ salvando: false, erro: mensagemDeErro(causa) });
-      return null;
-    }
+      set({ salvando: true, erro: null });
+      try {
+        const gravada = await salvarFicha(atual);
+        const depois = get().ficha;
+
+        // A ficha foi fechada, trocada ou editada durante a gravação: o estado
+        // atual é mais novo que o snapshot gravado — não sobrescreve.
+        if (depois !== atual) {
+          set({ salvando: false, erro: null });
+          return gravada;
+        }
+
+        set({ ficha: gravada, salva: true, salvando: false, erro: null });
+        return gravada;
+      } catch (causa) {
+        set({ salvando: false, erro: mensagemDeErro(causa) });
+        return null;
+      }
+    };
+
+    const proxima = filaDeGravacao.then(gravar, gravar);
+    filaDeGravacao = proxima.then(
+      () => undefined,
+      () => undefined
+    );
+    return proxima;
   },
 
   limparFicha() {
