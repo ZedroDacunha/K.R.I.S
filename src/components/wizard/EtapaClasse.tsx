@@ -39,6 +39,7 @@ import { calcularPenalidadeTranscender } from "@/lib/regras/transcender";
 
 import { obterArteClasse } from "./artesClasse";
 import { posicaoComoCss } from "./artesOrigem";
+import { ETAPAS_WIZARD, obterIndiceEtapa } from "./tipos";
 import type { PropsEtapaWizard } from "./tipos";
 
 /** Frase curta e neutra de cada classe (sem conteúdo de livro). */
@@ -57,6 +58,12 @@ const ICONE_CLASSE: Readonly<Record<ChaveClasse, LucideIcon>> = {
 
 /** Acento de reserva — o mesmo do palco de Origem sem arte no manifesto. */
 const ACENTO_RESERVA = "176, 196, 214";
+
+/** Posição desta tela no fluxo (1-based), para a linha de contexto do palco. */
+const POSICAO_DA_ETAPA = obterIndiceEtapa("classe") + 1;
+
+/** Total de telas do Wizard. */
+const TOTAL_ETAPAS = ETAPAS_WIZARD.length;
 
 /** NEX mínimo que libera trilha e Transcender. */
 const NEX_MINIMO_AVANCADO = 10;
@@ -241,7 +248,9 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
         <div className="relative flex flex-col">
           {/* Linha de contexto do palco */}
           <div className="flex flex-wrap items-center gap-2 px-3 pt-3 font-[var(--font-mono)] text-[11px] uppercase tracking-wide text-white/70 sm:px-5">
-            <span className="tabular-nums text-white">04 / 07</span>
+            <span className="tabular-nums text-white">
+              {String(POSICAO_DA_ETAPA).padStart(2, "0")} / {String(TOTAL_ETAPAS).padStart(2, "0")}
+            </span>
             <span aria-hidden="true">·</span>
             <span className="rounded-full border border-white/15 bg-black/40 px-2 py-0.5">
               {classeAtual?.rotulo ?? "Classe"}
