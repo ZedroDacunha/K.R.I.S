@@ -458,6 +458,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [31, 31],
     referenciaPagina: "p. 20",
     descricaoCurta: "Leva fé a sério demais para duvidar do que viu no altar.",
+    descricaoLonga:
+      "Você é devoto ou sacerdote de uma fé. Independentemente da religião que pratica, se dedica a auxiliar as pessoas com problemas espirituais. A partir disso, teve contato com o paranormal, o que fez com que fosse convocado pela Ordem.",
     pericias: ["religiao", "vontade"],
     escolhaLivrePericias: false,
     poder: {

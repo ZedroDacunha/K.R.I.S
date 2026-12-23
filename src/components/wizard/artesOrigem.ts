@@ -252,6 +252,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma policial de farda azul-escura e colete balístico, lanterna erguida em uma mão e pistola na outra, rádio no ombro",
   },
+  religioso: {
+    fundo: "/origens/fundos/religioso.jpg",
+    personagem: "/origens/personagens/religioso.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Capela de pedra com vela e lampadário: 1.05 é onde o altar, o cibório e
+    // o confessionário aparecem sem perder a penumbra.
+    brilhoFundo: 1.05,
+    // Prata da luz da lua entrando pela janela gótica — o único tom frio
+    // claro-lavanda da série, já que todos os ouros estão ocupados.
+    acentoRgb: "156, 164, 190",
+    altPersonagem:
+      "Ilustração de um religioso de barba grisalha e colarinho clerical, cruz no peito, terço entre os dedos e livro encadernado sob o braço",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

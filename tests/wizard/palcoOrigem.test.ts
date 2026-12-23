@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Religioso é a primeira origem do catálogo ainda sem arte no manifesto.
-    const religioso = buscarOrigemPorId("religioso")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), religioso));
+    // Servidor Público é a primeira origem do catálogo ainda sem arte no manifesto.
+    const servidorPublico = buscarOrigemPorId("servidor_publico")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), servidorPublico));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">RE</span>");
+    expect(html).toContain(">SP</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -339,6 +339,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Percepção e Pontaria");
     expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
     expect(html).toContain("rgba(206, 70, 64");
+  });
+
+  it("carrega a arte e o histórico do Religioso", () => {
+    const religioso = buscarOrigemPorId("religioso")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), religioso));
+
+    expect(html).toContain('src="/origens/fundos/religioso.jpg"');
+    expect(html).toContain('src="/origens/personagens/religioso.webp"');
+    expect(html).toContain("terço entre os dedos");
+    expect(html).toContain("Independentemente da religião que pratica");
+    expect(html).toContain("Acalentar");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Religião e Vontade");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(156, 164, 190");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {
