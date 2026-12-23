@@ -311,6 +311,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [21, 21],
     referenciaPagina: "p. 18",
     descricaoCurta: "Fechou contratos piores que monstros e nunca perdeu o tom de voz.",
+    descricaoLonga:
+      "Você possuía um trabalho de escritório em uma grande empresa, banco ou corporação. Era um administrador, advogado, contador ou de qualquer outra profissão que lida com papelada e burocracia. Sua vida era bastante normal, até que você descobriu algo que não devia. Talvez o sucesso da empresa residisse em um ritual? Talvez toda a corporação fosse fachada para um culto e o presidente, um líder cultista envolvido com entidades paranormais? Após essa descoberta, você foi recrutado pela Ordem e trocou seu trabalho de escritório por missões de campo — hoje, sua vida é tudo, menos normal.",
     pericias: ["diplomacia", "profissao"],
     escolhaLivrePericias: false,
     poder: {

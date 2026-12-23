@@ -138,6 +138,21 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma engenheira de óculos de proteção na testa e avental de couro, chave de fenda na mão e um dispositivo paranormal na outra",
   },
+  executivo: {
+    fundo: "/origens/fundos/executivo.jpg",
+    personagem: "/origens/personagens/executivo.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Escritório noturno já desenhado no escuro: a vidraça, os arquivos e a
+    // mesa somem abaixo de 1. Primeira origem da série acima de 1 — 1.25 é o
+    // ponto onde a sala volta a ter contorno sem estourar o abajur.
+    brilhoFundo: 1.25,
+    // Oxblood da gravata do retrato: o único vermelho fechado da série (o
+    // vinho do Artista é rosado, a brasa do Desgarrado é laranja).
+    acentoRgb: "158, 72, 76",
+    altPersonagem:
+      "Ilustração de um executivo de óculos ajeitando a gravata vinho, terno cinza escuro e pasta de papelão cheia de documentos sob o braço",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

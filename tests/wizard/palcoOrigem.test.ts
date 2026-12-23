@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Executivo é a primeira origem do catálogo ainda sem arte no manifesto.
-    const executivo = buscarOrigemPorId("executivo")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), executivo));
+    // Investigador é a primeira origem do catálogo ainda sem arte no manifesto.
+    const investigador = buscarOrigemPorId("investigador")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), investigador));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">EX</span>");
+    expect(html).toContain(">IN</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -219,6 +219,22 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("inventor de garagem");
     expect(html).toContain("Ferramenta Favorita");
     expect(html).toContain("filter:blur(5px) brightness(0.85) saturate(0.85)");
+  });
+
+  it("carrega a arte e o histórico do Executivo", () => {
+    const executivo = buscarOrigemPorId("executivo")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), executivo));
+
+    expect(html).toContain('src="/origens/fundos/executivo.jpg"');
+    expect(html).toContain('src="/origens/personagens/executivo.webp"');
+    expect(html).toContain("gravata vinho");
+    expect(html).toContain("Talvez toda a corporação fosse fachada para um culto");
+    // Mecânica não entra no parágrafo: perícias e poder já têm bloco próprio.
+    expect(html).not.toContain("Diplomacia e Profissão");
+    expect(html).toContain("Processo Otimizado");
+    // Única origem da série com fundo levantado acima do neutro.
+    expect(html).toContain("filter:blur(5px) brightness(1.25) saturate(0.85)");
+    expect(html).toContain("rgba(158, 72, 76");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {
