@@ -63,9 +63,9 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Trabalhador Rural é a primeira origem do catálogo ainda sem arte no manifesto.
-    const trabalhador = buscarOrigemPorId("trabalhador_rural")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), trabalhador));
+    // Trambiqueiro é a primeira origem do catálogo ainda sem arte no manifesto.
+    const trambiqueiro = buscarOrigemPorId("trambiqueiro")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), trambiqueiro));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
@@ -399,6 +399,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Investigação e Tecnologia");
     expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
     expect(html).toContain("rgba(106, 176, 200");
+  });
+
+  it("carrega a arte e o histórico do Trabalhador Rural", () => {
+    const trabalhador = buscarOrigemPorId("trabalhador_rural")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), trabalhador));
+
+    expect(html).toContain('src="/origens/fundos/trabalhador_rural.jpg"');
+    expect(html).toContain('src="/origens/personagens/trabalhador_rural.webp"');
+    expect(html).toContain("lampião aceso na mão");
+    expect(html).toContain("história de fantasmas ao redor da fogueira");
+    expect(html).toContain("Desbravador");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Adestramento e Sobrevivência");
+    expect(html).toContain("filter:blur(5px) brightness(1.2) saturate(0.85)");
+    expect(html).toContain("rgba(214, 132, 52");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

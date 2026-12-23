@@ -308,6 +308,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um técnico de TI de moletom e óculos, fones no pescoço, pendrive com cabo na mão e notebook aberto sob o braço",
   },
+  trabalhador_rural: {
+    fundo: "/origens/fundos/trabalhador_rural.jpg",
+    personagem: "/origens/personagens/trabalhador_rural.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Noite no campo: a varanda e o lampião só aparecem em 1.2. Fica entre a
+    // Magnata (1.3) e as outras cenas noturnas (1.05).
+    brilhoFundo: 1.2,
+    // Laranja da fogueira — saturado como o ouro do Operário não é, e mais
+    // quente que o ferrugem do Desgarrado.
+    acentoRgb: "214, 132, 52",
+    altPersonagem:
+      "Ilustração de uma trabalhadora rural de chapéu de aba e camisa xadrez, lampião aceso na mão, corda no ombro, faca na cintura e luva pendurada no bolso",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

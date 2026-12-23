@@ -532,6 +532,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [35, 35],
     referenciaPagina: "p. 21",
     descricaoCurta: "Leu o mato antes de saber ler placa — e nunca se perdeu de verdade.",
+    descricaoLonga:
+      "Você trabalhava no campo ou em áreas isoladas, como fazendeiro, pescador, biólogo, veterinário… Você se acostumou com o convívio com a natureza e os animais e talvez tenha ouvido uma ou outra história de fantasmas ao redor da fogueira. Em algum momento da sua vida, porém, descobriu que muitas dessas histórias são verdadeiras.",
     pericias: ["adestramento", "sobrevivencia"],
     escolhaLivrePericias: false,
     poder: {
