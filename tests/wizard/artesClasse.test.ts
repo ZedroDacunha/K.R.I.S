@@ -9,6 +9,26 @@ import { CLASSES } from "@/lib/dados/classes";
 
 const RAIZ_PUBLIC = join(process.cwd(), "public");
 
+/**
+ * Classes com arte fechada (fundo + recorte). Uma linha por classe entregue:
+ * é o único lugar a mexer quando a próxima arte entrar.
+ */
+const CLASSES_COM_ARTE = [
+  {
+    id: "combatente",
+    fundo: "/classes/fundos/combatente.jpg",
+    personagem: "/classes/personagens/combatente.png",
+  },
+  {
+    id: "especialista",
+    fundo: "/classes/fundos/especialista.jpg",
+    personagem: "/classes/personagens/especialista.png",
+  },
+] as const;
+
+/** Classes que ainda dependem do fallback em CSS (sem nenhum caminho). */
+const CLASSES_SEM_ARTE = ["ocultista"] as const;
+
 /** Caminho absoluto no disco para uma URL pública ("/classes/x.png"). */
 function caminhoNoDisco(url: string): string {
   return join(RAIZ_PUBLIC, url.replace(/^\//, ""));
@@ -52,16 +72,18 @@ describe("manifesto de artes das classes", () => {
     expect(obterArteClasse("barbaro")).toBeNull();
   });
 
-  it("declara fundo e recorte do Combatente (primeira classe com arte)", () => {
-    const arte = obterArteClasse("combatente");
+  it("declara fundo, recorte e alt das classes com arte fechada", () => {
+    for (const referencia of CLASSES_COM_ARTE) {
+      const arte = obterArteClasse(referencia.id);
 
-    expect(arte?.fundo).toBe("/classes/fundos/combatente.jpg");
-    expect(arte?.personagem).toBe("/classes/personagens/combatente.png");
-    expect(arte?.altPersonagem?.length ?? 0).toBeGreaterThan(20);
+      expect(arte?.fundo, `${referencia.id}: fundo`).toBe(referencia.fundo);
+      expect(arte?.personagem, `${referencia.id}: recorte`).toBe(referencia.personagem);
+      expect(arte?.altPersonagem?.length ?? 0, `${referencia.id}: alt`).toBeGreaterThan(20);
+    }
   });
 
-  it("mantém Especialista e Ocultista no fallback em CSS", () => {
-    for (const id of ["especialista", "ocultista"] as const) {
+  it("mantém as classes sem arte no fallback em CSS", () => {
+    for (const id of CLASSES_SEM_ARTE) {
       const arte = obterArteClasse(id);
       // Sem caminho declarado o palco não requisita nada: zero 404.
       expect(arte?.fundo, `${id}: fundo fantasma`).toBeUndefined();
@@ -70,26 +92,33 @@ describe("manifesto de artes das classes", () => {
     }
   });
 
-  it("grava o recorte em PNG com canal alfa (RGBA ou cinza+alfa)", () => {
-    const url = obterArteClasse("combatente")?.personagem;
-    expect(url).toBeTruthy();
+  it("grava os recortes em PNG com canal alfa (RGBA ou cinza+alfa)", () => {
+    for (const referencia of CLASSES_COM_ARTE) {
+      const url = obterArteClasse(referencia.id)?.personagem;
+      expect(url, `${referencia.id}: recorte`).toBeTruthy();
 
-    const bytes = readFileSync(caminhoNoDisco(url as string));
-    // Assinatura PNG: 89 50 4E 47 0D 0A 1A 0A.
-    expect(bytes.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-    // Byte 25 do IHDR é o color type: 4 (cinza+alfa) ou 6 (RGB+alfa).
-    expect([4, 6]).toContain(bytes[25]);
+      const bytes = readFileSync(caminhoNoDisco(url as string));
+      // Assinatura PNG: 89 50 4E 47 0D 0A 1A 0A.
+      expect(
+        bytes.subarray(0, 8),
+        `${referencia.id}: assinatura PNG`
+      ).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+      // Byte 25 do IHDR é o color type: 4 (cinza+alfa) ou 6 (RGB+alfa).
+      expect([4, 6], `${referencia.id}: recorte sem canal alfa`).toContain(bytes[25]);
+    }
   });
 
-  it("grava o fundo em JPEG com proporção de palco (16:9)", () => {
-    const url = obterArteClasse("combatente")?.fundo;
-    expect(url).toBeTruthy();
+  it("grava os fundos em JPEG", () => {
+    for (const referencia of CLASSES_COM_ARTE) {
+      const url = obterArteClasse(referencia.id)?.fundo;
+      expect(url, `${referencia.id}: fundo`).toBeTruthy();
 
-    const bytes = readFileSync(caminhoNoDisco(url as string));
-    // Assinatura JPEG (SOI): FF D8 FF.
-    expect(bytes[0]).toBe(0xff);
-    expect(bytes[1]).toBe(0xd8);
-    expect(bytes[2]).toBe(0xff);
+      const bytes = readFileSync(caminhoNoDisco(url as string));
+      // Assinatura JPEG (SOI): FF D8 FF.
+      expect(bytes[0], `${referencia.id}: assinatura JPEG`).toBe(0xff);
+      expect(bytes[1]).toBe(0xd8);
+      expect(bytes[2]).toBe(0xff);
+    }
   });
 
   it("aponta apenas para arquivos que existem em public/classes/", () => {
@@ -110,9 +139,13 @@ describe("manifesto de artes das classes", () => {
   });
 
   it("normaliza o alinhamento do recorte para CSS aceito por object-position", () => {
-    const arte = obterArteClasse("combatente");
-    expect(posicaoComoCss(arte?.posicaoFundo)).toBe("center center");
-    expect(posicaoComoCss(arte?.posicaoPersonagem)).toBe("bottom center");
+    for (const referencia of CLASSES_COM_ARTE) {
+      const arte = obterArteClasse(referencia.id);
+      expect(posicaoComoCss(arte?.posicaoFundo), `${referencia.id}: fundo`).toBe("center center");
+      expect(posicaoComoCss(arte?.posicaoPersonagem), `${referencia.id}: recorte`).toBe(
+        "bottom center"
+      );
+    }
   });
 
   it("mantém alt descritivo sempre que houver recorte declarado", () => {

@@ -16,9 +16,10 @@
  * palco cai para o gradiente atmosférico em CSS (matizado pelo `acentoRgb`) e
  * para a silhueta da classe, sem nenhuma requisição de imagem.
  *
- * Estado da série: **Combatente** já tem fundo (arsenal subterrâneo) e recorte
- * (espadachim + agente tático). Especialista e Ocultista continuam no fallback
- * até as artes delas entrarem — basta preencher os dois caminhos aqui.
+ * Estado da série: **Combatente** (arsenal subterrâneo, espadachim + agente
+ * tático) e **Especialista** (arquivo de pesquisa, pesquisador de jaleco +
+ * técnica com fones) já têm fundo e recorte. Ocultista continua no fallback até
+ * a arte dela entrar — basta preencher os dois caminhos aqui.
  *
  * Módulo puro: só declara caminhos, cores e nomes. Nenhum acesso ao DOM.
  *
@@ -56,6 +57,10 @@ export const ARTES_CLASSES: Record<IdClasseArte, ArteClasse> = {
     posicaoPersonagem: "object-bottom",
   },
   especialista: {
+    fundo: "/classes/fundos/especialista.jpg",
+    personagem: "/classes/personagens/especialista.png",
+    altPersonagem:
+      "Dois especialistas lado a lado: um pesquisador de jaleco com óculos e uma técnica de jaqueta, fones e celular na mão, em um arquivo de pesquisa.",
     acentoRgb: "212, 162, 76", // âmbar tático
     posicaoFundo: "center center",
     posicaoPersonagem: "object-bottom",

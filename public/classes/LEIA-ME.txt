@@ -43,12 +43,21 @@ Como adicionar uma classe (1 entrada por vez)
 Estado da série
 ---------------
   combatente    fundo + recorte  (arsenal subterrâneo; espadachim e agente tático)
-  especialista  fallback em CSS
+  especialista  fundo + recorte  (arquivo de pesquisa; pesquisador e técnica de campo)
   ocultista     fallback em CSS
 
-Notas de produção da arte do Combatente
----------------------------------------
+Notas de produção
+-----------------
+Combatente
 - fundo: 1344x756, JPEG qualidade 82, 220 KB.
-- recorte: 666x821, PNG RGBA (color type 6), 610 KB. Os pixels fora da silhueta
-  ficam com alfa 0 e RGB preto — sem "caixa fantasma" atrás do personagem em
-  visualizadores que ignoram o alfa.
+- recorte: 666x821, PNG RGBA (color type 6), 610 KB.
+
+Especialista
+- fundo: 1344x756, JPEG qualidade 82, 236 KB (a prancha original já vinha 16:9,
+  então não houve reenquadramento — só recomprimir).
+- recorte: 573x822, PNG RGBA (color type 6), 552 KB. O duo é mais estreito e
+  mais alto que o do Combatente; `object-contain` com `object-bottom` mantém a
+  escala relativa entre os dois cards.
+
+Em ambos os recortes os pixels fora da silhueta ficam com alfa 0 e RGB preto —
+sem "caixa fantasma" atrás do personagem em visualizadores que ignoram o alfa.
