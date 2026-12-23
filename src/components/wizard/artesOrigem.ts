@@ -224,6 +224,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma militar de farda verde-oliva e protetor auricular no pescoço, fuzil com luneta apoiado no ombro e luva tática",
   },
+  operario: {
+    fundo: "/origens/fundos/operario.jpg",
+    personagem: "/origens/personagens/operario.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Obra parada: 1.05 é o mínimo para a parede de tijolo, o buraco no muro e
+    // os sacos de cimento saírem da sombra.
+    brilhoFundo: 1.05,
+    // Amarelo de capacete de obra — mais limpo e mais frio que o âmbar
+    // alaranjado do Acadêmico.
+    acentoRgb: "220, 186, 62",
+    altPersonagem:
+      "Ilustração de um operário de bigode e camisa azul de trabalho, marreta apoiada no ombro, máscara de poeira no peito e capacete amarelo na mão",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

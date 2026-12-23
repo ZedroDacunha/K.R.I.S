@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Operário é a primeira origem do catálogo ainda sem arte no manifesto.
-    const operario = buscarOrigemPorId("operario")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), operario));
+    // Policial é a primeira origem do catálogo ainda sem arte no manifesto.
+    const policial = buscarOrigemPorId("policial")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), policial));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">OP</span>");
+    expect(html).toContain(">PO</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -309,6 +309,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Pontaria e Tática");
     expect(html).toContain("filter:blur(5px) brightness(1) saturate(0.85)");
     expect(html).toContain("rgba(176, 200, 190");
+  });
+
+  it("carrega a arte e o histórico do Operário", () => {
+    const operario = buscarOrigemPorId("operario")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), operario));
+
+    expect(html).toContain('src="/origens/fundos/operario.jpg"');
+    expect(html).toContain('src="/origens/personagens/operario.webp"');
+    expect(html).toContain("capacete amarelo na mão");
+    expect(html).toContain("foi confrontada de alguma forma pelo paranormal");
+    expect(html).toContain("Ferramenta de Trabalho");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Fortitude e Profissão");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(220, 186, 62");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

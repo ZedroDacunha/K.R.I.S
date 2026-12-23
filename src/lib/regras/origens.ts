@@ -421,6 +421,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [28, 28],
     referenciaPagina: "p. 20",
     descricaoCurta: "Conhece o peso das ferramentas e o barulho certo de cada máquina.",
+    descricaoLonga:
+      "Pedreiro, industriário, operador de máquinas em uma fábrica… Você passou uma parte de sua vida em um emprego braçal, desempenhando atividades práticas que lhe deram uma visão pragmática do mundo. Sua rotina mundana, entretanto, foi confrontada de alguma forma pelo paranormal, e você não consegue mais esquecer tudo que viu sobre os mistérios do mundo.",
     pericias: ["fortitude", "profissao"],
     escolhaLivrePericias: false,
     poder: {
