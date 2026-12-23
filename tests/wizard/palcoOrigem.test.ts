@@ -237,6 +237,20 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("rgba(158, 72, 76");
   });
 
+  it("carrega a arte e o histórico da Magnata", () => {
+    const magnata = buscarOrigemPorId("magnata")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), magnata));
+
+    expect(html).toContain('src="/origens/fundos/magnata.jpg"');
+    expect(html).toContain('src="/origens/personagens/magnata.webp"');
+    expect(html).toContain("luvas e chaves na mão");
+    expect(html).toContain("herdeiro de uma família antiga ligada ao oculto");
+    expect(html).toContain("Patrocinador da Ordem");
+    // Segunda origem com fundo acima do neutro, e a mais clara da série.
+    expect(html).toContain("filter:blur(5px) brightness(1.3) saturate(0.85)");
+    expect(html).toContain("rgba(226, 198, 146");
+  });
+
   it("cai no formulário próprio quando a origem é personalizada", () => {
     const html = montar(aplicarOrigemPersonalizada(criarRascunhoInicial()));
 

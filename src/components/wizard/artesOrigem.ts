@@ -153,6 +153,21 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um executivo de óculos ajeitando a gravata vinho, terno cinza escuro e pasta de papelão cheia de documentos sob o braço",
   },
+  magnata: {
+    fundo: "/origens/fundos/magnata.jpg",
+    personagem: "/origens/personagens/magnata.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Salão de madeira escura com abajur e lareira: a arte é desenhada no
+    // escuro (luma 54). 1.3 é onde a redoma com o d20, os quadros e a lareira
+    // aparecem sem apagar a penumbra de mansão antiga.
+    brilhoFundo: 1.3,
+    // Champanhe das molduras douradas, do relógio e da calota do abajur — o
+    // único tom claro da série, contra o âmbar alaranjado do Acadêmico.
+    acentoRgb: "226, 198, 146",
+    altPersonagem:
+      "Ilustração de uma magnata de cabelo grisalho preso e colete vinho sob casaco longo cinza, luvas e chaves na mão, bolsa de couro a tiracolo",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

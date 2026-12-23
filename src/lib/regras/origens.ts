@@ -363,6 +363,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [25, 25],
     referenciaPagina: "p. 19",
     descricaoCurta: "Compra o silêncio e a pressa de quem precisa — quase sempre com desconto.",
+    descricaoLonga:
+      "Você possui muito dinheiro ou patrimônio. Pode ser o herdeiro de uma família antiga ligada ao oculto, ter criado e vendido uma empresa e decidido usar sua riqueza para uma causa maior, ou ter ganho uma loteria após inadvertidamente escolher números amaldiçoados que formavam um ritual.",
     pericias: ["diplomacia", "pilotagem"],
     escolhaLivrePericias: false,
     poder: {
