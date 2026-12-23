@@ -63,13 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    const desgarrado = buscarOrigemPorId("desgarrado")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), desgarrado));
+    // Engenheiro é a primeira origem do catálogo ainda sem arte no manifesto.
+    const engenheiro = buscarOrigemPorId("engenheiro")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), engenheiro));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">DE</span>");
+    expect(html).toContain(">EN</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -194,6 +195,18 @@ describe("palco de origem — renderização", () => {
     // O bônus negativo (metade da Sanidade) precisa aparecer no palco.
     expect(html).toMatch(/Sanidade/);
     expect(html).toContain("filter:blur(5px) brightness(1) saturate(0.85)");
+  });
+
+  it("carrega a arte e o histórico do Desgarrado", () => {
+    const desgarrado = buscarOrigemPorId("desgarrado")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), desgarrado));
+
+    expect(html).toContain('src="/origens/fundos/desgarrado.jpg"');
+    expect(html).toContain('src="/origens/personagens/desgarrado.webp"');
+    expect(html).toContain("lamparina de querosene");
+    expect(html).toContain("a vida sem os confortos modernos o deixou mais forte");
+    expect(html).toContain("Calejado");
+    expect(html).toContain("filter:blur(5px) brightness(0.9) saturate(0.85)");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

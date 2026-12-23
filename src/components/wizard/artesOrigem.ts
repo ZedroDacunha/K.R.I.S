@@ -126,6 +126,18 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma ladra de jaqueta de couro e luva sem dedos, bússola na mão e estojo de gazuas no bolso",
   },
+  desgarrado: {
+    fundo: "/origens/fundos/desgarrado.jpg",
+    personagem: "/origens/personagens/desgarrado.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Viaduto em fim de tarde: 0.9 para o abrigo de lona e a fogueira aparecerem.
+    brilhoFundo: 0.9,
+    // Brasa do tonel aceso debaixo do viaduto.
+    acentoRgb: "194, 122, 74",
+    altPersonagem:
+      "Ilustração de um homem de gorro e casaco de campo remendado, lamparina de querosene na mão e caneca pendurada no peito",
+  },
   cultista_arrependido: {
     fundo: "/origens/fundos/cultista_arrependido.jpg",
     personagem: "/origens/personagens/cultista_arrependido.webp",

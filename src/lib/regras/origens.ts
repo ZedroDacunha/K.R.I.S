@@ -276,6 +276,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [19, 19],
     referenciaPagina: "p. 18",
     descricaoCurta: "Cresceu longe de qualquer conforto e aprendeu a aguentar calado.",
+    descricaoLonga:
+      "Você não vivia de acordo com as normas da sociedade. Podia ser um eremita, uma pessoa em situação de rua ou simplesmente alguém que descobriu o paranormal e abandonou sua rotina — sabendo o quão frágil era a existência humana, não conseguia simplesmente continuar indo para o trabalho todo dia. De qualquer forma, a vida sem os confortos modernos o deixou mais forte.",
     pericias: ["fortitude", "sobrevivencia"],
     escolhaLivrePericias: false,
     poder: {
