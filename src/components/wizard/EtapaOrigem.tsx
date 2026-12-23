@@ -25,9 +25,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowLeft,
   ArrowRight,
-  Check,
   ChevronLeft,
   ChevronRight,
   Dices,
@@ -721,12 +719,6 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
                     2d20: {rotuloFaixa(origem)}
                   </span>
                   <span className="text-white/50">{origem.referenciaPagina}</span>
-                  {selecionada ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-accent/50 bg-accent/20 px-2 py-0.5 text-accent">
-                      <Check aria-hidden="true" className="h-3 w-3" />
-                      escolhida
-                    </span>
-                  ) : null}
                 </div>
 
                 <div className="space-y-2">
@@ -869,12 +861,6 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
           {erro}
         </p>
       ) : null}
-
-      <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-        <ArrowLeft aria-hidden="true" className="h-3 w-3" />
-        setas, teclado ou deslize para navegar
-        <ArrowRight aria-hidden="true" className="h-3 w-3" />
-      </p>
 
       {grade}
     </div>
