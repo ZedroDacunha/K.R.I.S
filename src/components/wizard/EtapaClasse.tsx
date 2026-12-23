@@ -233,9 +233,6 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
     <div className="space-y-6">
       <header className="space-y-2">
         <h2 className="font-[var(--font-titulo)] text-xl font-semibold text-foreground">Classe</h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          Define seu papel na equipe, seus pontos iniciais e quantas perícias você recebe.
-        </p>
       </header>
 
       <div className="palco-classe relative isolate overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl shadow-black/50">
@@ -256,7 +253,6 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
               {classeAtual?.rotulo ?? "Classe"}
             </span>
             <span className="text-white/50">NEX {rascunho.nex}%</span>
-            <span className="ml-auto hidden text-white/45 sm:inline">as três lado a lado</span>
           </div>
 
           {/* As três classes, sempre visíveis */}
@@ -319,18 +315,6 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                     >
                       <ArteClasse chave={classe.chave} rotulo={classe.rotulo} acento={acento} />
                     </span>
-                    {ativa ? (
-                      <span
-                        className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-[var(--font-mono)] text-[9px] uppercase tracking-wide text-white sm:text-[10px]"
-                        style={{
-                          borderColor: `rgba(${acento}, 0.5)`,
-                          backgroundColor: `rgba(${acento}, 0.18)`,
-                        }}
-                      >
-                        <Check aria-hidden="true" className="h-2.5 w-2.5" />
-                        ativa
-                      </span>
-                    ) : null}
                   </span>
 
                   {/* Nome + frase curta */}
@@ -383,7 +367,6 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                   valor: String(passo),
                   rotulo: `${passo}%`,
                 }))}
-                dica="Passo, G e limite de PE por turno vêm do motor para o NEX escolhido."
               />
             </div>
 
@@ -398,10 +381,6 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
           {`Classe ${classeAtual?.rotulo ?? ""} selecionada, NEX ${rascunho.nex} por cento.`}
         </p>
       </div>
-
-      <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-        setas, teclado ou clique para trocar a classe em evidência
-      </p>
 
       {revelarAvancado ? (
         <div className="space-y-6 rounded-xl border border-border bg-card/40 p-4">
