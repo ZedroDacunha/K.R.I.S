@@ -385,6 +385,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [26, 26],
     referenciaPagina: "p. 20",
     descricaoCurta: "Já entrou em fogo cruzado por dinheiro e saiu por instinto.",
+    descricaoLonga:
+      "Você é um soldado de aluguel, que trabalha sozinho ou como parte de alguma organização que vende serviços militares. Escoltas e assassinatos fizeram parte de sua rotina por tempo o suficiente para você se envolver em alguma situação com o paranormal.",
     pericias: ["iniciativa", "intimidacao"],
     escolhaLivrePericias: false,
     poder: {

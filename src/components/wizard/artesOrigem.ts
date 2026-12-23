@@ -196,6 +196,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um lutador de colete jeans sem mangas e mãos enfaixadas, luvas de boxe penduradas no ombro e um curativo no rosto",
   },
+  mercenario: {
+    fundo: "/origens/fundos/mercenario.jpg",
+    personagem: "/origens/personagens/mercenario.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Garagem-depósito com lâmpada industrial e chuva no portão: 1.1 é onde o
+    // painel de ferramentas, os engradados e a bancada aparecem.
+    brilhoFundo: 1.1,
+    // Verde-oliva do colete tático e dos engradados — mais escuro e mais sujo
+    // que o verde-musgo do Criminoso.
+    acentoRgb: "124, 132, 86",
+    altPersonagem:
+      "Ilustração de um mercenário de barba e colete tático oliva, fuzil atravessado no peito e rádio no ombro",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

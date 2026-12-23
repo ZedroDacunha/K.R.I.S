@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Mercenário é a primeira origem do catálogo ainda sem arte no manifesto.
-    const mercenario = buscarOrigemPorId("mercenario")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), mercenario));
+    // Militar é a primeira origem do catálogo ainda sem arte no manifesto.
+    const militar = buscarOrigemPorId("militar")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), militar));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">ME</span>");
+    expect(html).toContain(">MI</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -279,6 +279,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Luta e Reflexos");
     expect(html).toContain("filter:blur(5px) brightness(1.1) saturate(0.85)");
     expect(html).toContain("rgba(180, 78, 72");
+  });
+
+  it("carrega a arte e o histórico do Mercenário", () => {
+    const mercenario = buscarOrigemPorId("mercenario")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), mercenario));
+
+    expect(html).toContain('src="/origens/fundos/mercenario.jpg"');
+    expect(html).toContain('src="/origens/personagens/mercenario.webp"');
+    expect(html).toContain("fuzil atravessado no peito");
+    expect(html).toContain("soldado de aluguel");
+    expect(html).toContain("Posição de Combate");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Iniciativa e Intimidação");
+    expect(html).toContain("filter:blur(5px) brightness(1.1) saturate(0.85)");
+    expect(html).toContain("rgba(124, 132, 86");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {
