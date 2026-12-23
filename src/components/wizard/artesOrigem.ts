@@ -266,6 +266,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um religioso de barba grisalha e colarinho clerical, cruz no peito, terço entre os dedos e livro encadernado sob o braço",
   },
+  servidor_publico: {
+    fundo: "/origens/fundos/servidor_publico.jpg",
+    personagem: "/origens/personagens/servidor_publico.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Repartição vazia sob luz fria: a arte mais clara da série (luma 80), que
+    // pede 0.9 para não lavar a parede descascada.
+    brilhoFundo: 0.9,
+    // Verde da cúpula da luminária de balcão — mais saturado que o verde-musgo
+    // do Criminoso e sem o amarelo do oliva do Mercenário.
+    acentoRgb: "112, 160, 88",
+    altPersonagem:
+      "Ilustração de uma servidora pública de óculos e blazer cinza, crachá no pescoço, molho de chaves na mão e pasta de documentos sob o braço",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

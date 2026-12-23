@@ -477,6 +477,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [32, 32],
     referenciaPagina: "p. 20",
     descricaoCurta: "Sabe onde o processo trava — e a quem pedir para destravar.",
+    descricaoLonga:
+      "Você possuía carreira em um órgão do governo, lidando com burocracia e atendendo pessoas. Sua rotina foi quebrada quando você viu que o prefeito era um cultista ou que a câmara de vereadores se reunia à noite para realizar rituais. Quando os próprios representantes do povo estão dispostos a sacrificá-lo para entidades malignas, onde reside nossa esperança? Hoje, você sabe a resposta para essa pergunta: na Ordo Realitas.",
     pericias: ["intuicao", "vontade"],
     escolhaLivrePericias: false,
     poder: {

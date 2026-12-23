@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Servidor Público é a primeira origem do catálogo ainda sem arte no manifesto.
-    const servidorPublico = buscarOrigemPorId("servidor_publico")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), servidorPublico));
+    // Teórico da Conspiração é a primeira origem do catálogo ainda sem arte no manifesto.
+    const teorico = buscarOrigemPorId("teorico_da_conspiracao")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), teorico));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">SP</span>");
+    expect(html).toContain(">TC</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -354,6 +354,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Religião e Vontade");
     expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
     expect(html).toContain("rgba(156, 164, 190");
+  });
+
+  it("carrega a arte e o histórico do Servidor Público", () => {
+    const servidor = buscarOrigemPorId("servidor_publico")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), servidor));
+
+    expect(html).toContain('src="/origens/fundos/servidor_publico.jpg"');
+    expect(html).toContain('src="/origens/personagens/servidor_publico.webp"');
+    expect(html).toContain("molho de chaves na mão");
+    expect(html).toContain("o prefeito era um cultista");
+    expect(html).toContain("Espírito Cívico");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Intuição e Vontade");
+    expect(html).toContain("filter:blur(5px) brightness(0.9) saturate(0.85)");
+    expect(html).toContain("rgba(112, 160, 88");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {
