@@ -9,7 +9,7 @@ import {
   criarRascunhoInicial,
 } from "@/components/wizard/estadoWizard";
 import type { RascunhoAgente } from "@/components/wizard/estadoWizard";
-import { buscarOrigemPorId } from "@/lib/regras/origens";
+import { ORIGENS_OP_1E, buscarOrigemPorId } from "@/lib/regras/origens";
 
 /**
  * O palco é um componente de cliente, mas renderiza no servidor também (a
@@ -62,16 +62,18 @@ describe("palco de origem — renderização", () => {
     expect(html).toContain("rgba(214, 158, 76");
   });
 
-  it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Vítima é a primeira origem do catálogo ainda sem arte no manifesto.
-    const vitima = buscarOrigemPorId("vitima")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), vitima));
+  it("não deixa nenhuma origem do catálogo cair na silhueta (zero 404)", () => {
+    // Série completa: cada uma das 26 origens requisita fundo e recorte reais.
+    for (const origem of ORIGENS_OP_1E) {
+      const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), origem));
 
-    expect(html).not.toContain("/origens/fundos/");
-    expect(html).not.toContain("/origens/personagens/");
-    // O palco segue completo com a silhueta de iniciais.
-    // Uma palavra só: a silhueta usa as duas primeiras letras.
-    expect(html).toContain(">VÍ</span>");
+      expect(html, `${origem.id}: palco sem fundo`).toContain(
+        `src="/origens/fundos/${origem.id}.jpg"`
+      );
+      expect(html, `${origem.id}: palco sem recorte`).toContain(
+        `src="/origens/personagens/${origem.id}.webp"`
+      );
+    }
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -445,6 +447,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Atualidades e Investigação");
     expect(html).toContain("filter:blur(5px) brightness(1.15) saturate(0.85)");
     expect(html).toContain("rgba(112, 78, 58");
+  });
+
+  it("carrega a arte e o histórico da Vítima", () => {
+    const vitima = buscarOrigemPorId("vitima")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), vitima));
+
+    expect(html).toContain('src="/origens/fundos/vitima.jpg"');
+    expect(html).toContain('src="/origens/personagens/vitima.webp"');
+    expect(html).toContain("bússola pendurada no peito");
+    expect(html).toContain("sequestrado para ser sacrificado");
+    expect(html).toContain("Cicatrizes Psicológicas");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Reflexos e Vontade");
+    expect(html).toContain("filter:blur(5px) brightness(1.15) saturate(0.85)");
+    expect(html).toContain("rgba(150, 158, 166");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

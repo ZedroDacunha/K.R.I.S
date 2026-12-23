@@ -350,6 +350,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma universitária de jaqueta jeans, lápis erguido em uma mão e caderno de argolas mais um tomo de couro sob o braço, bolsa a tiracolo",
   },
+  vitima: {
+    fundo: "/origens/fundos/vitima.jpg",
+    personagem: "/origens/personagens/vitima.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Quarto abandonado com uma luminária fraca: 1.15 é onde o espelho
+    // quebrado, a cama e a corda no chão aparecem.
+    brilhoFundo: 1.15,
+    // Prata gélida do espelho rachado — o único cinza neutro da série, sem o
+    // lilás do Religioso nem o verde-cinza do Teórico.
+    acentoRgb: "150, 158, 166",
+    altPersonagem:
+      "Ilustração de um sobrevivente de jaqueta de campo, lanterna acesa numa mão, bússola pendurada no peito, atadura no punho e mochila nas costas",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

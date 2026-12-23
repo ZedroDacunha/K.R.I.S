@@ -588,6 +588,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [39, 40],
     referenciaPagina: "p. 21",
     descricaoCurta: "Sobreviveu a algo que ninguém acreditaria, e isso deixou marcas úteis.",
+    descricaoLonga:
+      "Em algum momento de sua vida — infância, juventude ou início da vida adulta — você encontrou o paranormal… E a experiência não foi nada boa. Você viu os espíritos dos mortos, foi atacado por uma entidade ou mesmo foi sequestrado para ser sacrificado em um ritual impedido no último momento. A experiência foi traumática, mas você não se abateu; em vez disso, decidiu lutar para impedir que outros inocentes passem pelo mesmo. E, já tendo sido vítima do paranormal, se tornou habilidoso em evitar perigos.",
     pericias: ["reflexos", "vontade"],
     escolhaLivrePericias: false,
     poder: {
