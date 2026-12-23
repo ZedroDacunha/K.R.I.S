@@ -10,7 +10,12 @@
  * Como plugar uma origem nova (1 entrada por vez):
  * 1. salve o fundo em `public/origens/fundos/<id>.jpg` (ou `.webp`/`.png`);
  * 2. salve o recorte em `public/origens/personagens/<id>.webp` (PNG/WebP **com
- *    alfa real** — nunca fundo branco sólido: no palco escuro vira um retângulo);
+ *    alfa real** — nunca fundo branco sólido: no palco escuro vira um retângulo).
+ *    O WebP precisa ser gravado **lossless com `exact`**: por padrão o libwebp
+ *    reescreve o RGB dos pixels transparentes com a cor da vizinhança e, em
+ *    qualquer visualizador que ignore o alfa, sobra uma caixa clara fantasma
+ *    atrás do personagem. Aqui os 26 recortes usam RGB escuro contínuo sob o
+ *    alfa (gradiente sem emenda) e ficam byte a byte idênticos no personagem;
  * 3. acrescente uma entrada em `ARTES_ORIGENS` com o `id` do catálogo
  *    (`src/lib/regras/origens.ts`);
  * 4. rode `npm test` — o teste falha se algum caminho do manifesto não existir.
