@@ -238,6 +238,20 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um operário de bigode e camisa azul de trabalho, marreta apoiada no ombro, máscara de poeira no peito e capacete amarelo na mão",
   },
+  policial: {
+    fundo: "/origens/fundos/policial.jpg",
+    personagem: "/origens/personagens/policial.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Garagem da delegacia com o carro na chuva: 1.05 para a mesa, o mural e a
+    // viatura do lado de fora não virarem silhueta.
+    brilhoFundo: 1.05,
+    // Vermelho do giroflex na chuva — o único vermelho puro da série, contra o
+    // tijolo do Lutador e o oxblood do Executivo.
+    acentoRgb: "206, 70, 64",
+    altPersonagem:
+      "Ilustração de uma policial de farda azul-escura e colete balístico, lanterna erguida em uma mão e pistola na outra, rádio no ombro",
+  },
   desgarrado: {
     fundo: "/origens/fundos/desgarrado.jpg",
     personagem: "/origens/personagens/desgarrado.webp",

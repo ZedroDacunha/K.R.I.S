@@ -63,14 +63,14 @@ describe("palco de origem — renderização", () => {
   });
 
   it("não requisita imagem para origem ainda sem arte (zero 404)", () => {
-    // Policial é a primeira origem do catálogo ainda sem arte no manifesto.
-    const policial = buscarOrigemPorId("policial")!;
-    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), policial));
+    // Religioso é a primeira origem do catálogo ainda sem arte no manifesto.
+    const religioso = buscarOrigemPorId("religioso")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), religioso));
 
     expect(html).not.toContain("/origens/fundos/");
     expect(html).not.toContain("/origens/personagens/");
     // O palco segue completo com a silhueta de iniciais.
-    expect(html).toContain(">PO</span>");
+    expect(html).toContain(">RE</span>");
   });
 
   it("carrega a arte do Agente de Saúde com o brilho próprio do fundo", () => {
@@ -324,6 +324,21 @@ describe("palco de origem — renderização", () => {
     expect(html).not.toContain("Fortitude e Profissão");
     expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
     expect(html).toContain("rgba(220, 186, 62");
+  });
+
+  it("carrega a arte e o histórico do Policial", () => {
+    const policial = buscarOrigemPorId("policial")!;
+    const html = montar(aplicarOrigemPronta(criarRascunhoInicial(), policial));
+
+    expect(html).toContain('src="/origens/fundos/policial.jpg"');
+    expect(html).toContain('src="/origens/personagens/policial.webp"');
+    expect(html).toContain("lanterna erguida em uma mão");
+    expect(html).toContain("se deparou com um caso paranormal");
+    expect(html).toContain("Patrulha");
+    // Sem repetir a mecânica dentro do parágrafo.
+    expect(html).not.toContain("Percepção e Pontaria");
+    expect(html).toContain("filter:blur(5px) brightness(1.05) saturate(0.85)");
+    expect(html).toContain("rgba(206, 70, 64");
   });
 
   it("cai no formulário próprio quando a origem é personalizada", () => {

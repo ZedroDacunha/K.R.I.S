@@ -439,6 +439,8 @@ export const ORIGENS_OP_1E: readonly DefinicaoOrigem[] = [
     faixa2d20: [29, 30],
     referenciaPagina: "p. 20",
     descricaoCurta: "Viu demais nas ruas e aprendeu a ficar de pé mesmo assim.",
+    descricaoLonga:
+      "Você fez parte de uma força de segurança pública, civil ou militar. Em alguma patrulha ou chamado se deparou com um caso paranormal e sobreviveu para contar a história.",
     pericias: ["percepcao", "pontaria"],
     escolhaLivrePericias: false,
     poder: {
