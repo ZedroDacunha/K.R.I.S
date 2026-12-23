@@ -17,7 +17,9 @@
  *
  * Origem sem entrada no manifesto continua funcionando: o palco cai para o
  * fundo atmosférico em CSS (matizado pelo acento) e para a silhueta com
- * iniciais, sem nenhuma requisição de imagem.
+ * iniciais, sem nenhuma requisição de imagem. Com a série fechada, todas as 26
+ * origens do catálogo têm entrada — o fallback fica para origens futuras.
+ * As entradas ficam em ordem alfabética pelo `id`.
  *
  * Módulo puro: só declaras caminhos, cores e nomes. Nenhum acesso ao DOM.
  *
@@ -90,6 +92,18 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de um jovem de sobretudo puído e moletom, crachá pendurado no pescoço e papéis amassados na mão",
   },
+  artista: {
+    fundo: "/origens/fundos/artista.jpg",
+    personagem: "/origens/personagens/artista.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Camarim de teatro, luz de bastidor: sem subir um pouco, o piano e o biombo somem.
+    brilhoFundo: 0.9,
+    // Vinho da cortina do palco e da camisa no retrato.
+    acentoRgb: "168, 96, 110",
+    altPersonagem:
+      "Ilustração de um artista de blazer escuro e camisa vinho, caderno de couro e câmera analógica pendurada a tiracolo",
+  },
   atleta: {
     fundo: "/origens/fundos/atleta.jpg",
     personagem: "/origens/personagens/atleta.webp",
@@ -126,6 +140,30 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     altPersonagem:
       "Ilustração de uma ladra de jaqueta de couro e luva sem dedos, bússola na mão e estojo de gazuas no bolso",
   },
+  cultista_arrependido: {
+    fundo: "/origens/fundos/cultista_arrependido.jpg",
+    personagem: "/origens/personagens/cultista_arrependido.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Cripta de pedra com vela: 1.0 para os arcos e a janela não virarem borrão.
+    brilhoFundo: 1,
+    // Roxo profundo do Outro Lado, irmão do violeta pálido do Amnésico.
+    acentoRgb: "126, 96, 170",
+    altPersonagem:
+      "Ilustração de uma ex-cultista de casaco de campo e xale vinho, cruz no peito, livro encadernado e terço na mão",
+  },
+  desgarrado: {
+    fundo: "/origens/fundos/desgarrado.jpg",
+    personagem: "/origens/personagens/desgarrado.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Viaduto em fim de tarde: 0.9 para o abrigo de lona e a fogueira aparecerem.
+    brilhoFundo: 0.9,
+    // Brasa do tonel aceso debaixo do viaduto.
+    acentoRgb: "194, 122, 74",
+    altPersonagem:
+      "Ilustração de um homem de gorro e casaco de campo remendado, lamparina de querosene na mão e caneca pendurada no peito",
+  },
   engenheiro: {
     fundo: "/origens/fundos/engenheiro.jpg",
     personagem: "/origens/personagens/engenheiro.webp",
@@ -152,21 +190,6 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     acentoRgb: "158, 72, 76",
     altPersonagem:
       "Ilustração de um executivo de óculos ajeitando a gravata vinho, terno cinza escuro e pasta de papelão cheia de documentos sob o braço",
-  },
-  magnata: {
-    fundo: "/origens/fundos/magnata.jpg",
-    personagem: "/origens/personagens/magnata.webp",
-    posicaoFundo: "center 50%",
-    posicaoPersonagem: "bottom center",
-    // Salão de madeira escura com abajur e lareira: a arte é desenhada no
-    // escuro (luma 54). 1.3 é onde a redoma com o d20, os quadros e a lareira
-    // aparecem sem apagar a penumbra de mansão antiga.
-    brilhoFundo: 1.3,
-    // Champanhe das molduras douradas, do relógio e da calota do abajur — o
-    // único tom claro da série, contra o âmbar alaranjado do Acadêmico.
-    acentoRgb: "226, 198, 146",
-    altPersonagem:
-      "Ilustração de uma magnata de cabelo grisalho preso e colete vinho sob casaco longo cinza, luvas e chaves na mão, bolsa de couro a tiracolo",
   },
   investigador: {
     fundo: "/origens/fundos/investigador.jpg",
@@ -195,6 +218,21 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     acentoRgb: "180, 78, 72",
     altPersonagem:
       "Ilustração de um lutador de colete jeans sem mangas e mãos enfaixadas, luvas de boxe penduradas no ombro e um curativo no rosto",
+  },
+  magnata: {
+    fundo: "/origens/fundos/magnata.jpg",
+    personagem: "/origens/personagens/magnata.webp",
+    posicaoFundo: "center 50%",
+    posicaoPersonagem: "bottom center",
+    // Salão de madeira escura com abajur e lareira: a arte é desenhada no
+    // escuro (luma 54). 1.3 é onde a redoma com o d20, os quadros e a lareira
+    // aparecem sem apagar a penumbra de mansão antiga.
+    brilhoFundo: 1.3,
+    // Champanhe das molduras douradas, do relógio e da calota do abajur — o
+    // único tom claro da série, contra o âmbar alaranjado do Acadêmico.
+    acentoRgb: "226, 198, 146",
+    altPersonagem:
+      "Ilustração de uma magnata de cabelo grisalho preso e colete vinho sob casaco longo cinza, luvas e chaves na mão, bolsa de couro a tiracolo",
   },
   mercenario: {
     fundo: "/origens/fundos/mercenario.jpg",
@@ -363,42 +401,6 @@ export const ARTES_ORIGENS: Readonly<Record<string, ArteOrigem>> = {
     acentoRgb: "150, 158, 166",
     altPersonagem:
       "Ilustração de um sobrevivente de jaqueta de campo, lanterna acesa numa mão, bússola pendurada no peito, atadura no punho e mochila nas costas",
-  },
-  desgarrado: {
-    fundo: "/origens/fundos/desgarrado.jpg",
-    personagem: "/origens/personagens/desgarrado.webp",
-    posicaoFundo: "center 50%",
-    posicaoPersonagem: "bottom center",
-    // Viaduto em fim de tarde: 0.9 para o abrigo de lona e a fogueira aparecerem.
-    brilhoFundo: 0.9,
-    // Brasa do tonel aceso debaixo do viaduto.
-    acentoRgb: "194, 122, 74",
-    altPersonagem:
-      "Ilustração de um homem de gorro e casaco de campo remendado, lamparina de querosene na mão e caneca pendurada no peito",
-  },
-  cultista_arrependido: {
-    fundo: "/origens/fundos/cultista_arrependido.jpg",
-    personagem: "/origens/personagens/cultista_arrependido.webp",
-    posicaoFundo: "center 50%",
-    posicaoPersonagem: "bottom center",
-    // Cripta de pedra com vela: 1.0 para os arcos e a janela não virarem borrão.
-    brilhoFundo: 1,
-    // Roxo profundo do Outro Lado, irmão do violeta pálido do Amnésico.
-    acentoRgb: "126, 96, 170",
-    altPersonagem:
-      "Ilustração de uma ex-cultista de casaco de campo e xale vinho, cruz no peito, livro encadernado e terço na mão",
-  },
-  artista: {
-    fundo: "/origens/fundos/artista.jpg",
-    personagem: "/origens/personagens/artista.webp",
-    posicaoFundo: "center 50%",
-    posicaoPersonagem: "bottom center",
-    // Camarim de teatro, luz de bastidor: sem subir um pouco, o piano e o biombo somem.
-    brilhoFundo: 0.9,
-    // Vinho da cortina do palco e da camisa no retrato.
-    acentoRgb: "168, 96, 110",
-    altPersonagem:
-      "Ilustração de um artista de blazer escuro e camisa vinho, caderno de couro e câmera analógica pendurada a tiracolo",
   },
 };
 
