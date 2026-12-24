@@ -696,36 +696,15 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                     />
                   ) : null}
                   <div className="space-y-2 p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                        <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
-                        <span className="truncate">{habilidade.nome}</span>
-                      </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        {ehHabilidadeDeOrigem(habilidade.id) ? (
-                          <Badge variante="neutro" title="Habilidade concedida pela Origem">
-                            Origem
-                          </Badge>
-                        ) : null}
-                        {custoMinimo !== null && custoMaximo !== null ? (
-                          <Badge variante="destaque">
-                            {custoMinimo === custoMaximo
-                              ? `${custoMinimo} PE`
-                              : `${custoMinimo}–${custoMaximo} PE`}
-                          </Badge>
-                        ) : habilidade.custo !== null ? (
-                          <Badge variante={habilidade.custo > 0 ? "destaque" : "neutro"}>
-                            {habilidade.custo} PE
-                          </Badge>
-                        ) : (
-                          <Badge variante="neutro">sem custo</Badge>
-                        )}
-                        {habilidade.referenciaPagina ? (
-                          <Badge variante="neutro">ref. {habilidade.referenciaPagina}</Badge>
-                        ) : null}
-                      </div>
-                    </div>
+                  {/* Linha 1: ícone + título (flex-1) + ações (shrink-0) */}
+                  <div className="flex items-center gap-2">
+                    <Sparkles
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 shrink-0 text-accent"
+                    />
+                    <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                      {habilidade.nome}
+                    </h3>
                     <div className="flex shrink-0 gap-1">
                       {temDescricao ? (
                         <Botao
@@ -765,6 +744,31 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                         <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                       </Botao>
                     </div>
+                  </div>
+
+                  {/* Linha 2: badges em 100% da largura, cada uma sem quebrar */}
+                  <div className="flex w-full flex-wrap items-center gap-1.5">
+                    {ehHabilidadeDeOrigem(habilidade.id) ? (
+                      <Badge variante="neutro" title="Habilidade concedida pela Origem">
+                        Origem
+                      </Badge>
+                    ) : null}
+                    {custoMinimo !== null && custoMaximo !== null ? (
+                      <Badge variante="destaque">
+                        {custoMinimo === custoMaximo
+                          ? `${custoMinimo} PE`
+                          : `${custoMinimo}–${custoMaximo} PE`}
+                      </Badge>
+                    ) : habilidade.custo !== null ? (
+                      <Badge variante={habilidade.custo > 0 ? "destaque" : "neutro"}>
+                        {habilidade.custo} PE
+                      </Badge>
+                    ) : (
+                      <Badge variante="neutro">sem custo</Badge>
+                    )}
+                    {habilidade.referenciaPagina ? (
+                      <Badge variante="neutro">ref. {habilidade.referenciaPagina}</Badge>
+                    ) : null}
                   </div>
 
                   {temDescricao ? (

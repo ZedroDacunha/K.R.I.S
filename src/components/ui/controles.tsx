@@ -353,7 +353,9 @@ export function Badge({ variante = "neutro", className, children, ...resto }: Pr
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-transparent px-2 py-0.5 text-[11px] font-medium",
+        // `whitespace-nowrap`: a pílula nunca quebra em duas linhas (o texto
+        // encolhia dentro de coluna estreita e deformava o arredondado).
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-transparent px-2.5 py-0.5 text-xs font-medium",
         CLASSES_VARIANTE_BADGE[variante],
         className
       )}

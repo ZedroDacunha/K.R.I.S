@@ -548,6 +548,26 @@ describe("aba de habilidades — catálogo na interface", () => {
     expect(html).not.toContain("+20 · 5 PE");
   });
 
+  it("deixa o título em linha própria e as badges em uma linha inteira abaixo", () => {
+    const ficha = fichaCom({ classe: "combatente", nex: 35 });
+    ficha.habilidades = [criarHabilidadeDaClasse(ATAQUE_ESPECIAL)];
+
+    const html = montar(ficha);
+
+    // Título com `flex-1` e `truncate`: ocupa o espaço livre, sem coluna estreita.
+    expect(html).toMatch(/<h3 class="min-w-0 flex-1 truncate[^"]*">Ataque Especial<\/h3>/);
+
+    // A fileira de ações segue `shrink-0`, ao lado do título.
+    expect(html).toContain('class="flex shrink-0 gap-1"');
+
+    // Badges fora da coluna do título, em uma linha de 100% da largura.
+    expect(html).toContain('class="flex w-full flex-wrap items-center gap-1.5"');
+    expect(html).toMatch(/flex w-full flex-wrap items-center gap-1\.5"><span[^>]*>2–3 PE<\/span>/);
+
+    // Cada pílula não quebra de linha.
+    expect(html).toContain("whitespace-nowrap rounded-full");
+  });
+
   it("recolhe a descrição atrás da seta do cartão", () => {
     const ficha = fichaCom({ classe: "combatente", nex: 35 });
     ficha.habilidades = [criarHabilidadeDaClasse(ATAQUE_ESPECIAL)];
