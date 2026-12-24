@@ -18,6 +18,7 @@ import { GRAUS_TREINAMENTO, PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/n
 import type { GrauTreinamento } from "@/lib/dados/nex";
 import { PERICIAS } from "@/lib/dados/pericias";
 import type { ChavePericia } from "@/lib/dados/pericias";
+import { TAMANHO_MAXIMO_IMAGEM_HABILIDADE_DATA_URL } from "@/lib/utils/imagemHabilidade";
 
 /** Versão atual do formato JSON da ficha. */
 export const VERSAO_SCHEMA_ATUAL = "1.0.0" as const;
@@ -306,6 +307,23 @@ export const habilidadeSchema = z
       .min(0, { message: "habilidade.custo deve ser maior ou igual a 0 ou null" })
       .nullable(),
     referenciaPagina: referenciaPaginaSchema,
+    /**
+     * Imagem anexada pelo usuário (URL, caminho do site ou Data URL de PNG /
+     * JPEG / WebP). Opcional e sem default, então fichas antigas continuam
+     * válidas sem migração e sem mudar `versaoSchema`. A validação de
+     * conteúdo fica em `src/lib/utils/imagemHabilidade.ts`, no formulário.
+     */
+    imagemUrl: z
+      .string()
+      .max(TAMANHO_MAXIMO_IMAGEM_HABILIDADE_DATA_URL, {
+        message: "habilidade.imagemUrl passa do limite de 500 KB de imagem",
+      })
+      .optional(),
+    /**
+     * Chave de uma arte pronta no manifesto `ARTES_HABILIDADES`. Opcional e
+     * retrocompatível com fichas antigas.
+     */
+    arteId: z.string().min(1, { message: "habilidade.arteId não pode ser vazio" }).optional(),
   })
   .strict();
 
