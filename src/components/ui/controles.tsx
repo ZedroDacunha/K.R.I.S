@@ -33,13 +33,13 @@ export type VarianteBotao = "primario" | "secundario" | "contorno" | "fantasma" 
 export type TamanhoBotao = "sm" | "md" | "lg";
 
 const CLASSES_BASE_BOTAO =
-  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all " +
+  "inline-flex items-center justify-center gap-2 rounded-md font-sans font-medium tracking-[0.01em] transition-all " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
   "disabled:cursor-not-allowed disabled:opacity-50";
 
 const CLASSES_VARIANTE_BOTAO: Record<VarianteBotao, string> = {
-  primario: "btn-tatil bg-accent text-accent-foreground shadow-lg shadow-accent/15 hover:bg-accent-hover hover:shadow-accent/25",
+  primario: "btn-tatil bg-accent text-accent-foreground shadow-[0_2px_0_hsl(var(--background)),0_8px_20px_rgb(0_0_0_/_0.35)] hover:bg-accent-hover",
   secundario: "border border-border bg-card-elevated text-foreground hover:border-border-forte hover:bg-muted",
   contorno: "border border-accent/45 bg-transparent text-foreground hover:border-accent hover:bg-accent/10 hover:text-accent",
   fantasma: "bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -158,8 +158,9 @@ export function Cartao({
 // ---------------------------------------------------------------------------
 
 export const CLASSES_CAMPO =
-  "w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-foreground " +
-  "placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:border-accent " +
+  "w-full rounded-md border border-border bg-input/70 px-3 py-2 font-sans text-sm text-foreground " +
+  "shadow-[inset_0_1px_0_rgb(0_0_0_/_0.25)] " +
+  "placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:border-accent " +
   "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
   "disabled:cursor-not-allowed disabled:opacity-60";
 
@@ -355,7 +356,7 @@ export function Badge({ variante = "neutro", className, children, ...resto }: Pr
       className={cn(
         // `whitespace-nowrap`: a pílula nunca quebra em duas linhas (o texto
         // encolhia dentro de coluna estreita e deformava o arredondado).
-        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-transparent px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-transparent px-2 py-0.5 font-sans text-[11px] font-medium uppercase tracking-[0.08em]",
         CLASSES_VARIANTE_BADGE[variante],
         className
       )}
