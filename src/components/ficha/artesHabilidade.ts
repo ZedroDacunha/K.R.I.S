@@ -77,6 +77,15 @@ export const ARTES_HABILIDADES: Record<string, ArteHabilidade> = {
     rotulo: "Eclético (Especialista)",
     alt: "Mão de luva segurando um canivete multiferramenta aberto sobre uma bolsa de lona com chaves de fenda, soquetes e cabo de força, sob uma lâmpada fraca.",
   },
+  // Habilidade de Especialista, recorte com transparência (WebP + alfa): a
+  // moldura soma o brilho dourado por baixo, então não precisa de fundo próprio.
+  perito: {
+    imagem: "/habilidades/perito.webp",
+    modo: "recorte",
+    acentoRgb: "212, 162, 76",
+    rotulo: "Perito (Especialista)",
+    alt: "Caneta-tinteiro e chave inglesa cruzadas sobre uma escotilha de bronze com vidro rachado e retículo, como um emblema de perícia.",
+  },
 };
 
 /** Normaliza um texto livre em slug snake_case sem acentos (`Saber é Poder` → `saber_e_poder`). */

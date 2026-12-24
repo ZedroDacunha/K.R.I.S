@@ -121,6 +121,8 @@ describe("catálogo separado por grupo", () => {
 
     expect(ARTES_HABILIDADES.ataque_especial?.imagem).toBe("/habilidades/ataque_especial.jpg");
     expect(ARTES_HABILIDADES.ecletico?.imagem).toBe("/habilidades/ecletico.jpg");
+    expect(ARTES_HABILIDADES.perito?.imagem).toBe("/habilidades/perito.webp");
+    expect(ARTES_HABILIDADES.perito?.modo).toBe("recorte");
   });
 });
 
