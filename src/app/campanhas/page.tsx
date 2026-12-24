@@ -101,6 +101,7 @@ export default function PaginaCampanhas() {
       setCampanhas((atuais) => [resultado.dados, ...atuais.filter((item) => item.id !== resultado.dados.id)]);
       setNome("");
       setSucesso(`Campanha "${resultado.dados.nome}" criada.`);
+      setErro(resultado.dados.aviso ?? null);
       setCampanhaSelecionada(resultado.dados.id);
       setPainelAberto("agentes");
     } else {
@@ -121,8 +122,15 @@ export default function PaginaCampanhas() {
     setEntrando(true);
     const resultado = await entrarPorCodigoConvite(validacao.data);
     if (resultado.ok) {
+      const { nome, jaParticipava, ehMestre } = resultado.dados;
       setCodigo("");
-      setSucesso(`Você entrou na campanha "${resultado.dados.nome}".`);
+      setSucesso(
+        jaParticipava
+          ? ehMestre
+            ? `Você já é o mestre da campanha "${nome}".`
+            : `Você já participa da campanha "${nome}".`
+          : `Você entrou na campanha "${nome}".`
+      );
       await recarregar();
     } else {
       setErro(resultado.erro);

@@ -10,6 +10,7 @@ import { recalcularFicha } from "@/lib/regras/motor";
 import { fichaSchema } from "@/schemas/ficha";
 import type { Ficha } from "@/schemas/ficha";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
+import { erroDeResposta } from "@/lib/supabase/resultado";
 import {
   desvincularAgenteCampanha,
   listarAtribuicoesCampanha,
@@ -45,6 +46,8 @@ const ROTULOS_CLASSE: Record<string, string> = {
   ocultista: "Ocultista",
 };
 
+const MENSAGEM_SEM_SESSAO = "Entre na sua conta em /login para gerenciar as fichas da campanha.";
+
 export function PainelAgentesCampanha({
   campanhaId, usuarioId, ehMestre, aoAtualizarContagem,
 }: PropsPainelAgentesCampanha) {
@@ -67,7 +70,7 @@ export function PainelAgentesCampanha({
     try {
       const cliente = criarClienteSupabaseNavegador();
       const { data: autenticacao, error: erroAuth } = await cliente.auth.getUser();
-      if (erroAuth || !autenticacao.user) throw new Error("Entre na sua conta para gerenciar fichas da campanha.");
+      if (erroAuth || !autenticacao.user) throw new Error(erroDeResposta(erroAuth, MENSAGEM_SEM_SESSAO));
       if (autenticacao.user.id !== usuarioId) throw new Error("A sessão de usuário mudou. Atualize a página.");
 
       const [resultadoAtribuicoes, fichasLocais, respostaNuvem] = await Promise.all([
@@ -76,7 +79,9 @@ export function PainelAgentesCampanha({
         cliente.from("agentes").select("id,dono_id,dados").eq("dono_id", usuarioId),
       ]);
       if (!resultadoAtribuicoes.ok) throw new Error(resultadoAtribuicoes.erro);
-      if (respostaNuvem.error) throw new Error(respostaNuvem.error.message || "Não foi possível listar suas fichas na nuvem.");
+      if (respostaNuvem.error) {
+        throw new Error(erroDeResposta(respostaNuvem.error, "Não foi possível listar suas fichas na nuvem."));
+      }
 
       const atribuicoesAtuais = resultadoAtribuicoes.dados.map((item) => item.agenteId);
       const linhas = (respostaNuvem.data ?? []) as unknown as LinhaAgente[];
@@ -116,7 +121,10 @@ export function PainelAgentesCampanha({
           .from("agentes")
           .select("id,dono_id,dados")
           .in("id", idsSemDetalhe);
-        if (!erroDetalhes) detalhesRemotos = (data ?? []) as unknown as LinhaAgente[];
+        if (erroDetalhes) {
+          throw new Error(erroDeResposta(erroDetalhes, "Não foi possível carregar as fichas vinculadas."));
+        }
+        detalhesRemotos = (data ?? []) as unknown as LinhaAgente[];
       }
       const resumosRemotos = detalhesRemotos.map((linha) => ({
         id: linha.id,
@@ -155,6 +163,44 @@ export function PainelAgentesCampanha({
     [atribuicoes, fichas]
   );
 
+  /**
+   * Envia a ficha local para `public.agentes` com `dono_id` do usuário logado e
+   * **confirma** que a linha voltou do banco antes de criar o vínculo — assim a
+   * FK de `campanha_atribuicoes` nunca é violada por uma ficha só do Dexie.
+   */
+  async function sincronizarFichaLocal(cliente: ReturnType<typeof criarClienteSupabaseNavegador>, ficha: FichaResumo, donoId: string) {
+    if (!ficha.fichaLocal) {
+      throw new Error("A ficha local não foi encontrada no dispositivo. Abra a ficha, salve-a e tente novamente.");
+    }
+
+    let recalculada: Ficha;
+    try {
+      const validada = fichaSchema.parse(ficha.fichaLocal);
+      recalculada = fichaSchema.parse(recalcularFicha(validada));
+    } catch {
+      throw new Error("A ficha local está inconsistente e não pôde ser enviada. Abra a ficha, salve novamente e tente de novo.");
+    }
+
+    const { data, error } = await cliente
+      .from("agentes")
+      .upsert({
+        id: recalculada.id,
+        dono_id: donoId,
+        dados: recalculada,
+        versao_schema: recalculada.versaoSchema,
+        edicao_id: recalculada.edicaoId,
+      }, { onConflict: "id" })
+      .select("id,dono_id")
+      .single();
+
+    if (error) {
+      throw new Error(`Não foi possível sincronizar a ficha local com a nuvem: ${erroDeResposta(error, "erro desconhecido")}`);
+    }
+    if (!data || data.id !== recalculada.id || data.dono_id !== donoId) {
+      throw new Error("A nuvem não confirmou a ficha com o seu usuário. Nada foi vinculado à campanha; tente novamente.");
+    }
+  }
+
   async function vincular() {
     const ficha = disponiveis.find((item) => item.id === fichaSelecionada);
     if (!ficha) return;
@@ -165,25 +211,16 @@ export function PainelAgentesCampanha({
       if (!supabaseEstaConfigurado()) throw new Error("O Supabase não está configurado neste ambiente.");
       const cliente = criarClienteSupabaseNavegador();
       const { data: autenticacao, error: erroAuth } = await cliente.auth.getUser();
-      if (erroAuth || !autenticacao.user) throw new Error("Entre na sua conta antes de vincular uma ficha.");
-      if (autenticacao.user.id !== usuarioId) throw new Error("A sessão de usuário mudou. Entre novamente.");
+      if (erroAuth || !autenticacao.user) throw new Error(erroDeResposta(erroAuth, MENSAGEM_SEM_SESSAO));
+      if (autenticacao.user.id !== usuarioId) throw new Error("A sessão de usuário mudou. Entre novamente em /login.");
 
-      if (ficha.local && ficha.fichaLocal) {
-        const validada = fichaSchema.parse(ficha.fichaLocal);
-        const recalculada = fichaSchema.parse(recalcularFicha(validada));
-        const { error: erroEnvio } = await cliente.from("agentes").upsert({
-          id: recalculada.id,
-          dono_id: autenticacao.user.id,
-          dados: recalculada,
-          versao_schema: recalculada.versaoSchema,
-          edicao_id: recalculada.edicaoId,
-        }, { onConflict: "id" });
-        if (erroEnvio) throw new Error(`Não foi possível enviar a ficha local para a nuvem: ${erroEnvio.message}`);
+      if (ficha.local) {
+        await sincronizarFichaLocal(cliente, ficha, autenticacao.user.id);
       }
 
       const resultado = await vincularAgenteCampanha(campanhaId, ficha.id);
       if (!resultado.ok) throw new Error(resultado.erro);
-      setSucesso(ficha.local ? "Ficha enviada para a nuvem e vinculada à campanha." : "Ficha vinculada à campanha.");
+      setSucesso(ficha.local ? "Ficha sincronizada e vinculada à campanha." : "Ficha vinculada à campanha.");
       await carregar();
     } catch (causa) {
       setErro(causa instanceof Error ? causa.message : "Não foi possível vincular a ficha.");
@@ -219,7 +256,7 @@ export function PainelAgentesCampanha({
       {erro ? <div className="mb-3"><AvisoEstado variante="erro" titulo="Não foi possível concluir">{erro}</AvisoEstado></div> : null}
       {sucesso ? <div className="mb-3"><AvisoEstado variante="sucesso">{sucesso}</AvisoEstado></div> : null}
       {carregando ? <p className="py-4 text-sm text-muted-foreground">Carregando fichas…</p> : <>
-        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-background/60 p-3 sm:flex-row sm:items-end">
+        <div className="mb-4 flex flex-col gap-3 rounded-md border border-border bg-background/60 p-3 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1">
             <SelectCampo id={`ficha-campanha-${campanhaId}`} rotulo="Ficha própria" value={fichaSelecionada}
               onChange={(evento) => setFichaSelecionada(evento.target.value)}
@@ -234,8 +271,8 @@ export function PainelAgentesCampanha({
         <div className="space-y-2 divide-y divide-border">
           <h3 className="text-sm font-semibold">Fichas vinculadas <Badge>{vinculadas.length}</Badge></h3>
           {vinculadas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma ficha vinculada ainda.</p> : vinculadas.map((ficha) => (
-            <div key={ficha.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-3 transition-colors hover:bg-muted/30">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground"><UserRound className="h-4 w-4" /></span>
+            <div key={ficha.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-background p-3 transition-colors hover:bg-muted/30">
+              <span className="flex h-10 w-10 items-center justify-center rounded-md bg-muted text-muted-foreground"><UserRound className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{ficha.nome}</p>
                 <p className="text-xs text-muted-foreground">{ROTULOS_CLASSE[ficha.classe] ?? ficha.classe}{ficha.nex !== null ? ` · NEX ${ficha.nex}%` : ""} · <code>{ficha.id.slice(0, 8)}</code></p>
