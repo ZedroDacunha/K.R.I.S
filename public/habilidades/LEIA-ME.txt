@@ -40,6 +40,10 @@ Estado da série
                     cortador de vidro e furador cruzados (900x900, WebP q88 com
                     alfa, 112 KB, modo "recorte": a moldura põe o brilho
                     dourado embaixo)
+  escolhido_pelo_outro_lado
+                    Ocultista — mão com sigilo em brasa na palma sobre o
+                    círculo ritual no chão (900x900, JPEG q82, 168 KB,
+                    posicao "center 45%")
 
 Grupos do catálogo
 ------------------

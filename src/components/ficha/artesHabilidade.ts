@@ -86,6 +86,16 @@ export const ARTES_HABILIDADES: Record<string, ArteHabilidade> = {
     rotulo: "Perito (Especialista)",
     alt: "Lupa de bronze com a lente rachada sobre um cortador de vidro e um furador cruzados, com uma faísca dourada presa no aro.",
   },
+  // Habilidade de Ocultista. Cena com fundo (pedra rachada + círculo ritual):
+  // o corte sobe para 45% para manter o sigilo da palma centrado.
+  escolhido_pelo_outro_lado: {
+    imagem: "/habilidades/escolhido_pelo_outro_lado.jpg",
+    modo: "cena",
+    posicao: "center 45%",
+    acentoRgb: "138, 108, 214",
+    rotulo: "Escolhido pelo Outro Lado (Ocultista)",
+    alt: "Mão aberta com um sigilo em brasa na palma, cercada por fumaça e um círculo ritual luminoso desenhado no chão de pedra.",
+  },
 };
 
 /** Normaliza um texto livre em slug snake_case sem acentos (`Saber é Poder` → `saber_e_poder`). */

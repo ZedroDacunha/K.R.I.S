@@ -123,6 +123,9 @@ describe("catálogo separado por grupo", () => {
     expect(ARTES_HABILIDADES.ecletico?.imagem).toBe("/habilidades/ecletico.jpg");
     expect(ARTES_HABILIDADES.perito?.imagem).toBe("/habilidades/perito.webp");
     expect(ARTES_HABILIDADES.perito?.modo).toBe("recorte");
+    expect(ARTES_HABILIDADES.escolhido_pelo_outro_lado?.imagem).toBe(
+      "/habilidades/escolhido_pelo_outro_lado.jpg"
+    );
   });
 });
 
@@ -175,7 +178,7 @@ describe("progressão por NEX", () => {
         const custo = definicao ? custoPeNoNex(definicao, marco.nex) : null;
         if (degrau) {
           expect(marco.detalhe).toBe(`${degrau.custoPe} PE, ${degrau.bonus}`);
-        } else {
+        } else if (custo !== null) {
           expect(marco.detalhe).toBe(`${custo} PE`);
         }
       }
@@ -183,6 +186,7 @@ describe("progressão por NEX", () => {
 
     expect(marcosDaClasse("combatente")).toHaveLength(21);
     expect(marcosDaClasse("especialista")).toHaveLength(24);
+    expect(marcosDaClasse("ocultista")).toHaveLength(21);
     expect(MARCOS_POR_CLASSE.combatente.map((marco) => marco.nex)).toEqual(
       expect.arrayContaining([5, 25, 55, 85, 99])
     );
@@ -258,10 +262,56 @@ describe("Especialista (Tabela 1.4)", () => {
   });
 });
 
+describe("Ocultista (Tabela 1.5)", () => {
+  const ESCOLHIDO = definicaoPorChave("escolhido_pelo_outro_lado")!;
+
+  it("traz Escolhido pelo Outro Lado sem custo de PE", () => {
+    expect(habilidadesDaClasse("ocultista").map((item) => item.chave)).toEqual([
+      "escolhido_pelo_outro_lado",
+    ]);
+
+    expect(ESCOLHIDO.grupo).toBe("ocultista");
+    expect(ESCOLHIDO.nome).toBe("Escolhido pelo Outro Lado");
+    expect(ESCOLHIDO.custoPe).toBeNull();
+    expect(ESCOLHIDO.nexMinimo).toBe(5);
+    expect(ESCOLHIDO.degraus).toBeUndefined();
+
+    const habilidade = habilidadeSchema.parse(criarHabilidadeDaClasse(ESCOLHIDO));
+    expect(habilidade.custo).toBeNull();
+    expect(habilidade.arteId).toBe("escolhido_pelo_outro_lado");
+  });
+
+  it("libera um círculo de ritual por faixa de NEX na progressão", () => {
+    const circulos = marcosDaClasse("ocultista")
+      .filter((marco) => marco.chave === "escolhido_pelo_outro_lado")
+      .map((marco) => `${marco.nex}%:${marco.detalhe}`);
+
+    expect(circulos).toEqual([
+      "5%:1º círculo",
+      "25%:2º círculo",
+      "55%:3º círculo",
+      "85%:4º círculo",
+    ]);
+  });
+
+  it("na aba, aparece sem botão de gasto de PE", () => {
+    const ficha = fichaCom({ classe: "ocultista", nex: 85 });
+    ficha.habilidades = [criarHabilidadeDaClasse(ESCOLHIDO)];
+
+    const html = montar(ficha);
+
+    expect(html).toContain("Escolhido pelo Outro Lado");
+    expect(html).toContain("sem custo");
+    expect(html).not.toContain("Gastar (-");
+    expect(html).toContain("4º círculo");
+    expect(html).toContain("1º círculo");
+  });
+});
+
 describe("seções visíveis na ficha", () => {
   it("mostra a classe da ficha e depois as gerais", () => {
     expect(gruposVisiveis("combatente", 35).map((secao) => secao.grupo)).toEqual(["combatente"]);
-    expect(gruposVisiveis("ocultista", 99)).toHaveLength(0);
+    expect(gruposVisiveis("ocultista", 99).map((secao) => secao.grupo)).toEqual(["ocultista"]);
     // A classe só aparece a partir do NEX mínimo da habilidade.
     expect(gruposVisiveis("combatente", 5)).toHaveLength(1);
   });
@@ -332,12 +382,16 @@ describe("aba de habilidades — catálogo na interface", () => {
     expect(html).toContain("5 PE, +20");
   });
 
-  it("não mostra seção para classe sem material nem progressão", () => {
+  it("mostra só a seção da classe da ficha, sem vazar as outras", () => {
     const html = montar(fichaCom({ classe: "ocultista", nex: 35 }));
 
-    expect(html).not.toContain("Habilidades prontas");
-    expect(html).not.toContain("Progressão da classe");
+    expect(html).toContain("Habilidades prontas");
+    expect(html).toContain('aria-label="Habilidades — Ocultista"');
+    expect(html).toContain("Escolhido pelo Outro Lado");
+    expect(html).not.toContain("Habilidades — Combatente");
+    expect(html).not.toContain("Habilidades — Especialista");
     expect(html).not.toContain("Ataque Especial");
+    expect(html).not.toContain("Perito");
   });
 
   it("marca como já adicionada a habilidade que está na ficha", () => {
