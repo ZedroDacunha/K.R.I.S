@@ -38,6 +38,7 @@ import {
   Botao,
   CampoTexto,
   Cartao,
+  SelectCampo,
   cn,
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
@@ -51,6 +52,8 @@ import {
   marcosDaClasse,
 } from "@/lib/dados/habilidades";
 import type { DefinicaoHabilidade } from "@/lib/dados/habilidades";
+import { poderCombatePorChave } from "@/lib/dados/habilidades/poderesCombate";
+import type { PoderCombate } from "@/lib/dados/habilidades/poderesCombate";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
 import {
   adicionarHabilidadeDaClasse,
@@ -58,6 +61,15 @@ import {
   idHabilidadeClasse,
   PREFIXO_HABILIDADE_CLASSE,
 } from "@/lib/regras/habilidadesClasse";
+import {
+  adicionarPoderCombate,
+  ehPoderCombate,
+  idPoderCombate,
+  pendenciasDoPoder,
+  poderesEscolhidos,
+  poderesLiberadosPorNex,
+  resumoVagasDePoder,
+} from "@/lib/regras/poderesCombate";
 import {
   ehHabilidadeDeOrigem,
   PREFIXO_HABILIDADE_ORIGEM,
@@ -166,6 +178,8 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
   const [descricoesAbertas, setDescricoesAbertas] = useState<Record<string, boolean>>({});
   const [erroRolagem, setErroRolagem] = useState<string | null>(null);
   const [erroImagem, setErroImagem] = useState<string | null>(null);
+  /** Poder de combatente escolhido no seletor (ainda não está na ficha). */
+  const [poderSelecionado, setPoderSelecionado] = useState("");
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
   const idsNaFicha = new Set(ficha.habilidades.map((item) => item.id));
@@ -185,6 +199,14 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
     0
   );
   const marcos = marcosDaClasse(ficha.classe);
+  // Poderes de combatente: vagas liberadas pelo NEX, nunca automáticos.
+  const vagasPoder = resumoVagasDePoder(ficha);
+  const poderesNaFicha = poderesEscolhidos(ficha);
+  const chavesNaFicha = new Set(poderesNaFicha.map((poder) => poder.chave));
+  const poderesOferecidos = poderesLiberadosPorNex(ficha.progressao.nex).filter(
+    (poder) => !chavesNaFicha.has(poder.chave)
+  );
+  const poderSelecionadoDetalhe = poderCombatePorChave(poderSelecionado);
   const previaDoRascunho = rascunho
     ? resolverArteHabilidade({
         id: rascunho.id ?? undefined,
@@ -290,6 +312,44 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
     });
     setErro(null);
     setFeedback({ titulo: "Habilidade adicionada", texto: `"${definicao.nome}" entrou na ficha.` });
+  };
+
+  /** Escolhe um poder de combatente numa das vagas liberadas pelo NEX. */
+  const adicionarPoder = () => {
+    const poder = poderCombatePorChave(poderSelecionado);
+    if (!poder) {
+      setErro("Escolha um poder de combatente na lista.");
+      return;
+    }
+
+    const resultado = adicionarPoderCombate(ficha, poder);
+    if (resultado.erro) {
+      setErro(resultado.erro);
+      setFeedback(null);
+      return;
+    }
+
+    onAtualizar((atual) => ({ ...atual, habilidades: resultado.ficha.habilidades }));
+    setPoderSelecionado("");
+    setErro(null);
+    setFeedback({
+      titulo: "Poder de combatente adicionado",
+      texto: `"${poder.nome}" entrou na ficha e ocupou uma vaga de poder.`,
+    });
+  };
+
+  /** Devolve a vaga: o poder sai da ficha, o catálogo o oferece de novo. */
+  const removerPoder = (poder: PoderCombate) => {
+    const id = idPoderCombate(poder.chave);
+    onAtualizar((atual) => ({
+      ...atual,
+      habilidades: atual.habilidades.filter((habilidade) => habilidade.id !== id),
+    }));
+    setErro(null);
+    setFeedback({
+      titulo: "Poder de combatente removido",
+      texto: `"${poder.nome}" saiu da ficha e a vaga ficou livre.`,
+    });
   };
 
   /** Anexa um arquivo local como Data URL (mesmo limite do avatar: 500 KB). */
@@ -423,6 +483,115 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
           />
           <Badge variante="neutro">PE atual: {ficha.vitais.pe.atual}</Badge>
         </div>
+
+        {ficha.classe === "combatente" ? (
+          <section
+            aria-label="Poderes de combatente"
+            className="rounded-md border border-border bg-card/40 p-3"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Poderes de combatente
+                </h3>
+                <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+                  Um poder em NEX 15%, outro em NEX 30% e mais um a cada 15% de NEX depois.
+                  Eles não vêm com o personagem: você escolhe quais ocupam as vagas.
+                </p>
+              </div>
+              <Badge variante={vagasPoder.usadas >= vagasPoder.total ? "destaque" : "neutro"}>
+                {vagasPoder.usadas}/{vagasPoder.total} escolhidos
+              </Badge>
+            </div>
+
+            {vagasPoder.total === 0 ? (
+              <p className="mt-3 text-[11px] text-muted-foreground">
+                A primeira vaga de poder de combatente abre no NEX 15%.
+              </p>
+            ) : (
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+                <div className="min-w-0 flex-1">
+                  <SelectCampo
+                    id={`${idBase}-poder-combate`}
+                    rotulo="Escolher poder"
+                    value={poderSelecionado}
+                    onChange={(evento) => setPoderSelecionado(evento.target.value)}
+                    placeholder="Selecione um poder"
+                    opcoes={poderesOferecidos.map((poder) => {
+                      const pendencias = pendenciasDoPoder(ficha, poder);
+                      return {
+                        valor: poder.chave,
+                        rotulo:
+                          pendencias.length === 0
+                            ? `${poder.nome}${poder.custoPe === null ? "" : ` · ${poder.custoPe} PE`}`
+                            : `${poder.nome} · pré-requisito pendente`,
+                      };
+                    })}
+                  />
+                </div>
+                <Botao
+                  tamanho="sm"
+                  onClick={adicionarPoder}
+                  disabled={poderSelecionado.length === 0 || vagasPoder.usadas >= vagasPoder.total}
+                >
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                  Adicionar poder
+                </Botao>
+              </div>
+            )}
+
+            {poderSelecionadoDetalhe ? (
+              <div className="mt-3 rounded-sm border border-border/70 bg-background/60 p-2.5">
+                <p className="text-[11px] leading-relaxed text-foreground">
+                  {poderSelecionadoDetalhe.descricao}
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {poderSelecionadoDetalhe.custoPe === null
+                    ? "Passivo, sem custo em PE"
+                    : `${poderSelecionadoDetalhe.custoPe} PE para ativar`}
+                  {poderSelecionadoDetalhe.requisitosTexto
+                    ? ` · ${poderSelecionadoDetalhe.requisitosTexto}`
+                    : " · sem pré-requisitos"}
+                </p>
+                {pendenciasDoPoder(ficha, poderSelecionadoDetalhe).length > 0 ? (
+                  <p className="mt-1 text-[11px] leading-snug text-estado-sobrecarga">
+                    {pendenciasDoPoder(ficha, poderSelecionadoDetalhe)
+                      .map((pendencia) => pendencia.texto)
+                      .join(" ")}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            <ul className="mt-3 divide-y divide-border/60">
+              {poderesNaFicha.length === 0 ? (
+                <li className="py-2 text-[11px] text-muted-foreground">
+                  Nenhum poder escolhido ainda.
+                </li>
+              ) : (
+                poderesNaFicha.map((poder) => (
+                  <li key={poder.chave} className="flex flex-wrap items-start justify-between gap-2 py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-foreground">
+                        <span className="min-w-0 truncate">{poder.nome}</span>
+                        {poder.custoPe !== null ? (
+                          <Badge variante="destaque">{poder.custoPe} PE</Badge>
+                        ) : null}
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                        {poder.requisitosTexto ?? "Sem pré-requisitos."}
+                      </p>
+                    </div>
+                    <Botao variante="fantasma" tamanho="sm" onClick={() => removerPoder(poder)}>
+                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                      Remover
+                    </Botao>
+                  </li>
+                ))
+              )}
+            </ul>
+          </section>
+        ) : null}
 
         {secoesCatalogo.length > 0 ? (
           <details className="rounded-lg border border-border bg-card/40 px-3 py-2">
@@ -751,6 +920,11 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                     {ehHabilidadeDeOrigem(habilidade.id) ? (
                       <Badge variante="neutro" title="Habilidade concedida pela Origem">
                         Origem
+                      </Badge>
+                    ) : null}
+                    {ehPoderCombate(habilidade.id) ? (
+                      <Badge variante="neutro" title="Poder de combatente escolhido por NEX">
+                        Poder
                       </Badge>
                     ) : null}
                     {custoMinimo !== null && custoMaximo !== null ? (
