@@ -84,7 +84,7 @@ export const ARTES_HABILIDADES: Record<string, ArteHabilidade> = {
     modo: "recorte",
     acentoRgb: "212, 162, 76",
     rotulo: "Perito (Especialista)",
-    alt: "Caneta-tinteiro e chave inglesa cruzadas sobre uma escotilha de bronze com vidro rachado e retículo, como um emblema de perícia.",
+    alt: "Lupa de bronze com a lente rachada sobre um cortador de vidro e um furador cruzados, com uma faísca dourada presa no aro.",
   },
 };
 

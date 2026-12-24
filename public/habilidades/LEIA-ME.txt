@@ -36,9 +36,10 @@ Estado da série
   ecletico          Especialista — mão de luva com canivete multiferramenta
                     sobre a bolsa de ferramentas (900x900, JPEG q82, 193 KB,
                     posicao "center 30%")
-  perito            Especialista — caneta e chave inglesa cruzadas sobre a
-                    escotilha rachada (900x900, WebP q88 com alfa, 175 KB,
-                    modo "recorte": a moldura põe o brilho dourado embaixo)
+  perito            Especialista — lupa de bronze com lente rachada sobre
+                    cortador de vidro e furador cruzados (900x900, WebP q88 com
+                    alfa, 112 KB, modo "recorte": a moldura põe o brilho
+                    dourado embaixo)
 
 Grupos do catálogo
 ------------------
