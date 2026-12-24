@@ -564,8 +564,9 @@ describe("aba de habilidades — catálogo na interface", () => {
     expect(html).toContain('class="flex w-full flex-wrap items-center gap-1.5"');
     expect(html).toMatch(/flex w-full flex-wrap items-center gap-1\.5"><span[^>]*>2–3 PE<\/span>/);
 
-    // Cada pílula não quebra de linha.
-    expect(html).toContain("whitespace-nowrap rounded-full");
+    // Cada pílula não quebra de linha (e usa a sans da interface).
+    expect(html).toContain("whitespace-nowrap");
+    expect(html).toContain("font-sans text-[11px]");
   });
 
   it("recolhe a descrição atrás da seta do cartão", () => {

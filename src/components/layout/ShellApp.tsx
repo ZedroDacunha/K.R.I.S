@@ -33,11 +33,11 @@ export function ShellApp({ children }: PropsShellApp) {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <a href="#conteudo-principal" className="print:hidden sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Ir para o conteúdo principal</a>
-      <header className="print:hidden fixed inset-x-0 top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-md">
+      <header className="print:hidden fixed inset-x-0 top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-sm">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" aria-label="K.R.I.S — início" className="flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <EmblemaElemento elemento="padrao" className="h-7 w-7 text-accent" />
-            <span className="wordmark-tema font-mono text-lg font-bold tracking-[.16em]"><span className="text-[#00e5ff]">K</span><span className="text-[#38ef7d]">.</span><span className="text-[#ffd200]">R</span><span className="text-[#ff6a00]">.</span><span className="text-[#b620e0]">I</span><span className="text-[#5b4bff]">.</span><span className="text-foreground">S</span></span>
+            <span className="wordmark-tema font-[var(--font-titulo)] text-lg font-bold tracking-[.22em]"><span className="text-accent">K</span><span className="text-vital-pv">.</span><span className="text-foreground">R</span><span className="text-vital-pv">.</span><span className="text-foreground">I</span><span className="text-vital-pv">.</span><span className="text-foreground">S</span></span>
           </Link>
           <nav aria-label="Navegação principal" className="hidden h-full items-center gap-8 md:flex">
             {NAVEGACAO.map((item) => {
@@ -45,7 +45,7 @@ export function ShellApp({ children }: PropsShellApp) {
               return <Link key={item.href} href={item.href} aria-current={ativo ? "page" : undefined} className={cn("tab-link flex h-full items-center text-sm", ativo ? "tab-ativa font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>{item.rotulo}</Link>;
             })}
           </nav>
-          <div className="flex shrink-0 items-center gap-2"><SeletorTema /><BotaoConta /><button type="button" className="rounded-full border border-border p-2 text-muted-foreground md:hidden" aria-label={menuAberto ? "Fechar menu" : "Abrir menu"} aria-expanded={menuAberto} aria-controls="menu-mobile" onClick={() => setMenuAberto((valor) => !valor)}>{menuAberto ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}</button></div>
+          <div className="flex shrink-0 items-center gap-2"><SeletorTema /><BotaoConta /><button type="button" className="rounded-md border border-border p-2 text-muted-foreground md:hidden" aria-label={menuAberto ? "Fechar menu" : "Abrir menu"} aria-expanded={menuAberto} aria-controls="menu-mobile" onClick={() => setMenuAberto((valor) => !valor)}>{menuAberto ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}</button></div>
         </div>
         {menuAberto ? <nav id="menu-mobile" aria-label="Navegação mobile" className="anim-entrada border-t border-border bg-card px-4 py-3 md:hidden">{NAVEGACAO.map((item) => { const ativo = rotaAtual === item.href || rotaAtual.startsWith(item.href + "/"); return <Link key={item.href} href={item.href} aria-current={ativo ? "page" : undefined} className={cn("block border-b border-border/70 py-3 text-sm last:border-0", ativo ? "font-semibold text-accent" : "text-muted-foreground")}>{item.rotulo}</Link>; })}</nav> : null}
         <div className="linha-espectral" aria-hidden="true" />

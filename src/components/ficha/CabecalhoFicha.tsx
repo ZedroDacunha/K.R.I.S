@@ -261,7 +261,7 @@ export function CabecalhoFicha({
               width={72}
               height={72}
               className={cn(
-                "h-16 w-16 shrink-0 rounded-xl border border-border object-cover sm:h-[72px] sm:w-[72px]",
+                "h-16 w-16 shrink-0 rounded-md border border-border object-cover sm:h-[72px] sm:w-[72px]",
                 ficha.vitais.pv.atual <= 0
                   ? "shadow-[0_0_22px_hsl(var(--vital-pv)/.28)]"
                   : ficha.vitais.sanidade.atual <= 0
@@ -273,7 +273,7 @@ export function CabecalhoFicha({
             <span
               aria-hidden="true"
               className={cn(
-                "flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-base font-semibold text-muted-foreground sm:h-[72px] sm:w-[72px]",
+                "flex h-16 w-16 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-base font-semibold text-muted-foreground sm:h-[72px] sm:w-[72px]",
                 ficha.vitais.pv.atual <= 0
                   ? "shadow-[0_0_22px_hsl(var(--vital-pv)/.28)]"
                   : ficha.vitais.sanidade.atual <= 0
@@ -287,7 +287,7 @@ export function CabecalhoFicha({
 
           <div className="min-w-0 flex-1 space-y-1.5">
             <h1
-              className="truncate text-2xl font-bold tracking-tight text-foreground"
+              className="truncate text-[1.75rem] font-bold leading-[1.15] tracking-[0.01em] text-foreground"
               title={`Atualizada em ${formatarDataHora(ficha.atualizadoEm)}`}
             >
               {ficha.nome}
@@ -378,7 +378,7 @@ export function CabecalhoFicha({
               </div>
             </div>
 
-            <div className="card-interativo rounded-xl border border-border bg-background/70 p-3">
+            <div className="card-interativo rounded-md border border-border bg-background/70 p-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 {rascunho.avatarUrl.trim().length > 0 ? (
                   <img
@@ -386,12 +386,12 @@ export function CabecalhoFicha({
                     alt="Prévia do avatar"
                     width={56}
                     height={56}
-                    className="h-14 w-14 shrink-0 rounded-full border border-border object-cover"
+                    className="h-14 w-14 shrink-0 rounded-md border border-border object-cover"
                   />
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-sm font-semibold text-muted-foreground"
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-sm font-semibold text-muted-foreground"
                   >
                     {iniciaisDeNome(rascunho.nome)}
                   </span>
@@ -510,7 +510,7 @@ export function CabecalhoFicha({
       {/* Derivados */}
       <section
         aria-label="Derivados calculados pelo motor"
-        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/50 sm:grid-cols-3 lg:grid-cols-5"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border/60 bg-border/50 sm:grid-cols-3 lg:grid-cols-5"
       >
         <ItemDerivado
           rotulo="Defesa"
@@ -553,7 +553,7 @@ export function CabecalhoFicha({
       {/* Condições ativas */}
       {ficha.condicoes.length > 0 ? (
         <section aria-label="Condições ativas" className="flex flex-wrap items-center gap-1.5">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             Condições ativas
           </h2>
           {ficha.condicoes.map((condicao) => (
@@ -597,7 +597,7 @@ function BlocoVital({ rotulo, variante, estado, vital, dicaOrigem, onPatch }: Pr
 
   return (
     <div
-      className="card-interativo min-w-0 rounded-xl border border-border/50 bg-card/40 p-3"
+      className="card-interativo min-w-0 rounded-md border border-border/50 bg-card/40 p-3"
       title={detalhe}
     >
       <BarraVital

@@ -137,7 +137,8 @@ export function ModalConfirmacao({
         aria-labelledby={idTitulo}
         aria-describedby={descricao ? idDescricao : undefined}
         className={cn(
-          "modal-entrada w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl",
+          "modal-entrada w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-[0_24px_60px_rgb(0_0_0_/_0.55)]",
+          "bg-[linear-gradient(180deg,hsl(var(--accent)/.07),transparent_38%)] border-t-2 border-t-accent/50",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         )}
       >

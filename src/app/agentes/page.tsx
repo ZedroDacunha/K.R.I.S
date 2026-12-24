@@ -473,7 +473,7 @@ export default function PaginaAgentes() {
       <header className="mb-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-baseline gap-3">
-            <h1 className="font-[var(--font-titulo)] text-3xl font-bold tracking-tight">Agentes</h1>
+            <h1 className="font-[var(--font-titulo)] text-3xl font-bold tracking-[0.01em]">Agentes</h1>
             <span className="text-xs tabular-nums text-muted-foreground">
               {filtradas.length !== fichas.length
                 ? `${filtradas.length} de ${fichas.length}`
@@ -498,7 +498,7 @@ export default function PaginaAgentes() {
               {contarRegrasOpcionaisAtivas(regrasGlobais) > 0 ? <Badge variante="destaque">{contarRegrasOpcionaisAtivas(regrasGlobais)}</Badge> : null}
             </Botao>
             <ImportarFichaJson aoImportar={() => void recarregar()} variante="fantasma" />
-            <Link href="/agentes/novo" className="btn-tatil inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground">
+            <Link href="/agentes/novo" className="btn-tatil inline-flex min-h-10 items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-accent-foreground">
               <Plus aria-hidden="true" className="h-4 w-4" /> Novo Agente
             </Link>
           </div>
@@ -541,12 +541,12 @@ export default function PaginaAgentes() {
       {erro ? <div className="mb-4"><AvisoEstado variante="erro" titulo="Algo deu errado">{erro}</AvisoEstado></div> : null}
       {carregando ? <p role="status" className="py-16 text-center text-sm text-muted-foreground">Carregando fichas…</p> :
         fichas.length === 0 ? (
-          <section className="anim-entrada rounded-2xl border border-dashed border-border px-5 py-14 text-center">
+          <section className="anim-entrada rounded-lg border border-dashed border-border px-5 py-14 text-center">
             <EmblemaElemento elemento="padrao" className="mx-auto mb-4 h-12 w-12 text-accent/60" />
             <h2 className="font-[var(--font-titulo)] text-xl font-semibold">Seu arquivo começa aqui</h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Nenhuma ficha local ainda.</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
-              <Link href="/agentes/novo" className="btn-tatil inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground"><Plus className="h-4 w-4" /> Novo Agente</Link>
+              <Link href="/agentes/novo" className="btn-tatil inline-flex min-h-10 items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-accent-foreground"><Plus className="h-4 w-4" /> Novo Agente</Link>
               <ImportarFichaJson aoImportar={() => void recarregar()} variante="contorno" />
             </div>
           </section>
@@ -563,8 +563,8 @@ export default function PaginaAgentes() {
               const estado = pv.atual <= 0 ? "Morrendo" : san.atual <= 0 ? "Enlouquecendo" : pv.max > 0 && pv.atual <= Math.floor(pv.max / 2) ? "Machucado" : null;
               return (
                 <li key={ficha.id} style={{ "--indice": indice } as import("react").CSSProperties} className="anim-entrada anim-stagger">
-                  <article className="card-interativo group flex min-h-52 rounded-2xl border border-border bg-card">
-                    <div className="relative w-[34%] min-w-28 max-w-40 overflow-hidden rounded-l-2xl bg-muted">
+                  <article className="card-interativo group flex min-h-52 overflow-hidden rounded-lg border border-border bg-card">
+                    <div className="relative w-[34%] min-w-28 max-w-40 overflow-hidden border-r border-border/70 bg-muted">
                       {ficha.avatarUrl ? <img src={ficha.avatarUrl} alt={`Retrato de ${ficha.nome}`} className="h-full min-h-52 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> :
                         <div className="flex h-full min-h-52 items-center justify-center bg-gradient-to-br from-accent/20 via-muted to-background">
                           <span className="font-[var(--font-titulo)] text-3xl font-semibold tracking-widest text-accent/80">{iniciaisDeNome(ficha.nome)}</span>
@@ -590,14 +590,14 @@ export default function PaginaAgentes() {
                         {([{ nome: "PV", valor: pv.atual, maximo: pv.max, cor: "bg-vital-pv" }, { nome: "SAN", valor: san.atual, maximo: san.max, cor: "bg-vital-sanidade" }, { nome: "PE", valor: pe.atual, maximo: pe.max, cor: "bg-vital-pe" }] as const).map((vital) => (
                           <div key={vital.nome} className="grid grid-cols-[2rem_1fr_auto] items-center gap-2 text-[10px]">
                             <span className="font-[var(--font-mono)] text-muted-foreground">{vital.nome}</span>
-                            <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={`vital-barra-fill h-full rounded-full ${vital.cor}`} style={{ width: `${percentual(vital.valor, vital.maximo)}%` }} /></div>
+                            <div className="h-1.5 overflow-hidden rounded-sm bg-muted"><div className={`vital-barra-fill h-full rounded-sm ${vital.cor}`} style={{ width: `${percentual(vital.valor, vital.maximo)}%` }} /></div>
                             <span className="whitespace-nowrap font-[var(--font-mono)] tabular-nums text-muted-foreground">{vital.valor}/{vital.maximo}</span>
                           </div>
                         ))}
                       </div>
-                      <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+                      <div className="mt-auto flex items-end justify-between gap-2 border-t border-border/60 pt-3">
                         {estado ? <span className={estado === "Morrendo" || estado === "Enlouquecendo" ? "truncate text-[10px] font-medium text-vital-pv" : "truncate text-[10px] text-muted-foreground"}>{estado}</span> : <span className="truncate text-[10px] text-muted-foreground">Em atividade</span>}
-                        <Link href={`/agentes/${ficha.id}`} className="btn-tatil inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground"><Eye className="h-3.5 w-3.5" />Acessar Ficha</Link>
+                        <Link href={`/agentes/${ficha.id}`} className="btn-tatil inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-accent-foreground"><Eye className="h-3.5 w-3.5" />Acessar Ficha</Link>
                       </div>
                     </div>
                   </article>

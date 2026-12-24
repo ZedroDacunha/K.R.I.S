@@ -1,47 +1,57 @@
 @import "tailwindcss";
 
-/* Fundação visual K.R.I.S — tokens HSL sem wrapper para compatibilidade. */
+/* ---------------------------------------------------------------------------
+   Fundação visual K.R.I.S — dossiê de terror investigativo.
+
+   Paleta (referência em hex, tokens em HSL para o tema):
+     Obsidiana    #141213  carvão de fundo
+     Dossiê       #4B463B  oliva das bordas e superfícies
+     Pergaminho   #E3DFD7  texto principal
+     Ouro antigo  #B8934A  acento de investigação
+     Carmesim     #C81D25  alerta e ação crítica
+   --------------------------------------------------------------------------- */
 :root {
   color-scheme: dark;
-  --background: 240 10% 5%;
-  --surface: 240 8% 8%;
-  --card: 240 7% 10%;
-  --card-elevated: 240 7% 13%;
-  --input: 240 6% 14%;
-  --foreground: 0 0% 96%;
-  --muted: 240 8% 12%;
-  --muted-foreground: 240 5% 64%;
-  --border: 240 6% 20%;
-  --border-forte: 240 6% 32%;
+  --background: 330 6% 7%;            /* #141213 */
+  --surface: 330 5% 10%;
+  --card: 40 8% 10%;                  /* oliva muito escuro */
+  --card-elevated: 40 7% 13%;
+  --input: 40 6% 13%;
+  --foreground: 40 18% 87%;           /* #E3DFD7 */
+  --muted: 40 6% 15%;
+  --muted-foreground: 40 9% 62%;
+  --border: 41 12% 26%;               /* #4B463B */
+  --border-forte: 41 14% 38%;
   /* Superfície de popover: HSL puro, 100% opaca (sem alfa). */
-  --popover: 240 9% 7%;
-  --popover-foreground: 0 0% 96%;
-  --accent: 268 88% 62%;
-  --accent-hover: 268 92% 68%;
-  --accent-foreground: 0 0% 100%;
-  --ring: 268 90% 66%;
-  --glow-tema: 268 88% 62%;
-  --linha-topo: linear-gradient(90deg, #00e5ff, #38ef7d, #ffd200, #ff6a00, #ff1e56, #b620e0, #5b4bff, #00e5ff);
-  --vital-pv: 0 74% 48%;
-  --vital-sanidade: 274 52% 46%;
-  --vital-pe: 32 95% 52%;
-  --pericia-treinada: 142 62% 52%;
-  --estado-sobrecarga: 28 92% 55%;
-  --elemento-sangue: 0 82% 52%;
-  --elemento-morte: 240 5% 78%;
-  --elemento-conhecimento: 42 96% 56%;
-  --elemento-energia: 280 92% 64%;
-  --elemento-energia-alt: 186 94% 52%;
-  --elemento-medo: 210 38% 88%;
-  --elemento-generico: 240 8% 58%;
+  --popover: 35 7% 9%;
+  --popover-foreground: 40 18% 87%;
+  --accent: 40 44% 51%;               /* #B8934A */
+  --accent-hover: 40 52% 61%;
+  --accent-foreground: 330 8% 8%;     /* tinta escura sobre ouro */
+  --ring: 40 46% 58%;
+  --glow-tema: 40 44% 51%;
+  --linha-topo: linear-gradient(90deg, #4b463b, #b8934a, #c81d25, #b8934a, #4b463b);
+  --filete-ouro: linear-gradient(90deg, transparent, hsl(var(--accent) / .55), transparent);
+  --vital-pv: 357 75% 45%;            /* #C81D25 */
+  --vital-sanidade: 274 34% 52%;
+  --vital-pe: 36 72% 52%;
+  --pericia-treinada: 84 24% 50%;
+  --estado-sobrecarga: 28 70% 54%;
+  --elemento-sangue: 357 70% 48%;
+  --elemento-morte: 40 8% 74%;
+  --elemento-conhecimento: 40 62% 56%;
+  --elemento-energia: 280 42% 58%;
+  --elemento-energia-alt: 186 34% 52%;
+  --elemento-medo: 210 18% 80%;
+  --elemento-generico: 40 8% 58%;
 }
 
 html[data-tema="sangue"] .wordmark-tema span, html[data-tema="morte"] .wordmark-tema span, html[data-tema="conhecimento"] .wordmark-tema span, html[data-tema="energia"] .wordmark-tema span, html[data-tema="medo"] .wordmark-tema span { color: hsl(var(--accent)) !important; }
 
 html[data-tema="padrao"] {
-  --accent: 268 88% 62%; --accent-hover: 268 92% 68%; --ring: 268 90% 66%;
-  --glow-tema: 268 88% 62%;
-  --linha-topo: linear-gradient(90deg, #00e5ff, #38ef7d, #ffd200, #ff6a00, #ff1e56, #b620e0, #5b4bff, #00e5ff);
+  --accent: 40 44% 51%; --accent-hover: 40 52% 61%; --ring: 40 46% 58%;
+  --glow-tema: 40 44% 51%;
+  --linha-topo: linear-gradient(90deg, #4b463b, #b8934a, #c81d25, #b8934a, #4b463b);
 }
 html[data-tema="sangue"] {
   --accent: 0 82% 56%; --accent-hover: 0 88% 63%; --ring: 0 82% 60%; --glow-tema: 0 82% 52%;
@@ -93,8 +103,9 @@ html[data-tema="medo"] {
   --color-elemento-energia-alt: hsl(var(--elemento-energia-alt));
   --color-elemento-medo: hsl(var(--elemento-medo));
   --color-elemento-generico: hsl(var(--elemento-generico));
-  --font-sans: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-titulo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-corpo), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-titulo), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -103,14 +114,39 @@ html[data-tema="medo"] {
   html { scroll-behavior: smooth; }
   body {
     min-height: 100vh;
-    background: hsl(var(--background));
+    background-color: hsl(var(--background));
+    /* Atmosfera de dossiê: grão de papel + halo de ouro muito discreto. */
+    background-image:
+      radial-gradient(120% 70% at 50% -10%, hsl(var(--accent) / .06), transparent 62%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23g)' opacity='0.05'/></svg>");
+    background-attachment: fixed, fixed;
     color: hsl(var(--foreground));
-    font-family: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-corpo), Georgia, "Times New Roman", serif;
     font-feature-settings: "ss01" on;
+    font-size: 1.02rem;
+    line-height: 1.55;
+  }
+  /* Títulos de capítulo: Cinzel. */
+  h1, h2, h3, h4 {
+    font-family: var(--font-titulo), Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    letter-spacing: .012em;
+    text-wrap: balance;
+  }
+  /* Controles e rótulos miúdos: sans para não perder legibilidade.
+     :where() mantém especificidade zero para qualquer utilitário vencer. */
+  :where(button, input, select, textarea, label, kbd, [class*="uppercase"], [class*="tracking-"]) {
+    font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  }
+  /* Títulos continuam em Cinzel mesmo quando recebem tracking/uppercase. */
+  :where(h1, h2, h3, h4) {
+    font-family: var(--font-titulo), Georgia, "Times New Roman", serif;
   }
   button, input, select, textarea { font: inherit; }
-  ::selection { color: hsl(var(--accent-foreground)); background: hsl(var(--accent)); }
+  ::selection { color: hsl(var(--foreground)); background: hsl(var(--accent) / .34); }
   :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+  /* Divisórias e filetes: 1px fosco, sem brilho plástico. */
+  hr { border-color: hsl(var(--border)); }
 }
 
 html[data-portrait-transparente="true"],
@@ -120,7 +156,8 @@ html[data-portrait-transparente="true"] body {
 }
 
 .linha-espectral {
-  height: 2px;
+  height: 1px;
+  opacity: .8;
   width: 100%;
   background-image: var(--linha-topo);
   background-size: 200% 100%;
@@ -133,11 +170,12 @@ html[data-portrait-transparente="true"] body {
 @keyframes anim-entrada-key { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .anim-entrada { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) backwards; }
 .anim-stagger { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(var(--indice, 0) * 55ms); }
+/* Ficha/dossiê: elevação discreta e filete de ouro, sem brilho plástico. */
 .card-interativo { transition: transform 260ms cubic-bezier(.22,1,.36,1), border-color 260ms ease, box-shadow 260ms ease, background-color 260ms ease; }
-.card-interativo:hover { transform: translateY(-2px); border-color: hsl(var(--accent) / .5); box-shadow: 0 12px 32px hsl(var(--glow-tema) / .09); }
-.card-interativo:active { transform: scale(.992); }
+.card-interativo:hover { transform: translateY(-1px); border-color: hsl(var(--accent) / .45); box-shadow: 0 10px 26px rgb(0 0 0 / .35), inset 0 1px 0 hsl(var(--accent) / .12); }
+.card-interativo:active { transform: scale(.995); }
 .btn-tatil { position: relative; isolation: isolate; overflow: hidden; transition: transform 180ms cubic-bezier(.22,1,.36,1), background-color 180ms ease, box-shadow 180ms ease; }
-.btn-tatil::after { content: ""; position: absolute; z-index: -1; inset: -60% auto -60% -35%; width: 24%; transform: skewX(-20deg) translateX(-180%); background: linear-gradient(90deg, transparent, rgb(255 255 255 / .18), transparent); transition: transform 600ms cubic-bezier(.22,1,.36,1); }
+.btn-tatil::after { content: ""; position: absolute; z-index: -1; inset: -60% auto -60% -35%; width: 22%; transform: skewX(-20deg) translateX(-180%); background: linear-gradient(90deg, transparent, rgb(184 147 74 / .16), transparent); transition: transform 620ms cubic-bezier(.22,1,.36,1); }
 .btn-tatil:hover::after { transform: skewX(-20deg) translateX(650%); }
 .btn-tatil:active { transform: scale(.97); }
 .tab-link { position: relative; transition: color 180ms ease; }
@@ -179,12 +217,12 @@ html[data-portrait-transparente="true"] body {
 .menu-opcoes-rolagem { scrollbar-width: thin; scrollbar-color: hsl(var(--border-forte)) transparent; overscroll-behavior: contain; }
 .menu-opcoes-rolagem::-webkit-scrollbar { width: 6px; height: 6px; }
 .menu-opcoes-rolagem::-webkit-scrollbar-track { background: transparent; }
-.menu-opcoes-rolagem::-webkit-scrollbar-thumb { background: hsl(var(--border-forte)); border: 0; border-radius: 999px; }
+.menu-opcoes-rolagem::-webkit-scrollbar-thumb { background: hsl(var(--border-forte)); border: 0; border-radius: 2px; }
 .menu-opcoes-rolagem::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-track { background: hsl(var(--background)); }
-::-webkit-scrollbar-thumb { background: hsl(var(--border-forte)); border: 2px solid hsl(var(--background)); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
+::-webkit-scrollbar-thumb { background: hsl(var(--border-forte)); border: 2px solid hsl(var(--background)); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--accent) / .7); }
 
 @media print {
   @page { size: A4; margin: 12mm; }
