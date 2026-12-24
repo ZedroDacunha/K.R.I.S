@@ -557,10 +557,17 @@ export default function PaginaAgentePorId() {
 
   if (situacao === "carregando") {
     return (
-      <div className="mx-auto w-full max-w-4xl px-4 py-16 text-center">
-        <p role="status" className="text-sm text-muted-foreground">
-          Carregando ficha do banco local…
-        </p>
+      <div className="mx-auto w-full max-w-[1600px] px-3 py-4 sm:px-4 xl:px-6">
+        <div role="status" aria-live="polite" className="space-y-3">
+          <span className="sr-only">Carregando ficha</span>
+          <div className="h-20 animate-pulse rounded-xl bg-muted/40 motion-reduce:animate-none" />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <div className="h-24 animate-pulse rounded-xl bg-muted/30 motion-reduce:animate-none" />
+            <div className="h-24 animate-pulse rounded-xl bg-muted/30 motion-reduce:animate-none" />
+            <div className="col-span-2 h-24 animate-pulse rounded-xl bg-muted/30 motion-reduce:animate-none md:col-span-1" />
+          </div>
+          <div className="h-9 w-2/3 animate-pulse rounded-lg bg-muted/20 motion-reduce:animate-none" />
+        </div>
       </div>
     );
   }
@@ -568,27 +575,20 @@ export default function PaginaAgentePorId() {
   if (situacao === "ausente" || !ficha || !fichaExibida || !derivados || !vitaisCalculados) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-16">
-        <Cartao titulo="Ficha não encontrada" descricao={`Nenhuma ficha com o id "${id}" neste navegador nem na sua conta.`}>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Ela pode ter sido excluída, o link pode pertencer a outra conta ou a sincronização
-            ainda não chegou. Com sessão ativa, abrir{" "}
-            <strong className="font-medium text-foreground">Agentes</strong> busca as fichas da
-            nuvem automaticamente.
-          </p>
-          {erro ? <p className="mt-3 text-xs text-muted-foreground">Detalhe: {erro}</p> : null}
-          <div className="mt-4 flex flex-wrap gap-2">
+        <Cartao titulo="Ficha não encontrada" descricao="Este link não abre uma ficha daqui nem da sua conta.">
+          <div className="flex flex-wrap gap-2">
             <Link
               href="/agentes"
               className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-              Voltar para Agentes
+              Agentes
             </Link>
             <Link
               href="/agentes/novo"
               className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Criar novo agente
+              Novo agente
             </Link>
           </div>
         </Cartao>
@@ -609,9 +609,10 @@ export default function PaginaAgentePorId() {
 
       {avisoNuvemPendente ? (
         <div className="mb-3">
-          <AvisoEstado variante="alerta" titulo="Ficha salva neste navegador">
-            O envio automático para a nuvem não foi concluído. A ficha está segura
-            no IndexedDB local e será sincronizada quando a conexão (ou a sessão) voltar.
+          <AvisoEstado variante="alerta" titulo="Salva neste navegador">
+            <span title="A ficha está no IndexedDB local e sincroniza quando a conexão voltar.">
+              Envio à nuvem pendente.
+            </span>
             {usuarioId ? (
               <span className="ml-1">
                 <button
@@ -749,18 +750,14 @@ export default function PaginaAgentePorId() {
         idBase={`${idBase}-excluir-ficha`}
         aberto={confirmandoExclusao}
         titulo="Excluir esta ficha"
-        descricao={`A ficha "${ficha.nome}" será removida deste dispositivo e da sua conta na nuvem. Esta ação não pode ser desfeita — exporte o JSON antes se quiser guardar uma cópia.`}
+        descricao={`A ficha "${ficha.nome}" sai deste dispositivo e da sua conta. Não dá para desfazer.`}
         rotuloConfirmar="Excluir ficha"
         rotuloCancelar="Manter ficha"
         varianteConfirmar="perigo"
         carregando={excluindo}
         onConfirmar={() => void confirmarExclusao()}
         onCancelar={() => setConfirmandoExclusao(false)}
-      >
-        Dica: o botão <strong className="text-foreground">Exportar JSON</strong> em{" "}
-        <strong className="text-foreground">Opções</strong> baixa uma cópia completa antes da
-        exclusão.
-      </ModalConfirmacao>
+      />
     </div>
     <FichaImpressao ficha={ficha} />
     </>

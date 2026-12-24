@@ -242,10 +242,11 @@ export function CabecalhoFicha({
       <div className="flex items-center justify-between gap-2">
         <Link
           href="/agentes"
+          title="Voltar para a lista de agentes"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-          Voltar para Agentes
+          Voltar
         </Link>
         {menuOpcoes}
       </div>
@@ -285,7 +286,10 @@ export function CabecalhoFicha({
           )}
 
           <div className="min-w-0 flex-1 space-y-1.5">
-            <h1 className="truncate text-2xl font-bold tracking-tight text-foreground">
+            <h1
+              className="truncate text-2xl font-bold tracking-tight text-foreground"
+              title={`Atualizada em ${formatarDataHora(ficha.atualizadoEm)}`}
+            >
               {ficha.nome}
             </h1>
             <p className="text-sm text-muted-foreground">
@@ -295,20 +299,21 @@ export function CabecalhoFicha({
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variante="destaque">NEX {ficha.progressao.nex}%</Badge>
-              <Badge variante="neutro">Patente: {ficha.patente}</Badge>
-              <Badge variante="neutro">Prestígio {ficha.prestigio}</Badge>
+              <Badge variante="neutro">{ficha.patente}</Badge>
+              <Badge variante="neutro" title="Prestígio">
+                Prestígio {ficha.prestigio}
+              </Badge>
               {ficha.jogador.trim().length > 0 ? (
-                <Badge variante="neutro">Jogador: {ficha.jogador}</Badge>
+                <Badge variante="neutro" title="Jogador">
+                  {ficha.jogador}
+                </Badge>
               ) : null}
               {ficha.referenciaPagina ? (
                 <Badge variante="neutro" title="Referência de página do seu material">
-                  Ref. pág. {ficha.referenciaPagina}
+                  p. {ficha.referenciaPagina}
                 </Badge>
               ) : null}
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              Atualizada em {formatarDataHora(ficha.atualizadoEm)}
-            </p>
           </div>
         </div>
 
@@ -503,7 +508,10 @@ export function CabecalhoFicha({
       ) : null}
 
       {/* Derivados */}
-      <section aria-label="Derivados calculados pelo motor" className="grid grid-cols-2 gap-2 md:grid-cols-5">
+      <section
+        aria-label="Derivados calculados pelo motor"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/50 sm:grid-cols-3 lg:grid-cols-5"
+      >
         <ItemDerivado
           rotulo="Defesa"
           valor={String(resumoDerivados.defesa)}
@@ -589,7 +597,7 @@ function BlocoVital({ rotulo, variante, estado, vital, dicaOrigem, onPatch }: Pr
 
   return (
     <div
-      className="card-interativo min-w-0 rounded-xl border border-border/80 bg-card/70 p-3"
+      className="card-interativo min-w-0 rounded-xl border border-border/50 bg-card/40 p-3"
       title={detalhe}
     >
       <BarraVital
@@ -623,7 +631,7 @@ function ItemDerivado({
   title?: string;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-card px-2.5 py-2" title={title}>
+    <div className="min-w-0 bg-card px-3 py-2" title={title}>
       <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{rotulo}</p>
       <p className="mt-0.5 flex items-center gap-1.5 text-base font-semibold tabular-nums text-foreground">
         {valor}
