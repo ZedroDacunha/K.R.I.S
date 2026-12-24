@@ -20,7 +20,7 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useEffect, useId, useState } from "react";
-import { Dices } from "lucide-react";
+import { ChevronDown, Dices } from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import {
@@ -174,14 +174,14 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
 
   return (
     <section
-      className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card/40"
+      className="min-w-0 overflow-hidden rounded-md border border-border/70 bg-card/40"
       aria-labelledby={`${idBase}-titulo`}
     >
       <div className="min-w-0 space-y-2.5 p-3 sm:p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2
             id={`${idBase}-titulo`}
-            className="text-sm font-semibold text-foreground"
+            className="text-sm font-semibold tracking-[0.02em] text-foreground"
             title={`Referência da criação: ${iniciais.periciasTreinaveisTotal} perícias (${iniciais.escolhasClasseTotal} da classe + ${iniciais.escolhasOrigem} da Origem) · orientativo, sem travar progressão`}
           >
             Perícias ({treinadas}/{pericias.length})
@@ -241,7 +241,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
             <li
               aria-hidden="true"
               className={cn(
-                "grid items-center gap-1 border-b border-border/60 px-1.5 py-1.5 text-[10px] uppercase tracking-wide text-muted-foreground",
+                "grid items-center gap-1 border-b border-border/60 px-1.5 py-1.5 text-[9.5px] uppercase tracking-[0.14em] text-muted-foreground",
                 GRADE_PERICIAS
               )}
             >
@@ -361,84 +361,120 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
             })}
           </ul>
 
-          {/* Mobile: cartões */}
-          <ul className="divide-y divide-border border-t border-border md:hidden">
+          {/* Mobile: linha compacta — detalhes só a pedido, nada amontoado */}
+          <ul className="border-t border-border md:hidden">
             {filtradas.map((pericia) => {
               const dados = dadosDe(pericia);
+              const treinada = dados.grau !== "destreinado";
+              const valorAtributo = ficha.atributos[dados.atributo];
+              const bonusGrau = bonusGrauTreinamento(dados.grau);
               return (
-                <li key={pericia.chave} className={cn("min-w-0 space-y-2 p-3", dados.grau !== "destreinado" && "border-l-2 border-pericia-treinada bg-pericia-treinada/5")}>
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span className={cn("min-w-0 truncate text-sm font-medium", dados.grau !== "destreinado" ? "text-pericia-treinada" : "text-foreground")}>{pericia.nome}</span>
-                    {pericia.somenteTreinada ? (
-                      <span
-                        className="text-accent"
-                        title="Somente treinada"
-                        aria-label="Somente treinada"
-                      >
-                        *
+                <li
+                  key={pericia.chave}
+                  className={cn(
+                    "min-w-0 border-b border-border/50 last:border-b-0",
+                    treinada && "bg-pericia-treinada/5"
+                  )}
+                >
+                  <details className="group/pericia min-w-0">
+                    <summary className="flex min-w-0 cursor-pointer list-none items-center gap-2 px-3 py-2.5 transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                      <span className="min-w-0 flex-1">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            className={cn(
+                              "truncate text-[15px] leading-tight",
+                              treinada ? "text-pericia-treinada" : "text-foreground"
+                            )}
+                            title={pericia.nome}
+                          >
+                            {pericia.nome}
+                          </span>
+                          {pericia.somenteTreinada ? (
+                            <span
+                              className="shrink-0 text-accent"
+                              title="Somente treinada"
+                              aria-label="Somente treinada"
+                            >
+                              *
+                            </span>
+                          ) : null}
+                          {dados.atributo !== pericia.atributoPadrao ? (
+                            <Badge variante="destaque" className="shrink-0 px-1 py-0 text-[9px]">
+                              Alt.
+                            </Badge>
+                          ) : null}
+                        </span>
+                        <span className="mt-0.5 block truncate font-mono text-[11px] tabular-nums text-muted-foreground">
+                          {dados.atributo.toUpperCase()} ·{" "}
+                          {valorAtributo === 0 ? "2d20↓" : `${valorAtributo}d20↑`}
+                        </span>
                       </span>
-                    ) : null}
-                    {dados.atributo !== pericia.atributoPadrao ? (
-                      <Badge variante="destaque">Alt.</Badge>
-                    ) : null}
-                    <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
-                      {formatarComSinal(bonusGrauTreinamento(dados.grau) + dados.bonus)} ·{" "}
-                      {ficha.atributos[dados.atributo] === 0
-                        ? "2d20↓"
-                        : `${ficha.atributos[dados.atributo]}d20↑`}
-                    </span>
-                  </div>
+                      <span
+                        className={cn(
+                          "shrink-0 font-mono text-sm font-semibold tabular-nums",
+                          treinada ? "text-pericia-treinada" : "text-foreground"
+                        )}
+                        title={`Total: ${formatarComSinal(bonusGrau)} de grau ${formatarComSinal(dados.bonus)} de bônus extra`}
+                      >
+                        {formatarComSinal(bonusGrau + dados.bonus)}
+                      </span>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open/pericia:rotate-180"
+                      />
+                    </summary>
 
-                  <div className="grid min-w-0 grid-cols-2 gap-2">
-                    <label className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
-                      <span>Atributo</span>
-                      <SeletorAtributo
-                        id={`${idBase}-mob-atributo-${pericia.chave}`}
-                        rotulo={pericia.nome}
-                        valor={dados.atributo}
-                        treinada={dados.grau !== "destreinado"}
-                        onValor={(atributo) => alterarPericia(pericia, { atributo })}
+                    <div className="grid min-w-0 grid-cols-2 gap-2 px-3 pb-3 pt-1">
+                      <label className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
+                        <span>Atributo</span>
+                        <SeletorAtributo
+                          id={`${idBase}-mob-atributo-${pericia.chave}`}
+                          rotulo={pericia.nome}
+                          valor={dados.atributo}
+                          treinada={treinada}
+                          onValor={(atributo) => alterarPericia(pericia, { atributo })}
+                        />
+                      </label>
+                      <label className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
+                        <span>Grau</span>
+                        <SeletorGrau
+                          id={`${idBase}-mob-grau-${pericia.chave}`}
+                          rotulo={pericia.nome}
+                          valor={dados.grau}
+                          treinada={treinada}
+                          nex={ficha.progressao.nex}
+                          liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
+                          onValor={(grau) => alterarPericia(pericia, { grau })}
+                        />
+                      </label>
+                      <CampoNumeroFicha
+                        id={`${idBase}-mob-bonus-${pericia.chave}`}
+                        rotulo="Bônus extra"
+                        valor={dados.bonus}
+                        minimo={-99}
+                        maximo={99}
+                        onValor={(bonus) => alterarPericia(pericia, { bonus })}
+                        className="min-w-0"
                       />
-                    </label>
-                    <label className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
-                      <span>Grau</span>
-                      <SeletorGrau
-                        id={`${idBase}-mob-grau-${pericia.chave}`}
-                        rotulo={pericia.nome}
-                        valor={dados.grau}
-                        treinada={dados.grau !== "destreinado"}
-                        nex={ficha.progressao.nex}
-                        liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
-                        onValor={(grau) => alterarPericia(pericia, { grau })}
-                      />
-                    </label>
-                    <CampoNumeroFicha
-                      id={`${idBase}-mob-bonus-${pericia.chave}`}
-                      rotulo="Bônus extra"
-                      valor={dados.bonus}
-                      minimo={-99}
-                      maximo={99}
-                      onValor={(bonus) => alterarPericia(pericia, { bonus })}
-                      className="min-w-0"
-                    />
-                    <div className="flex min-w-0 items-end">
-                      <BotaoTeste
+                      <div className="flex min-w-0 items-end">
+                        <BotaoTeste
+                          pericia={pericia}
+                          dados={dados}
+                          onRolar={() => rolarPericia(pericia)}
+                          permitirSomenteTreinadaSemTreino={regrasOpcionais?.permitirPericiaSomenteTreinadaSemTreino}
+                          larguraTotal
+                        />
+                      </div>
+                      <AvisoGrau
                         pericia={pericia}
                         dados={dados}
-                        onRolar={() => rolarPericia(pericia)}
-                        permitirSomenteTreinadaSemTreino={regrasOpcionais?.permitirPericiaSomenteTreinadaSemTreino}
-                        larguraTotal
+                        nex={ficha.progressao.nex}
+                        liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
+                        onReajustar={(grau) => alterarPericia(pericia, { grau })}
+                        className="col-span-full"
                       />
                     </div>
-                  </div>
-
-                  <AvisoGrau
-                    pericia={pericia}
-                    dados={dados}
-                    nex={ficha.progressao.nex}
-                    liberarGrausSemNex={regrasOpcionais?.liberarGrausTreinamentoSemNex}
-                    onReajustar={(grau) => alterarPericia(pericia, { grau })}
-                  />
+                  </details>
                 </li>
               );
             })}
