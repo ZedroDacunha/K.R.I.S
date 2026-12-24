@@ -32,6 +32,7 @@ import {
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import type { ChaveAtributo } from "@/lib/dados/atributos";
 import { CLASSES, CLASSES_POR_CHAVE } from "@/lib/dados/classes";
+import { sincronizarHabilidadesDeClasse } from "@/lib/regras/habilidadesClasse";
 import type { ChaveClasse } from "@/lib/dados/classes";
 import { PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/nex";
 import { resolverEdicao } from "@/lib/edicoes/registro";
@@ -256,9 +257,20 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
               id={`${idBase}-classe`}
               rotulo="Classe"
               value={ficha.classe}
-              onChange={(evento) =>
-                onAtualizar({ classe: evento.target.value as ChaveClasse })
-              }
+              onChange={(evento) => {
+                const classe = evento.target.value as ChaveClasse;
+                onAtualizar((atual) => ({
+                  ...atual,
+                  classe,
+                  // Troca de classe troca as habilidades prontas: sai o que era
+                  // da classe antiga e entra o que a nova já libera no NEX.
+                  habilidades: sincronizarHabilidadesDeClasse(
+                    atual.habilidades,
+                    classe,
+                    atual.progressao.nex
+                  ),
+                }));
+              }}
               opcoes={CLASSES.map((item) => ({ valor: item.chave, rotulo: item.rotulo }))}
               title="Define as fórmulas de PV/PE/Sanidade aplicadas pelo motor"
               className="min-w-0"

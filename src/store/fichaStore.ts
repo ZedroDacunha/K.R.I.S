@@ -14,6 +14,7 @@
 import { create } from "zustand";
 
 import { obterFichaPorId, salvarFicha } from "@/lib/db/fichas";
+import { migrarHabilidadesDeClasse } from "@/lib/regras/habilidadesClasse";
 import { recalcularFicha } from "@/lib/regras/motor";
 import type { Ficha } from "@/schemas/ficha";
 
@@ -95,13 +96,30 @@ export const useFichaStore = create<EstadoFicha>()((set, get) => ({
         return null;
       }
 
-      const recalculada = tentarRecalcular(encontrada);
+      // Ficha gravada antes do catálogo de habilidades prontas: aplica as da
+      // classe uma única vez e grava, para a marca (`habilidadesDeClasseSincronizadas`)
+      // impedir que uma habilidade removida pela pessoa volte depois.
+      const migrada = migrarHabilidadesDeClasse(encontrada);
+      let base = encontrada;
+      let salva = true;
+      if (migrada) {
+        base = migrada;
+        try {
+          base = await salvarFicha(migrada);
+        } catch {
+          // Sem banco (ou gravação recusada), segue com a versão migrada em
+          // memória e deixa pendente para a próxima gravação.
+          salva = false;
+        }
+      }
+
+      const recalculada = tentarRecalcular(base);
       if (!recalculada.ok) {
         set({ ficha: null, salva: true, erro: recalculada.erro });
         return null;
       }
 
-      set({ ficha: recalculada.ficha, salva: true, erro: null });
+      set({ ficha: recalculada.ficha, salva, erro: null });
       return recalculada.ficha;
     } catch (causa) {
       set({ ficha: null, salva: true, erro: mensagemDeErro(causa) });

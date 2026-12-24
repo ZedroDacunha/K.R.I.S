@@ -31,10 +31,13 @@ import {
   adicionarHabilidadeDaClasse,
   criarHabilidadeDaClasse,
   ehHabilidadeDeClasse,
+  habilidadesDeClasseParaFicha,
   idHabilidadeClasse,
+  migrarHabilidadesDeClasse,
+  sincronizarHabilidadesDeClasse,
 } from "@/lib/regras/habilidadesClasse";
 import type { Ficha } from "@/schemas/ficha";
-import { criarExemploFichaPadrao, habilidadeSchema } from "@/schemas/ficha";
+import { criarExemploFichaPadrao, fichaSchema, habilidadeSchema } from "@/schemas/ficha";
 
 const ATAQUE_ESPECIAL = definicaoPorChave("ataque_especial")!;
 const PERITO = definicaoPorChave("perito")!;
@@ -308,6 +311,121 @@ describe("Ocultista (Tabela 1.5)", () => {
   });
 });
 
+describe("habilidades da classe na criação da ficha", () => {
+  it("cada classe já entra com as habilidades dela", () => {
+    expect(habilidadesDeClasseParaFicha("combatente", 35).map((item) => item.id)).toEqual([
+      "classe:ataque_especial",
+    ]);
+    expect(habilidadesDeClasseParaFicha("especialista", 35).map((item) => item.id)).toEqual([
+      "classe:ecletico",
+      "classe:perito",
+    ]);
+    expect(habilidadesDeClasseParaFicha("ocultista", 35).map((item) => item.id)).toEqual([
+      "classe:escolhido_pelo_outro_lado",
+    ]);
+  });
+
+  it("sincroniza sem duplicar e preserva Origem e habilidades manuais", () => {
+    const manual = {
+      id: "manual-1",
+      nome: "Inventada",
+      descricao: "",
+      custo: null,
+      referenciaPagina: null,
+    };
+    const origem = { ...manual, id: "origem:academico", nome: "Saber é Poder" };
+
+    const primeira = sincronizarHabilidadesDeClasse([origem, manual], "combatente", 35);
+    expect(primeira.map((item) => item.id)).toEqual([
+      "origem:academico",
+      "manual-1",
+      "classe:ataque_especial",
+    ]);
+
+    const segunda = sincronizarHabilidadesDeClasse(primeira, "combatente", 35);
+    expect(segunda.map((item) => item.id)).toEqual(primeira.map((item) => item.id));
+  });
+
+  it("troca de classe troca só as habilidades de classe", () => {
+    const origem = {
+      id: "origem:academico",
+      nome: "Saber é Poder",
+      descricao: "",
+      custo: null,
+      referenciaPagina: null,
+    };
+    const comCombatente = sincronizarHabilidadesDeClasse([origem], "combatente", 35);
+    const comOcultista = sincronizarHabilidadesDeClasse(comCombatente, "ocultista", 35);
+
+    expect(comOcultista.map((item) => item.id)).toEqual([
+      "origem:academico",
+      "classe:escolhido_pelo_outro_lado",
+    ]);
+    expect(comOcultista.some((item) => item.id === "classe:ataque_especial")).toBe(false);
+  });
+
+  it("respeita o NEX mínimo e não descarta id de catálogo desconhecido", () => {
+    expect(habilidadesDeClasseParaFicha("combatente", 5)).toHaveLength(1);
+
+    const antiga = {
+      id: "classe:habilidade_que_saiu_do_catalogo",
+      nome: "Antiga",
+      descricao: "",
+      custo: null,
+      referenciaPagina: null,
+    };
+    const lista = sincronizarHabilidadesDeClasse([antiga], "combatente", 5);
+
+    expect(lista.map((item) => item.id)).toContain("classe:habilidade_que_saiu_do_catalogo");
+    expect(lista.map((item) => item.id)).toContain("classe:ataque_especial");
+  });
+});
+
+describe("migração de ficha gravada antes do catálogo", () => {
+  it("aplica as prontas da classe uma única vez e marca a ficha", () => {
+    const antiga = criarExemploFichaPadrao(); // sem `habilidadesDeClasseSincronizadas`
+    antiga.classe = "especialista";
+
+    expect(antiga.habilidadesDeClasseSincronizadas).toBeUndefined();
+
+    const migrada = migrarHabilidadesDeClasse(antiga);
+    expect(migrada).not.toBeNull();
+    expect(migrada?.habilidadesDeClasseSincronizadas).toBe(true);
+    expect(migrada?.habilidades.map((item) => item.id)).toEqual([
+      "exemplo-habilidade-1",
+      "classe:ecletico",
+      "classe:perito",
+    ]);
+    expect(fichaSchema.safeParse(migrada).success).toBe(true);
+
+    // Já marcada: nada a fazer (e nada para gravar).
+    expect(migrarHabilidadesDeClasse(migrada as Ficha)).toBeNull();
+  });
+
+  it("não traz de volta a habilidade que a pessoa removeu depois da migração", () => {
+    const migrada = migrarHabilidadesDeClasse(fichaCom({ classe: "combatente", nex: 35 }));
+    expect(migrada).not.toBeNull();
+
+    const semAtaqueEspecial = {
+      ...(migrada as Ficha),
+      habilidades: (migrada as Ficha).habilidades.filter(
+        (item) => item.id !== "classe:ataque_especial"
+      ),
+    };
+
+    expect(migrarHabilidadesDeClasse(semAtaqueEspecial)).toBeNull();
+  });
+
+  it("ficha antiga de Ocultista recebe só a habilidade dela", () => {
+    const deOcultista = migrarHabilidadesDeClasse(fichaCom({ classe: "ocultista", nex: 35 }));
+
+    expect(deOcultista?.habilidades.map((item) => item.id)).toEqual([
+      "exemplo-habilidade-1",
+      "classe:escolhido_pelo_outro_lado",
+    ]);
+  });
+});
+
 describe("seções visíveis na ficha", () => {
   it("mostra a classe da ficha e depois as gerais", () => {
     expect(gruposVisiveis("combatente", 35).map((secao) => secao.grupo)).toEqual(["combatente"]);
@@ -394,14 +512,27 @@ describe("aba de habilidades — catálogo na interface", () => {
     expect(html).not.toContain("Perito");
   });
 
-  it("marca como já adicionada a habilidade que está na ficha", () => {
+  it("não oferece de novo o que já está na ficha", () => {
     const ficha = fichaCom({ classe: "combatente", nex: 35 });
     ficha.habilidades = [criarHabilidadeDaClasse(ATAQUE_ESPECIAL)];
 
     const html = montar(ficha);
 
-    expect(html).toContain("Na ficha");
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>Na ficha<\/button>/);
+    // Sem nada pendente na classe, o painel do catálogo nem aparece.
+    expect(html).not.toContain("Habilidades prontas");
+    expect(html).not.toContain(">Adicionar<");
+    expect(html).toContain("Ataque Especial");
+  });
+
+  it("volta a oferecer quando a pessoa remove a habilidade da ficha", () => {
+    const ficha = fichaCom({ classe: "combatente", nex: 35 });
+    ficha.habilidades = [];
+
+    const html = montar(ficha);
+
+    expect(html).toContain("Habilidades prontas");
+    expect(html).toContain('aria-label="Habilidades — Combatente"');
+    expect(html).toContain("Adicionar");
   });
 
   it("oferece um gasto de PE por degrau já liberado no NEX", () => {
@@ -415,6 +546,39 @@ describe("aba de habilidades — catálogo na interface", () => {
     expect(html).toContain("+10 · 3 PE");
     expect(html).toContain("+15 · 4 PE");
     expect(html).not.toContain("+20 · 5 PE");
+  });
+
+  it("recolhe a descrição atrás da seta do cartão", () => {
+    const ficha = fichaCom({ classe: "combatente", nex: 35 });
+    ficha.habilidades = [criarHabilidadeDaClasse(ATAQUE_ESPECIAL)];
+
+    const html = montar(ficha);
+
+    // A seta existe, começa fechada e aponta para a região da descrição.
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-label="Mostrar a descrição de Ataque Especial"');
+    expect(html).toContain('title="Mostrar descrição"');
+
+    // O texto continua no HTML, mas dentro de uma região oculta.
+    expect(html).toMatch(/<div id="[^"]*-descricao-classe:ataque_especial" hidden="">/);
+    expect(html).toContain("Quando faz um ataque, você pode gastar 2 PE");
+
+    // O resto do cartão segue visível (badges e gasto de PE).
+    expect(html).toContain("Tabela 1.3");
+    expect(html).toContain("+5 · 2 PE");
+  });
+
+  it("não mostra a seta em habilidade sem descrição", () => {
+    const ficha = fichaCom({ classe: "combatente", nex: 35 });
+    ficha.habilidades = [
+      { id: "teste-sem-texto", nome: "Sem texto", descricao: "", custo: null, referenciaPagina: null },
+    ];
+
+    const html = montar(ficha);
+
+    expect(html).toContain("Sem texto");
+    expect(html).not.toContain("aria-expanded");
+    expect(html).not.toContain("Mostrar a descrição");
   });
 
   it("no primeiro degrau mantém um único botão de gasto", () => {

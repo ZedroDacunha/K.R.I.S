@@ -123,13 +123,38 @@ describe("estadoWizard — montarFicha", () => {
   it("converte a habilidade da Origem em item de ficha.habilidades", () => {
     const ficha = montarFicha(rascunhoExemplo());
 
-    expect(ficha.habilidades).toHaveLength(1);
+    // Duas entradas: a da Origem (digitada) e a pronta da classe (Combatente).
+    expect(ficha.habilidades).toHaveLength(2);
     expect(ficha.habilidades[0]).toMatchObject({
       nome: "Habilidade Exemplo",
       descricao: "Texto fictício",
       custo: 2,
       referenciaPagina: "pág. XX",
     });
+    expect(ficha.habilidades[1]).toMatchObject({
+      id: "classe:ataque_especial",
+      nome: "Ataque Especial",
+      arteId: "ataque_especial",
+    });
+  });
+
+  it("já entrega as habilidades da classe escolhida", () => {
+    const combatente = montarFicha({ ...rascunhoExemplo(), classe: "combatente" });
+    const especialista = montarFicha({ ...rascunhoExemplo(), classe: "especialista" });
+    const ocultista = montarFicha({ ...rascunhoExemplo(), classe: "ocultista" });
+
+    const deClasse = (ficha: ReturnType<typeof montarFicha>) =>
+      ficha.habilidades.filter((item) => item.id.startsWith("classe:")).map((item) => item.id);
+
+    expect(deClasse(combatente)).toEqual(["classe:ataque_especial"]);
+    expect(deClasse(especialista)).toEqual(["classe:ecletico", "classe:perito"]);
+    expect(deClasse(ocultista)).toEqual(["classe:escolhido_pelo_outro_lado"]);
+
+    // A habilidade digitada na Origem continua no lugar.
+    for (const ficha of [combatente, especialista, ocultista]) {
+      expect(ficha.habilidades[0].nome).toBe("Habilidade Exemplo");
+      expect(fichaSchema.safeParse(ficha).success).toBe(true);
+    }
   });
 
   it("não cria habilidade quando o nome está vazio", () => {
@@ -139,7 +164,8 @@ describe("estadoWizard — montarFicha", () => {
       habilidadeOrigem: { nome: "   ", descricao: "ignorada", custo: "" },
     });
 
-    expect(ficha.habilidades).toEqual([]);
+    // Sem poder digitado, só a habilidade pronta da classe (Combatente).
+    expect(ficha.habilidades.map((item) => item.id)).toEqual(["classe:ataque_especial"]);
   });
 
   it("normaliza nome, subclasse, avatar e patente vazios", () => {
@@ -429,7 +455,10 @@ describe("estadoWizard — origens do catálogo", () => {
 
     expect(ficha.progressao.origemId).toBe("desgarrado");
     expect(ficha.versaoSchema).toBe("1.0.0");
-    expect(ficha.habilidades.map((habilidade) => habilidade.id)).toEqual(["origem:desgarrado"]);
+    expect(ficha.habilidades.map((habilidade) => habilidade.id)).toEqual([
+      "origem:desgarrado",
+      "classe:ataque_especial",
+    ]);
     // NEX 35% → passo 7: PV do motor (65) + 7 do Desgarrado.
     expect(ficha.vitais.pv.max).toBe(72);
     expect(ficha.progressao.limitePePorTurno).toBe(7);
@@ -474,7 +503,8 @@ describe("estadoWizard — origens do catálogo", () => {
 
     const ficha = montarFicha({ ...rascunho, origem: "Origem caseira", periciasOrigem: ["artes", "crime"] });
     expect(ficha.progressao.origemId).toBe(ID_ORIGEM_PERSONALIZADA);
-    expect(ficha.habilidades).toHaveLength(0);
+    expect(ficha.habilidades.filter((item) => item.id.startsWith("origem:"))).toHaveLength(0);
+    expect(ficha.habilidades.map((item) => item.id)).toEqual(["classe:ataque_especial"]);
     expect(ficha.vitais.pv.max).toBe(65);
     expect(fichaSchema.safeParse(ficha).success).toBe(true);
   });

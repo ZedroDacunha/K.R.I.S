@@ -27,7 +27,7 @@
  */
 import { useId, useState } from "react";
 import type { ChangeEvent } from "react";
-import { Dices, ImagePlus, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ChevronDown, Dices, ImagePlus, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 
 import { BotaoGastoPe } from "@/components/ficha/BotaoGastoPe";
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
@@ -41,11 +41,7 @@ import {
   cn,
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
-import {
-  listarArtesHabilidades,
-  posicaoDaArteHabilidade,
-  resolverArteHabilidade,
-} from "@/components/ficha/artesHabilidade";
+import { posicaoDaArteHabilidade, resolverArteHabilidade } from "@/components/ficha/artesHabilidade";
 import type { ArteHabilidade } from "@/components/ficha/artesHabilidade";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import {
@@ -166,18 +162,29 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
   const [erro, setErro] = useState<string | null>(null);
   const [excluindo, setExcluindo] = useState<Habilidade | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  /** Descrição recolhida por padrão; a seta do cartão abre uma por vez. */
+  const [descricoesAbertas, setDescricoesAbertas] = useState<Record<string, boolean>>({});
   const [erroRolagem, setErroRolagem] = useState<string | null>(null);
   const [erroImagem, setErroImagem] = useState<string | null>(null);
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
-  const artesProntas = listarArtesHabilidades();
-  const secoesCatalogo = gruposVisiveis(ficha.classe, ficha.progressao.nex);
+  const idsNaFicha = new Set(ficha.habilidades.map((item) => item.id));
+  // A classe já entra com as habilidades dela (ver `montarFicha` e o seletor de
+  // classe); o painel só oferece o que ainda não está na ficha — seja porque a
+  // pessoa removeu, seja porque veio de outro grupo (Gerais).
+  const secoesCatalogo = gruposVisiveis(ficha.classe, ficha.progressao.nex)
+    .map((secao) => ({
+      ...secao,
+      definicoes: secao.definicoes.filter(
+        (definicao) => !idsNaFicha.has(idHabilidadeClasse(definicao.chave))
+      ),
+    }))
+    .filter((secao) => secao.definicoes.length > 0);
   const totalCatalogo = secoesCatalogo.reduce(
     (soma, secao) => soma + secao.definicoes.length,
     0
   );
   const marcos = marcosDaClasse(ficha.classe);
-  const idsNaFicha = new Set(ficha.habilidades.map((item) => item.id));
   const previaDoRascunho = rascunho
     ? resolverArteHabilidade({
         id: rascunho.id ?? undefined,
@@ -340,6 +347,14 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
     });
   };
 
+  /** Abre/fecha a descrição do cartão (o resto do cartão continua visível). */
+  const alternarDescricao = (idHabilidade: string) => {
+    setDescricoesAbertas((atual) => ({
+      ...atual,
+      [idHabilidade]: !(atual[idHabilidade] ?? false),
+    }));
+  };
+
   /**
    * Rolagem auxiliar de um poder de Origem (ex.: `1d4` do Amnésico).
    * A expressão é montada aqui só somando o valor do atributo — a regra vive
@@ -423,7 +438,6 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                   </h3>
                   <ul className="divide-y divide-border/60">
                     {secao.definicoes.map((definicao) => {
-                      const adicionada = idsNaFicha.has(idHabilidadeClasse(definicao.chave));
                       const degraus = degrausAte(definicao, ficha.progressao.nex);
                       return (
                         <li
@@ -443,12 +457,11 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                             </p>
                           </div>
                           <Botao
-                            variante={adicionada ? "fantasma" : "contorno"}
+                            variante="contorno"
                             tamanho="sm"
-                            disabled={adicionada}
                             onClick={() => adicionarDoCatalogo(definicao)}
                           >
-                            {adicionada ? "Na ficha" : "Adicionar"}
+                            Adicionar
                           </Botao>
                         </li>
                       );
@@ -574,49 +587,11 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                 />
               </div>
 
-              {/* Imagem — arte pronta do manifesto ou arquivo do usuário */}
+              {/* Imagem — arquivo do próprio usuário (ou URL pública) */}
               <div className="space-y-2 rounded-lg border border-border bg-card/40 p-3 sm:col-span-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Imagem (opcional)
                 </p>
-
-                {artesProntas.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {artesProntas.map((arte) => {
-                      const escolhida = rascunho.arteId === arte.chave;
-                      return (
-                        <button
-                          key={arte.chave}
-                          type="button"
-                          aria-pressed={escolhida}
-                          onClick={() =>
-                            setRascunho((atual) =>
-                              atual
-                                ? {
-                                    ...atual,
-                                    arteId: escolhida ? "" : arte.chave,
-                                    imagemUrl: escolhida ? atual.imagemUrl : "",
-                                  }
-                                : atual
-                            )
-                          }
-                          className={cn(
-                            "rounded-full border px-2.5 py-1 text-[11px] transition-colors motion-reduce:transition-none",
-                            escolhida
-                              ? "border-accent bg-accent/15 text-foreground"
-                              : "border-border bg-background text-muted-foreground hover:text-foreground"
-                          )}
-                        >
-                          {arte.rotulo ?? arte.chave}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    Nenhuma arte pronta registrada — anexe a sua abaixo.
-                  </p>
-                )}
 
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-border-forte focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background motion-reduce:transition-none">
@@ -703,6 +678,9 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                 ? definicaoPorChave(habilidade.id.slice(PREFIXO_HABILIDADE_CLASSE.length))
                 : null;
               const degraus = definicao ? degrausAte(definicao, ficha.progressao.nex) : [];
+              const temDescricao = habilidade.descricao.trim().length > 0;
+              const descricaoAberta = descricoesAbertas[habilidade.id] ?? false;
+              const idRegiaoDescricao = `${idBase}-descricao-${habilidade.id}`;
               const custoMinimo = degraus.length > 0 ? Math.min(...degraus.map((item) => item.custoPe)) : null;
               const custoMaximo = degraus.length > 0 ? Math.max(...degraus.map((item) => item.custoPe)) : null;
 
@@ -749,6 +727,27 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                       </div>
                     </div>
                     <div className="flex shrink-0 gap-1">
+                      {temDescricao ? (
+                        <Botao
+                          variante="fantasma"
+                          tamanho="sm"
+                          onClick={() => alternarDescricao(habilidade.id)}
+                          aria-expanded={descricaoAberta}
+                          aria-controls={idRegiaoDescricao}
+                          aria-label={`${descricaoAberta ? "Recolher" : "Mostrar"} a descrição de ${
+                            habilidade.nome
+                          }`}
+                          title={descricaoAberta ? "Recolher descrição" : "Mostrar descrição"}
+                        >
+                          <ChevronDown
+                            aria-hidden="true"
+                            className={cn(
+                              "h-3.5 w-3.5 transition-transform duration-150 motion-reduce:transition-none",
+                              descricaoAberta && "rotate-180"
+                            )}
+                          />
+                        </Botao>
+                      ) : null}
                       <Botao
                         variante="fantasma"
                         tamanho="sm"
@@ -768,10 +767,12 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                     </div>
                   </div>
 
-                  {habilidade.descricao.trim().length > 0 ? (
-                    <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                      {habilidade.descricao}
-                    </p>
+                  {temDescricao ? (
+                    <div id={idRegiaoDescricao} hidden={!descricaoAberta}>
+                      <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
+                        {habilidade.descricao}
+                      </p>
+                    </div>
                   ) : null}
 
                   {rolagem ? (

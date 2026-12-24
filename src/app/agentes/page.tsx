@@ -472,18 +472,18 @@ export default function PaginaAgentes() {
 <main className="mx-auto w-full max-w-7xl px-4 py-8 md:py-10">
       <header className="mb-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Arquivo pessoal</p>
-            <h1 className="mt-1 font-[var(--font-titulo)] text-3xl font-bold tracking-tight">Agentes</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              <span className="font-[var(--font-titulo)] text-base font-semibold tabular-nums">Agentes: {fichas.length}</span>
-              {filtradas.length !== fichas.length ? <span className="ml-2 text-xs tabular-nums">· {filtradas.length} exibidos</span> : null}
-            </p>
+          <div className="flex items-baseline gap-3">
+            <h1 className="font-[var(--font-titulo)] text-3xl font-bold tracking-tight">Agentes</h1>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {filtradas.length !== fichas.length
+                ? `${filtradas.length} de ${fichas.length}`
+                : fichas.length}
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {usuarioId ? (
               <Botao
-                variante="contorno"
+                variante="fantasma"
                 onClick={() => void sincronizarAgora()}
                 disabled={sincronizando}
                 aria-busy={sincronizando || undefined}
@@ -493,11 +493,11 @@ export default function PaginaAgentes() {
                 {sincronizando ? "Sincronizando…" : "Sincronizar"}
               </Botao>
             ) : null}
-            <Botao variante="contorno" onClick={() => setPainelRegrasAberto(true)}>
+            <Botao variante="fantasma" onClick={() => setPainelRegrasAberto(true)}>
               <Settings aria-hidden="true" className="h-4 w-4" /> Regras
               {contarRegrasOpcionaisAtivas(regrasGlobais) > 0 ? <Badge variante="destaque">{contarRegrasOpcionaisAtivas(regrasGlobais)}</Badge> : null}
             </Botao>
-            <ImportarFichaJson aoImportar={() => void recarregar()} />
+            <ImportarFichaJson aoImportar={() => void recarregar()} variante="fantasma" />
             <Link href="/agentes/novo" className="btn-tatil inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground">
               <Plus aria-hidden="true" className="h-4 w-4" /> Novo Agente
             </Link>
