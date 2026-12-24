@@ -18,6 +18,7 @@ import { PERICIAS_POR_CHAVE } from "@/lib/dados/pericias";
 import type { ChavePericia } from "@/lib/dados/pericias";
 import { criarInstanteAgora, gerarIdentificadorUnico } from "@/lib/db/fichas";
 import { calcularPericiasIniciais } from "@/lib/regras/classes";
+import { sincronizarHabilidadesDeClasse } from "@/lib/regras/habilidadesClasse";
 import {
   bonusLimitePePorTurnoOrigem,
   buscarOrigemPorId,
@@ -345,12 +346,19 @@ export function montarFicha(rascunho: RascunhoAgente): Ficha {
     });
   }
 
-  const habilidades = habilidadesComOrigem(
-    habilidadesManuais,
-    rascunho.origemId,
-    ajustaPoderDoCatalogo
-      ? { descricao: rascunho.habilidadeOrigem.descricao, custo: custoValido }
-      : undefined
+  // A classe escolhida já traz as habilidades dela (Combatente → Ataque
+  // Especial; Especialista → Eclético + Perito; Ocultista → Escolhido pelo
+  // Outro Lado). A sincronização é idempotente e não toca no poder da Origem.
+  const habilidades = sincronizarHabilidadesDeClasse(
+    habilidadesComOrigem(
+      habilidadesManuais,
+      rascunho.origemId,
+      ajustaPoderDoCatalogo
+        ? { descricao: rascunho.habilidadeOrigem.descricao, custo: custoValido }
+        : undefined
+    ),
+    rascunho.classe,
+    rascunho.nex
   );
 
   const prestigio =
