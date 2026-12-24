@@ -33,6 +33,9 @@ Estado da série
 ---------------
   ataque_especial   Combatente — mão enfaixada com faca e clarão vermelho
                     (900x900, JPEG q82, 158 KB, posicao "center 35%")
+  ecletico          Especialista — mão de luva com canivete multiferramenta
+                    sobre a bolsa de ferramentas (900x900, JPEG q82, 193 KB,
+                    posicao "center 30%")
 
 Grupos do catálogo
 ------------------

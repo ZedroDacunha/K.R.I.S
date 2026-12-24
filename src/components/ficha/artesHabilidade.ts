@@ -67,6 +67,16 @@ export const ARTES_HABILIDADES: Record<string, ArteHabilidade> = {
     rotulo: "Ataque Especial (Combatente)",
     alt: "Mão enfaixada empunhando uma faca de caça serrilhada contra um clarão vermelho e faíscas, num beco de tijolos.",
   },
+  // Habilidade de Especialista. Mesma chave do catálogo (`ecletico`), então o
+  // card já abre com a arte ao adicionar pela aba.
+  ecletico: {
+    imagem: "/habilidades/ecletico.jpg",
+    modo: "cena",
+    posicao: "center 30%",
+    acentoRgb: "212, 162, 76",
+    rotulo: "Eclético (Especialista)",
+    alt: "Mão de luva segurando um canivete multiferramenta aberto sobre uma bolsa de lona com chaves de fenda, soquetes e cabo de força, sob uma lâmpada fraca.",
+  },
 };
 
 /** Normaliza um texto livre em slug snake_case sem acentos (`Saber é Poder` → `saber_e_poder`). */

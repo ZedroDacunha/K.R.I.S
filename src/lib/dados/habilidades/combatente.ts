@@ -21,10 +21,10 @@ export const HABILIDADES_COMBATENTE: readonly DefinicaoHabilidade[] = [
     nexMinimo: 5,
     referenciaPagina: "Tabela 1.3",
     degraus: [
-      { nex: 5, custoPe: 2, bonus: 5 },
-      { nex: 25, custoPe: 3, bonus: 10 },
-      { nex: 55, custoPe: 4, bonus: 15 },
-      { nex: 85, custoPe: 5, bonus: 20 },
+      { nex: 5, custoPe: 2, bonus: "+5" },
+      { nex: 25, custoPe: 3, bonus: "+10" },
+      { nex: 55, custoPe: 4, bonus: "+15" },
+      { nex: 85, custoPe: 5, bonus: "+20" },
     ],
   },
 ];

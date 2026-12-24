@@ -37,6 +37,8 @@ import type { Ficha } from "@/schemas/ficha";
 import { criarExemploFichaPadrao, habilidadeSchema } from "@/schemas/ficha";
 
 const ATAQUE_ESPECIAL = definicaoPorChave("ataque_especial")!;
+const PERITO = definicaoPorChave("perito")!;
+const ECLETICO = definicaoPorChave("ecletico")!;
 
 function fichaCom(parcial: { classe?: Ficha["classe"]; nex?: number } = {}): Ficha {
   const ficha = criarExemploFichaPadrao();
@@ -118,16 +120,17 @@ describe("catálogo separado por grupo", () => {
     }
 
     expect(ARTES_HABILIDADES.ataque_especial?.imagem).toBe("/habilidades/ataque_especial.jpg");
+    expect(ARTES_HABILIDADES.ecletico?.imagem).toBe("/habilidades/ecletico.jpg");
   });
 });
 
 describe("progressão por NEX", () => {
   it("segue a Tabela 1.3: 2/+5, 3/+10, 4/+15 e 5/+20", () => {
     expect(ATAQUE_ESPECIAL.degraus).toEqual([
-      { nex: 5, custoPe: 2, bonus: 5 },
-      { nex: 25, custoPe: 3, bonus: 10 },
-      { nex: 55, custoPe: 4, bonus: 15 },
-      { nex: 85, custoPe: 5, bonus: 20 },
+      { nex: 5, custoPe: 2, bonus: "+5" },
+      { nex: 25, custoPe: 3, bonus: "+10" },
+      { nex: 55, custoPe: 4, bonus: "+15" },
+      { nex: 85, custoPe: 5, bonus: "+20" },
     ]);
   });
 
@@ -135,10 +138,14 @@ describe("progressão por NEX", () => {
     expect(degrausAte(ATAQUE_ESPECIAL, 5).map((degrau) => degrau.custoPe)).toEqual([2]);
     expect(degrausAte(ATAQUE_ESPECIAL, 24).map((degrau) => degrau.custoPe)).toEqual([2]);
     expect(degrausAte(ATAQUE_ESPECIAL, 25).map((degrau) => degrau.custoPe)).toEqual([2, 3]);
-    expect(degrausAte(ATAQUE_ESPECIAL, 55).map((degrau) => degrau.bonus)).toEqual([5, 10, 15]);
+    expect(degrausAte(ATAQUE_ESPECIAL, 55).map((degrau) => degrau.bonus)).toEqual([
+      "+5",
+      "+10",
+      "+15",
+    ]);
     expect(degrausAte(ATAQUE_ESPECIAL, 99)).toHaveLength(4);
 
-    expect(degrauNoNex(ATAQUE_ESPECIAL, 55)).toEqual({ nex: 55, custoPe: 4, bonus: 15 });
+    expect(degrauNoNex(ATAQUE_ESPECIAL, 55)).toEqual({ nex: 55, custoPe: 4, bonus: "+15" });
     expect(custoPeNoNex(ATAQUE_ESPECIAL, 25)).toBe(3);
     expect(custoPeNoNex(ATAQUE_ESPECIAL, 35)).toBe(3);
     expect(custoPeNoNex(ATAQUE_ESPECIAL, 99)).toBe(5);
@@ -160,14 +167,20 @@ describe("progressão por NEX", () => {
         expect(definicao, `${marco.chave}: chave do marco fora do catálogo`).not.toBeNull();
         expect(definicao?.grupo).toBe(classe.chave);
 
-        // O detalhe do marco ("4 PE, +15") tem de ser o degrau daquele NEX.
+        // O detalhe do marco ("4 PE, +15") tem de ser o degrau daquele NEX;
+        // habilidade sem degrau (Eclético) mostra só o custo base.
         const degrau = definicao ? degrauNoNex(definicao, marco.nex) : null;
-        expect(degrau).not.toBeNull();
-        expect(marco.detalhe).toBe(`${degrau?.custoPe} PE, +${degrau?.bonus}`);
+        const custo = definicao ? custoPeNoNex(definicao, marco.nex) : null;
+        if (degrau) {
+          expect(marco.detalhe).toBe(`${degrau.custoPe} PE, ${degrau.bonus}`);
+        } else {
+          expect(marco.detalhe).toBe(`${custo} PE`);
+        }
       }
     }
 
     expect(marcosDaClasse("combatente")).toHaveLength(21);
+    expect(marcosDaClasse("especialista")).toHaveLength(24);
     expect(MARCOS_POR_CLASSE.combatente.map((marco) => marco.nex)).toEqual(
       expect.arrayContaining([5, 25, 55, 85, 99])
     );
@@ -176,6 +189,70 @@ describe("progressão por NEX", () => {
         (PASSOS_NEX as readonly number[]).includes(marco.nex)
       )
     ).toBe(true);
+  });
+});
+
+describe("Especialista (Tabela 1.4)", () => {
+  it("traz Eclético e Perito no grupo certo", () => {
+    expect(habilidadesDaClasse("especialista").map((item) => item.chave)).toEqual([
+      "ecletico",
+      "perito",
+    ]);
+
+    expect(ECLETICO.grupo).toBe("especialista");
+    expect(ECLETICO.custoPe).toBe(2);
+    expect(ECLETICO.nexMinimo).toBe(5);
+    expect(ECLETICO.degraus).toBeUndefined();
+
+    expect(PERITO.grupo).toBe("especialista");
+    expect(PERITO.custoPe).toBe(2);
+    expect(PERITO.nexMinimo).toBe(5);
+  });
+
+  it("escala Perito nos mesmos NEX do Ataque Especial, mas com dado", () => {
+    expect(PERITO.degraus).toEqual([
+      { nex: 5, custoPe: 2, bonus: "+1d6" },
+      { nex: 25, custoPe: 3, bonus: "+1d8" },
+      { nex: 55, custoPe: 4, bonus: "+1d10" },
+      { nex: 85, custoPe: 5, bonus: "+1d12" },
+    ]);
+
+    expect(degrauNoNex(PERITO, 55)).toEqual({ nex: 55, custoPe: 4, bonus: "+1d10" });
+    expect(custoPeNoNex(PERITO, 85)).toBe(5);
+    // Eclético não escala: custo fixo de 2 PE em qualquer NEX.
+    expect(custoPeNoNex(ECLETICO, 99)).toBe(2);
+    expect(degrausAte(ECLETICO, 99)).toHaveLength(0);
+  });
+
+  it("fica disponível a partir do NEX 5 e some para outras classes", () => {
+    expect(habilidadesDisponiveis("especialista", 5).map((item) => item.chave)).toEqual([
+      "ecletico",
+      "perito",
+    ]);
+    expect(habilidadesDisponiveis("combatente", 99).map((item) => item.chave)).not.toContain(
+      "perito"
+    );
+    expect(gruposVisiveis("especialista", 5).map((secao) => secao.grupo)).toEqual([
+      "especialista",
+    ]);
+  });
+
+  it("na aba, mostra a seção do Especialista e os gastos de Perito no NEX 55", () => {
+    const ficha = fichaCom({ classe: "especialista", nex: 55 });
+    ficha.habilidades = [criarHabilidadeDaClasse(PERITO)];
+
+    const html = montar(ficha);
+
+    expect(html).toContain('aria-label="Habilidades — Especialista"');
+    expect(html).toContain("Eclético");
+    expect(html).toContain("Perito");
+    expect(html).toContain("2–4 PE");
+    expect(html).toContain("+1d6 · 2 PE");
+    expect(html).toContain("+1d8 · 3 PE");
+    expect(html).toContain("+1d10 · 4 PE");
+    expect(html).not.toContain("+1d12 · 5 PE");
+    expect(html).toContain("Progressão da classe");
+    expect(html).toContain("Engenhosidade");
   });
 });
 

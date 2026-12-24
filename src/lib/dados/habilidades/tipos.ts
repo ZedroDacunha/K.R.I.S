@@ -18,17 +18,21 @@ export type GrupoHabilidade = ChaveClasse | "gerais";
  * Degrau de uma habilidade cujo custo cresce com o NEX (ex.: Ataque Especial).
  *
  * `custoPe` é o **máximo** de PE que se pode gastar a partir daquele NEX e
- * `bonus` é o bônus total que esse gasto entrega — é assim que a Tabela 1.3
- * descreve o Ataque Especial: 2 PE/+5 no NEX 5%, 3 PE/+10 no 25%, 4 PE/+15 no
- * 55% e 5 PE/+20 no 85%.
+ * `bonus` é o bônus total que esse gasto entrega — é assim que as tabelas
+ * descrevem as habilidades escalonadas: Ataque Especial 2 PE/+5 no NEX 5%,
+ * 3 PE/+10 no 25%, 4 PE/+15 no 55% e 5 PE/+20 no 85%; Perito 2 PE/+1d6,
+ * 3 PE/+1d8, 4 PE/+1d10 e 5 PE/+1d12 nos mesmos NEX.
  */
 export interface DegrauHabilidade {
   /** NEX a partir do qual o degrau está liberado. */
   nex: number;
   /** Máximo de PE que a habilidade pode custar nesse degrau. */
   custoPe: number;
-  /** Bônus total entregue por esse gasto (ex.: `5` = +5 em ataque ou dano). */
-  bonus: number;
+  /**
+   * Bônus entregue por esse gasto, como texto curto: `+5` (fixo, Ataque
+   * Especial) ou `+1d6` (dado, Perito). Já vem com o sinal.
+   */
+  bonus: string;
 }
 
 /** Definição estática de uma habilidade pronta. */

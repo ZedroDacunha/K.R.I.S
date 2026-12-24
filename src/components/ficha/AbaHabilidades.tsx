@@ -793,8 +793,8 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                         <BotaoGastoPe
                           key={degrau.nex}
                           custo={degrau.custoPe}
-                          rotulo={`${habilidade.nome} +${degrau.bonus}`}
-                          rotuloBotao={`+${degrau.bonus} · ${degrau.custoPe} PE`}
+                          rotulo={`${habilidade.nome} ${degrau.bonus}`}
+                          rotuloBotao={`${degrau.bonus} · ${degrau.custoPe} PE`}
                           peAtual={ficha.vitais.pe.atual}
                           onGastar={(novoPe) => gastarPe(habilidade, degrau.custoPe, novoPe)}
                           larguraTotal
