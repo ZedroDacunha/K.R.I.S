@@ -415,6 +415,13 @@ export const fichaSchema = z
     vitais: vitaisSchema,
     pericias: periciasSchema,
     ataques: z.array(ataqueSchema),
+    /**
+     * Migração de ficha antiga: as habilidades prontas da classe já foram
+     * aplicadas uma vez. Opcional para não invalidar ficha gravada antes disso
+     * (e para que remover uma habilidade não a traga de volta na próxima
+     * abertura). Ficha criada pelo Wizard já nasce com `true`.
+     */
+    habilidadesDeClasseSincronizadas: z.boolean().optional(),
     habilidades: z.array(habilidadeSchema),
     rituais: z.array(ritualSchema),
     inventario: inventarioSchema,

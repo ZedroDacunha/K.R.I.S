@@ -143,3 +143,49 @@ describe("fichaStore — gravação da ficha", () => {
     expect(useFichaStore.getState().erro).toContain("Nenhuma ficha aberta");
   });
 });
+
+describe("fichaStore — migração de ficha antiga", () => {
+  it("carrega a ficha sem a marca já com as prontas da classe e grava a migração", async () => {
+    const antiga = { ...fichaBase(), classe: "combatente" as const, habilidades: [] };
+    expect(antiga.habilidadesDeClasseSincronizadas).toBeUndefined();
+
+    obterFichaPorIdMock.mockResolvedValueOnce(antiga);
+    salvarFichaMock.mockImplementation(async (ficha: Ficha) => ficha);
+
+    const carregada = await useFichaStore.getState().carregarFicha("ficha-teste");
+
+    expect(carregada?.habilidades.map((item) => item.id)).toEqual(["classe:ataque_especial"]);
+    expect(carregada?.habilidadesDeClasseSincronizadas).toBe(true);
+    expect(salvarFichaMock).toHaveBeenCalledTimes(1);
+    expect(salvarFichaMock.mock.calls[0]?.[0]).toMatchObject({
+      habilidadesDeClasseSincronizadas: true,
+    });
+    expect(useFichaStore.getState().salva).toBe(true);
+  });
+
+  it("não mexe de novo em ficha já migrada", async () => {
+    const migrada = {
+      ...fichaBase(),
+      habilidades: [],
+      habilidadesDeClasseSincronizadas: true,
+    };
+
+    obterFichaPorIdMock.mockResolvedValueOnce(migrada);
+    const carregada = await useFichaStore.getState().carregarFicha("ficha-teste");
+
+    expect(carregada?.habilidades).toEqual([]);
+    expect(salvarFichaMock).not.toHaveBeenCalled();
+  });
+
+  it("segue com a ficha migrada em memória quando a gravação falha", async () => {
+    const antiga = { ...fichaBase(), habilidades: [] };
+    obterFichaPorIdMock.mockResolvedValueOnce(antiga);
+    salvarFichaMock.mockRejectedValueOnce(new Error("IndexedDB indisponível"));
+
+    const carregada = await useFichaStore.getState().carregarFicha("ficha-teste");
+
+    expect(carregada?.habilidades.map((item) => item.id)).toEqual(["classe:ataque_especial"]);
+    expect(useFichaStore.getState().salva).toBe(false);
+    expect(useFichaStore.getState().erro).toBeNull();
+  });
+});

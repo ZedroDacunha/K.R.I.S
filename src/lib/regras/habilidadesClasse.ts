@@ -14,7 +14,7 @@
 import { definicaoPorChave, habilidadesDisponiveis } from "@/lib/dados/habilidades";
 import type { DefinicaoHabilidade } from "@/lib/dados/habilidades";
 import type { ChaveClasse } from "@/lib/dados/classes";
-import type { Habilidade } from "@/schemas/ficha";
+import type { Ficha, Habilidade } from "@/schemas/ficha";
 
 /** Prefixo dos ids gerados pelo catálogo de habilidades de classe. */
 export const PREFIXO_HABILIDADE_CLASSE = "classe:";
@@ -111,4 +111,28 @@ export function sincronizarHabilidadesDeClasse(
   }
 
   return resultado;
+}
+
+/**
+ * Migração para fichas criadas antes do catálogo de habilidades prontas.
+ *
+ * Aplica as habilidades da classe **uma vez** e marca a ficha com
+ * `habilidadesDeClasseSincronizadas`. A marca é o que impede que uma
+ * habilidade removida pela pessoa volte na próxima abertura da ficha.
+ *
+ * Devolve `null` quando não há nada a fazer (ficha já migrada), para o
+ * chamador saber se precisa gravar.
+ */
+export function migrarHabilidadesDeClasse(ficha: Ficha): Ficha | null {
+  if (ficha.habilidadesDeClasseSincronizadas === true) return null;
+
+  return {
+    ...ficha,
+    habilidades: sincronizarHabilidadesDeClasse(
+      ficha.habilidades,
+      ficha.classe,
+      ficha.progressao.nex
+    ),
+    habilidadesDeClasseSincronizadas: true,
+  };
 }

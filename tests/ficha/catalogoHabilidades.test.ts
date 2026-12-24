@@ -33,10 +33,11 @@ import {
   ehHabilidadeDeClasse,
   habilidadesDeClasseParaFicha,
   idHabilidadeClasse,
+  migrarHabilidadesDeClasse,
   sincronizarHabilidadesDeClasse,
 } from "@/lib/regras/habilidadesClasse";
 import type { Ficha } from "@/schemas/ficha";
-import { criarExemploFichaPadrao, habilidadeSchema } from "@/schemas/ficha";
+import { criarExemploFichaPadrao, fichaSchema, habilidadeSchema } from "@/schemas/ficha";
 
 const ATAQUE_ESPECIAL = definicaoPorChave("ataque_especial")!;
 const PERITO = definicaoPorChave("perito")!;
@@ -377,6 +378,51 @@ describe("habilidades da classe na criação da ficha", () => {
 
     expect(lista.map((item) => item.id)).toContain("classe:habilidade_que_saiu_do_catalogo");
     expect(lista.map((item) => item.id)).toContain("classe:ataque_especial");
+  });
+});
+
+describe("migração de ficha gravada antes do catálogo", () => {
+  it("aplica as prontas da classe uma única vez e marca a ficha", () => {
+    const antiga = criarExemploFichaPadrao(); // sem `habilidadesDeClasseSincronizadas`
+    antiga.classe = "especialista";
+
+    expect(antiga.habilidadesDeClasseSincronizadas).toBeUndefined();
+
+    const migrada = migrarHabilidadesDeClasse(antiga);
+    expect(migrada).not.toBeNull();
+    expect(migrada?.habilidadesDeClasseSincronizadas).toBe(true);
+    expect(migrada?.habilidades.map((item) => item.id)).toEqual([
+      "exemplo-habilidade-1",
+      "classe:ecletico",
+      "classe:perito",
+    ]);
+    expect(fichaSchema.safeParse(migrada).success).toBe(true);
+
+    // Já marcada: nada a fazer (e nada para gravar).
+    expect(migrarHabilidadesDeClasse(migrada as Ficha)).toBeNull();
+  });
+
+  it("não traz de volta a habilidade que a pessoa removeu depois da migração", () => {
+    const migrada = migrarHabilidadesDeClasse(fichaCom({ classe: "combatente", nex: 35 }));
+    expect(migrada).not.toBeNull();
+
+    const semAtaqueEspecial = {
+      ...(migrada as Ficha),
+      habilidades: (migrada as Ficha).habilidades.filter(
+        (item) => item.id !== "classe:ataque_especial"
+      ),
+    };
+
+    expect(migrarHabilidadesDeClasse(semAtaqueEspecial)).toBeNull();
+  });
+
+  it("ficha antiga de Ocultista recebe só a habilidade dela", () => {
+    const deOcultista = migrarHabilidadesDeClasse(fichaCom({ classe: "ocultista", nex: 35 }));
+
+    expect(deOcultista?.habilidades.map((item) => item.id)).toEqual([
+      "exemplo-habilidade-1",
+      "classe:escolhido_pelo_outro_lado",
+    ]);
   });
 });
 

@@ -415,6 +415,7 @@ export function montarFicha(rascunho: RascunhoAgente): Ficha {
     },
     pericias,
     ataques: [],
+    habilidadesDeClasseSincronizadas: true,
     habilidades,
     rituais: [],
     inventario: { itens: [], nota: "" },
