@@ -27,7 +27,7 @@
  */
 import { useId, useState } from "react";
 import type { ChangeEvent } from "react";
-import { Dices, ImagePlus, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ChevronDown, Dices, ImagePlus, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 
 import { BotaoGastoPe } from "@/components/ficha/BotaoGastoPe";
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
@@ -166,6 +166,8 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
   const [erro, setErro] = useState<string | null>(null);
   const [excluindo, setExcluindo] = useState<Habilidade | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  /** Descrição recolhida por padrão; a seta do cartão abre uma por vez. */
+  const [descricoesAbertas, setDescricoesAbertas] = useState<Record<string, boolean>>({});
   const [erroRolagem, setErroRolagem] = useState<string | null>(null);
   const [erroImagem, setErroImagem] = useState<string | null>(null);
 
@@ -338,6 +340,14 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
         antes < custo ? " (o valor não fica negativo)" : ""
       }.`,
     });
+  };
+
+  /** Abre/fecha a descrição do cartão (o resto do cartão continua visível). */
+  const alternarDescricao = (idHabilidade: string) => {
+    setDescricoesAbertas((atual) => ({
+      ...atual,
+      [idHabilidade]: !(atual[idHabilidade] ?? false),
+    }));
   };
 
   /**
@@ -703,6 +713,9 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                 ? definicaoPorChave(habilidade.id.slice(PREFIXO_HABILIDADE_CLASSE.length))
                 : null;
               const degraus = definicao ? degrausAte(definicao, ficha.progressao.nex) : [];
+              const temDescricao = habilidade.descricao.trim().length > 0;
+              const descricaoAberta = descricoesAbertas[habilidade.id] ?? false;
+              const idRegiaoDescricao = `${idBase}-descricao-${habilidade.id}`;
               const custoMinimo = degraus.length > 0 ? Math.min(...degraus.map((item) => item.custoPe)) : null;
               const custoMaximo = degraus.length > 0 ? Math.max(...degraus.map((item) => item.custoPe)) : null;
 
@@ -749,6 +762,27 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                       </div>
                     </div>
                     <div className="flex shrink-0 gap-1">
+                      {temDescricao ? (
+                        <Botao
+                          variante="fantasma"
+                          tamanho="sm"
+                          onClick={() => alternarDescricao(habilidade.id)}
+                          aria-expanded={descricaoAberta}
+                          aria-controls={idRegiaoDescricao}
+                          aria-label={`${descricaoAberta ? "Recolher" : "Mostrar"} a descrição de ${
+                            habilidade.nome
+                          }`}
+                          title={descricaoAberta ? "Recolher descrição" : "Mostrar descrição"}
+                        >
+                          <ChevronDown
+                            aria-hidden="true"
+                            className={cn(
+                              "h-3.5 w-3.5 transition-transform duration-150 motion-reduce:transition-none",
+                              descricaoAberta && "rotate-180"
+                            )}
+                          />
+                        </Botao>
+                      ) : null}
                       <Botao
                         variante="fantasma"
                         tamanho="sm"
@@ -768,10 +802,12 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                     </div>
                   </div>
 
-                  {habilidade.descricao.trim().length > 0 ? (
-                    <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                      {habilidade.descricao}
-                    </p>
+                  {temDescricao ? (
+                    <div id={idRegiaoDescricao} hidden={!descricaoAberta}>
+                      <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
+                        {habilidade.descricao}
+                      </p>
+                    </div>
                   ) : null}
 
                   {rolagem ? (

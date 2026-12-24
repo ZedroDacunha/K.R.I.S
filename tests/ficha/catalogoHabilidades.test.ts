@@ -417,6 +417,39 @@ describe("aba de habilidades — catálogo na interface", () => {
     expect(html).not.toContain("+20 · 5 PE");
   });
 
+  it("recolhe a descrição atrás da seta do cartão", () => {
+    const ficha = fichaCom({ classe: "combatente", nex: 35 });
+    ficha.habilidades = [criarHabilidadeDaClasse(ATAQUE_ESPECIAL)];
+
+    const html = montar(ficha);
+
+    // A seta existe, começa fechada e aponta para a região da descrição.
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-label="Mostrar a descrição de Ataque Especial"');
+    expect(html).toContain('title="Mostrar descrição"');
+
+    // O texto continua no HTML, mas dentro de uma região oculta.
+    expect(html).toMatch(/<div id="[^"]*-descricao-classe:ataque_especial" hidden="">/);
+    expect(html).toContain("Quando faz um ataque, você pode gastar 2 PE");
+
+    // O resto do cartão segue visível (badges e gasto de PE).
+    expect(html).toContain("Tabela 1.3");
+    expect(html).toContain("+5 · 2 PE");
+  });
+
+  it("não mostra a seta em habilidade sem descrição", () => {
+    const ficha = fichaCom({ classe: "combatente", nex: 35 });
+    ficha.habilidades = [
+      { id: "teste-sem-texto", nome: "Sem texto", descricao: "", custo: null, referenciaPagina: null },
+    ];
+
+    const html = montar(ficha);
+
+    expect(html).toContain("Sem texto");
+    expect(html).not.toContain("aria-expanded");
+    expect(html).not.toContain("Mostrar a descrição");
+  });
+
   it("no primeiro degrau mantém um único botão de gasto", () => {
     const ficha = fichaCom({ classe: "combatente", nex: 5 });
     ficha.habilidades = [criarHabilidadeDaClasse(ATAQUE_ESPECIAL)];
