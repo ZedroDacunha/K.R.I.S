@@ -33,7 +33,11 @@ export type VarianteBotao = "primario" | "secundario" | "contorno" | "fantasma" 
 export type TamanhoBotao = "sm" | "md" | "lg";
 
 const CLASSES_BASE_BOTAO =
-  "inline-flex items-center justify-center gap-2 rounded-md font-sans font-medium tracking-[0.01em] transition-all " +
+  // Propriedades explícitas (nunca `transition-all`): só o que o hover muda.
+  "inline-flex items-center justify-center gap-2 rounded-md font-sans font-medium tracking-[0.01em] " +
+  "transition-[transform,background-color,border-color,color,box-shadow,opacity] " +
+  "duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] " +
+  "active:scale-[.98] motion-reduce:active:scale-100 " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
   "disabled:cursor-not-allowed disabled:opacity-50";
@@ -139,7 +143,7 @@ export function Cartao({
     >
       {temCabecalho ? (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             {titulo ? <h2 className="text-base font-semibold text-foreground">{titulo}</h2> : null}
             {descricao ? (
               <p className="text-sm leading-relaxed text-muted-foreground">{descricao}</p>
@@ -159,6 +163,7 @@ export function Cartao({
 
 export const CLASSES_CAMPO =
   "w-full rounded-md border border-border bg-input/70 px-3 py-2 font-sans text-sm text-foreground " +
+  "transition-[border-color,background-color,box-shadow] duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] " +
   "shadow-[inset_0_1px_0_rgb(0_0_0_/_0.25)] " +
   "placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:border-accent " +
   "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
@@ -411,7 +416,7 @@ export function Interruptor({
       onClick={() => onAlternar(!ativado)}
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5",
-        "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "transicao-ui focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         "focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         "disabled:cursor-not-allowed disabled:opacity-50",
         ativado ? "bg-accent" : "bg-muted ring-1 ring-inset ring-border",
@@ -422,7 +427,8 @@ export function Interruptor({
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150",
+          "pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm " +
+            "transition-transform duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)]",
           ativado ? "translate-x-5" : "translate-x-0"
         )}
       />

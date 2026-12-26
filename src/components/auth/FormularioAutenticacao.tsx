@@ -119,15 +119,20 @@ export function FormularioAutenticacao({ modo }: PropsFormularioAutenticacao) {
         <input id="senha" name="senha" type="password" autoComplete={cadastro ? "new-password" : "current-password"} value={senha} onChange={(evento) => setSenha(evento.target.value)} required minLength={6} className="input-linha min-h-11 w-full border-b border-border bg-transparent px-1 py-2.5 text-sm outline-none focus-visible:border-accent focus-visible:ring-0" />
         {cadastro ? <p className="text-xs text-muted-foreground">Use pelo menos 6 caracteres.</p> : null}
       </div>
-      {erro ? <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">{erro}</p> : null}
+      {erro ? <p role="alert" className="rounded-lg border border-vital-pv/40 bg-vital-pv/10 px-3 py-2 text-sm text-vital-pv">{erro}</p> : null}
       {mensagem ? <p role="status" className="rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground">{mensagem}</p> : null}
       <button type="submit" disabled={carregando} className="btn-tatil min-h-11 w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
         {carregando ? "Aguarde…" : cadastro ? "Criar conta" : "Entrar"}
       </button>
-      <p className="text-center text-sm text-muted-foreground">
-        {cadastro ? "Já tem uma conta? " : "Ainda não tem uma conta? "}
-        <Link href={cadastro ? "/login" : "/cadastro"} className="font-medium text-accent underline-offset-4 hover:underline">{cadastro ? "Entrar" : "Criar conta"}</Link>
-      </p>
+      <div className="flex flex-wrap items-center justify-center gap-x-1 text-sm text-muted-foreground">
+        <span>{cadastro ? "Já tem uma conta?" : "Ainda não tem uma conta?"}</span>
+        <Link
+          href={cadastro ? "/login" : "/cadastro"}
+          className="inline-flex min-h-11 items-center rounded px-1 font-medium text-accent underline-offset-4 transicao-ui duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] hover:underline"
+        >
+          {cadastro ? "Entrar" : "Criar conta"}
+        </Link>
+      </div>
     </form>
   );
 }

@@ -132,7 +132,7 @@ export function ModalConfirmacao({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
+      className="anim-backdrop-in fixed inset-0 z-[120] flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm print:hidden"
       onMouseDown={(evento) => {
         if (evento.target === evento.currentTarget) onCancelar();
       }}
@@ -159,6 +159,7 @@ export function ModalConfirmacao({
             onClick={onCancelar}
             aria-label="Fechar"
             disabled={carregando}
+            className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </Botao>

@@ -313,7 +313,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                         data-camada="cartao"
                         style={{ objectPosition: posicaoComoCss(arteDaClasse.posicaoFundo) }}
                         className={cn(
-                          "absolute inset-0 h-full w-full object-cover transition-[filter,opacity] duration-300 motion-reduce:transition-none",
+                          "absolute inset-0 h-full w-full object-cover transition-[filter,opacity] duration-[var(--dur-modal)] ease-[var(--ease-out-clean)] motion-reduce:transition-none",
                           ativa
                             ? "opacity-95 grayscale-0"
                             : "opacity-55 grayscale-[0.35] group-hover:opacity-75 group-hover:grayscale-0"
@@ -340,7 +340,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                     />
                     <span
                       className={cn(
-                        "relative flex h-full w-full items-end justify-center transition-[filter,opacity,transform] duration-300 motion-reduce:transition-none",
+                        "relative flex h-full w-full items-end justify-center transition-[filter,opacity,transform] duration-[var(--dur-modal)] ease-[var(--ease-out-clean)] motion-reduce:transition-none",
                         ativa
                           ? "opacity-100 grayscale-0"
                           : "scale-[0.97] opacity-70 grayscale-[0.45] group-hover:opacity-90"
@@ -438,12 +438,12 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
               aria-expanded={transcenderAberto}
               aria-controls="classe-transcender-conteudo"
               onClick={() => setTranscenderAberto((valor) => !valor)}
-              className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="flex items-center gap-2 text-sm text-muted-foreground transicao-ui hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <Plus
                 aria-hidden="true"
                 className={cn(
-                  "h-3.5 w-3.5 transition-transform duration-200",
+                  "h-3.5 w-3.5 transition-transform duration-[var(--dur-base)] ease-[var(--ease-out-clean)]",
                   transcenderAberto && "rotate-45"
                 )}
               />
@@ -464,7 +464,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                           aria-pressed={marcado}
                           onClick={() => alternarTranscender(passo)}
                           className={cn(
-                            "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors",
+                            "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transicao-ui",
                             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             marcado
                               ? "border-accent/60 bg-accent/10 text-foreground"

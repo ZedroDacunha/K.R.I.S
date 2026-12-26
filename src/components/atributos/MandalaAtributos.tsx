@@ -158,7 +158,7 @@ function Atributo({
 
   const classesNumero = cn(
     CLASSES_VALOR,
-    "border-b pb-[0.08em] text-center transition-colors",
+    "border-b pb-[0.08em] text-center transicao-ui",
     rolando && "dado-rolando",
     valor === 0
       ? "border-estado-sobrecarga/80 text-estado-sobrecarga"
@@ -384,7 +384,7 @@ export function MandalaAtributos({
           title={editando ? "Concluir edição dos atributos" : "Editar atributos"}
           className={cn(
             "absolute right-0 top-0 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full border",
-            "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "transicao-ui focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             editando
               ? "border-accent/70 bg-accent/15 text-accent"
               : "border-border/70 bg-transparent text-muted-foreground hover:text-accent"

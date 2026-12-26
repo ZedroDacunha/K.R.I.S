@@ -377,7 +377,7 @@ export function AbaInventario({
             className="h-2 w-full overflow-hidden rounded-full bg-muted"
           >
             <div
-              className={cn("h-full rounded-full transition-all", estado.barra)}
+              className={cn("vital-barra-fill h-full rounded-full", estado.barra)}
               style={{ width: `${percentual}%` }}
             />
           </div>
@@ -640,7 +640,7 @@ export function AbaInventario({
                           <ChevronDown
                             aria-hidden="true"
                             className={cn(
-                              "h-4 w-4 transition-transform duration-200 motion-reduce:transition-none",
+                              "h-4 w-4 transition-transform duration-[var(--dur-base)] ease-[var(--ease-out-clean)] motion-reduce:transition-none",
                               aberto && "rotate-180"
                             )}
                           />
@@ -684,7 +684,7 @@ export function AbaInventario({
                       aria-hidden={!aberto}
                       inert={!aberto}
                       className={cn(
-                        "grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out",
+                        "grid overflow-hidden transition-[grid-template-rows,opacity] duration-[var(--dur-modal)] ease-[var(--ease-out-clean)]",
                         "motion-reduce:transition-none",
                         aberto ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
                       )}

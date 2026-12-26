@@ -302,7 +302,7 @@ export default function PaginaNovoAgente() {
         {indiceAtual === 0 ? (
           <Link
             href="/agentes"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-muted-foreground transicao-ui hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Cancelar
           </Link>
@@ -311,7 +311,7 @@ export default function PaginaNovoAgente() {
             type="button"
             onClick={voltar}
             disabled={salvando}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-muted-foreground transicao-ui hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             Voltar

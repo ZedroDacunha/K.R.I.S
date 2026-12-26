@@ -44,6 +44,20 @@
   --elemento-energia-alt: 186 34% 52%;
   --elemento-medo: 210 18% 80%;
   --elemento-generico: 40 8% 58%;
+  /* -------------------------------------------------------------------------
+     Movimento — durações e curvas únicas do app.
+     Regra: alta frequência (hover, foco, abas) fica em `--dur-rapida`; entradas
+     de card/painel em `--dur-base`; modal/popover em `--dur-modal`; gaveta em
+     `--dur-drawer`. Nada de `ease-in` em interface.
+     ------------------------------------------------------------------------- */
+  --dur-rapida: 140ms;
+  --dur-base: 190ms;
+  --dur-modal: 240ms;
+  --dur-drawer: 280ms;
+  --ease-out-clean: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out-clean: cubic-bezier(.77, 0, .175, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --ease-spring-sutil: linear(0, .46 16%, .82 30%, 1.02 44%, 1.05 54%, 1.01 68%, 1 84%, 1);
 }
 
 html[data-tema="sangue"] .wordmark-tema span, html[data-tema="morte"] .wordmark-tema span, html[data-tema="conhecimento"] .wordmark-tema span, html[data-tema="energia"] .wordmark-tema span, html[data-tema="medo"] .wordmark-tema span { color: hsl(var(--accent)) !important; }
@@ -165,11 +179,18 @@ html[data-portrait-transparente="true"] body {
 }
 @keyframes espectral-deslizar { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
 
-@keyframes modal-entrada-key { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-.modal-entrada { animation: modal-entrada-key 260ms cubic-bezier(.22,1,.36,1) both; }
-@keyframes anim-entrada-key { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.anim-entrada { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) backwards; }
-.anim-stagger { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(var(--indice, 0) * 55ms); }
+@keyframes modal-entrada-key { from { opacity: 0; transform: scale(.97) translateY(4px); } to { opacity: 1; transform: none; } }
+/* Entrada de modal: ruptura curta, nada de bounce. */
+.modal-entrada, .anim-modal-in { animation: modal-entrada-key var(--dur-modal) var(--ease-out-clean) both; }
+@keyframes backdrop-entrada-key { from { opacity: 0; } to { opacity: 1; } }
+.anim-backdrop-in { animation: backdrop-entrada-key var(--dur-base) var(--ease-out-clean) both; }
+@keyframes popover-entrada-key { from { opacity: 0; transform: scale(.96) translateY(-2px); } to { opacity: 1; transform: none; } }
+/* Popover/menu: `transform-origin` ancorado no gatilho pelo componente. */
+.anim-popover-in { animation: popover-entrada-key var(--dur-base) var(--ease-out-clean) both; transform-origin: var(--popover-origem, top right); }
+@keyframes anim-entrada-key { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.anim-entrada { animation: anim-entrada-key var(--dur-modal) var(--ease-out-clean) backwards; }
+/* Stagger curto com teto: listas longas nunca passam de ~140 ms de atraso. */
+.anim-stagger { animation: anim-entrada-key var(--dur-modal) var(--ease-out-clean) backwards; animation-delay: min(calc(var(--indice, 0) * 28ms), 140ms); }
 /* Ficha/dossiê: elevação discreta e filete de ouro, sem brilho plástico.
  *
  * **Nada de `transform` aqui.** Alguns cartões (Habilidades, Perícias) abrigam
@@ -180,27 +201,28 @@ html[data-portrait-transparente="true"] body {
  * alternância hover → modal "pula" → ponteiro fora → sem hover → modal volta
  * entrava em laço e a janela piscava entre as duas posições.
  * A elevação fica por conta do filete e da sombra, que não mexem no layout. */
-.card-interativo { transition: border-color 260ms ease, box-shadow 260ms ease, background-color 260ms ease; }
+.card-interativo { transition: border-color var(--dur-base) var(--ease-out-clean), box-shadow var(--dur-base) var(--ease-out-clean), background-color var(--dur-base) var(--ease-out-clean); }
 .card-interativo:hover { border-color: hsl(var(--accent) / .45); box-shadow: 0 10px 26px rgb(0 0 0 / .35), inset 0 1px 0 hsl(var(--accent) / .12); }
 .card-interativo:active { border-color: hsl(var(--accent) / .6); }
-.btn-tatil { position: relative; isolation: isolate; overflow: hidden; transition: transform 180ms cubic-bezier(.22,1,.36,1), background-color 180ms ease, box-shadow 180ms ease; }
-.btn-tatil::after { content: ""; position: absolute; z-index: -1; inset: -60% auto -60% -35%; width: 22%; transform: skewX(-20deg) translateX(-180%); background: linear-gradient(90deg, transparent, rgb(184 147 74 / .16), transparent); transition: transform 620ms cubic-bezier(.22,1,.36,1); }
+.btn-tatil { position: relative; isolation: isolate; overflow: hidden; transition: transform var(--dur-rapida) var(--ease-out-clean), background-color var(--dur-rapida) var(--ease-out-clean), color var(--dur-rapida) var(--ease-out-clean), border-color var(--dur-rapida) var(--ease-out-clean), box-shadow var(--dur-rapida) var(--ease-out-clean); }
+.btn-tatil::after { content: ""; position: absolute; z-index: -1; inset: -60% auto -60% -35%; width: 22%; transform: skewX(-20deg) translateX(-180%); background: linear-gradient(90deg, transparent, rgb(184 147 74 / .12), transparent); transition: transform 380ms var(--ease-out-clean); }
 .btn-tatil:hover::after { transform: skewX(-20deg) translateX(650%); }
 .btn-tatil:active { transform: scale(.97); }
-.tab-link { position: relative; transition: color 180ms ease; }
-.tab-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 2px; background: hsl(var(--accent)); transform: scaleX(0); transform-origin: left; transition: transform 260ms cubic-bezier(.22,1,.36,1); }
+@media (prefers-reduced-motion: reduce) { .btn-tatil::after { display: none; } }
+.tab-link { position: relative; transition: color var(--dur-rapida) var(--ease-out-clean); }
+.tab-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 2px; background: hsl(var(--accent)); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-base) var(--ease-out-clean); }
 .tab-link:hover::after, .tab-link.tab-ativa::after { transform: scaleX(1); }
-.acordeao { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms cubic-bezier(.22,1,.36,1); }
+.acordeao { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-modal) var(--ease-out-clean), opacity var(--dur-modal) var(--ease-out-clean); }
 .acordeao[data-aberto="true"] { grid-template-rows: 1fr; }
 .acordeao-conteudo { min-height: 0; overflow: hidden; }
-.seta-acordeao { transition: transform 240ms ease; }
+.seta-acordeao { transition: transform var(--dur-base) var(--ease-out-clean); }
 [data-aberto="true"] .seta-acordeao { transform: rotate(180deg); }
-.dado-icone { transform-origin: center; transition: transform 220ms ease, filter 220ms ease; }
-.dado-icone:hover { transform: rotate(-8deg) scale(1.06); filter: drop-shadow(0 0 8px hsl(var(--accent) / .35)); }
-@keyframes dado-rolar { 0% { transform: rotate(0) scale(1); } 65% { transform: rotate(390deg) scale(1.12); } 100% { transform: rotate(360deg) scale(1); } }
-.dado-rolando { animation: dado-rolar 620ms cubic-bezier(.34,1.56,.64,1); }
+.dado-icone { transform-origin: center; transition: transform var(--dur-rapida) var(--ease-out-clean), filter var(--dur-rapida) var(--ease-out-clean); }
+.dado-icone:hover { transform: rotate(-6deg) scale(1.05); filter: drop-shadow(0 0 8px hsl(var(--accent) / .32)); }
+@keyframes dado-rolar { 0% { transform: rotate(0) scale(1); } 65% { transform: rotate(390deg) scale(1.1); } 100% { transform: rotate(360deg) scale(1); } }
+.dado-rolando { animation: dado-rolar 520ms var(--ease-spring-sutil); }
 /* Botões -/+ da mandala: discretos com mouse, sempre visíveis no toque. */
-.mandala-botao-atributo { opacity: 1; transition: opacity 200ms ease, color 200ms ease, border-color 200ms ease; }
+.mandala-botao-atributo { opacity: 1; transition: opacity var(--dur-rapida) var(--ease-out-clean), color var(--dur-rapida) var(--ease-out-clean), border-color var(--dur-rapida) var(--ease-out-clean); }
 @media (hover: hover) and (pointer: fine) {
   .mandala-botao-atributo { opacity: 0; }
   .group:hover .mandala-botao-atributo,
@@ -210,16 +232,39 @@ html[data-portrait-transparente="true"] body {
 .anel-sigilo-antihorario { animation: sigilo-antihorario 44s linear infinite; transform-origin: center; }
 @keyframes sigilo-horario { to { transform: rotate(360deg); } }
 @keyframes sigilo-antihorario { to { transform: rotate(-360deg); } }
-.vital-barra-fill { transition: width 420ms cubic-bezier(.22,1,.36,1); }
+/* Barra vital: `width` num trilho de altura fixa (1 barra por recurso, nunca em
+   loop). O `transform` do preenchimento é usado só no pulso de dano/cura, que
+   precisa manter o raio interno; trocar por `scaleX` deformaria as pontas. */
+.vital-barra-fill { transition: width var(--dur-modal) var(--ease-out-clean), background-color var(--dur-base) var(--ease-out-clean); }
 @keyframes fx-machucado { 0%,100% { box-shadow: 0 0 0 0 hsl(var(--vital-pv) / 0); } 45% { box-shadow: 0 0 0 3px hsl(var(--vital-pv) / .2); } }
 @keyframes fx-morrendo { 0%,100% { box-shadow: 0 0 0 0 hsl(var(--vital-pv) / 0); } 50% { box-shadow: 0 0 0 5px hsl(var(--vital-pv) / .3); } }
 @keyframes fx-enlouquecendo { 0%,100% { filter: hue-rotate(0); } 50% { filter: hue-rotate(24deg) saturate(1.25); } }
-.fx-machucado { animation: fx-machucado 1.8s ease-in-out infinite; }
-.fx-morrendo { animation: fx-morrendo 900ms ease-in-out infinite; }
-.fx-enlouquecendo { animation: fx-enlouquecendo 3s ease-in-out infinite; }
+.fx-machucado { animation: fx-machucado 2.4s var(--ease-in-out-clean) infinite; }
+.fx-morrendo { animation: fx-morrendo 1.5s var(--ease-in-out-clean) infinite; }
+.fx-enlouquecendo { animation: fx-enlouquecendo 3.2s var(--ease-in-out-clean) infinite; }
 @keyframes fx-d20-impacto { 0% { transform: scale(1); } 35% { transform: scale(1.16) rotate(-5deg); } 100% { transform: scale(1); } }
 .fx-d20-critico { animation: fx-d20-impacto 520ms cubic-bezier(.22,1,.36,1); filter: drop-shadow(0 0 12px hsl(var(--pericia-treinada) / .65)); }
 .fx-d20-desastre { animation: fx-d20-impacto 520ms cubic-bezier(.22,1,.36,1); filter: drop-shadow(0 0 12px hsl(var(--vital-pv) / .7)); }
+/* Transição curta de superfície: substitui `transition-colors` (que aceita
+   qualquer cor, inclusive `text-decoration`) por uma lista explícita. */
+.transicao-ui { transition: background-color var(--dur-rapida) var(--ease-out-clean), border-color var(--dur-rapida) var(--ease-out-clean), color var(--dur-rapida) var(--ease-out-clean), fill var(--dur-rapida) var(--ease-out-clean); }
+/* Zoom discreto de retrato em card (hover com ponteiro fino apenas). */
+.media-zoom { transition: transform 320ms var(--ease-out-clean); }
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .media-zoom, .group:focus-within .media-zoom { transform: scale(1.03); }
+}
+/* Pop de valor: quando um número muda (PV, PE, espaços, NEX). Curto e único. */
+@keyframes valor-pop-key { 0% { transform: scale(1); } 38% { transform: scale(1.07); } 100% { transform: scale(1); } }
+.anim-valor-pop { animation: valor-pop-key 260ms var(--ease-spring-sutil); }
+/* Check de confirmação ("Copiado!", "Adicionada!"): só escala e opacidade. */
+@keyframes check-pop-key { 0% { opacity: 0; transform: scale(.6); } 60% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+.anim-check { animation: check-pop-key 240ms var(--ease-spring-sutil) both; }
+/* Press tátil genérico para botões que não usam `.btn-tatil`. */
+.press-tatil { transition: transform var(--dur-rapida) var(--ease-out-clean); }
+.press-tatil:active { transform: scale(.97); }
+/* Esqueleto discreto para estados de carregamento. */
+@keyframes esqueleto-key { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.esqueleto { background-image: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(var(--card-elevated)) 45%, hsl(var(--muted)) 90%); background-size: 200% 100%; animation: esqueleto-key 1.6s linear infinite; }
 .input-linha { border: 0; border-bottom: 1px solid hsl(var(--border-forte)); border-radius: 0; background: transparent; outline: none; }
 .input-linha:focus { border-bottom-color: hsl(var(--accent)); box-shadow: 0 1px 0 hsl(var(--accent)); }
 .input-linha:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
@@ -307,7 +352,13 @@ html[data-portrait-transparente="true"] body {
   .anel-sigilo-horario, .anel-sigilo-antihorario, .fx-machucado, .fx-morrendo,
   .fx-enlouquecendo, .fx-d20-critico, .fx-d20-desastre, .modal-entrada,
   .palco-fundo-entra, .palco-fundo-sai, .palco-texto, .palco-arte,
-  .palco-classe-cartao, .palco-classe-cartao[data-ativa="true"] { animation: none !important; }
-  .card-interativo, .btn-tatil, .tab-link, .acordeao, .vital-barra-fill,
-  .palco-classe-cartao { transition: none !important; }
+  .palco-classe-cartao, .palco-classe-cartao[data-ativa="true"],
+  .anim-modal-in, .modal-entrada, .anim-backdrop-in, .anim-popover-in,
+  .anim-valor-pop, .anim-check, .esqueleto { animation: none !important; }
+  .card-interativo, .btn-tatil, .tab-link, .acordeao, .vital-barra-fill, .media-zoom, .transicao-ui,
+  .palco-classe-cartao, .press-tatil, .dado-icone, .seta-acordeao,
+  .mandala-botao-atributo { transition: none !important; }
+  /* Sem deslocamento: o conteúdo já nasce no lugar final. */
+  .anim-entrada, .anim-stagger { transform: none !important; }
+  .group:hover .media-zoom, .group:focus-within .media-zoom { transform: none !important; }
 }

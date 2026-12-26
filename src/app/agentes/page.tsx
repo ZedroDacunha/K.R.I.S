@@ -90,7 +90,7 @@ interface PosicaoMenuAcoes {
 
 const CLASSES_ITEM_MENU =
   "flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-foreground " +
-  "transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 " +
+  "transicao-ui hover:bg-muted focus-visible:outline-none focus-visible:ring-2 " +
   "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 interface PropsMenuAcoesAgente {
@@ -565,7 +565,7 @@ export default function PaginaAgentes() {
                 <li key={ficha.id} style={{ "--indice": indice } as import("react").CSSProperties} className="anim-entrada anim-stagger">
                   <article className="card-interativo group flex min-h-52 overflow-hidden rounded-lg border border-border bg-card">
                     <div className="relative w-[34%] min-w-28 max-w-40 overflow-hidden border-r border-border/70 bg-muted">
-                      {ficha.avatarUrl ? <img src={ficha.avatarUrl} alt={`Retrato de ${ficha.nome}`} className="h-full min-h-52 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> :
+                      {ficha.avatarUrl ? <img src={ficha.avatarUrl} alt={`Retrato de ${ficha.nome}`} className="media-zoom h-full min-h-52 w-full object-cover" /> :
                         <div className="flex h-full min-h-52 items-center justify-center bg-gradient-to-br from-accent/20 via-muted to-background">
                           <span className="font-[var(--font-titulo)] text-3xl font-semibold tracking-widest text-accent/80">{iniciaisDeNome(ficha.nome)}</span>
                           <EmblemaElemento elemento="padrao" className="absolute -bottom-4 -right-4 h-24 w-24 text-accent/10" />

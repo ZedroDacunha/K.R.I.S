@@ -271,7 +271,7 @@ export function PainelAgentesCampanha({
         <div className="space-y-2 divide-y divide-border">
           <h3 className="text-sm font-semibold">Fichas vinculadas <Badge>{vinculadas.length}</Badge></h3>
           {vinculadas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma ficha vinculada ainda.</p> : vinculadas.map((ficha) => (
-            <div key={ficha.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-background p-3 transition-colors hover:bg-muted/30">
+            <div key={ficha.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-background p-3 transicao-ui hover:bg-muted/30">
               <span className="flex h-10 w-10 items-center justify-center rounded-md bg-muted text-muted-foreground"><UserRound className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{ficha.nome}</p>

@@ -231,7 +231,7 @@ export function PainelAtributosProgressao({
           aria-controls={idConteudo}
           className={cn(
             "inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-xs",
-            "text-foreground transition-colors hover:bg-muted focus-visible:outline-none",
+            "text-foreground transicao-ui hover:bg-muted focus-visible:outline-none",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
             "focus-visible:ring-offset-background"
           )}
@@ -326,7 +326,7 @@ export function PainelAtributosProgressao({
             aria-expanded={progressaoAberto}
             className={cn(
               "flex min-h-[44px] w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2.5",
-              "transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2",
+              "transicao-ui hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2",
               "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               "motion-reduce:transition-none"
             )}

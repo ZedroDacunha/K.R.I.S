@@ -80,7 +80,7 @@ export function StepperWizard({
                     aoSelecionarMarco(primeiraEtapaDoMarco(marco.id).id, marco.id);
                   }}
                   className={cn(
-                    "flex items-center gap-1 rounded-md py-1 text-left transition-colors sm:gap-1.5",
+                    "flex items-center gap-1 rounded-md py-1 text-left transicao-ui sm:gap-1.5",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                     liberado ? "cursor-pointer hover:text-foreground" : "cursor-default"
                   )}
@@ -88,7 +88,7 @@ export function StepperWizard({
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "h-1.5 w-1.5 shrink-0 rounded-full transition-colors",
+                      "h-1.5 w-1.5 shrink-0 rounded-full transicao-ui",
                       ativo
                         ? "bg-accent"
                         : concluido
@@ -104,7 +104,7 @@ export function StepperWizard({
                 <li
                   aria-hidden="true"
                   className={cn(
-                    "h-px min-w-2 flex-1 transition-colors",
+                    "h-px min-w-2 flex-1 transicao-ui",
                     concluido ? "bg-accent" : "bg-border"
                   )}
                 />
@@ -125,7 +125,7 @@ export function StepperWizard({
               <span
                 key={etapa.id}
                 className={cn(
-                  "h-1 w-1 rounded-full transition-colors",
+                  "h-1 w-1 rounded-full transicao-ui",
                   indice === indiceNoMarco ? "bg-accent" : "bg-border-forte"
                 )}
               />

@@ -199,7 +199,8 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
         aria-controls={idPainel}
         className={cn(
           "fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full border border-border",
-          "btn-tatil bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-lg transition-colors",
+          "btn-tatil bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-lg",
+          "transition-[background-color,border-color,color] duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)]",
           "hover:border-accent/50 hover:text-accent focus-visible:outline-none",
           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           "focus-visible:ring-offset-background",
@@ -226,7 +227,7 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
       <div
         aria-hidden="true"
         onClick={fecharComAnimacao}
-        className="fixed inset-0 z-40 bg-background/70 backdrop-blur-sm md:hidden"
+        className="fixed inset-0 z-40 bg-background/70 backdrop-blur-sm transition-opacity duration-[var(--dur-drawer)] ease-[var(--ease-drawer)] motion-reduce:transition-none md:hidden"
       />
 
       <aside
@@ -238,7 +239,8 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
         tabIndex={-1}
         className={cn(
           "fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border bg-card",
-          "shadow-2xl backdrop-blur-md transition-[transform,opacity] duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "shadow-2xl backdrop-blur-md transition-[transform,opacity] duration-[var(--dur-drawer)] ease-[var(--ease-drawer)]",
+          "motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           saindo ? "translate-x-full opacity-0" : "translate-x-0 opacity-100",
           "sm:max-w-sm"
         )}
@@ -314,7 +316,7 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
           </section>
 
           {historico[0] ? (
-            <section aria-label="Último resultado" className="anim-entrada rounded-2xl border border-accent/30 bg-background/80 p-4">
+            <section aria-label="Último resultado" className="anim-valor-pop rounded-2xl border border-accent/30 bg-background/80 p-4">
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Último resultado</p>
               <div className="mt-1 flex items-end justify-between gap-3">
                 <div className="min-w-0">
