@@ -324,6 +324,16 @@ export const habilidadeSchema = z
      * retrocompatível com fichas antigas.
      */
     arteId: z.string().min(1, { message: "habilidade.arteId não pode ser vazio" }).optional(),
+    /**
+     * Id do item do catálogo central (`src/lib/regras/catalogoHabilidades.ts`)
+     * que originou a habilidade — `classe:ataque_especial`, `poder:transcender`…
+     * Opcional: habilidade manual (homebrew) não tem origem no catálogo, e
+     * fichas antigas continuam válidas sem migração e sem mudar `versaoSchema`.
+     */
+    origemCatalogoId: z
+      .string()
+      .min(1, { message: "habilidade.origemCatalogoId não pode ser vazio" })
+      .optional(),
   })
   .strict();
 

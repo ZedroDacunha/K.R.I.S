@@ -20,7 +20,8 @@ import {
 } from "@/lib/homebrew/pacotes";
 import { MIME_JSON_UTF8 } from "@/lib/db/exportar";
 import { pacoteHomebrewSchema } from "@/schemas/homebrew";
-import type { PacoteHomebrew } from "@/schemas/homebrew";
+import type { HabilidadeHomebrew, PacoteHomebrew } from "@/schemas/homebrew";
+import { EDICAO_PADRAO_ID } from "@/schemas/ficha";
 
 import { criarInstanteAgora, descreverProblemasZod, gerarIdentificadorUnico } from "./fichas";
 import { obterBancoLocal } from "./indice";
@@ -182,4 +183,47 @@ export function baixarPacoteJson(pacote: PacoteHomebrew): void {
   link.remove();
 
   URL.revokeObjectURL(url);
+}
+
+/** Nome do pacote que recebe as habilidades criadas direto na ficha. */
+export const NOME_PACOTE_HABILIDADES_DA_FICHA = "Minhas habilidades";
+
+/**
+ * Guarda uma habilidade na biblioteca local (pacote Homebrew) para reutilizar
+ * em outra ficha.
+ *
+ * O pacote `"Minhas habilidades"` é criado no primeiro uso; nas próximas vezes a
+ * habilidade é acrescentada a ele (ou substituída, quando o `id` já existe).
+ * Roda só no navegador, como o resto do Dexie — a interface trata o erro em
+ * PT-BR quando chamada no servidor.
+ */
+export async function salvarHabilidadeNaBiblioteca(
+  habilidade: HabilidadeHomebrew
+): Promise<{ pacote: PacoteHomebrew; criado: boolean; substituida: boolean }> {
+  const pacotes = await listarPacotesHomebrew();
+  const existente =
+    pacotes.find((pacote) => pacote.nome === NOME_PACOTE_HABILIDADES_DA_FICHA) ?? null;
+
+  const base: PacoteHomebrew =
+    existente ??
+    validarOuLancar({
+      versaoSchema: "1.0.0",
+      edicaoId: EDICAO_PADRAO_ID,
+      id: gerarIdentificadorUnico(),
+      nome: NOME_PACOTE_HABILIDADES_DA_FICHA,
+      autor: "Biblioteca local",
+      criadoEm: criarInstanteAgora(),
+      origens: [],
+      habilidades: [],
+      rituais: [],
+      itens: [],
+    });
+
+  const substituida = base.habilidades.some((item) => item.id === habilidade.id);
+  const habilidades = substituida
+    ? base.habilidades.map((item) => (item.id === habilidade.id ? habilidade : item))
+    : [...base.habilidades, habilidade];
+
+  const pacote = await salvarPacoteHomebrew({ ...base, habilidades });
+  return { pacote, criado: existente === null, substituida };
 }

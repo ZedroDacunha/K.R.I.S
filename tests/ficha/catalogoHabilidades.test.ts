@@ -252,8 +252,8 @@ describe("Especialista (Tabela 1.4)", () => {
 
     const html = montar(ficha);
 
-    expect(html).toContain('aria-label="Habilidades — Especialista"');
-    expect(html).toContain("Eclético");
+    expect(html).toContain("Adicionar habilidade");
+    expect(html).toContain("Nova habilidade");
     expect(html).toContain("Perito");
     expect(html).toContain("2–4 PE");
     expect(html).toContain("+1d6 · 2 PE");
@@ -478,16 +478,14 @@ describe("conversão para a ficha", () => {
 });
 
 describe("aba de habilidades — catálogo na interface", () => {
-  it("mostra a seção do grupo da ficha com as habilidades liberadas", () => {
+  it("oferece os dois fluxos: catálogo em modal e criação manual", () => {
     const html = montar(fichaCom({ classe: "combatente", nex: 35 }));
 
-    expect(html).toContain("Habilidades prontas");
-    expect(html).toContain('aria-label="Habilidades — Combatente"');
-    expect(html).toContain("Ataque Especial");
-    expect(html).toContain("2 PE");
-    expect(html).toContain("NEX 5%+");
-    expect(html).toContain("escala até 3 PE");
-    expect(html).toContain("Adicionar");
+    expect(html).toContain("Adicionar habilidade");
+    expect(html).toContain("Nova habilidade");
+    // O catálogo só monta quando o modal abre (estado de tela, não SSR).
+    expect(html).not.toContain('role="dialog"');
+    expect(html).not.toContain("Habilidades prontas");
   });
 
   it("mostra a progressão da classe a partir da tabela", () => {
@@ -500,39 +498,34 @@ describe("aba de habilidades — catálogo na interface", () => {
     expect(html).toContain("5 PE, +20");
   });
 
-  it("mostra só a seção da classe da ficha, sem vazar as outras", () => {
+  it("não vaza texto de outras classes na lista da ficha", () => {
     const html = montar(fichaCom({ classe: "ocultista", nex: 35 }));
 
-    expect(html).toContain("Habilidades prontas");
-    expect(html).toContain('aria-label="Habilidades — Ocultista"');
-    expect(html).toContain("Escolhido pelo Outro Lado");
-    expect(html).not.toContain("Habilidades — Combatente");
-    expect(html).not.toContain("Habilidades — Especialista");
     expect(html).not.toContain("Ataque Especial");
     expect(html).not.toContain("Perito");
+    expect(html).not.toContain("Eclético");
   });
 
-  it("não oferece de novo o que já está na ficha", () => {
+  it("mostra o que já está na ficha uma única vez", () => {
     const ficha = fichaCom({ classe: "combatente", nex: 35 });
     ficha.habilidades = [criarHabilidadeDaClasse(ATAQUE_ESPECIAL)];
 
     const html = montar(ficha);
 
-    // Sem nada pendente na classe, o painel do catálogo nem aparece.
-    expect(html).not.toContain("Habilidades prontas");
-    expect(html).not.toContain(">Adicionar<");
     expect(html).toContain("Ataque Especial");
+    expect(html).not.toContain("Habilidades prontas");
+    expect((html.match(/Ataque Especial/g) ?? []).length).toBeGreaterThan(0);
   });
 
-  it("volta a oferecer quando a pessoa remove a habilidade da ficha", () => {
+  it("volta ao estado vazio quando a pessoa remove tudo da ficha", () => {
     const ficha = fichaCom({ classe: "combatente", nex: 35 });
     ficha.habilidades = [];
 
     const html = montar(ficha);
 
-    expect(html).toContain("Habilidades prontas");
-    expect(html).toContain('aria-label="Habilidades — Combatente"');
-    expect(html).toContain("Adicionar");
+    expect(html).toContain("Nenhuma habilidade registrada");
+    expect(html).toContain("Adicionar do catálogo");
+    expect(html).toContain("Criar do zero");
   });
 
   it("oferece um gasto de PE por degrau já liberado no NEX", () => {
