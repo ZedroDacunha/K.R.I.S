@@ -21,6 +21,7 @@ import "@/lib/edicoes/op-1e"; // garante "op-1e" registrada em qualquer ponto de
 
 import { calcularBasesClasse } from "./classes";
 import { calcularDeslocamento } from "./defesa";
+import { espacosEfetivos, resumoProtecoes, type ResumoProtecoes } from "./protecoes";
 import { calcularEstadoCarga } from "./inventario";
 import {
   bonusDefesaOrigem,
@@ -88,6 +89,8 @@ export interface ResumoDerivados {
   dtRitual: number;
   deslocamento: { metros: number; quadrados: number };
   carga: { usado: number; espacosMax: number; estado: EstadoCarga };
+  /** Proteções vestidas (Defesa somada, RD e slots). Sempre presente. */
+  protecao: ResumoProtecoes;
   /** Presente só quando a ficha tem uma Origem pronta do catálogo. */
   origem?: OrigemDerivados;
 }
@@ -96,6 +99,9 @@ export interface ResumoDerivados {
  * Resumo dos derivados da ficha: Defesa, DT de Rituais, Deslocamento
  * (base da ficha + modificador) e Carga (inventário atual).
  *
+ * A Defesa soma o modificador manual, o bônus da Origem (feito pela edição) e
+ * a proteção equipada (feito aqui, via `resumoProtecoes`).
+ *
  * A DT de Rituais usa o limite de PE por turno **base** — o +1 do Universitário
  * vale só para o limite exibido, nunca para a DT.
  */
@@ -103,11 +109,17 @@ export function calcularResumoDerivados(ficha: Ficha, opcionais?: Partial<Regras
   const edicao = resolverEdicao(ficha.edicaoId);
   const origemId = ficha.progressao.origemId;
   const progressao = edicao.progressao.calcular(ficha.progressao.nex);
+  // A proteção equipada entra como modificador de Defesa: a fórmula
+  // (`10 + agi + modificadores`) continua sendo a de `defesa.ts`.
+  const protecao = resumoProtecoes(ficha.inventario.itens);
   const { defesa, dtRitual } = edicao.defesa.calcular({
     agi: ficha.atributos.agi,
     pre: ficha.atributos.pre,
     limitePePorTurno: progressao.limitePePorTurno,
-    modificadores: ficha.modificadores,
+    modificadores: {
+      ...ficha.modificadores,
+      defesa: ficha.modificadores.defesa + protecao.defesa,
+    },
     origemId,
   });
   const deslocamento = calcularDeslocamento(
@@ -115,7 +127,8 @@ export function calcularResumoDerivados(ficha: Ficha, opcionais?: Partial<Regras
     ficha.modificadores.deslocamento
   );
   const carga = calcularEstadoCarga(
-    ficha.inventario.itens,
+    // A proteção ocupa os espaços já com as modificações aplicadas.
+    ficha.inventario.itens.map((item) => ({ espacos: espacosEfetivos(item) })),
     ficha.atributos.for,
     ficha.modificadores.cargaBonus,
     { ignorarAlertasSobrecarga: opcionais?.ignorarAlertasSobrecarga }
@@ -125,7 +138,7 @@ export function calcularResumoDerivados(ficha: Ficha, opcionais?: Partial<Regras
   // Sanidade inicial da classe = base no NEX 5% (G = 0).
   const sanidadeInicialClasse = calcularBasesClasse(ficha.classe, ficha.atributos, 5).sanidadeBase;
 
-  const resumoBase: ResumoDerivados = { defesa, dtRitual, deslocamento, carga };
+  const resumoBase: ResumoDerivados = { defesa, dtRitual, deslocamento, carga, protecao };
 
   if (!origemDefinida) return resumoBase;
 

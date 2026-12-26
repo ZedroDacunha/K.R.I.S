@@ -27,6 +27,7 @@ import {
   Boxes,
   Package,
   Shield,
+  ShieldCheck,
   Sparkles,
   Sword,
   TriangleAlert,
@@ -73,6 +74,22 @@ import {
   type TipoItemFicha,
 } from "@/lib/regras/armas";
 import { parseExpressao } from "@/lib/regras/expressoes";
+import {
+  MODIFICACOES_PROTECAO,
+  ROTULOS_TIPO_PROTECAO,
+  TEXTO_CATEGORIA_MODIFICACAO,
+  TEXTO_PENALIDADE_PROTECAO,
+  TIPOS_PROTECAO,
+  protecaoPorTipo,
+  type ModificacaoProtecaoId,
+  type TipoProtecao,
+} from "@/lib/dados/protecoes";
+import {
+  alternarModificacao,
+  derivarProtecao,
+  podeAplicarModificacao,
+  resumoProtecao,
+} from "@/lib/regras/protecoes";
 import type { Ficha, ItemInventario } from "@/schemas/ficha";
 
 export interface PropsModalNovoItem {
@@ -92,6 +109,7 @@ export interface PropsModalNovoItem {
 const ROTULOS_CURTOS_TIPO: Record<TipoItemFicha, string> = {
   arma: "Arma",
   municao: "Munição",
+  protecao: "Proteção",
   comum: "Comum",
   paranormal: "Paranormal",
   equipamento: "Equipamento",
@@ -102,6 +120,7 @@ const ROTULOS_CURTOS_TIPO: Record<TipoItemFicha, string> = {
 const ICONES_TIPO: Record<TipoItemFicha, typeof Sword> = {
   arma: Sword,
   municao: Boxes,
+  protecao: ShieldCheck,
   comum: Package,
   paranormal: Sparkles,
   equipamento: Shield,
@@ -120,6 +139,8 @@ interface FormularioItem {
   observacao: string;
   arma: Omit<DadosArma, "ataqueId">;
   incluirEmCombate: boolean;
+  /** Tipo e modificações da proteção (tabela 3.7). */
+  protecao: { tipo: TipoProtecao; modificacoes: ModificacaoProtecaoId[] };
 }
 
 /** Converte texto decimal (aceita vírgula) em número `>= 0`. */
@@ -154,6 +175,10 @@ function formularioInicial(
       observacao: "",
       arma: dadosArmaPadrao(),
       incluirEmCombate: tipoInicial === "arma",
+      protecao: {
+        tipo: tipoInicial === "protecao" ? "leve" : "leve",
+        modificacoes: [],
+      },
     };
   }
 
@@ -182,6 +207,10 @@ function formularioInicial(
     observacao: item.observacao,
     arma,
     incluirEmCombate: Boolean(item.arma?.ataqueId),
+    protecao: {
+      tipo: item.protecao?.tipo ?? "leve",
+      modificacoes: [...(item.protecao?.modificacoes ?? [])],
+    },
   };
 }
 
@@ -370,6 +399,24 @@ export function ModalNovoItem({
     setFormulario((atual) => ({ ...atual, arma: { ...atual.arma, ...parcial } }));
   };
 
+  const alterarProtecao = (parcial: Partial<FormularioItem["protecao"]>) => {
+    setFormulario((atual) => ({ ...atual, protecao: { ...atual.protecao, ...parcial } }));
+  };
+
+  /** Troca o tipo de proteção e mantém só as modificações que o novo tipo aceita. */
+  const trocarTipoProtecao = (tipo: TipoProtecao) => {
+    setFormulario((atual) => ({
+      ...atual,
+      protecao: {
+        tipo,
+        modificacoes: atual.protecao.modificacoes.reduce<ModificacaoProtecaoId[]>(
+          (validas, id) => (podeAplicarModificacao(tipo, validas, id) ? [...validas, id] : validas),
+          []
+        ),
+      },
+    }));
+  };
+
   const proficiencias = useMemo(
     () => obterProficienciasBase(ficha.classe, ficha.habilidades),
     [ficha.classe, ficha.habilidades]
@@ -378,6 +425,10 @@ export function ModalNovoItem({
   if (!montado || !aberto) return null;
 
   const ehArma = formulario.tipoItem === "arma";
+  const ehProtecao = formulario.tipoItem === "protecao";
+  const protecaoDerivada = ehProtecao
+    ? derivarProtecao(formulario.protecao.tipo, formulario.protecao.modificacoes)
+    : null;
   const arma = formulario.arma;
   const erroDano = arma.dano.trim().length > 0 ? validarDano(arma.dano) : null;
   const erroDanoDuasMaos =
@@ -406,6 +457,29 @@ export function ModalNovoItem({
     const espacos = converterDecimal(formulario.espacos);
     if (espacos === null) {
       setErro("Os espaços devem ser um número maior ou igual a 0 (ex.: 0, 0.5, 1).");
+      return;
+    }
+
+    if (ehProtecao && protecaoDerivada) {
+      const base = protecaoPorTipo(formulario.protecao.tipo) ?? protecaoPorTipo("leve")!;
+      const salvo: ItemInventario = {
+        id: item?.id ?? gerarIdentificadorUnico(),
+        nome,
+        // Espaços e categoria vêm da derivação: cada modificação muda os dois.
+        espacos: protecaoDerivada.espacos,
+        categoria: protecaoDerivada.categoria,
+        observacao: formulario.observacao,
+        tipoItem: "protecao",
+        protecao: {
+          tipo: base.tipo,
+          defesa: base.defesa,
+          ...(protecaoDerivada.modificacoes.length > 0
+            ? { modificacoes: [...protecaoDerivada.modificacoes] }
+            : {}),
+          ...(item?.protecao?.equipada ? { equipada: true } : {}),
+        },
+      };
+      onSalvar({ item: salvo, ataque: null });
       return;
     }
 
@@ -563,24 +637,28 @@ export function ModalNovoItem({
               autoComplete="off"
               {...{ [ATRIBUTO_FOCO_INICIAL]: "" }}
             />
-            <SelectCampo
-              id={`${idBase}-categoria`}
-              rotulo="Categoria"
-              value={formulario.categoria}
-              disabled={somenteLeitura}
-              onChange={(evento) => alterar({ categoria: evento.target.value })}
-              opcoes={[
-                { valor: "", rotulo: "Sem categoria" },
-                ...categorias.map((categoria) => ({ valor: categoria, rotulo: categoria })),
-              ]}
-            />
-            <CampoEspacos
-              id={`${idBase}-espacos`}
-              valor={converterDecimal(formulario.espacos) ?? 0}
-              desabilitado={somenteLeitura}
-              erro={converterDecimal(formulario.espacos) === null ? "Informe 0 ou mais." : null}
-              onValor={(valor) => alterar({ espacos: String(valor) })}
-            />
+            {ehProtecao ? null : (
+              <>
+                <SelectCampo
+                  id={`${idBase}-categoria`}
+                  rotulo="Categoria"
+                  value={formulario.categoria}
+                  disabled={somenteLeitura}
+                  onChange={(evento) => alterar({ categoria: evento.target.value })}
+                  opcoes={[
+                    { valor: "", rotulo: "Sem categoria" },
+                    ...categorias.map((categoria) => ({ valor: categoria, rotulo: categoria })),
+                  ]}
+                />
+                <CampoEspacos
+                  id={`${idBase}-espacos`}
+                  valor={converterDecimal(formulario.espacos) ?? 0}
+                  desabilitado={somenteLeitura}
+                  erro={converterDecimal(formulario.espacos) === null ? "Informe 0 ou mais." : null}
+                  onValor={(valor) => alterar({ espacos: String(valor) })}
+                />
+              </>
+            )}
             <div className="sm:col-span-2">
               <AreaTexto
                 id={`${idBase}-observacao`}
@@ -593,6 +671,105 @@ export function ModalNovoItem({
               />
             </div>
           </div>
+
+          {ehProtecao && protecaoDerivada ? (
+            <section aria-label="Características da proteção" className="space-y-3">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Proteção
+              </h3>
+
+              <SelectCampo
+                id={`${idBase}-tipo-protecao`}
+                rotulo="Tipo de proteção"
+                value={formulario.protecao.tipo}
+                disabled={somenteLeitura}
+                onChange={(evento) => trocarTipoProtecao(evento.target.value as TipoProtecao)}
+                opcoes={TIPOS_PROTECAO.map((tipo) => ({
+                  valor: tipo,
+                  rotulo: ROTULOS_TIPO_PROTECAO[tipo],
+                }))}
+              />
+
+              <p className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                <span className="font-medium text-foreground">Ficha da proteção. </span>
+                <span className="tabular-nums">{resumoProtecao(protecaoDerivada)}</span>
+                {protecaoDerivada.rd > 0
+                  ? ` · resistência a ${protecaoDerivada.tiposResistencia.join(", ")}`
+                  : ""}
+                {protecaoDerivada.penalidadeCarga !== 0
+                  ? ` · ${protecaoDerivada.penalidadeCarga} em perícias que sofrem penalidade de carga`
+                  : ""}
+              </p>
+
+              <fieldset className="space-y-2">
+                <legend className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Modificações
+                </legend>
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  {TEXTO_CATEGORIA_MODIFICACAO}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {MODIFICACOES_PROTECAO.map((modificacao) => {
+                    const ativa = formulario.protecao.modificacoes.includes(modificacao.id);
+                    const permitida =
+                      ativa ||
+                      podeAplicarModificacao(
+                        formulario.protecao.tipo,
+                        formulario.protecao.modificacoes,
+                        modificacao.id
+                      );
+                    return (
+                      <button
+                        key={modificacao.id}
+                        type="button"
+                        aria-pressed={ativa}
+                        disabled={somenteLeitura || !permitida}
+                        title={`${modificacao.resumo} ${modificacao.descricao}`}
+                        onClick={() =>
+                          alterarProtecao({
+                            modificacoes: alternarModificacao(
+                              formulario.protecao.tipo,
+                              formulario.protecao.modificacoes,
+                              modificacao.id
+                            ),
+                          })
+                        }
+                        className={cn(
+                          "min-h-11 rounded-lg border px-2.5 text-[11px] font-medium sm:min-h-9",
+                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          "disabled:cursor-not-allowed disabled:opacity-40",
+                          ativa
+                            ? "border-accent/70 bg-accent/15 text-foreground"
+                            : "border-border text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {modificacao.nome}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {protecaoDerivada.modificacoes.length > 0 ? (
+                  <ul className="space-y-1">
+                    {protecaoDerivada.modificacoes.map((id) => {
+                      const modificacao = MODIFICACOES_PROTECAO.find((entrada) => entrada.id === id);
+                      if (!modificacao) return null;
+                      return (
+                        <li key={id} className="text-[11px] leading-snug text-muted-foreground">
+                          <span className="font-medium text-foreground">{modificacao.nome}.</span>{" "}
+                          {modificacao.resumo}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  Sem proficiência na proteção: {TEXTO_PENALIDADE_PROTECAO}.
+                </p>
+              </fieldset>
+            </section>
+          ) : null}
 
           {ehArma ? (
             <section aria-label="Características da arma" className="space-y-3">

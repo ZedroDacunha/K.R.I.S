@@ -32,9 +32,11 @@ import { usarModalFixo } from "@/components/ficha/modalFixo";
 import {
   contarItensPorTipo,
   ehArmaCatalogo,
+  ehProtecaoCatalogo,
   filtrarCatalogoItens,
   type ItemCatalogo,
 } from "@/lib/regras/catalogoItens";
+import { ROTULOS_TIPO_PROTECAO } from "@/lib/dados/protecoes";
 import {
   EMPUNHADURAS_ARMA,
   formatarCriticoArma,
@@ -444,6 +446,7 @@ export function ModalCatalogoItens({
               {itens.map((item) => {
                 const naFicha = idsNaFicha.has(item.id);
                 const arma = ehArmaCatalogo(item) ? item.arma : null;
+                const protecao = ehProtecaoCatalogo(item) ? item.protecao : null;
                 const semProficiencia =
                   arma !== null && !proficiencias.temProficiencia(arma.proficiencia);
 
@@ -495,6 +498,30 @@ export function ModalCatalogoItens({
                             <Badge variante="alerta" className="whitespace-nowrap">
                               <TriangleAlert aria-hidden="true" className="mr-1 h-3 w-3" />
                               {TEXTO_PENALIDADE_SEM_PROFICIENCIA}
+                            </Badge>
+                          ) : null}
+                        </div>
+                      ) : null}
+
+                      {protecao ? (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          <Badge variante="neutro" className="whitespace-nowrap">
+                            {ROTULOS_TIPO_PROTECAO[protecao.tipo]}
+                          </Badge>
+                          <Badge variante="destaque" className="whitespace-nowrap">
+                            {`Defesa +${protecao.defesa}`}
+                          </Badge>
+                          <Badge variante="neutro" className="whitespace-nowrap">
+                            {`Cat. ${item.categoria}`}
+                          </Badge>
+                          {protecao.rd > 0 ? (
+                            <Badge variante="neutro" className="whitespace-nowrap">
+                              {`RD ${protecao.rd}`}
+                            </Badge>
+                          ) : null}
+                          {protecao.penalidadeCarga !== 0 ? (
+                            <Badge variante="alerta" className="whitespace-nowrap">
+                              {`${protecao.penalidadeCarga} em perícias com carga`}
                             </Badge>
                           ) : null}
                         </div>

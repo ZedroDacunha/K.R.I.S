@@ -34,6 +34,12 @@ import {
 } from "@/lib/regras/armas";
 import { normalizarTexto } from "@/lib/utils/texto";
 import { descricaoDaArma, descricaoDaMunicao } from "@/lib/dados/descricoesItens";
+import {
+  PROTECOES_OFICIAIS,
+  type ProtecaoOficial,
+  type TipoProtecao,
+} from "@/lib/dados/protecoes";
+import { derivarProtecao, resumoProtecao } from "@/lib/regras/protecoes";
 
 /** Item genérico do catálogo (comum, paranormal, equipamento ou geral). */
 export interface ItemCatalogoBase {
@@ -50,6 +56,28 @@ export interface ItemCatalogoBase {
   /** Descrição oficial da arma/munição, transcrita do material de referência. */
   descricaoOficial?: string;
   referenciaPagina?: string | null;
+}
+
+/** Características de proteção do catálogo (tabela 3.6). */
+export interface DadosProtecaoCatalogo {
+  tipo: TipoProtecao;
+  /** Defesa fornecida, sem modificações. */
+  defesa: number;
+  rd: number;
+  tiposResistencia: readonly string[];
+  /** Penalidade em perícias que sofrem penalidade de carga (`0` quando não há). */
+  penalidadeCarga: number;
+}
+
+/**
+ * Proteção do catálogo: o item + as características da tabela 3.6.
+ *
+ * As modificações (tabela 3.7) não ficam no catálogo: são escolhidas no item
+ * da ficha, porque mudam Defesa, espaços e categoria.
+ */
+export interface ProtecaoCatalogo extends ItemCatalogoBase {
+  tipoItem: "protecao";
+  protecao: DadosProtecaoCatalogo;
 }
 
 /** Arma do catálogo: o item + as características de combate. */
@@ -636,6 +664,36 @@ export const CATALOGO_MUNICOES: readonly ItemCatalogoBase[] = [
 ];
 
 /**
+ * **Proteções** — tabela 3.6.
+ *
+ * `descricao` é o resumo mecânico montado pelas colunas (Defesa, categoria,
+ * espaços, RD); `descricaoOficial` traz o texto transcrito do material.
+ */
+function construirProtecao(oficial: ProtecaoOficial): ProtecaoCatalogo {
+  const derivada = derivarProtecao(oficial.tipo);
+
+  return {
+    id: idDoCatalogo("protecao", oficial.nome),
+    tipoItem: "protecao",
+    nome: oficial.nome,
+    categoria: oficial.categoria,
+    espacos: oficial.espacos,
+    descricao: resumoProtecao(derivada),
+    descricaoOficial: oficial.descricao,
+    referenciaPagina: oficial.referenciaPagina,
+    protecao: {
+      tipo: oficial.tipo,
+      defesa: oficial.defesa,
+      rd: oficial.rd,
+      tiposResistencia: oficial.tiposResistencia,
+      penalidadeCarga: oficial.penalidadeCarga,
+    },
+  };
+}
+
+export const CATALOGO_PROTECOES: readonly ProtecaoCatalogo[] = PROTECOES_OFICIAIS.map(construirProtecao);
+
+/**
  * **Itens comuns** — ainda vazios. As tabelas de equipamento, itens
  * paranormais e itens gerais entram nas próximas partes; até lá o estado vazio
  * do catálogo manda criar o item à mão.
@@ -651,13 +709,14 @@ export const CATALOGO_EQUIPAMENTOS: readonly ItemCatalogoBase[] = [];
 /** Itens gerais — TODO(Parte 6): preencher. */
 export const CATALOGO_GERAL: readonly ItemCatalogoBase[] = [];
 
-/** Item do catálogo completo (arma ou não). */
-export type ItemCatalogo = ArmaCatalogo | ItemCatalogoBase;
+/** Item do catálogo completo (arma, proteção ou não). */
+export type ItemCatalogo = ArmaCatalogo | ProtecaoCatalogo | ItemCatalogoBase;
 
 /** Catálogo inteiro, na ordem das abas. */
 export const CATALOGO_ITENS: readonly ItemCatalogo[] = [
   ...CATALOGO_ARMAS,
   ...CATALOGO_MUNICOES,
+  ...CATALOGO_PROTECOES,
   ...CATALOGO_ITENS_COMUNS,
   ...CATALOGO_ITENS_PARANORMAIS,
   ...CATALOGO_EQUIPAMENTOS,
@@ -674,6 +733,11 @@ export const CATALOGO_ITENS: readonly ItemCatalogo[] = [
 export function descricaoOficialDoItem(id: string): string | null {
   const item = CATALOGO_ITENS.find((registro) => registro.id === id);
   return item?.descricaoOficial ?? null;
+}
+
+/** `true` quando o item do catálogo traz características de proteção. */
+export function ehProtecaoCatalogo(item: ItemCatalogo): item is ProtecaoCatalogo {
+  return item.tipoItem === "protecao" && "protecao" in item;
 }
 
 /** `true` quando o item do catálogo traz características de arma. */
