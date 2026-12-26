@@ -658,7 +658,7 @@ function SeletorGrau({
 }
 
 /**
- * Bônus extra compacto da linha (`BÔN.`, 64px).
+ * Bônus extra compacto da linha (`BÔN.`, 60px).
  *
  * Não herda `CLASSES_CAMPO`: o `px-3` de lá convivia com o `px-1` do override
  * (o `cn` do projeto só concatena, não faz merge de utilitários) e, somado aos
