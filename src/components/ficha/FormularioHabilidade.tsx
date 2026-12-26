@@ -250,7 +250,7 @@ export function FormularioHabilidade({
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-border-forte focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background motion-reduce:transition-none">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transicao-ui hover:border-border-forte focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background motion-reduce:transition-none">
               <ImagePlus aria-hidden="true" className="h-3.5 w-3.5" />
               Anexar imagem
               <input
@@ -299,7 +299,7 @@ export function FormularioHabilidade({
         <label
           className={cn(
             "flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-card/40 p-3 sm:col-span-2",
-            "transition-colors hover:border-border-forte motion-reduce:transition-none"
+            "transicao-ui hover:border-border-forte motion-reduce:transition-none"
           )}
         >
           <input

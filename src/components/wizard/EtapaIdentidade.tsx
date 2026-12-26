@@ -116,7 +116,7 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
           <button
             type="button"
             onClick={() => entradaArquivoRef.current?.click()}
-            className="btn-tatil flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border text-xs text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="btn-tatil flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border text-xs text-foreground transicao-ui hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ImagePlus aria-hidden="true" className="h-3.5 w-3.5" />
             Enviar imagem
@@ -128,7 +128,7 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
               aria-expanded={urlVisivel}
               aria-controls="identidade-avatar-url"
               onClick={() => setUrlVisivel((valor) => !valor)}
-              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transicao-ui hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Link2 aria-hidden="true" className="h-3 w-3" />
               Usar URL
@@ -138,7 +138,7 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
               <button
                 type="button"
                 onClick={removerAvatar}
-                className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-vital-pv focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transicao-ui hover:text-vital-pv focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Trash2 aria-hidden="true" className="h-3 w-3" />
                 Remover
@@ -219,12 +219,12 @@ export function EtapaIdentidade({ rascunho, atualizar }: PropsEtapaWizard) {
             aria-expanded={detalhesAberto}
             aria-controls="identidade-detalhes"
             onClick={() => setDetalhesAberto((valor) => !valor)}
-            className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="flex items-center gap-2 text-sm text-muted-foreground transicao-ui hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <Plus
               aria-hidden="true"
               className={cn(
-                "h-3.5 w-3.5 transition-transform duration-200",
+                "h-3.5 w-3.5 transition-transform duration-[var(--dur-base)] ease-[var(--ease-out-clean)]",
                 detalhesAberto && "rotate-45"
               )}
             />

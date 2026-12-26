@@ -422,7 +422,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                   )}
                 >
                   <details className="group/pericia min-w-0">
-                    <summary className="flex min-w-0 cursor-pointer list-none items-center gap-2 px-3 py-2.5 transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                    <summary className="flex min-w-0 cursor-pointer list-none items-center gap-2 px-3 py-2.5 transicao-ui hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                       <span className="min-w-0 flex-1">
                         <span className="flex min-w-0 items-center gap-1.5">
                           <span
@@ -480,7 +480,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                       </span>
                       <ChevronDown
                         aria-hidden="true"
-                        className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open/pericia:rotate-180"
+                        className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-[var(--dur-base)] ease-[var(--ease-out-clean)] group-open/pericia:rotate-180"
                       />
                     </summary>
 
@@ -805,7 +805,7 @@ function BotaoTeste({
         // do tamanho `sm` do `Botao` venceria por ordem no CSS e espremeria
         // o dado para ~10px.
         "group h-9 w-9 shrink-0 justify-center rounded-lg px-0!",
-        "transition-transform duration-150 hover:scale-105 active:scale-95",
+        "transition-transform duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] hover:scale-105 active:scale-95",
         "motion-reduce:transform-none motion-reduce:transition-none",
         larguraTotal && "h-11 min-h-[44px] w-full",
         bloqueada && "cursor-not-allowed opacity-40 hover:scale-100 active:scale-100"
@@ -813,7 +813,7 @@ function BotaoTeste({
     >
       <IconeD20
         className={cn(
-          "h-5 w-5 transition-transform duration-150 group-hover:rotate-12 sm:h-6 sm:w-6",
+          "h-5 w-5 transition-transform duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] group-hover:rotate-12 sm:h-6 sm:w-6",
           "motion-reduce:transform-none motion-reduce:transition-none"
         )}
       />

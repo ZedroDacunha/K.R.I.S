@@ -564,8 +564,8 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                               aria-hidden="true"
                               className={
                                 descricaoAberta
-                                  ? "h-3.5 w-3.5 rotate-180 transition-transform duration-150 motion-reduce:transition-none"
-                                  : "h-3.5 w-3.5 transition-transform duration-150 motion-reduce:transition-none"
+                                  ? "h-3.5 w-3.5 rotate-180 transition-transform duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] motion-reduce:transition-none"
+                                  : "h-3.5 w-3.5 transition-transform duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] motion-reduce:transition-none"
                               }
                             />
                           </Botao>

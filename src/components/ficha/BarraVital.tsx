@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 
 import { cn } from "@/components/ui/controles";
@@ -55,6 +55,15 @@ export function BarraVital({
     ? variante === "pv" ? "fx-morrendo" : variante === "sanidade" ? "fx-enlouquecendo" : ""
     : machucado ? "fx-machucado" : enlouquecendo ? "fx-enlouquecendo" : "";
 
+  // Pop discreto a cada mudança de valor (nunca no primeiro render).
+  const valorAnterior = useRef(atual);
+  const [pulso, setPulso] = useState(0);
+  useEffect(() => {
+    if (valorAnterior.current === atual) return;
+    valorAnterior.current = atual;
+    setPulso((contagem) => contagem + 1);
+  }, [atual]);
+
   const confirmarAtual = () => {
     const valor = Number(rascunhoAtual);
     if (Number.isFinite(valor)) onAlterarAtual?.(Math.max(0, Math.min(maximoSeguro, Math.trunc(valor))));
@@ -82,8 +91,8 @@ export function BarraVital({
         </div>
         {editavel ? (
           <>
-            <button type="button" aria-label={`Diminuir ${rotulo} em 5`} onClick={() => ajustar(-5)} className="btn-tatil z-10 min-h-10 min-w-9 text-sm text-muted-foreground hover:text-foreground">«</button>
-            <button type="button" aria-label={`Diminuir ${rotulo} em 1`} onClick={() => ajustar(-1)} className="btn-tatil z-10 min-h-10 min-w-8 text-sm text-muted-foreground hover:text-foreground">‹</button>
+            <button type="button" aria-label={`Diminuir ${rotulo} em 5`} onClick={() => ajustar(-5)} className="btn-tatil z-10 min-h-11 min-w-11 text-sm text-muted-foreground hover:text-foreground sm:min-h-10 sm:min-w-9">«</button>
+            <button type="button" aria-label={`Diminuir ${rotulo} em 1`} onClick={() => ajustar(-1)} className="btn-tatil z-10 min-h-11 min-w-11 text-sm text-muted-foreground hover:text-foreground sm:min-h-10 sm:min-w-8">‹</button>
           </>
         ) : null}
         <div className="z-10 min-w-0 flex-1 text-center">
@@ -111,15 +120,18 @@ export function BarraVital({
               aria-label={`Editar valor atual de ${rotulo}: ${atual} de ${maximoSeguro}`}
               className="font-[var(--font-mono)] text-sm font-semibold tabular-nums text-foreground disabled:cursor-default"
             >
-              {atual} <span className="text-muted-foreground">/ {maximoSeguro}</span>
+              <span key={pulso} className={cn("inline-block", pulso > 0 && "anim-valor-pop")}>
+                {atual}
+              </span>{" "}
+              <span className="text-muted-foreground">/ {maximoSeguro}</span>
               {temporario > 0 ? <span className="ml-1 text-[10px] text-muted-foreground">+{temporario} temp.</span> : null}
             </button>
           )}
         </div>
         {editavel ? (
           <>
-            <button type="button" aria-label={`Aumentar ${rotulo} em 1`} onClick={() => ajustar(1)} className="btn-tatil z-10 min-h-10 min-w-8 text-sm text-muted-foreground hover:text-foreground">›</button>
-            <button type="button" aria-label={`Aumentar ${rotulo} em 5`} onClick={() => ajustar(5)} className="btn-tatil z-10 min-h-10 min-w-9 text-sm text-muted-foreground hover:text-foreground">»</button>
+            <button type="button" aria-label={`Aumentar ${rotulo} em 1`} onClick={() => ajustar(1)} className="btn-tatil z-10 min-h-11 min-w-11 text-sm text-muted-foreground hover:text-foreground sm:min-h-10 sm:min-w-8">›</button>
+            <button type="button" aria-label={`Aumentar ${rotulo} em 5`} onClick={() => ajustar(5)} className="btn-tatil z-10 min-h-11 min-w-11 text-sm text-muted-foreground hover:text-foreground sm:min-h-10 sm:min-w-9">»</button>
           </>
         ) : null}
       </div>
@@ -138,7 +150,7 @@ export function BarraVital({
               aria-label="Temporário e sobrescrever máximo"
               title="Temporário e sobrescrever máximo"
               onClick={() => setAjustesAbertos((valor) => !valor)}
-              className="btn-tatil inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="btn-tatil inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transicao-ui hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
             </button>

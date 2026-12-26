@@ -44,13 +44,13 @@ export function SeletorTema({ className }: { className?: string }) {
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>
-      <Botao variante="fantasma" tamanho="sm" aria-label={`Tema atual: ${temaAtual.nome}`} aria-haspopup="dialog" aria-expanded={aberto} aria-controls={aberto ? idPainel : undefined} onClick={() => setAberto((valor) => !valor)} className="gap-1.5 rounded-full border border-border px-2.5">
+      <Botao variante="fantasma" tamanho="sm" aria-label={`Tema atual: ${temaAtual.nome}`} aria-haspopup="dialog" aria-expanded={aberto} aria-controls={aberto ? idPainel : undefined} onClick={() => setAberto((valor) => !valor)} className="min-h-11 gap-1.5 rounded-full border border-border px-2.5 sm:min-h-8">
         <Palette aria-hidden="true" className="h-4 w-4 text-accent" />
         <span className="hidden text-xs sm:inline">Tema</span>
         <EmblemaElemento elemento={EMBLEMAS[tema]} className="h-4 w-4 text-accent" />
       </Botao>
       {aberto ? (
-        <div id={idPainel} role="dialog" aria-label="Escolher tema elemental" className="anim-entrada absolute right-0 z-50 mt-2 w-[18rem] max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-card p-3 shadow-2xl shadow-black/40">
+        <div id={idPainel} role="dialog" aria-label="Escolher tema elemental" className="anim-popover-in absolute right-0 z-50 mt-2 w-[18rem] max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-card p-3 shadow-2xl shadow-black/40 [--popover-origem:top_right]">
           <div className="mb-2 flex items-start justify-between gap-2 px-1">
             <p className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-muted-foreground">
               Afinidade paranormal
@@ -67,7 +67,8 @@ export function SeletorTema({ className }: { className?: string }) {
                   aria-pressed={ativo}
                   onClick={() => { void selecionarTema(opcao.id); setAberto(false); }}
                   className={cn(
-                    "group relative flex h-full min-h-[4.5rem] items-start gap-1.5 rounded-lg border px-2.5 py-2 text-left transition-colors",
+                    "group relative flex h-full min-h-[4.5rem] items-start gap-1.5 rounded-lg border px-2.5 py-2 text-left",
+                    "transition-[background-color,border-color,color] duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] active:scale-[.985]",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                     ativo
                       ? "border-accent/60 bg-accent/10"
@@ -77,7 +78,7 @@ export function SeletorTema({ className }: { className?: string }) {
                   <EmblemaElemento
                     elemento={EMBLEMAS[opcao.id]}
                     className={cn(
-                      "mt-0.5 h-4 w-4 shrink-0 transition-colors",
+                      "mt-0.5 h-4 w-4 shrink-0 transicao-ui",
                       ativo ? "text-accent" : "text-muted-foreground group-hover:text-accent"
                     )}
                   />
@@ -91,7 +92,10 @@ export function SeletorTema({ className }: { className?: string }) {
                     </span>
                   </span>
                   {ativo ? (
-                    <Check aria-hidden="true" className="absolute right-1.5 top-1.5 h-3 w-3 text-accent" />
+                    <Check
+                      aria-hidden="true"
+                      className="anim-check absolute right-1.5 top-1.5 h-3 w-3 text-accent"
+                    />
                   ) : null}
                 </button>
               );

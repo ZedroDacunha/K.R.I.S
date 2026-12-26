@@ -37,7 +37,7 @@ function BarraVitalPortrait({ vital, delta, animacoes, preset }: { vital: Vital;
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${vital.rotulo}: ${vital.atual} de ${vital.maximo}`} aria-valuemin={0} aria-valuemax={Math.max(0, vital.maximo)} aria-valuenow={Math.min(vital.atual, vital.maximo)}>
-        <div data-portrait-barra={chaveBarra} className={`h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none ${classeAnimacao}`} style={{ width: `${percentual}%`, backgroundColor: vital.cor }} />
+        <div data-portrait-barra={chaveBarra} className={`h-full rounded-full transition-[width] duration-[var(--dur-modal)] ease-[var(--ease-out-clean)] motion-reduce:transition-none ${classeAnimacao}`} style={{ width: `${percentual}%`, backgroundColor: vital.cor }} />
       </div>
       {delta && animacoes ? <span key={delta.id} className={`absolute -right-1 -top-2 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-bold shadow-lg ${delta.tipo === "dano" ? "text-red-500" : "text-green-500"} portrait-anim-delta`}>{delta.valor > 0 ? "+" : ""}{delta.valor}</span> : null}
       {alerta ? <p className="text-[10px] uppercase tracking-wider text-foreground/70">{estado === "zerado" ? "Esgotado" : estado === "critico" ? "Estado crítico" : "Estado debilitado"}</p> : null}

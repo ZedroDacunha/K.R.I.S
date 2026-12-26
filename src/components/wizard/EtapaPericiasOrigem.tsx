@@ -147,7 +147,7 @@ export function EtapaPericiasOrigem({ rascunho, atualizar }: PropsEtapaWizard) {
                   disabled={bloqueada}
                   onClick={() => alternarPericia(pericia.chave)}
                   className={cn(
-                    "flex min-h-10 w-full items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left text-[13px] transition-colors",
+                    "flex min-h-10 w-full items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left text-[13px] transicao-ui",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                     "disabled:cursor-not-allowed disabled:opacity-40",
                     selecionada

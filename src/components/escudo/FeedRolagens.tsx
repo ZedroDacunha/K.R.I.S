@@ -57,7 +57,7 @@ export function FeedRolagens({
             </div>
             <div className="flex items-center gap-2">
               <strong className={"font-[var(--font-mono)] text-2xl font-bold tabular-nums " + (natural === 20 ? "fx-d20-critico text-amber-300" : natural === 1 ? "fx-d20-desastre text-red-400" : "text-foreground")}>{resultado.total}</strong>
-              {ehMestre && aoExcluirRolagem ? <button type="button" onClick={() => void aoExcluirRolagem(item)} disabled={excluindoId === item.id} aria-label={"Excluir a rolagem \"" + item.titulo + "\" do feed da sessão"} title="Excluir esta rolagem do feed" className="btn-tatil inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-vital-pv/60 hover:text-vital-pv focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"><Trash2 aria-hidden="true" className="h-3.5 w-3.5" /></button> : null}
+              {ehMestre && aoExcluirRolagem ? <button type="button" onClick={() => void aoExcluirRolagem(item)} disabled={excluindoId === item.id} aria-label={"Excluir a rolagem \"" + item.titulo + "\" do feed da sessão"} title="Excluir esta rolagem do feed" className="btn-tatil inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transicao-ui hover:border-vital-pv/60 hover:text-vital-pv focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"><Trash2 aria-hidden="true" className="h-3.5 w-3.5" /></button> : null}
             </div>
           </li>;
         })}

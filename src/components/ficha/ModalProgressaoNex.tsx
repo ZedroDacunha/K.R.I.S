@@ -211,7 +211,7 @@ export function GradeTranscender({
               }
               className={cn(
                 "flex min-h-[46px] min-w-0 w-full flex-col items-start justify-center gap-0.5 rounded-lg border px-2.5 py-1.5 text-left",
-                "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "transicao-ui focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 "focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none",
                 aplicado
                   ? "border-accent/60 bg-accent/15 text-foreground"
@@ -427,7 +427,7 @@ export function ModalProgressaoNex({
             aria-label="Fechar progressão e NEX"
             className={cn(
               "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border",
-              "text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+              "text-muted-foreground transicao-ui hover:bg-muted hover:text-foreground",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               "focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none",
               "sm:h-9 sm:w-9"
@@ -451,7 +451,7 @@ export function ModalProgressaoNex({
             onClick={() => fecharRef.current()}
             className={cn(
               "inline-flex h-11 items-center rounded-lg border border-border px-3 text-xs text-foreground sm:h-9",
-              "transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "transicao-ui hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               "focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
             )}
           >

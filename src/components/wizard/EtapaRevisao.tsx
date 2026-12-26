@@ -58,7 +58,7 @@ function BotaoEditar({
       type="button"
       onClick={onClick}
       aria-label={`Editar ${rotulo}`}
-      className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[11px] text-muted-foreground transicao-ui hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Pencil aria-hidden="true" className="h-3 w-3" />
       Editar

@@ -161,7 +161,7 @@ export function ModalCatalogoHabilidades({
                     setTipo(null);
                   }}
                   className={cn(
-                    "-mb-px shrink-0 border-b-2 px-3 py-2 text-xs font-medium transition-colors motion-reduce:transition-none",
+                    "-mb-px shrink-0 border-b-2 px-3 py-2 text-xs font-medium transicao-ui motion-reduce:transition-none",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
                     ativa
                       ? "border-accent text-foreground"
@@ -326,7 +326,7 @@ function FiltroTipo({
       onClick={onClick}
       aria-pressed={ativo}
       className={cn(
-        "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors motion-reduce:transition-none",
+        "rounded-full border px-2.5 py-1 text-[11px] font-medium transicao-ui motion-reduce:transition-none",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
         ativo
           ? "border-accent/60 bg-accent/15 text-foreground"

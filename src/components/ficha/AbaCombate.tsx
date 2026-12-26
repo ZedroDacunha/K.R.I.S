@@ -705,7 +705,7 @@ export function AbaCombate({
                           <ChevronDown
                             aria-hidden="true"
                             className={cn(
-                              "h-4 w-4 transition-transform duration-200 motion-reduce:transition-none",
+                              "h-4 w-4 transition-transform duration-[var(--dur-base)] ease-[var(--ease-out-clean)] motion-reduce:transition-none",
                               aberto && "rotate-180"
                             )}
                           />
@@ -772,7 +772,7 @@ export function AbaCombate({
                       aria-hidden={!aberto}
                       inert={!aberto}
                       className={cn(
-                        "grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out",
+                        "grid overflow-hidden transition-[grid-template-rows,opacity] duration-[var(--dur-modal)] ease-[var(--ease-out-clean)]",
                         "motion-reduce:transition-none",
                         aberto ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
                       )}

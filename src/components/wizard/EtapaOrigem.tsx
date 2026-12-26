@@ -472,7 +472,7 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
                   type="button"
                   onClick={() => setVerTodas(false)}
                   aria-label="Fechar a lista de origens"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transicao-ui hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <X aria-hidden="true" className="h-4 w-4" />
                 </button>
@@ -508,7 +508,7 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
                         aria-pressed={ativa}
                         onClick={() => escolherNaGrade(item)}
                         className={cn(
-                          "flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-[13px] transition-colors",
+                          "flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-[13px] transicao-ui",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                           ativa
                             ? "border-accent/60 bg-accent/15 text-accent"
@@ -532,7 +532,7 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
               <button
                 type="button"
                 onClick={entrarNoModoPersonalizado}
-                className="mt-3 flex w-full items-center justify-between gap-2 rounded-lg border border-dashed border-border-forte px-3 py-2.5 text-left text-[13px] text-foreground transition-colors hover:border-accent/60 hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="mt-3 flex w-full items-center justify-between gap-2 rounded-lg border border-dashed border-border-forte px-3 py-2.5 text-left text-[13px] text-foreground transicao-ui hover:border-accent/60 hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span>Origem personalizada (homebrew)</span>
                 <ChevronRight aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
@@ -664,7 +664,7 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
               setModo("carrossel");
               setErro(null);
             }}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground transicao-ui hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronLeft aria-hidden="true" className="h-4 w-4" />
             Voltar à seleção visual
@@ -802,7 +802,7 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
               type="button"
               onClick={anterior}
               aria-label="Origem anterior"
-              className="absolute left-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/80 backdrop-blur-sm transition-colors hover:border-white/35 hover:bg-black/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:left-2.5 sm:h-12 sm:w-12"
+              className="absolute left-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/80 backdrop-blur-sm transicao-ui hover:border-white/35 hover:bg-black/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:left-2.5 sm:h-12 sm:w-12"
             >
               <ChevronLeft aria-hidden="true" className="h-5 w-5" />
             </button>
@@ -810,7 +810,7 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
               type="button"
               onClick={proxima}
               aria-label="Próxima origem"
-              className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/80 backdrop-blur-sm transition-colors hover:border-white/35 hover:bg-black/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:right-2.5 sm:h-12 sm:w-12"
+              className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/80 backdrop-blur-sm transicao-ui hover:border-white/35 hover:bg-black/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:right-2.5 sm:h-12 sm:w-12"
             >
               <ChevronRight aria-hidden="true" className="h-5 w-5" />
             </button>
@@ -823,7 +823,7 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
                 type="button"
                 onClick={sortear}
                 title="Sorteia uma origem pela tabela de 2d20"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 px-2.5 text-[12px] font-medium text-white/85 transition-colors hover:border-white/35 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 px-2.5 text-[12px] font-medium text-white/85 transicao-ui hover:border-white/35 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-black"
               >
                 <Dices aria-hidden="true" className="h-3.5 w-3.5" />
                 Sortear (2d20)
@@ -832,7 +832,7 @@ export function EtapaOrigem({ rascunho, atualizar, aoAvancar }: PropsEtapaOrigem
                 type="button"
                 onClick={() => setVerTodas(true)}
                 title="Ver as 26 origens de uma vez"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 px-2.5 text-[12px] font-medium text-white/85 transition-colors hover:border-white/35 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 px-2.5 text-[12px] font-medium text-white/85 transicao-ui hover:border-white/35 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-black"
               >
                 <LayoutGrid aria-hidden="true" className="h-3.5 w-3.5" />
                 Ver todas

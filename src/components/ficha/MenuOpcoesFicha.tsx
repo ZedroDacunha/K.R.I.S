@@ -102,7 +102,7 @@ const ROTULO_NUVEM: Record<Exclude<StatusNuvem, "oculto">, { texto: string; clas
 
 const CLASSES_ITEM =
   "flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-xs text-foreground " +
-  "transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 " +
+  "transicao-ui hover:bg-muted focus-visible:outline-none focus-visible:ring-2 " +
   "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const CLASSES_ROTULO_SECAO =
@@ -672,7 +672,7 @@ export function MenuOpcoesFicha({
         title={falhou ? detalheFalha ?? "Falha ao salvar" : "Opções"}
         className={cn(
           "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5",
-          "text-xs font-medium text-foreground transition-colors hover:bg-muted",
+          "text-xs font-medium text-foreground transicao-ui hover:bg-muted",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           "focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         )}
