@@ -38,7 +38,7 @@
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { useId, useMemo, useState } from "react";
+import { Fragment, useId, useMemo, useState, type ReactNode } from "react";
 import { Backpack, ChevronDown, Pencil, Plus, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
@@ -63,16 +63,15 @@ import {
   type ItemEAtaqueConvertidos,
 } from "@/lib/regras/catalogoItens";
 import {
-  formatarCriticoArma,
+  formatarDanoArma,
   obterProficienciasBase,
   obterTagsRegrasArma,
   ROTULOS_EMPUNHADURA,
-  ROTULOS_PROFICIENCIA_ARMA,
   ROTULOS_TIPO_ITEM,
-  rotuloTipoAtaqueArma,
   type DadosArma,
   type TipoItemFicha,
 } from "@/lib/regras/armas";
+import { formatarCritico, resumoDaArma } from "@/components/ficha/resumoArma";
 import type { ResumoDerivados } from "@/lib/regras/motor";
 import { normalizarTexto } from "@/lib/utils/texto";
 import type { Ficha, ItemInventario } from "@/schemas/ficha";
@@ -477,13 +476,111 @@ export function AbaInventario({
                 const tipoRotulo = item.tipoItem ? ROTULOS_TIPO_ITEM[item.tipoItem] : "Item";
                 const mostrarObservacao =
                   item.observacao.trim().length > 0 && !observacaoRepeteAsTags(item);
-                // As tags de regra trazem alcance e tipo de dano; a de empunhadura
-                // só repetiria a pílula "Leve", então sai da lista.
+                // O alcance já diz o tipo de ataque ("Corpo a corpo", "Médio").
+                const alcanceDaArma =
+                  arma?.alcance && arma.alcance.trim().length > 0
+                    ? arma.alcance.trim()
+                    : arma?.tipoAtaque === "corpo_a_corpo"
+                      ? "Corpo a corpo"
+                      : null;
+
+                // Tags que repetiriam uma linha da ficha técnica saem daqui.
                 const palavrasRegra = arma
-                  ? obterTagsRegrasArma(arma as DadosArma).filter(
-                      (tag) => tag !== "Leve (1 mão)"
-                    )
+                  ? obterTagsRegrasArma(arma as DadosArma).filter((tag) => {
+                      if (tag.startsWith("Teste:")) return false;
+                      if (tag === "Leve (1 mão)") return false;
+                      if (tag.startsWith("Alcance:") && alcanceDaArma) return false;
+                      if (arma.tipoDano && tag === arma.tipoDano.trim()) return false;
+                      return true;
+                    })
                   : [];
+
+                /** Linha de leitura abaixo do nome: a arma, ou o resumo do item. */
+                const descricaoDoItem = arma
+                  ? resumoDaArma({
+                      dano: arma.dano,
+                      multiplicadorCritico: arma.multiplicadorCritico,
+                      tipoAtaque: arma.tipoAtaque,
+                      subtipoDistancia: arma.subtipoDistancia,
+                      empunhadura: arma.empunhadura,
+                      danoDuasMaos: arma.danoDuasMaos ?? null,
+                      margemCritico: arma.margemCritico,
+                      alcance: arma.alcance ?? null,
+                      tipoDano: arma.tipoDano ?? null,
+                    })
+                  : [
+                      tipoRotulo,
+                      `${formatarEspacos(item.espacos)} esp.`,
+                      categoria.length > 0 ? `Cat. ${categoria}` : "Sem cat.",
+                    ].join(" · ");
+
+                /** Ficha técnica do painel: uma linha `rótulo → valor` por dado real. */
+                const linhas: Array<{ rotulo: string; valor: ReactNode }> = [
+                  { rotulo: "Tipo", valor: tipoRotulo },
+                  { rotulo: "Categoria", valor: categoria.length > 0 ? categoria : "—" },
+                  { rotulo: "Espaços", valor: `${formatarEspacos(item.espacos)} esp.` },
+                ];
+
+                if (arma) {
+                  linhas.push({
+                    rotulo: "Dano",
+                    valor: (
+                      <span className="font-mono text-[13px]">{formatarDanoArma(arma)}</span>
+                    ),
+                  });
+                  linhas.push({
+                    rotulo: "Crítico",
+                    valor: (
+                      <span className="font-mono text-[13px]">
+                        {formatarCritico({
+                          dano: arma.dano,
+                          multiplicadorCritico: arma.multiplicadorCritico,
+                          margemCritico: arma.margemCritico,
+                        })}
+                      </span>
+                    ),
+                  });
+                  if (arma.tipoDano && arma.tipoDano.trim().length > 0) {
+                    linhas.push({ rotulo: "Tipo de dano", valor: arma.tipoDano });
+                  }
+                  if (alcanceDaArma) {
+                    linhas.push({ rotulo: "Alcance", valor: alcanceDaArma });
+                  }
+                  linhas.push({
+                    rotulo: "Empunhadura",
+                    valor: ROTULOS_EMPUNHADURA[arma.empunhadura],
+                  });
+                  if (palavrasRegra.length > 0) {
+                    linhas.push({
+                      rotulo: "Regras",
+                      valor: (
+                        <span className="flex flex-wrap gap-1">
+                          {palavrasRegra.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-md border border-border/70 bg-muted/30 px-1.5 py-0.5 text-[10px] leading-tight text-muted-foreground"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </span>
+                      ),
+                    });
+                  }
+                }
+
+                linhas.push({
+                  rotulo: "Observação",
+                  valor: mostrarObservacao ? (
+                    <span className="whitespace-pre-wrap text-muted-foreground">
+                      {item.observacao}
+                    </span>
+                  ) : (
+                    <span className="italic text-muted-foreground">
+                      Nenhuma observação adicional registrada.
+                    </span>
+                  ),
+                });
 
                 return (
                   <li key={chave} className="px-2 py-1.5 sm:px-2.5">
@@ -495,48 +592,29 @@ export function AbaInventario({
                         aria-expanded={aberto}
                         aria-controls={painelId}
                         className={cn(
-                          "flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md py-1 text-left",
+                          "flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 text-left",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         )}
                       >
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <span className="min-w-0 truncate text-sm font-medium text-foreground">
-                            {item.nome}
-                          </span>
-                          {arma?.ataqueId ? (
-                            <span
-                              title="Também em Combate"
-                              aria-label="Também em Combate"
-                              role="img"
-                              className="inline-flex shrink-0"
-                            >
-                              <Sparkles
-                                aria-hidden="true"
-                                className="h-3.5 w-3.5 text-accent/70"
-                              />
-                            </span>
-                          ) : null}
+                        <span className="min-w-0 truncate text-sm font-medium text-foreground">
+                          {item.nome}
                         </span>
-
-                        <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                          <span className="whitespace-nowrap tabular-nums">
-                            {formatarEspacos(item.espacos)} esp.
+                        {arma?.ataqueId ? (
+                          <span
+                            title="Também em Combate"
+                            aria-label="Também em Combate"
+                            role="img"
+                            className="inline-flex shrink-0"
+                          >
+                            <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-accent/70" />
                           </span>
-                          <span className="whitespace-nowrap">
-                            {categoria.length > 0 ? `Cat. ${categoria}` : "Sem cat."}
+                        ) : null}
+                        {semProficiencia ? (
+                          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-1.5 py-0.5 text-[10px] font-medium text-estado-sobrecarga">
+                            <TriangleAlert aria-hidden="true" className="h-3 w-3" />
+                            −2d20
                           </span>
-                          {arma ? (
-                            <span className="whitespace-nowrap rounded-full border border-accent/40 bg-accent/15 px-1.5 py-0.5 text-[11px] font-medium text-accent">
-                              {arma.dano}
-                            </span>
-                          ) : null}
-                          {semProficiencia ? (
-                            <span className="flex items-center gap-1 whitespace-nowrap rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-1.5 py-0.5 text-[11px] font-medium text-estado-sobrecarga">
-                              <TriangleAlert aria-hidden="true" className="h-3 w-3" />
-                              −2d20
-                            </span>
-                          ) : null}
-                        </span>
+                        ) : null}
                       </button>
 
                       {/* Ações */}
@@ -593,6 +671,11 @@ export function AbaInventario({
                       </div>
                     </div>
 
+                    {/* Descrição do item — mesma leitura da aba de Combate */}
+                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                      {descricaoDoItem}
+                    </p>
+
                     {/* Painel expansível (tudo o que ficou escondido) */}
                     <div
                       id={painelId}
@@ -607,68 +690,19 @@ export function AbaInventario({
                       )}
                     >
                       <div className="overflow-hidden">
-                        <div className="mt-2.5 flex flex-col gap-2.5 border-t border-border/60 pt-3">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <Badge variante="neutro">{tipoRotulo}</Badge>
-                            {arma ? (
-                              <>
-                                <Badge variante="neutro">
-                                  {ROTULOS_PROFICIENCIA_ARMA[arma.proficiencia]}
-                                </Badge>
-                                <Badge variante="neutro">{rotuloTipoAtaqueArma(arma)}</Badge>
-                                <Badge variante="neutro">
-                                  {ROTULOS_EMPUNHADURA[arma.empunhadura]}
-                                </Badge>
-                                <Badge variante="neutro">
-                                  {`Crítico ${formatarCriticoArma(
-                                    arma.margemCritico,
-                                    arma.multiplicadorCritico
-                                  )}`}
-                                </Badge>
-                                {arma.danoDuasMaos && arma.danoDuasMaos !== arma.dano ? (
-                                  <Badge variante="neutro">
-                                    {`Duas mãos: ${arma.danoDuasMaos}`}
-                                  </Badge>
-                                ) : null}
-                                {arma.ataqueId ? (
-                                  <Badge variante="sucesso">
-                                    <Sparkles aria-hidden="true" className="mr-1 h-3 w-3" />
-                                    Em combate
-                                  </Badge>
-                                ) : null}
-                                {semProficiencia ? (
-                                  <Badge variante="alerta">
-                                    <TriangleAlert aria-hidden="true" className="mr-1 h-3 w-3" />
-                                    Não proficiente (−2d20)
-                                  </Badge>
-                                ) : null}
-                              </>
-                            ) : null}
-                          </div>
-
-                          {arma && palavrasRegra.length > 0 ? (
-                            <div className="flex flex-wrap gap-1.5">
-                              {palavrasRegra.map((tag) => (
-                                <Badge
-                                  key={tag}
-                                  variante="neutro"
-                                  className="text-[10px] font-normal opacity-80"
-                                >
-                                  {tag}
-                                </Badge>
-                              ))}
-                            </div>
-                          ) : null}
-
-                          {mostrarObservacao ? (
-                            <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
-                              {item.observacao}
-                            </p>
-                          ) : (
-                            <p className="text-xs italic text-muted-foreground">
-                              Nenhuma observação adicional registrada.
-                            </p>
-                          )}
+                        <div className="mt-2.5 border-t border-border/60 pt-3">
+                          <dl className="grid grid-cols-[5.25rem_1fr] items-baseline gap-x-2.5 gap-y-1.5 sm:grid-cols-[6.5rem_1fr] sm:gap-x-3 sm:gap-y-2">
+                            {linhas.map((linha) => (
+                              <Fragment key={linha.rotulo}>
+                                <dt className="text-[11px] leading-snug text-muted-foreground sm:text-xs">
+                                  {linha.rotulo}
+                                </dt>
+                                <dd className="min-w-0 text-xs leading-snug text-foreground">
+                                  {linha.valor}
+                                </dd>
+                              </Fragment>
+                            ))}
+                          </dl>
                         </div>
                       </div>
                     </div>
