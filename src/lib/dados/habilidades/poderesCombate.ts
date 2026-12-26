@@ -50,9 +50,10 @@ export interface PoderCombate {
 /**
  * Os 13 poderes de combatente da lista, na ordem do material.
  *
- * Observação de transcrição: onde o PDF traz `–O`/`+O` (letra O no lugar do
- * número), o projeto usa `–2`/`+2`, que é o valor das regras — o mesmo já
- * adotado nas demais descrições do catálogo.
+ * Observação de transcrição: o glifo do material no meio dessas frases é o
+ * **ícone de um d20**, não o número 2. Aqui ele fica como marcador de texto
+ * (`{d20-}` penalidade, `{d20+}` bônus) e a interface desenha o dado — ver
+ * `src/lib/utils/textoDados.ts` e `src/components/ficha/IconeD20.tsx`.
  */
 export const PODERES_COMBATE: readonly PoderCombate[] = [
   {
@@ -88,7 +89,7 @@ export const PODERES_COMBATE: readonly PoderCombate[] = [
     chave: "combater_com_duas_armas",
     nome: "Combater com Duas Armas",
     descricao:
-      "Se estiver empunhando duas armas (e pelo menos uma for leve) e fizer a ação agredir, você pode fazer dois ataques, um com cada arma. Se fizer isso, sofre –2 em todos os testes de ataque até o seu próximo turno.",
+      "Se estiver empunhando duas armas (e pelo menos uma for leve) e fizer a ação agredir, você pode fazer dois ataques, um com cada arma. Se fizer isso, sofre {d20-} em todos os testes de ataque até o seu próximo turno.",
     custoPe: null,
     nexMinimo: 15,
     requisitos: {
@@ -101,7 +102,7 @@ export const PODERES_COMBATE: readonly PoderCombate[] = [
     chave: "combate_defensivo",
     nome: "Combate Defensivo",
     descricao:
-      "Quando usa a ação agredir, você pode combater defensivamente. Se fizer isso, até seu próximo turno, sofre –2 em todos os testes de ataque, mas recebe +5 na Defesa.",
+      "Quando usa a ação agredir, você pode combater defensivamente. Se fizer isso, até seu próximo turno, sofre {d20-} em todos os testes de ataque, mas recebe +5 na Defesa.",
     custoPe: null,
     nexMinimo: 15,
     requisitos: { atributos: { int: 2 } },
@@ -144,7 +145,7 @@ export const PODERES_COMBATE: readonly PoderCombate[] = [
     chave: "presteza_atletica",
     nome: "Presteza Atlética",
     descricao:
-      "Quando faz um teste de facilitar a investigação, você pode gastar 1 PE para usar Força ou Agilidade no lugar do atributo-base da perícia. Se passar no teste, o próximo aliado que usar seu bônus também recebe +2 no teste.",
+      "Quando faz um teste de facilitar a investigação, você pode gastar 1 PE para usar Força ou Agilidade no lugar do atributo-base da perícia. Se passar no teste, o próximo aliado que usar seu bônus também recebe {d20+} no teste.",
     custoPe: 1,
     nexMinimo: 15,
     requisitos: {},

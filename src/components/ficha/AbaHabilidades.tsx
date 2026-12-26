@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { posicaoDaArteHabilidade, resolverArteHabilidade } from "@/components/ficha/artesHabilidade";
+import { TextoComDados } from "@/components/ficha/TextoComDados";
 import type { ArteHabilidade } from "@/components/ficha/artesHabilidade";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import {
@@ -80,6 +81,7 @@ import {
   validarImagemHabilidade,
 } from "@/lib/utils/imagemHabilidade";
 import { normalizarTexto } from "@/lib/utils/texto";
+import { textoPlanoComDados } from "@/lib/utils/textoDados";
 import { useRolagemStore } from "@/store/rolagemStore";
 import type { Ficha, Habilidade } from "@/schemas/ficha";
 
@@ -221,7 +223,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
     if (termo.length === 0) return true;
     return (
       normalizarTexto(habilidade.nome).includes(termo) ||
-      normalizarTexto(habilidade.descricao).includes(termo)
+      normalizarTexto(textoPlanoComDados(habilidade.descricao)).includes(termo)
     );
   });
 
@@ -543,7 +545,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
             {poderSelecionadoDetalhe ? (
               <div className="mt-3 rounded-sm border border-border/70 bg-background/60 p-2.5">
                 <p className="text-[11px] leading-relaxed text-foreground">
-                  {poderSelecionadoDetalhe.descricao}
+                  <TextoComDados texto={poderSelecionadoDetalhe.descricao} />
                 </p>
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   {poderSelecionadoDetalhe.custoPe === null
@@ -948,7 +950,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                   {temDescricao ? (
                     <div id={idRegiaoDescricao} hidden={!descricaoAberta}>
                       <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                        {habilidade.descricao}
+                        <TextoComDados texto={habilidade.descricao} />
                       </p>
                     </div>
                   ) : null}
