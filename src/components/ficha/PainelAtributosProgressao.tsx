@@ -5,8 +5,10 @@
  *
  * - Atributos com `-`/`+` (inteiros `>= 0`, já fora da trava de criação) e
  *   botão "Rolar" que usa `calcularResultadoTeste` com grau Destreinado.
- * - Classe, NEX (passo/G lidos do adaptador da edição) e chips de Transcender,
- *   marcando níveis acima do NEX como "Pendente" (sem desconto de Sanidade).
+ * - Classe e NEX (passo/G lidos do adaptador da edição).
+ * - Atalho de uma linha para o modal `Progressão & NEX`, que concentra as
+ *   concessões do NEX, os 19 passos de Transcender e os marcos da classe —
+ *   antes esses três blocos empilhavam na coluna esquerda.
  * - Alerta com as perícias cujo grau ficou acima do liberado quando o NEX cai,
  *   com reajuste automático (`grauPermitidoParaNex`).
  * - Modificadores manuais de Defesa, DT, carga e deslocamento.
@@ -18,13 +20,13 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useId, useState } from "react";
-import { ChevronDown, ChevronRight, Shield } from "lucide-react";
+import { ChevronDown, ChevronRight, Shield, TrendingUp } from "lucide-react";
 
 import { MandalaAtributos } from "@/components/atributos/MandalaAtributos";
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
+import { ModalProgressaoNex } from "@/components/ficha/ModalProgressaoNex";
 import {
   AvisoEstado,
-  Badge,
   Botao,
   SelectCampo,
   cn,
@@ -34,13 +36,10 @@ import type { ChaveAtributo } from "@/lib/dados/atributos";
 import { CLASSES, CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import { sincronizarHabilidadesDeClasse } from "@/lib/regras/habilidadesClasse";
 import type { ChaveClasse } from "@/lib/dados/classes";
-import { PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/nex";
+import { PASSOS_NEX } from "@/lib/dados/nex";
 import { resolverEdicao } from "@/lib/edicoes/registro";
 import { calcularPenalidadeTranscender } from "@/lib/regras/transcender";
-import {
-  DESCRICOES_CONCESSOES,
-  resumoConcessoesNex,
-} from "@/lib/regras/concessoesNex";
+import { resumoConcessoesNex } from "@/lib/regras/concessoesNex";
 import { bonusGrauTreinamento, calcularResultadoTeste, grauLiberadoParaNex, grauPermitidoParaNex } from "@/lib/regras/teste";
 import type { ResumoDerivados } from "@/lib/regras/motor";
 import { useRolagemStore } from "@/store/rolagemStore";
@@ -59,6 +58,11 @@ export interface PropsPainelAtributosProgressao {
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
   regrasOpcionais?: RegrasOpcionais;
   resumoDerivados: ResumoDerivados;
+  /**
+   * Visualização sem edição (link compartilhado): o modal de Progressão & NEX
+   * continua abrindo, mas os passos de Transcender ficam desabilitados.
+   */
+  somenteLeitura?: boolean;
 }
 
 const MODIFICADORES: readonly { chave: ChaveModificador; rotulo: string }[] = [
@@ -90,11 +94,19 @@ function alterarModificador(
 }
 
 /** Atributos, NEX/Transcender e modificadores manuais. */
-export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais, resumoDerivados }: PropsPainelAtributosProgressao) {
+export function PainelAtributosProgressao({
+  ficha,
+  onAtualizar,
+  regrasOpcionais,
+  resumoDerivados,
+  somenteLeitura = false,
+}: PropsPainelAtributosProgressao) {
   const idBase = useId();
   const idConteudo = `${idBase}-conteudo`;
 
   const [aberto, setAberto] = useState(true);
+  /** Modal de Progressão & NEX (concessões, Transcender e marcos da classe). */
+  const [progressaoAberto, setProgressaoAberto] = useState(false);
   const [erroRolagem, setErroRolagem] = useState<string | null>(null);
 
   /** O que o NEX já concedeu (aumentos, graus, Versatilidade) e o que está em uso. */
@@ -302,57 +314,45 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
             />
           </div>
 
-          {/* Concessões do NEX: contagem + avisos, nada aplicado sozinho */}
-          <section
-            className="space-y-2 rounded-xl border border-border/70 bg-background/50 p-3"
-            aria-label="Concessões do NEX"
+          {/*
+            Atalho único: concessões do NEX, Transcender e os marcos da classe
+            vivem no modal `Progressão & NEX` — a coluna esquerda não empilha
+            mais 19 chips + 21 linhas de progressão.
+          */}
+          <button
+            type="button"
+            onClick={() => setProgressaoAberto(true)}
+            aria-haspopup="dialog"
+            aria-expanded={progressaoAberto}
+            className={cn(
+              "flex min-h-[44px] w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2.5",
+              "transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2",
+              "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              "motion-reduce:transition-none"
+            )}
           >
-            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Concessões do NEX
-            </h3>
-            <ul className="flex flex-wrap gap-1.5">
-              <li className="min-w-0">
-                <Badge
-                  variante={concessoes.aumentos.excedente > 0 ? "alerta" : "neutro"}
-                  title={DESCRICOES_CONCESSOES.aumentoAtributo}
+            <span className="flex min-w-0 items-center gap-2">
+              <TrendingUp aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
+              <span className="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-foreground">
+                Progressão &amp; NEX
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1.5">
+              {transcender.penalidadeAplicada > 0 ? (
+                <span
+                  className="whitespace-nowrap rounded-full border border-estado-sobrecarga/40 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-estado-sobrecarga"
+                  title="Sanidade já descontada pelos níveis de Transcender"
                 >
-                  Aumentos de atributo {concessoes.aumentos.aplicados}/{concessoes.aumentos.concedidos}
-                </Badge>
-              </li>
-              <li className="min-w-0">
-                <Badge
-                  variante={concessoes.graus.excedente > 0 ? "alerta" : "neutro"}
-                  title={DESCRICOES_CONCESSOES.grauTreinamento}
-                >
-                  Graus de treinamento {concessoes.graus.usados}/{concessoes.graus.vagas}
-                </Badge>
-              </li>
-              <li className="min-w-0">
-                <Badge
-                  variante={concessoes.versatilidade ? "sucesso" : "neutro"}
-                  title={DESCRICOES_CONCESSOES.versatilidade}
-                >
-                  Versatilidade {concessoes.versatilidade ? "liberada" : `no NEX 50%`}
-                </Badge>
-              </li>
-            </ul>
-            <p className="text-[11px] leading-snug text-muted-foreground">
-              {concessoes.graus.concedidos === 0
-                ? `${concessoes.graus.porMarco} perícias sobem de grau a partir do NEX 35%.`
-                : `${concessoes.graus.porMarco} perícias por marco (2 + Int), ${concessoes.graus.concedidos} ${
-                    concessoes.graus.concedidos === 1 ? "marco alcançado" : "marcos alcançados"
-                  }.`}
-            </p>
-            {concessoes.avisos.length > 0 ? (
-              <ul className="space-y-1" role="alert">
-                {concessoes.avisos.map((aviso) => (
-                  <li key={aviso} className="text-[11px] leading-snug text-estado-sobrecarga">
-                    {aviso}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </section>
+                  −{transcender.penalidadeAplicada} SAN
+                </span>
+              ) : (
+                <span className="whitespace-nowrap rounded-full border border-border px-1.5 py-0.5 text-[10px] tabular-nums text-muted-foreground">
+                  NEX {ficha.progressao.nex}%
+                </span>
+              )}
+              <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            </span>
+          </button>
 
           <section className="space-y-3 rounded-xl border border-border/70 bg-background/50 p-3" aria-label="Defesa e valores derivados do motor">
             <div className="flex items-center gap-3">
@@ -420,64 +420,6 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
             </div>
           </section>
 
-          {/* Transcender */}
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3
-                className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
-                title={
-                  regrasOpcionais?.desabilitarDescontoTranscender
-                    ? "Desconto de Sanidade desativado por regra opcional"
-                    : `Níveis acima do NEX atual ficam pendentes e não descontam Sanidade até serem alcançados. Penalidade de ${classe.penalidadeTranscender} por nível em ${classe.rotulo}.`
-                }
-              >
-                Transcender
-              </h3>
-              <Badge variante={transcender.penalidadeAplicada > 0 ? "alerta" : "neutro"}>
-                −{transcender.penalidadeAplicada} SAN aplicados
-              </Badge>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Níveis de Transcender">
-              {PASSOS_TRANSCENDER.map((passo) => {
-                const marcado = ficha.progressao.niveisTranscender.includes(passo);
-                const pendente = passo > ficha.progressao.nex;
-                return (
-                  <button
-                    key={passo}
-                    type="button"
-                    aria-pressed={marcado}
-                    onClick={() => alternarTranscender(passo)}
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      marcado
-                        ? "border-accent/60 bg-accent/10 text-foreground"
-                        : "border-border bg-background text-muted-foreground hover:bg-muted",
-                      pendente && !marcado && "opacity-60"
-                    )}
-                    title={
-                      pendente
-                        ? `Pendente: só tem efeito quando o NEX chegar a ${passo}%`
-                        : `Desconta ${classe.penalidadeTranscender} de Sanidade`
-                    }
-                  >
-                    NEX {passo}%
-                    <span className="text-[10px] opacity-80">−{classe.penalidadeTranscender}</span>
-                    {pendente ? (
-                      <span className="rounded-full border border-border px-1 text-[9px] uppercase">
-                        Pendente
-                      </span>
-                    ) : marcado ? (
-                      <span className="rounded-full border border-accent/40 px-1 text-[9px] uppercase text-accent">
-                        Ativo
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {/* Perícias acima do NEX */}
           {periciasAcimaDoNex.length > 0 ? (
             <AvisoEstado
@@ -531,6 +473,18 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
           </div>
         </div>
       ) : null}
+
+      <ModalProgressaoNex
+        aberto={progressaoAberto}
+        onFechar={() => setProgressaoAberto(false)}
+        rotuloClasse={classe.rotulo}
+        ficha={ficha}
+        concessoes={concessoes}
+        transcender={transcender}
+        penalidadePorNivel={classe.penalidadeTranscender}
+        onAlternarTranscender={alternarTranscender}
+        somenteLeitura={somenteLeitura}
+      />
     </section>
   );
 }
