@@ -19,13 +19,13 @@
  *   fechado (`inert` + `aria-hidden`, fora do Tab) e respeitando
  *   `prefers-reduced-motion`.
  *
- * Ataques vinculados a uma arma da mochila (`itemId` + os campos opcionais
- * `proficiencia`/`tipoAtaque`/`subtipoDistancia`/`empunhadura`) ganham a ficha
- * técnica completa, em linhas `rótulo → valor` (dano, crítico, tipo de dano,
- * alcance, perícia, proficiência, empunhadura, atributo no dano, regras e
- * observação), alinhadas em duas colunas e sem repetir o que já está nas
- * pílulas da faixa de cima; ataque antigo, sem esses campos, continua
- * funcionando: nada é obrigatório e nenhuma rolagem muda.
+ * A faixa de cima repete o inventário: o nome do item e, logo abaixo, a
+ * descrição da arma (`Corpo a corpo · leve · dano 1d4 · crítico 20/x3 ·
+ * perfuração`), com a setinha abrindo a ficha técnica em linhas
+ * `rótulo → valor` — dano, crítico, rolagem crítica, tipo de dano, alcance
+ * (que já resume o tipo de ataque), perícia, empunhadura, atributo no dano,
+ * regras e observação. Ataque antigo, sem os campos opcionais da arma,
+ * continua funcionando: nada é obrigatório e nenhuma rolagem muda.
  *
  * O dano é validado em tempo real com `parseExpressao` e as rolagens usam
  * `avaliarExpressao` — o multiplicador crítico multiplica **apenas** os dados
@@ -65,13 +65,12 @@ import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import {
   armaSomaForcaNoDano,
   dadosArmaPadrao,
+  formatarDanoArma,
   formatarMargemCritico,
   obterPericiaAtaqueArma,
   obterProficienciasBase,
   obterTagsRegrasArma,
   ROTULOS_EMPUNHADURA,
-  ROTULOS_PROFICIENCIA_ARMA,
-  rotuloTipoAtaqueArma,
   simularExemploCritico,
   type DadosArma,
 } from "@/lib/regras/armas";
@@ -505,17 +504,52 @@ export function AbaCombate({
                   observacao.length > 0 &&
                   !OBSERVACAO_AUTOMATICA.test(normalizarTexto(observacao));
 
+                /**
+                 * Resumo que abre o card, no mesmo tom da descrição do item no
+                 * inventário. Vem do próprio item quando o ataque está
+                 * vinculado; sem vínculo, é montado com os campos do ataque.
+                 */
+                const itemDoAtaque = ataque.itemId
+                  ? ficha.inventario.itens.find((item) => item.id === ataque.itemId)
+                  : undefined;
+
+                const resumoDaArma = (() => {
+                  const partes: string[] = [];
+
+                  if (ataque.empunhadura) {
+                    partes.push(ROTULOS_EMPUNHADURA[ataque.empunhadura].toLowerCase());
+                  }
+
+                  // `danoDuasMaos` só existe na arma do inventário: usa quando o
+                  // dano do ataque ainda é o da arma (`1d4 (1d6 com duas mãos)`).
+                  const armaDoItem = itemDoAtaque?.arma;
+                  const danoDuasMaos =
+                    armaDoItem && armaDoItem.dano === ataque.dano
+                      ? (armaDoItem.danoDuasMaos ?? null)
+                      : null;
+                  partes.push(`dano ${formatarDanoArma({ dano: ataque.dano, danoDuasMaos })}`);
+
+                  partes.push(`crítico ${criticoCurto}`);
+
+                  if (ataque.alcance.trim().length > 0) {
+                    partes.push(ataque.alcance.trim().toLowerCase());
+                  } else if (ataque.tipoAtaque === "corpo_a_corpo") {
+                    partes.push("corpo a corpo");
+                  } else if (ataque.tipoAtaque === "distancia") {
+                    partes.push("à distância");
+                  }
+
+                  if (ataque.tipoDano && ataque.tipoDano.trim().length > 0) {
+                    partes.push(ataque.tipoDano.trim().toLowerCase());
+                  }
+
+                  return partes.join(" · ");
+                })();
+
                 const periciaDoAtaque = ataque.tipoAtaque
                   ? obterPericiaAtaqueArma({ tipoAtaque: ataque.tipoAtaque }) === "luta"
                     ? "Luta"
                     : "Pontaria"
-                  : null;
-
-                const tipoDeAtaque = ataque.tipoAtaque
-                  ? rotuloTipoAtaqueArma({
-                      tipoAtaque: ataque.tipoAtaque,
-                      subtipoDistancia: ataque.subtipoDistancia,
-                    })
                   : null;
 
                 const atributoNoDano = ataque.tipoAtaque
@@ -563,33 +597,23 @@ export function AbaCombate({
                   linhas.push({ rotulo: "Tipo de dano", valor: ataque.tipoDano });
                 }
 
-                if (ataque.alcance.trim().length > 0) {
-                  linhas.push({ rotulo: "Alcance", valor: ataque.alcance });
-                }
+                // O alcance já resume o tipo de ataque ("Corpo a corpo",
+                // "Médio", "À distância"), então não há linha separada para ele.
+                const alcanceDoAtaque =
+                  ataque.alcance.trim().length > 0
+                    ? ataque.alcance.trim()
+                    : ataque.tipoAtaque === "corpo_a_corpo"
+                      ? "Corpo a corpo"
+                      : ataque.tipoAtaque === "distancia"
+                        ? "À distância"
+                        : null;
 
-                if (tipoDeAtaque) {
-                  linhas.push({ rotulo: "Tipo de ataque", valor: tipoDeAtaque });
+                if (alcanceDoAtaque) {
+                  linhas.push({ rotulo: "Alcance", valor: alcanceDoAtaque });
                 }
 
                 if (periciaDoAtaque) {
                   linhas.push({ rotulo: "Perícia", valor: periciaDoAtaque });
-                }
-
-                if (ataque.proficiencia) {
-                  linhas.push({
-                    rotulo: "Proficiência",
-                    valor: (
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        {ROTULOS_PROFICIENCIA_ARMA[ataque.proficiencia]}
-                        {semProficiencia ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-1.5 py-0.5 text-[10px] font-medium text-estado-sobrecarga">
-                            <TriangleAlert aria-hidden="true" className="h-3 w-3" />
-                            não proficiente (−2d20)
-                          </span>
-                        ) : null}
-                      </span>
-                    ),
-                  });
                 }
 
                 if (ataque.empunhadura) {
@@ -622,11 +646,6 @@ export function AbaCombate({
                 }
 
                 linhas.push({
-                  rotulo: "Origem",
-                  valor: ataque.itemId ? "Inventário" : "Manual",
-                });
-
-                linhas.push({
                   rotulo: "Observação",
                   valor: observacaoReal ? (
                     <span className="whitespace-pre-line text-muted-foreground">
@@ -652,40 +671,29 @@ export function AbaCombate({
                         aria-expanded={aberto}
                         aria-controls={painelId}
                         className={cn(
-                          "flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md py-1 text-left",
+                          "flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 text-left",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         )}
                       >
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <span className="min-w-0 truncate text-sm font-medium text-foreground">
-                            {ataque.nome}
-                          </span>
-                          {ataque.itemId ? (
-                            <span
-                              title="Vinculado ao inventário"
-                              aria-label="Vinculado ao inventário"
-                              role="img"
-                              className="inline-flex shrink-0"
-                            >
-                              <Link2 aria-hidden="true" className="h-3.5 w-3.5 text-accent/70" />
-                            </span>
-                          ) : null}
+                        <span className="min-w-0 truncate text-sm font-medium text-foreground">
+                          {ataque.nome}
                         </span>
-
-                        <span className="flex flex-wrap items-center gap-1.5 text-xs">
-                          <span className="whitespace-nowrap rounded-full border border-accent/40 bg-accent/15 px-1.5 py-0.5 text-[11px] font-medium text-accent">
-                            {ataque.dano}
+                        {ataque.itemId ? (
+                          <span
+                            title="Vinculado ao inventário"
+                            aria-label="Vinculado ao inventário"
+                            role="img"
+                            className="inline-flex shrink-0"
+                          >
+                            <Link2 aria-hidden="true" className="h-3.5 w-3.5 text-accent/70" />
                           </span>
-                          <span className="whitespace-nowrap text-[11px] text-muted-foreground tabular-nums">
-                            {criticoCurto}
+                        ) : null}
+                        {semProficiencia ? (
+                          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-1.5 py-0.5 text-[10px] font-medium text-estado-sobrecarga">
+                            <TriangleAlert aria-hidden="true" className="h-3 w-3" />
+                            −2d20
                           </span>
-                          {semProficiencia ? (
-                            <span className="flex items-center gap-1 whitespace-nowrap rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-1.5 py-0.5 text-[11px] font-medium text-estado-sobrecarga">
-                              <TriangleAlert aria-hidden="true" className="h-3 w-3" />
-                              −2d20
-                            </span>
-                          ) : null}
-                        </span>
+                        ) : null}
                       </button>
 
                       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
@@ -740,6 +748,11 @@ export function AbaCombate({
                         )}
                       </div>
                     </div>
+
+                    {/* Descrição da arma — mesma leitura da mochila */}
+                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                      {resumoDaArma}
+                    </p>
 
                     {/* Faixa 2 — rolagem sempre a um clique */}
                     <div className="mt-2 flex flex-wrap gap-2">
