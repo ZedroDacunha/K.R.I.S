@@ -1,0 +1,792 @@
+"use client";
+
+/**
+ * Modal de criação/edição manual de item — o "Novo item" da aba Inventário.
+ *
+ * Fluxo: primeiro **qual tipo de item** está sendo criado (arma, item comum,
+ * item paranormal, equipamento ou geral); depois os campos comuns e, quando é
+ * arma, a seção completa de combate (proficiência, empunhadura, tipo de ataque,
+ * dano validado com `parseExpressao`, margem e multiplicador de crítico) com
+ * prévia das regras e exemplo de crítico.
+ *
+ * Os quatro tipos não-arma entram só com os campos base nesta parte — as
+ * especificações próprias ficam para as próximas (ver os `TODO(Parte 2+)`).
+ *
+ * Regras de camada: `createPortal(document.body)`, fundo **opaco** (`--popover`),
+ * `z-[120]`, `print:hidden`, `role="dialog"`/`aria-modal`, `Escape` e clique no
+ * fundo fecham, foco inicial no nome e `prefers-reduced-motion` respeitado pela
+ * classe `motion-reduce:*`.
+ *
+ * Projeto de fã não oficial, gratuito e sem monetização;
+ * contém material gerado/assistido por inteligência artificial.
+ */
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  Backpack,
+  Package,
+  Shield,
+  Sparkles,
+  Sword,
+  TriangleAlert,
+  X,
+} from "lucide-react";
+
+import {
+  AreaTexto,
+  AvisoEstado,
+  Badge,
+  Botao,
+  CampoTexto,
+  SelectCampo,
+  cn,
+} from "@/components/ui/controles";
+import { ATRIBUTO_FOCO_INICIAL, usarModalFixo } from "@/components/ficha/modalFixo";
+import { gerarIdentificadorUnico } from "@/lib/db/fichas";
+import {
+  converterArmaParaItemEAtaque,
+  type ItemEAtaqueConvertidos,
+} from "@/lib/regras/catalogoItens";
+import {
+  dadosArmaPadrao,
+  EMPUNHADURAS_ARMA,
+  formatarCriticoArma,
+  obterProficienciasBase,
+  obterTagsRegrasArma,
+  PROFICIENCIAS_ARMA,
+  ROTULOS_EMPUNHADURA,
+  ROTULOS_PROFICIENCIA_ARMA,
+  ROTULOS_SUBTIPO_DISTANCIA,
+  ROTULOS_TIPO_ATAQUE,
+  ROTULOS_TIPO_ITEM,
+  simularExemploCritico,
+  SUBTIPOS_DISTANCIA,
+  TEXTO_PENALIDADE_SEM_PROFICIENCIA,
+  TIPOS_ITEM,
+  type DadosArma,
+  type EmpunhaduraArma,
+  type ProficienciaArma,
+  type SubtipoDistanciaArma,
+  type TipoAtaqueArma,
+  type TipoItemFicha,
+} from "@/lib/regras/armas";
+import { parseExpressao } from "@/lib/regras/expressoes";
+import type { Ficha, ItemInventario } from "@/schemas/ficha";
+
+export interface PropsModalNovoItem {
+  aberto: boolean;
+  ficha: Ficha;
+  /** Item em edição (`null` = criação). */
+  item: ItemInventario | null;
+  /** Tipo pré-selecionado (vem da aba atual do catálogo). */
+  tipoInicial?: TipoItemFicha;
+  onFechar: () => void;
+  onSalvar: (resultado: ItemEAtaqueConvertidos) => void;
+  /** Ficha somente leitura: esconde salvar/cancelar e trava os campos. */
+  somenteLeitura?: boolean;
+}
+
+/** Rótulo compacto dos botões de tipo (a grade tem cinco colunas no desktop). */
+const ROTULOS_CURTOS_TIPO: Record<TipoItemFicha, string> = {
+  arma: "Arma",
+  comum: "Comum",
+  paranormal: "Paranormal",
+  equipamento: "Equipamento",
+  geral: "Geral",
+};
+
+/** Ícone discreto de cada tipo de item. */
+const ICONES_TIPO: Record<TipoItemFicha, typeof Sword> = {
+  arma: Sword,
+  comum: Package,
+  paranormal: Sparkles,
+  equipamento: Shield,
+  geral: Backpack,
+};
+
+/** Categorias oferecidas no select (o texto antigo é preservado como opção extra). */
+const CATEGORIAS_PADRAO = ["0", "I", "II", "III", "IV"] as const;
+
+interface FormularioItem {
+  tipoItem: TipoItemFicha;
+  nome: string;
+  categoria: string;
+  /** Texto para aceitar "0,5" e digitação parcial. */
+  espacos: string;
+  observacao: string;
+  arma: Omit<DadosArma, "ataqueId">;
+  incluirEmCombate: boolean;
+}
+
+/** Converte texto decimal (aceita vírgula) em número `>= 0`. */
+function converterDecimal(texto: string): number | null {
+  const normalizado = texto.trim().replace(",", ".");
+  if (normalizado.length === 0) return null;
+  const numero = Number(normalizado);
+  if (!Number.isFinite(numero) || numero < 0) return null;
+  return Math.round(numero * 1000) / 1000;
+}
+
+/** `null` quando a expressão de dano é válida; mensagem em PT-BR quando não. */
+function validarDano(dano: string): string | null {
+  try {
+    parseExpressao(dano);
+    return null;
+  } catch (causa) {
+    return causa instanceof Error ? causa.message : String(causa);
+  }
+}
+
+function formularioInicial(
+  item: ItemInventario | null,
+  tipoInicial: TipoItemFicha
+): FormularioItem {
+  if (!item) {
+    return {
+      tipoItem: tipoInicial,
+      nome: "",
+      categoria: "",
+      espacos: "1",
+      observacao: "",
+      arma: dadosArmaPadrao(),
+      incluirEmCombate: tipoInicial === "arma",
+    };
+  }
+
+  const arma = item.arma
+    ? dadosArmaPadrao({
+        proficiencia: item.arma.proficiencia,
+        tipoAtaque: item.arma.tipoAtaque,
+        ...(item.arma.subtipoDistancia ? { subtipoDistancia: item.arma.subtipoDistancia } : {}),
+        empunhadura: item.arma.empunhadura,
+        dano: item.arma.dano,
+        margemCritico: item.arma.margemCritico,
+        multiplicadorCritico: item.arma.multiplicadorCritico,
+        ...(item.arma.alcance !== undefined ? { alcance: item.arma.alcance } : {}),
+        ...(item.arma.tipoDano !== undefined ? { tipoDano: item.arma.tipoDano } : {}),
+      })
+    : dadosArmaPadrao();
+
+  return {
+    tipoItem: item.tipoItem ?? tipoInicial,
+    nome: item.nome,
+    categoria: item.categoria,
+    espacos: String(item.espacos),
+    observacao: item.observacao,
+    arma,
+    incluirEmCombate: Boolean(item.arma?.ataqueId),
+  };
+}
+
+/** Campo decimal de espaços (0, 0.5, 1, 1.5…). */
+function CampoEspacos({
+  id,
+  valor,
+  onValor,
+  erro,
+  desabilitado,
+}: {
+  id: string;
+  valor: number;
+  onValor: (valor: number) => void;
+  erro?: string | null;
+  desabilitado?: boolean;
+}) {
+  const [texto, setTexto] = useState(String(valor));
+
+  useEffect(() => {
+    setTexto(String(valor));
+  }, [valor]);
+
+  return (
+    <div className="space-y-1.5">
+      <label
+        htmlFor={id}
+        className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+      >
+        Espaços
+      </label>
+      <input
+        id={id}
+        type="number"
+        inputMode="decimal"
+        step={0.5}
+        min={0}
+        value={texto}
+        disabled={desabilitado}
+        aria-invalid={erro ? true : undefined}
+        aria-describedby={erro ? `${id}-erro` : undefined}
+        onChange={(evento) => {
+          setTexto(evento.target.value);
+          const convertido = converterDecimal(evento.target.value);
+          if (convertido !== null) onValor(convertido);
+        }}
+        onBlur={() => setTexto(String(valor))}
+        className={cn(
+          "w-full rounded-md border border-border bg-input/70 px-3 py-2 font-sans text-sm text-foreground tabular-nums",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-accent",
+          "disabled:cursor-not-allowed disabled:opacity-60",
+          erro && "border-vital-pv/60 focus-visible:ring-vital-pv"
+        )}
+      />
+      {erro ? (
+        <p id={`${id}-erro`} className="text-xs text-vital-pv">
+          {erro}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Campo inteiro com atalhos (usado em margem e multiplicador de crítico). */
+function CampoInteiro({
+  id,
+  rotulo,
+  valor,
+  minimo,
+  maximo,
+  dica,
+  atalhos,
+  onValor,
+  desabilitado,
+}: {
+  id: string;
+  rotulo: string;
+  valor: number;
+  minimo: number;
+  maximo: number;
+  dica?: string;
+  atalhos?: readonly number[];
+  onValor: (valor: number) => void;
+  desabilitado?: boolean;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label
+        htmlFor={id}
+        className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+      >
+        {rotulo}
+      </label>
+      <div className="flex items-center gap-1.5">
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          min={minimo}
+          max={maximo}
+          step={1}
+          value={valor}
+          disabled={desabilitado}
+          aria-describedby={dica ? `${id}-dica` : undefined}
+          onChange={(evento) => {
+            const numero = Number(evento.target.value);
+            if (!Number.isFinite(numero)) return;
+            onValor(Math.min(maximo, Math.max(minimo, Math.trunc(numero))));
+          }}
+          className={cn(
+            "w-16 shrink-0 rounded-md border border-border bg-input/70 px-2 py-2 text-center font-sans text-sm text-foreground tabular-nums",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-accent",
+            "disabled:cursor-not-allowed disabled:opacity-60"
+          )}
+        />
+        {atalhos?.map((atalho) => (
+          <button
+            key={atalho}
+            type="button"
+            disabled={desabilitado}
+            onClick={() => onValor(atalho)}
+            aria-pressed={valor === atalho}
+            className={cn(
+              "inline-flex h-8 min-w-7 shrink-0 items-center justify-center rounded-full border px-1.5 text-[11px] font-medium tabular-nums",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "disabled:cursor-not-allowed disabled:opacity-60",
+              valor === atalho
+                ? "border-accent/60 bg-accent/15 text-foreground"
+                : "border-border text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {atalho}
+          </button>
+        ))}
+      </div>
+      {dica ? (
+        <p id={`${id}-dica`} className="text-xs text-muted-foreground">
+          {dica}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Modal de criação/edição de item do inventário. */
+export function ModalNovoItem({
+  aberto,
+  ficha,
+  item,
+  tipoInicial = "geral",
+  onFechar,
+  onSalvar,
+  somenteLeitura = false,
+}: PropsModalNovoItem) {
+  const idBase = useId();
+  const caixaRef = useRef<HTMLDivElement | null>(null);
+  const { montado, fechar } = usarModalFixo({ aberto, onFechar, caixaRef });
+
+  const [formulario, setFormulario] = useState<FormularioItem>(() =>
+    formularioInicial(item, tipoInicial)
+  );
+  const [erro, setErro] = useState<string | null>(null);
+
+  // Abrir/trocar de item sempre recomeça do estado certo.
+  useEffect(() => {
+    if (!aberto) return;
+    setFormulario(formularioInicial(item, tipoInicial));
+    setErro(null);
+  }, [aberto, item, tipoInicial]);
+
+  const alterar = (parcial: Partial<FormularioItem>) => {
+    setFormulario((atual) => ({ ...atual, ...parcial }));
+  };
+
+  const alterarArma = (parcial: Partial<Omit<DadosArma, "ataqueId">>) => {
+    setFormulario((atual) => ({ ...atual, arma: { ...atual.arma, ...parcial } }));
+  };
+
+  const proficiencias = useMemo(
+    () => obterProficienciasBase(ficha.classe, ficha.habilidades),
+    [ficha.classe, ficha.habilidades]
+  );
+
+  if (!montado || !aberto) return null;
+
+  const ehArma = formulario.tipoItem === "arma";
+  const arma = formulario.arma;
+  const erroDano = arma.dano.trim().length > 0 ? validarDano(arma.dano) : null;
+  const semProficiencia = ehArma && !proficiencias.temProficiencia(arma.proficiencia);
+  const exemploCritico = simularExemploCritico(arma.dano, arma.multiplicadorCritico);
+  const categorias = CATEGORIAS_PADRAO.includes(
+    formulario.categoria as (typeof CATEGORIAS_PADRAO)[number]
+  )
+    ? CATEGORIAS_PADRAO
+    : [...CATEGORIAS_PADRAO, formulario.categoria];
+
+  const salvar = () => {
+    const nome = formulario.nome.trim();
+    if (nome.length === 0) {
+      setErro("Informe o nome do item.");
+      return;
+    }
+
+    const espacos = converterDecimal(formulario.espacos);
+    if (espacos === null) {
+      setErro("Os espaços devem ser um número maior ou igual a 0 (ex.: 0, 0.5, 1).");
+      return;
+    }
+
+    if (!ehArma) {
+      const salvo: ItemInventario = {
+        id: item?.id ?? gerarIdentificadorUnico(),
+        nome,
+        espacos,
+        categoria: formulario.categoria,
+        observacao: formulario.observacao,
+        tipoItem: formulario.tipoItem,
+      };
+      onSalvar({ item: salvo, ataque: null });
+      return;
+    }
+
+    if (erroDano) {
+      setErro(`Dano inválido: ${erroDano}`);
+      return;
+    }
+
+    const dados: Omit<DadosArma, "ataqueId"> = {
+      proficiencia: arma.proficiencia,
+      tipoAtaque: arma.tipoAtaque,
+      ...(arma.tipoAtaque === "distancia" && arma.subtipoDistancia
+        ? { subtipoDistancia: arma.subtipoDistancia }
+        : {}),
+      empunhadura: arma.empunhadura,
+      dano: arma.dano.trim(),
+      margemCritico: arma.margemCritico,
+      multiplicadorCritico: arma.multiplicadorCritico,
+      ...(arma.alcance && arma.alcance.trim().length > 0 ? { alcance: arma.alcance.trim() } : {}),
+      ...(arma.tipoDano && arma.tipoDano.trim().length > 0 ? { tipoDano: arma.tipoDano.trim() } : {}),
+    };
+
+    const convertido = converterArmaParaItemEAtaque(
+      {
+        ...(item ? { id: item.id } : {}),
+        ...(item?.arma?.ataqueId ? { idAtaque: item.arma.ataqueId } : {}),
+        nome,
+        categoria: formulario.categoria,
+        espacos,
+        observacao: formulario.observacao,
+        arma: dados,
+      },
+      { incluirEmCombate: formulario.incluirEmCombate }
+    );
+
+    onSalvar(convertido);
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-3 print:hidden">
+      <div
+        aria-hidden="true"
+        onClick={fechar}
+        className="absolute inset-0 bg-black/80 print:hidden"
+      />
+
+      <div
+        ref={caixaRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${idBase}-titulo`}
+        tabIndex={-1}
+        className={cn(
+          "modal-entrada relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden",
+          "rounded-t-2xl border border-border bg-popover text-foreground shadow-2xl shadow-black/80",
+          "sm:rounded-xl motion-reduce:animate-none",
+          "focus-visible:outline-none"
+        )}
+      >
+        <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+          <div className="min-w-0">
+            <h2 id={`${idBase}-titulo`} className="text-sm font-semibold text-foreground">
+              {item ? "Editar item" : "Novo item"}
+            </h2>
+            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+              Escolha o tipo e preencha o que a ficha precisa saber.
+            </p>
+          </div>
+          <Botao
+            variante="fantasma"
+            tamanho="sm"
+            onClick={fechar}
+            aria-label="Fechar criação de item"
+            className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </Botao>
+        </header>
+
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3 sm:px-5">
+          <fieldset className="space-y-2">
+            <legend className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Tipo de item
+            </legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
+              {TIPOS_ITEM.map((tipo) => {
+                const Icone = ICONES_TIPO[tipo];
+                const ativo = formulario.tipoItem === tipo;
+                return (
+                  <button
+                    key={tipo}
+                    type="button"
+                    aria-pressed={ativo}
+                    disabled={somenteLeitura}
+                    onClick={() =>
+                      alterar({
+                        tipoItem: tipo,
+                        incluirEmCombate: tipo === "arma" ? formulario.incluirEmCombate : false,
+                      })
+                    }
+                    className={cn(
+                      "flex min-h-11 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "disabled:cursor-not-allowed disabled:opacity-60",
+                      ativo
+                        ? "border-accent/70 bg-accent/15 text-foreground"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <Icone aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
+                    <span className="min-w-0 truncate">{ROTULOS_CURTOS_TIPO[tipo]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <CampoTexto
+              id={`${idBase}-nome`}
+              rotulo="Nome"
+              obrigatorio
+              placeholder={ehArma ? "Ex.: arma da mochila" : "Texto livre"}
+              value={formulario.nome}
+              disabled={somenteLeitura}
+              onChange={(evento) => alterar({ nome: evento.target.value })}
+              autoComplete="off"
+              {...{ [ATRIBUTO_FOCO_INICIAL]: "" }}
+            />
+            <SelectCampo
+              id={`${idBase}-categoria`}
+              rotulo="Categoria"
+              value={formulario.categoria}
+              disabled={somenteLeitura}
+              onChange={(evento) => alterar({ categoria: evento.target.value })}
+              opcoes={[
+                { valor: "", rotulo: "Sem categoria" },
+                ...categorias.map((categoria) => ({ valor: categoria, rotulo: categoria })),
+              ]}
+            />
+            <CampoEspacos
+              id={`${idBase}-espacos`}
+              valor={converterDecimal(formulario.espacos) ?? 0}
+              desabilitado={somenteLeitura}
+              erro={converterDecimal(formulario.espacos) === null ? "Informe 0 ou mais." : null}
+              onValor={(valor) => alterar({ espacos: String(valor) })}
+            />
+            <div className="sm:col-span-2">
+              <AreaTexto
+                id={`${idBase}-observacao`}
+                rotulo="Descrição / Observação"
+                linhas={3}
+                placeholder="Anotações suas sobre o item"
+                value={formulario.observacao}
+                disabled={somenteLeitura}
+                onChange={(evento) => alterar({ observacao: evento.target.value })}
+              />
+            </div>
+          </div>
+
+          {ehArma ? (
+            <section aria-label="Características da arma" className="space-y-3">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Classificação
+              </h3>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <SelectCampo
+                  id={`${idBase}-proficiencia`}
+                  rotulo="Proficiência"
+                  value={arma.proficiencia}
+                  disabled={somenteLeitura}
+                  onChange={(evento) =>
+                    alterarArma({ proficiencia: evento.target.value as ProficienciaArma })
+                  }
+                  opcoes={PROFICIENCIAS_ARMA.map((valor) => ({
+                    valor,
+                    rotulo: ROTULOS_PROFICIENCIA_ARMA[valor],
+                  }))}
+                />
+                <SelectCampo
+                  id={`${idBase}-empunhadura`}
+                  rotulo="Empunhadura"
+                  value={arma.empunhadura}
+                  disabled={somenteLeitura}
+                  onChange={(evento) =>
+                    alterarArma({ empunhadura: evento.target.value as EmpunhaduraArma })
+                  }
+                  opcoes={EMPUNHADURAS_ARMA.map((valor) => ({
+                    valor,
+                    rotulo: ROTULOS_EMPUNHADURA[valor],
+                  }))}
+                />
+                <SelectCampo
+                  id={`${idBase}-tipo-ataque`}
+                  rotulo="Tipo de ataque"
+                  value={arma.tipoAtaque}
+                  disabled={somenteLeitura}
+                  onChange={(evento) => {
+                    const tipo = evento.target.value as TipoAtaqueArma;
+                    alterarArma({
+                      tipoAtaque: tipo,
+                      ...(tipo === "distancia"
+                        ? { subtipoDistancia: arma.subtipoDistancia ?? "disparo" }
+                        : { subtipoDistancia: undefined }),
+                    });
+                  }}
+                  opcoes={(["corpo_a_corpo", "distancia"] as TipoAtaqueArma[]).map((valor) => ({
+                    valor,
+                    rotulo: ROTULOS_TIPO_ATAQUE[valor],
+                  }))}
+                />
+                {arma.tipoAtaque === "distancia" ? (
+                  <SelectCampo
+                    id={`${idBase}-subtipo`}
+                    rotulo="Subtipo à distância"
+                    value={arma.subtipoDistancia ?? "disparo"}
+                    disabled={somenteLeitura}
+                    onChange={(evento) =>
+                      alterarArma({ subtipoDistancia: evento.target.value as SubtipoDistanciaArma })
+                    }
+                    opcoes={SUBTIPOS_DISTANCIA.map((valor) => ({
+                      valor,
+                      rotulo: ROTULOS_SUBTIPO_DISTANCIA[valor],
+                    }))}
+                  />
+                ) : null}
+              </div>
+
+              {semProficiencia ? (
+                <p className="flex items-start gap-1.5 rounded-lg border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-2.5 py-2 text-[11px] leading-snug text-estado-sobrecarga">
+                  <TriangleAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    Sem proficiência nesta categoria: −2d20 nos testes de ataque. A ficha não
+                    bloqueia — é só um lembrete.
+                  </span>
+                </p>
+              ) : null}
+
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Características de combate
+              </h3>
+
+              <div className="sm:col-span-2">
+                <CampoTexto
+                  id={`${idBase}-dano`}
+                  rotulo="Dano"
+                  obrigatorio
+                  placeholder="1d8+3"
+                  value={arma.dano}
+                  disabled={somenteLeitura}
+                  erro={erroDano}
+                  dica={erroDano ? undefined : 'Aceita termos como "2d6+4" ou "3d6+1d4+2".'}
+                  onChange={(evento) => alterarArma({ dano: evento.target.value })}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
+                <CampoInteiro
+                  id={`${idBase}-margem`}
+                  rotulo="Margem de crítico"
+                  valor={arma.margemCritico}
+                  minimo={1}
+                  maximo={20}
+                  dica="20 = só no 20 natural · 19 = 19–20 · 18 = 18–20"
+                  desabilitado={somenteLeitura}
+                  onValor={(valor) => alterarArma({ margemCritico: valor })}
+                />
+                <CampoInteiro
+                  id={`${idBase}-multiplicador`}
+                  rotulo="Multiplicador"
+                  valor={arma.multiplicadorCritico}
+                  minimo={2}
+                  maximo={10}
+                  atalhos={[2, 3, 4]}
+                  desabilitado={somenteLeitura}
+                  onValor={(valor) => alterarArma({ multiplicadorCritico: valor })}
+                />
+                <CampoTexto
+                  id={`${idBase}-alcance`}
+                  rotulo="Alcance (opcional)"
+                  placeholder="Corpo a corpo, curto…"
+                  value={arma.alcance ?? ""}
+                  disabled={somenteLeitura}
+                  onChange={(evento) => alterarArma({ alcance: evento.target.value })}
+                />
+                <CampoTexto
+                  id={`${idBase}-tipo-dano`}
+                  rotulo="Tipo de dano (opcional)"
+                  placeholder="Corte, perfuração, impacto…"
+                  value={arma.tipoDano ?? ""}
+                  disabled={somenteLeitura}
+                  onChange={(evento) => alterarArma({ tipoDano: evento.target.value })}
+                />
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-border bg-background/60 p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Prévia de regras
+                </p>
+                <p className="text-xs text-foreground">
+                  Crítico{" "}
+                  <span className="font-mono tabular-nums">
+                    {formatarCriticoArma(arma.margemCritico, arma.multiplicadorCritico)}
+                  </span>
+                  {exemploCritico ? (
+                    <>
+                      {" · "}
+                      <span className="font-mono text-[11px]">{arma.dano}</span>
+                      {" → "}
+                      <span className="font-mono text-[11px] text-accent">{exemploCritico}</span>
+                      {" no crítico (só os dados multiplicam)"}
+                    </>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · informe um dano válido para ver o exemplo
+                    </span>
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {obterTagsRegrasArma(arma).map((tag) => (
+                    <Badge key={tag} variante="neutro" className="whitespace-nowrap">
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex min-h-11 items-start gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  checked={formulario.incluirEmCombate}
+                  disabled={somenteLeitura}
+                  onChange={(evento) => alterar({ incluirEmCombate: evento.target.checked })}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+                />
+                <span className="min-w-0">
+                  {item?.arma?.ataqueId
+                    ? "Atualizar ataque vinculado em Combate"
+                    : "Adicionar também como ataque em Combate"}
+                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                    Cria o card de ataque com dano, margem e multiplicador desta arma — dá para
+                    rolar o dano direto na aba Combate.
+                  </span>
+                </span>
+              </label>
+            </section>
+          ) : (
+            <>
+              {/* TODO(Parte 2+): campos específicos de "item comum". */}
+              {/* TODO(Parte 2+): campos específicos de "item paranormal". */}
+              {/* TODO(Parte 2+): campos específicos de "equipamento". */}
+              {/* TODO(Parte 2+): campos específicos de "geral". */}
+              <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
+                Especificações adicionais deste tipo poderão ser adicionadas nas próximas
+                atualizações.
+              </p>
+            </>
+          )}
+
+          {erro ? (
+            <AvisoEstado variante="erro" titulo="Verifique os dados">
+              {erro}
+            </AvisoEstado>
+          ) : null}
+        </div>
+
+        <footer className="flex flex-col gap-2 border-t border-border px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <span className="order-2 text-[10px] uppercase tracking-wide text-muted-foreground sm:order-1">
+            {somenteLeitura ? "Somente leitura" : `Tipo: ${ROTULOS_TIPO_ITEM[formulario.tipoItem]}`}
+          </span>
+          <div className="order-1 flex gap-2 sm:order-2">
+            <Botao
+              variante="contorno"
+              tamanho="sm"
+              onClick={fechar}
+              className="min-h-11 flex-1 sm:min-h-9 sm:flex-none"
+            >
+              {somenteLeitura ? "Fechar" : "Cancelar"}
+            </Botao>
+            {somenteLeitura ? null : (
+              <Botao
+                tamanho="sm"
+                onClick={salvar}
+                className="min-h-11 flex-1 sm:min-h-9 sm:flex-none"
+              >
+                {item ? "Salvar alterações" : "Adicionar à mochila"}
+              </Botao>
+            )}
+          </div>
+        </footer>
+      </div>
+    </div>,
+    document.body
+  );
+}

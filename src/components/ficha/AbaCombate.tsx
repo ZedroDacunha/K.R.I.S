@@ -7,6 +7,12 @@
  * depois que o próprio usuário cria um ataque (ou adiciona o exemplo
  * claramente fictício).
  *
+ * Quando o ataque veio de uma arma da mochila (`itemId` + os campos opcionais
+ * `proficiencia`/`tipoAtaque`/`subtipoDistancia`/`empunhadura`), o cartão ganha
+ * chips de leitura — perícia, "Soma FOR", empunhadura, proficiência e o aviso
+ * âmbar de −2d20 sem proficiência. Ataque antigo, sem esses campos, continua
+ * exatamente como era: nada é obrigatório e nenhuma rolagem muda.
+ *
  * O dano é validado em tempo real com `parseExpressao` e as rolagens usam
  * `avaliarExpressao` — o multiplicador crítico multiplica **apenas** os dados
  * `NdF`, nunca os bônus fixos. Tudo é registrado no `rolagemStore`.
@@ -16,7 +22,7 @@
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Dices, Pencil, Plus, Swords, Trash2, X } from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
@@ -30,6 +36,15 @@ import {
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
+import {
+  armaSomaForcaNoDano,
+  obterPericiaAtaqueArma,
+  obterProficienciasBase,
+  ROTULOS_EMPUNHADURA,
+  ROTULOS_PROFICIENCIA_ARMA,
+  rotuloTipoAtaqueArma,
+  TEXTO_PENALIDADE_SEM_PROFICIENCIA,
+} from "@/lib/regras/armas";
 import { parseExpressao, avaliarExpressao } from "@/lib/regras/expressoes";
 import { useRolagemStore } from "@/store/rolagemStore";
 import type { Ataque, Ficha } from "@/schemas/ficha";
@@ -84,6 +99,11 @@ export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaComb
   const [excluindo, setExcluindo] = useState<Ataque | null>(null);
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
+
+  const proficiencias = useMemo(
+    () => obterProficienciasBase(ficha.classe, ficha.habilidades),
+    [ficha.classe, ficha.habilidades]
+  );
 
   const alterarRascunho = (parcial: Partial<RascunhoAtaque>) => {
     setRascunho((atual) => (atual ? { ...atual, ...parcial } : atual));
@@ -349,6 +369,48 @@ export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaComb
                       <Badge variante="neutro">x{ataque.multiplicadorCritico}</Badge>
                       {ataque.alcance.trim().length > 0 ? (
                         <Badge variante="neutro">{ataque.alcance}</Badge>
+                      ) : null}
+                      {ataque.tipoAtaque ? (
+                        <>
+                          <Badge variante="neutro" className="whitespace-nowrap">
+                            {obterPericiaAtaqueArma({ tipoAtaque: ataque.tipoAtaque }) === "luta"
+                              ? "Luta"
+                              : "Pontaria"}
+                          </Badge>
+                          <Badge variante="neutro" className="whitespace-nowrap">
+                            {rotuloTipoAtaqueArma({
+                              tipoAtaque: ataque.tipoAtaque,
+                              subtipoDistancia: ataque.subtipoDistancia,
+                            })}
+                          </Badge>
+                          {armaSomaForcaNoDano({
+                            tipoAtaque: ataque.tipoAtaque,
+                            subtipoDistancia: ataque.subtipoDistancia,
+                          }) ? (
+                            <Badge variante="neutro" className="whitespace-nowrap">
+                              Soma FOR
+                            </Badge>
+                          ) : (
+                            <Badge variante="neutro" className="whitespace-nowrap">
+                              Sem atributo no dano
+                            </Badge>
+                          )}
+                        </>
+                      ) : null}
+                      {ataque.empunhadura ? (
+                        <Badge variante="neutro" className="whitespace-nowrap">
+                          {ROTULOS_EMPUNHADURA[ataque.empunhadura]}
+                        </Badge>
+                      ) : null}
+                      {ataque.proficiencia ? (
+                        <Badge variante="neutro" className="whitespace-nowrap">
+                          {ROTULOS_PROFICIENCIA_ARMA[ataque.proficiencia]}
+                        </Badge>
+                      ) : null}
+                      {ataque.proficiencia && !proficiencias.temProficiencia(ataque.proficiencia) ? (
+                        <Badge variante="alerta" className="whitespace-nowrap">
+                          {TEXTO_PENALIDADE_SEM_PROFICIENCIA}
+                        </Badge>
                       ) : null}
                     </div>
                   </div>
