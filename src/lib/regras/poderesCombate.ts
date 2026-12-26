@@ -23,6 +23,7 @@ import {
 } from "@/lib/dados/habilidades/poderesCombate";
 import type { PoderCombate } from "@/lib/dados/habilidades/poderesCombate";
 import type { ChaveAtributo } from "@/lib/dados/atributos";
+import { concedeVersatilidade, NEX_VERSATILIDADE } from "@/lib/regras/concessoesNex";
 import type { Ficha, Habilidade } from "@/schemas/ficha";
 
 /** Prefixo dos ids das habilidades criadas a partir de um poder de combatente. */
@@ -48,14 +49,27 @@ export function chaveDoPoderCombate(idHabilidade: string): string {
   return idHabilidade.slice(PREFIXO_PODER_COMBATE.length).split(":")[0] ?? idHabilidade;
 }
 
-/** Quantas vagas de poder o NEX atual libera (0 a 6). */
+/**
+ * NEX que abrem vaga de poder: os marcos da Tabela 1.3 (15/30/45/60/75/90) mais
+ * a **Versatilidade** em 50%, que troca uma trilha por um poder de combatente.
+ */
+const MARCOS_VAGA_PODER: readonly number[] = [...MARCOS_PODER_COMBATE, NEX_VERSATILIDADE].sort(
+  (a, b) => a - b
+);
+
+/** Quantas vagas de poder o NEX atual libera (0 a 7, com a Versatilidade). */
 export function vagasDePoderCombate(nex: number): number {
-  return MARCOS_PODER_COMBATE.filter((marco) => nex >= marco).length;
+  return MARCOS_VAGA_PODER.filter((marco) => nex >= marco).length;
+}
+
+/** `true` quando a vaga extra vem da Versatilidade (NEX 50%). */
+export function vagaDaVersatilidade(nex: number): boolean {
+  return concedeVersatilidade(nex);
 }
 
 /** Próximo NEX em que uma vaga nova é liberada (`null` quando já são todas). */
 export function proximaVagaDePoderCombate(nex: number): number | null {
-  return MARCOS_PODER_COMBATE.find((marco) => nex < marco) ?? null;
+  return MARCOS_VAGA_PODER.find((marco) => nex < marco) ?? null;
 }
 
 /** Poderes já liberados pelo NEX, na ordem do catálogo. */

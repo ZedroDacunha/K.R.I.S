@@ -70,6 +70,7 @@ import {
   poderesLiberadosPorNex,
   removerPoderDaFicha,
   resumoVagasDePoder,
+  vagaDaVersatilidade,
 } from "@/lib/regras/poderesCombate";
 import type { PoderNaFicha } from "@/lib/regras/poderesCombate";
 import {
@@ -504,6 +505,11 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
               <Badge variante={vagasPoder.usadas >= vagasPoder.total ? "destaque" : "neutro"}>
                 {vagasPoder.usadas}/{vagasPoder.total} escolhidos
               </Badge>
+              {vagaDaVersatilidade(ficha.progressao.nex) ? (
+                <Badge title="Em NEX 50% a Versatilidade troca a trilha por um poder de combatente a mais.">
+                  +1 Versatilidade
+                </Badge>
+              ) : null}
             </div>
 
             {vagasPoder.total === 0 ? (

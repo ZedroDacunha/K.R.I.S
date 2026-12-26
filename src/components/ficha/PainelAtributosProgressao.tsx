@@ -37,6 +37,10 @@ import type { ChaveClasse } from "@/lib/dados/classes";
 import { PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/nex";
 import { resolverEdicao } from "@/lib/edicoes/registro";
 import { calcularPenalidadeTranscender } from "@/lib/regras/transcender";
+import {
+  DESCRICOES_CONCESSOES,
+  resumoConcessoesNex,
+} from "@/lib/regras/concessoesNex";
 import { bonusGrauTreinamento, calcularResultadoTeste, grauLiberadoParaNex, grauPermitidoParaNex } from "@/lib/regras/teste";
 import type { ResumoDerivados } from "@/lib/regras/motor";
 import { useRolagemStore } from "@/store/rolagemStore";
@@ -92,6 +96,9 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
 
   const [aberto, setAberto] = useState(true);
   const [erroRolagem, setErroRolagem] = useState<string | null>(null);
+
+  /** O que o NEX já concedeu (aumentos, graus, Versatilidade) e o que está em uso. */
+  const concessoes = resumoConcessoesNex(ficha);
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
 
@@ -294,6 +301,58 @@ export function PainelAtributosProgressao({ ficha, onAtualizar, regrasOpcionais,
               className="min-w-0"
             />
           </div>
+
+          {/* Concessões do NEX: contagem + avisos, nada aplicado sozinho */}
+          <section
+            className="space-y-2 rounded-xl border border-border/70 bg-background/50 p-3"
+            aria-label="Concessões do NEX"
+          >
+            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Concessões do NEX
+            </h3>
+            <ul className="flex flex-wrap gap-1.5">
+              <li className="min-w-0">
+                <Badge
+                  variante={concessoes.aumentos.excedente > 0 ? "alerta" : "neutro"}
+                  title={DESCRICOES_CONCESSOES.aumentoAtributo}
+                >
+                  Aumentos de atributo {concessoes.aumentos.aplicados}/{concessoes.aumentos.concedidos}
+                </Badge>
+              </li>
+              <li className="min-w-0">
+                <Badge
+                  variante={concessoes.graus.excedente > 0 ? "alerta" : "neutro"}
+                  title={DESCRICOES_CONCESSOES.grauTreinamento}
+                >
+                  Graus de treinamento {concessoes.graus.usados}/{concessoes.graus.vagas}
+                </Badge>
+              </li>
+              <li className="min-w-0">
+                <Badge
+                  variante={concessoes.versatilidade ? "sucesso" : "neutro"}
+                  title={DESCRICOES_CONCESSOES.versatilidade}
+                >
+                  Versatilidade {concessoes.versatilidade ? "liberada" : `no NEX 50%`}
+                </Badge>
+              </li>
+            </ul>
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              {concessoes.graus.concedidos === 0
+                ? `${concessoes.graus.porMarco} perícias sobem de grau a partir do NEX 35%.`
+                : `${concessoes.graus.porMarco} perícias por marco (2 + Int), ${concessoes.graus.concedidos} ${
+                    concessoes.graus.concedidos === 1 ? "marco alcançado" : "marcos alcançados"
+                  }.`}
+            </p>
+            {concessoes.avisos.length > 0 ? (
+              <ul className="space-y-1" role="alert">
+                {concessoes.avisos.map((aviso) => (
+                  <li key={aviso} className="text-[11px] leading-snug text-estado-sobrecarga">
+                    {aviso}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
 
           <section className="space-y-3 rounded-xl border border-border/70 bg-background/50 p-3" aria-label="Defesa e valores derivados do motor">
             <div className="flex items-center gap-3">

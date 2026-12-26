@@ -14,6 +14,7 @@ import {
   removerPoderCombate,
   removerPoderDaFicha,
   resumoVagasDePoder,
+  vagaDaVersatilidade,
   vagasDePoderCombate,
 } from "@/lib/regras/poderesCombate";
 import { criarExemploFichaPadrao } from "@/schemas/ficha";
@@ -47,16 +48,20 @@ function semTreinoNasPericias(ficha: Ficha, chaves: readonly string[]): Ficha {
 }
 
 describe("poderes de combatente — vagas por NEX", () => {
-  it("libera uma vaga em NEX 15% e outra a cada 15% depois", () => {
+  it("libera uma vaga em NEX 15% e outra a cada 15% depois, mais a da Versatilidade", () => {
     expect(vagasDePoderCombate(5)).toBe(0);
     expect(vagasDePoderCombate(14)).toBe(0);
     expect(vagasDePoderCombate(15)).toBe(1);
     expect(vagasDePoderCombate(30)).toBe(2);
     expect(vagasDePoderCombate(45)).toBe(3);
-    expect(vagasDePoderCombate(60)).toBe(4);
-    expect(vagasDePoderCombate(75)).toBe(5);
-    expect(vagasDePoderCombate(90)).toBe(6);
-    expect(vagasDePoderCombate(99)).toBe(6);
+    // NEX 50% não é marco de poder, mas a Versatilidade abre uma vaga.
+    expect(vagasDePoderCombate(50)).toBe(4);
+    expect(vagasDePoderCombate(60)).toBe(5);
+    expect(vagasDePoderCombate(75)).toBe(6);
+    expect(vagasDePoderCombate(90)).toBe(7);
+    expect(vagasDePoderCombate(99)).toBe(7);
+    expect(vagaDaVersatilidade(49)).toBe(false);
+    expect(vagaDaVersatilidade(50)).toBe(true);
   });
 
   it("aponta o próximo NEX que abre vaga", () => {
