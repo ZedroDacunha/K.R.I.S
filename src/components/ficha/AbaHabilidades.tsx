@@ -55,6 +55,7 @@ import {
   ehPoderEspecialista,
   poderesEspecialistaEscolhidos,
   resumoVagasDePoderEspecialista,
+  vagaDaVersatilidadeEspecialista,
   PREFIXO_PODER_ESPECIALISTA,
 } from "@/lib/regras/poderesEspecialista";
 import { itemCatalogoPorId } from "@/lib/regras/catalogoHabilidades";
@@ -392,10 +393,16 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                     ? "destaque"
                     : "neutro"
                 }
-                title="Vagas de poder de especialista liberadas pelo NEX (15%, 30%, 45%, 60%, 75% e 90%)."
+                title="Vagas de poder de especialista liberadas pelo NEX (15%, 30%, 45%, 60%, 75% e 90%, mais a Versatilidade em 50%)."
               >
                 Poderes de especialista {vagasPoderEspecialista.usadas}/
                 {vagasPoderEspecialista.total}
+              </Badge>
+            ) : null}
+            {vagaDaVersatilidadeEspecialista(ficha.progressao.nex) &&
+            ficha.classe === "especialista" ? (
+              <Badge title="Em NEX 50% a Versatilidade troca a trilha por um poder de especialista a mais.">
+                +1 Versatilidade
               </Badge>
             ) : null}
             <Badge variante="neutro">PE atual: {ficha.vitais.pe.atual}</Badge>

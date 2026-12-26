@@ -206,6 +206,17 @@ describe("Especialista (Tabela 1.4)", () => {
     expect(habilidadesDaClasse("especialista").map((item) => item.chave)).toEqual([
       "ecletico",
       "perito",
+      "engenhosidade",
+    ]);
+
+    // Engenhosidade: 2 PE adicionais no NEX 40% (veterano) e 4 PE no 75% (expert).
+    expect(definicaoPorChave("engenhosidade")?.nexMinimo).toBe(40);
+    expect(degrausAte(definicaoPorChave("engenhosidade")!, 40)).toEqual([
+      { nex: 40, custoPe: 2, bonus: "veterano" },
+    ]);
+    expect(degrausAte(definicaoPorChave("engenhosidade")!, 75)).toEqual([
+      { nex: 40, custoPe: 2, bonus: "veterano" },
+      { nex: 75, custoPe: 4, bonus: "expert" },
     ]);
 
     expect(ECLETICO.grupo).toBe("especialista");

@@ -69,7 +69,8 @@ describe("catálogo central de habilidades", () => {
 
     const contagem = contarPorClasse();
     expect(contagem.combatente).toBe(PODERES_COMBATE.length + 1);
-    expect(contagem.especialista).toBe(PODERES_ESPECIALISTA.length + 2);
+    // Eclético, Perito, Engenhosidade + os 15 poderes de especialista.
+    expect(contagem.especialista).toBe(PODERES_ESPECIALISTA.length + 3);
     expect(contagem.ocultista).toBe(1);
     expect(itensDaClasse("combatente").every((item) => item.classes.includes("combatente"))).toBe(
       true

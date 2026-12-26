@@ -18,6 +18,7 @@ import {
   proximaVagaDePoderEspecialista,
   removerPoderEspecialistaDaFicha,
   resumoVagasDePoderEspecialista,
+  vagaDaVersatilidadeEspecialista,
   vagasDePoderEspecialista,
 } from "@/lib/regras/poderesEspecialista";
 import { poderesEscolhidos, resumoVagasDePoder } from "@/lib/regras/poderesCombate";
@@ -60,24 +61,28 @@ function semTreinoNasPericias(ficha: Ficha, chaves: readonly string[]): Ficha {
 }
 
 describe("poderes de especialista — vagas por NEX", () => {
-  it("libera uma vaga em NEX 15% e outra a cada 15% até 90%, sem Versatilidade", () => {
+  it("libera uma vaga em NEX 15% e outra a cada 15%, mais a da Versatilidade em 50%", () => {
     expect(MARCOS_PODER_ESPECIALISTA).toEqual([15, 30, 45, 60, 75, 90]);
     expect(vagasDePoderEspecialista(5)).toBe(0);
     expect(vagasDePoderEspecialista(14)).toBe(0);
     expect(vagasDePoderEspecialista(15)).toBe(1);
     expect(vagasDePoderEspecialista(30)).toBe(2);
     expect(vagasDePoderEspecialista(45)).toBe(3);
-    // 50% é marco de atributo/versatilidade, não de poder de especialista.
-    expect(vagasDePoderEspecialista(50)).toBe(3);
-    expect(vagasDePoderEspecialista(60)).toBe(4);
-    expect(vagasDePoderEspecialista(75)).toBe(5);
-    expect(vagasDePoderEspecialista(90)).toBe(6);
-    expect(vagasDePoderEspecialista(99)).toBe(6);
+    // NEX 50% não é marco de poder, mas a Versatilidade abre uma vaga.
+    expect(vagasDePoderEspecialista(50)).toBe(4);
+    expect(vagasDePoderEspecialista(60)).toBe(5);
+    expect(vagasDePoderEspecialista(75)).toBe(6);
+    expect(vagasDePoderEspecialista(90)).toBe(7);
+    expect(vagasDePoderEspecialista(99)).toBe(7);
+    expect(vagaDaVersatilidadeEspecialista(49)).toBe(false);
+    expect(vagaDaVersatilidadeEspecialista(50)).toBe(true);
   });
 
-  it("aponta o próximo NEX que abre vaga", () => {
+  it("aponta o próximo NEX que abre vaga, incluindo a da Versatilidade", () => {
     expect(proximaVagaDePoderEspecialista(10)).toBe(15);
     expect(proximaVagaDePoderEspecialista(35)).toBe(45);
+    expect(proximaVagaDePoderEspecialista(46)).toBe(50);
+    expect(proximaVagaDePoderEspecialista(55)).toBe(60);
     expect(proximaVagaDePoderEspecialista(90)).toBeNull();
   });
 
@@ -242,6 +247,19 @@ describe("poderes de especialista — escolha na ficha", () => {
     expect(resumoVagasDePoderEspecialista(segunda.ficha)).toEqual({ usadas: 2, total: 2 });
 
     expect(adicionarPoderEspecialista(segunda.ficha, transcender).erro).toContain("2 vagas");
+
+    // Em NEX 50% a sétima vaga (Versatilidade) já está disponível.
+    const em50 = adicionarPoderEspecialista(comNex(50), transcender);
+    expect(em50.erro).toBeNull();
+    const comTres = adicionarPoderEspecialista(
+      adicionarPoderEspecialista(
+        adicionarPoderEspecialista(adicionarPoderEspecialista(comNex(50), transcender).ficha, transcender).ficha,
+        transcender
+      ).ficha,
+      transcender
+    );
+    expect(comTres.erro).toBeNull();
+    expect(resumoVagasDePoderEspecialista(comTres.ficha)).toEqual({ usadas: 4, total: 4 });
   });
 
   it("remove só a ocorrência escolhida e devolve a vaga", () => {

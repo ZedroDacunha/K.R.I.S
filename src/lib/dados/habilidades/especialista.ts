@@ -4,9 +4,10 @@
  * Fonte: material de referência do autor (Tabela 1.4 e descrição das
  * habilidades), usado aqui em modo pessoal — ver `AGENTS.md` §4.2/§4.3.
  *
- * Só `Eclético` e `Perito` têm texto próprio; os demais marcos da tabela
- * (habilidade de trilha, poder de especialista, engenhosidade…) são escolhas ou
- * progressões automáticas e ficam apenas como referência em `MARCOS_ESPECIALISTA`.
+ * `Eclético`, `Perito` e `Engenhosidade` têm texto próprio; os demais marcos da
+ * tabela (habilidade de trilha, poder de especialista, aumento de atributo…)
+ * são escolhas ou progressões automáticas e ficam apenas como referência em
+ * `MARCOS_ESPECIALISTA`.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
@@ -41,6 +42,22 @@ export const HABILIDADES_ESPECIALISTA: readonly DefinicaoHabilidade[] = [
       { nex: 85, custoPe: 5, bonus: "+1d12" },
     ],
   },
+  {
+    chave: "engenhosidade",
+    grupo: "especialista",
+    nome: "Engenhosidade",
+    descricao:
+      "Em NEX 40%, quando usa sua habilidade Eclético, você pode gastar 2 PE adicionais para receber os benefícios de ser veterano na perícia. Em NEX 75%, pode gastar 4 PE adicionais para receber os benefícios de ser expert na perícia.",
+    // `custoPe` aqui é o **adicional** sobre os 2 PE do Eclético, e não um gasto
+    // isolado: os degraus guardam exatamente o que a tabela 1.4 traz.
+    custoPe: 2,
+    nexMinimo: 40,
+    referenciaPagina: "Tabela 1.4",
+    degraus: [
+      { nex: 40, custoPe: 2, bonus: "veterano" },
+      { nex: 75, custoPe: 4, bonus: "expert" },
+    ],
+  },
 ];
 
 /**
@@ -58,7 +75,7 @@ export const MARCOS_ESPECIALISTA: readonly MarcoDeClasse[] = [
   { nex: 25, nome: "Perito", detalhe: "3 PE, +1d8", chave: "perito" },
   { nex: 30, nome: "Poder de especialista" },
   { nex: 35, nome: "Grau de treinamento" },
-  { nex: 40, nome: "Engenhosidade", detalhe: "veterano" },
+  { nex: 40, nome: "Engenhosidade", detalhe: "2 PE, veterano", chave: "engenhosidade" },
   { nex: 40, nome: "Habilidade de trilha" },
   { nex: 45, nome: "Poder de especialista" },
   { nex: 50, nome: "Aumento de atributo" },
@@ -67,7 +84,7 @@ export const MARCOS_ESPECIALISTA: readonly MarcoDeClasse[] = [
   { nex: 60, nome: "Poder de especialista" },
   { nex: 65, nome: "Habilidade de trilha" },
   { nex: 70, nome: "Grau de treinamento" },
-  { nex: 75, nome: "Engenhosidade", detalhe: "expert" },
+  { nex: 75, nome: "Engenhosidade", detalhe: "4 PE, expert", chave: "engenhosidade" },
   { nex: 75, nome: "Poder de especialista" },
   { nex: 80, nome: "Aumento de atributo" },
   { nex: 85, nome: "Perito", detalhe: "5 PE, +1d12", chave: "perito" },

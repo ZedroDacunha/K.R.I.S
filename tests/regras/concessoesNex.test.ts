@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  descricoesConcessoes,
+  baseGrauDeTreinamento,
   aumentosDeAtributoAplicados,
   aumentosDeAtributoConcedidos,
   concedeVersatilidade,
@@ -71,10 +73,32 @@ describe("graus de treinamento", () => {
     expect(proximoGrauDeTreinamento(70)).toBeNull();
   });
 
-  it("cada rodada alcança 2 + Intelecto perícias", () => {
+  it("cada rodada alcança 2 + Intelecto perícias no Combatente", () => {
     expect(periciasPorGrauDeTreinamento(0)).toBe(2);
     expect(periciasPorGrauDeTreinamento(2)).toBe(4);
     expect(periciasPorGrauDeTreinamento(5)).toBe(7);
+    expect(periciasPorGrauDeTreinamento(2, "combatente")).toBe(4);
+    expect(periciasPorGrauDeTreinamento(2, "ocultista")).toBe(4);
+  });
+
+  it("o Especialista treina 5 + Intelecto perícias por rodada (Tabela 1.4)", () => {
+    expect(baseGrauDeTreinamento("especialista")).toBe(5);
+    expect(baseGrauDeTreinamento("combatente")).toBe(2);
+    expect(periciasPorGrauDeTreinamento(0, "especialista")).toBe(5);
+    expect(periciasPorGrauDeTreinamento(2, "especialista")).toBe(7);
+    expect(periciasPorGrauDeTreinamento(5, "especialista")).toBe(10);
+
+    // Na ficha: mesmo NEX e mesmo Int, orçamento maior no Especialista.
+    const especialista = { ...comNex(35), classe: "especialista" as const };
+    expect(resumoConcessoesNex(especialista).graus).toEqual({
+      concedidos: 1,
+      base: 5,
+      porMarco: 7,
+      vagas: 7,
+      usados: 0,
+      excedente: 0,
+    });
+    expect(resumoConcessoesNex(especialista).avisos).toEqual([]);
   });
 
   it("veterano custa 1 rodada e expert custa 2", () => {
@@ -92,11 +116,27 @@ describe("versatilidade", () => {
   });
 });
 
+describe("textos literais das concessões", () => {
+  it("muda a base do grau e o nome do poder na Versatilidade por classe", () => {
+    expect(descricoesConcessoes("combatente").grauTreinamento).toContain("igual a 2 + Int");
+    expect(descricoesConcessoes("combatente").versatilidade).toContain("poder de combatente");
+    expect(descricoesConcessoes("especialista").grauTreinamento).toContain("igual a 5 + Int");
+    expect(descricoesConcessoes("especialista").versatilidade).toContain("poder de especialista");
+    // O aumento de atributo é o mesmo texto nas três classes.
+    expect(descricoesConcessoes("especialista").aumentoAtributo).toBe(
+      descricoesConcessoes("combatente").aumentoAtributo
+    );
+    expect(descricoesConcessoes("combatente").aumentoAtributo).toContain(
+      "NEX 20%, e novamente em NEX 50%, 80% e 95%"
+    );
+  });
+});
+
 describe("resumo das concessões", () => {
   it("mantém a ficha de exemplo dentro do permitido", () => {
     const resumo = resumoConcessoesNex(criarExemploFichaPadrao());
     expect(resumo.aumentos).toEqual({ concedidos: 1, aplicados: 0, excedente: 0 });
-    expect(resumo.graus).toEqual({ concedidos: 1, porMarco: 4, vagas: 4, usados: 0, excedente: 0 });
+    expect(resumo.graus).toEqual({ concedidos: 1, base: 2, porMarco: 4, vagas: 4, usados: 0, excedente: 0 });
     expect(resumo.versatilidade).toBe(false);
     expect(resumo.avisos).toEqual([]);
   });
@@ -144,7 +184,7 @@ describe("resumo das concessões", () => {
         vontade: "veterano",
       })
     );
-    expect(resumo.graus).toEqual({ concedidos: 2, porMarco: 4, vagas: 8, usados: 5, excedente: 0 });
+    expect(resumo.graus).toEqual({ concedidos: 2, base: 2, porMarco: 4, vagas: 8, usados: 5, excedente: 0 });
     expect(resumo.versatilidade).toBe(true);
     expect(resumo.avisos).toEqual([]);
   });

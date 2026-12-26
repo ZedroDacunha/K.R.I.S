@@ -373,6 +373,18 @@ export const CATALOGO_HABILIDADES: readonly HabilidadeCatalogo[] = [
       "Escolhe duas perícias treinadas e gasta PE para somar um dado de bônus no teste; o dado cresce com o NEX.",
     referencia: "Tabela 1.4",
   },
+  {
+    id: "classe:engenhosidade",
+    arteId: "engenhosidade",
+    nome: "Engenhosidade",
+    classes: ["especialista"],
+    tipo: "base",
+    custoPe: 2,
+    nexMinimo: 40,
+    resumo:
+      "Com Eclético, gasta 2 PE adicionais para contar como veterano na perícia (NEX 40%) e 4 PE para contar como expert (NEX 75%).",
+    referencia: "Tabela 1.4",
+  },
   ...ITENS_PODERES_ESPECIALISTA,
 
   // ----------------------------------------------------------------- Ocultista
