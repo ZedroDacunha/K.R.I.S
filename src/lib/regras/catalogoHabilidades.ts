@@ -20,6 +20,10 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 
+import { PODERES_ESPECIALISTA } from "@/lib/dados/habilidades/poderesEspecialista";
+import type { PoderEspecialista } from "@/lib/dados/habilidades/poderesEspecialista";
+import { PREFIXO_PODER_ESPECIALISTA } from "@/lib/regras/poderesEspecialista";
+
 /** Classes cujas habilidades aparecem nas abas do catálogo. */
 export type ClasseIdHabilidade = "combatente" | "especialista" | "ocultista";
 
@@ -72,6 +76,32 @@ export const ROTULOS_TIPO_HABILIDADE: Readonly<Record<TipoCatalogoHabilidade, st
   poder: "Poder",
   trilha: "Trilha",
 };
+
+/**
+ * Poderes de especialista no formato do catálogo.
+ *
+ * Gerados a partir de `PODERES_ESPECIALISTA` (fonte única do texto e dos
+ * pré-requisitos), um a um, para não haver duas listas para manter em sincronia.
+ * O id usa o prefixo `poder_esp:` — o mesmo da ficha — para não colidir com
+ * `poder:artista_marcial`, `poder:transcender` etc. do Combatente.
+ */
+const ITENS_PODERES_ESPECIALISTA: readonly HabilidadeCatalogo[] = PODERES_ESPECIALISTA.map(
+  (poder: PoderEspecialista): HabilidadeCatalogo => ({
+    id: `${PREFIXO_PODER_ESPECIALISTA}${poder.chave}`,
+    arteId: poder.chave,
+    nome: poder.nome,
+    classes: ["especialista"],
+    tipo: "poder",
+    custoPe: poder.custoPe ?? undefined,
+    nexMinimo: poder.nexMinimo,
+    preRequisito: poder.requisitosTexto
+      ? poder.requisitosTexto.replace(/^Pré-requisitos?:\s*/i, "")
+      : undefined,
+    permiteRepetir: poder.repetivel === true ? true : undefined,
+    resumo: poder.resumo,
+    referencia: poder.referenciaPagina ?? "Tabela 1.4",
+  })
+);
 
 /**
  * Catálogo inteiro, na ordem das classes.
@@ -343,6 +373,7 @@ export const CATALOGO_HABILIDADES: readonly HabilidadeCatalogo[] = [
       "Escolhe duas perícias treinadas e gasta PE para somar um dado de bônus no teste; o dado cresce com o NEX.",
     referencia: "Tabela 1.4",
   },
+  ...ITENS_PODERES_ESPECIALISTA,
 
   // ----------------------------------------------------------------- Ocultista
   {

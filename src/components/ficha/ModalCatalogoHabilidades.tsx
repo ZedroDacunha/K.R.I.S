@@ -201,6 +201,12 @@ export function ModalCatalogoHabilidades({
               Poderes ocupam vagas de NEX — a aba mostra quantas você ainda tem livres.
             </p>
           ) : null}
+          {ficha.classe === "especialista" ? (
+            <p className="text-[11px] text-muted-foreground">
+              Poderes de especialista ocupam as vagas de NEX 15% a 90% — a aba mostra quantas você
+              ainda tem livres.
+            </p>
+          ) : null}
 
           {erro ? (
             <AvisoEstado variante="alerta" titulo="Não foi possível adicionar">
