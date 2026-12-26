@@ -1,10 +1,10 @@
-import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
+import { LogoKris } from "@/components/layout/LogoKris";
 import Link from "next/link";
 
 export default function PaginaNaoEncontrada() {
   return (
     <section className="mx-auto flex min-h-[70vh] w-full max-w-2xl flex-col items-center justify-center px-4 py-16 text-center anim-entrada">
-      <EmblemaElemento elemento="medo" className="mb-5 h-12 w-12 text-accent/70" /><p className="font-[var(--font-mono)] text-4xl font-bold tracking-[0.2em] text-accent">404</p>
+      <LogoKris className="mb-5 h-12 w-12" /><p className="font-[var(--font-mono)] text-4xl font-bold tracking-[0.2em] text-accent">404</p>
       <h1 className="mt-3 text-3xl font-bold text-foreground">Esta página não foi encontrada</h1>
       <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
         O endereço pode estar incorreto ou o conteúdo pode não estar mais disponível.
