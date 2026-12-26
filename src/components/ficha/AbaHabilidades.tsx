@@ -29,7 +29,7 @@ import { ImagemDaHabilidade } from "@/components/ficha/ImagemDaHabilidade";
 import { ModalCatalogoHabilidades } from "@/components/ficha/ModalCatalogoHabilidades";
 import { TextoComDados } from "@/components/ficha/TextoComDados";
 import { resolverArteHabilidade } from "@/components/ficha/artesHabilidade";
-import { AvisoEstado, Badge, Botao, CampoTexto, Cartao } from "@/components/ui/controles";
+import { AvisoEstado, Badge, Botao, CampoTexto, Cartao, cn } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { degrausAte, definicaoPorChave, marcosDaClasse } from "@/lib/dados/habilidades";
 import { poderCombatePorChave } from "@/lib/dados/habilidades/poderesCombate";
@@ -436,7 +436,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
             Nenhuma habilidade corresponde à busca.
           </p>
         ) : (
-          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <ul className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
             {habilidades.map((habilidade) => {
               const rolagem = ehHabilidadeDeOrigem(habilidade.id)
                 ? rolagemAuxiliarOrigem(habilidade.id.slice(PREFIXO_HABILIDADE_ORIGEM.length))
@@ -448,6 +448,9 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
               const degraus = definicao ? degrausAte(definicao, ficha.progressao.nex) : [];
               const temDescricao = habilidade.descricao.trim().length > 0;
               const descricaoAberta = descricoesAbertas[habilidade.id] ?? false;
+              // Recolhido (com descrição para abrir) o nome fica em 2 linhas;
+              // aberto — ou sem descrição — aparece inteiro.
+              const tituloCompleto = descricaoAberta || !temDescricao;
               const idRegiaoDescricao = `${idBase}-descricao-${habilidade.id}`;
               const custoMinimo =
                 degraus.length > 0 ? Math.min(...degraus.map((item) => item.custoPe)) : null;
@@ -458,7 +461,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
               return (
                 <li
                   key={habilidade.id}
-                  className="overflow-hidden rounded-xl border border-border bg-background"
+                  className="min-w-0 overflow-hidden rounded-xl border border-border bg-background"
                 >
                   {arte ? (
                     <ImagemDaHabilidade
@@ -466,18 +469,16 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                       alt={arte.alt ?? `Imagem da habilidade ${habilidade.nome}`}
                     />
                   ) : null}
-                  <div className="space-y-2 p-3">
-                    {/* Linha 1: ícone + título (flex-1) + ações (shrink-0) */}
-                    <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-col gap-2 p-3">
+                    {/* Linha 1: barra de controles — ícone à esquerda, ações à direita */}
+                    <div className="flex items-center justify-between gap-2">
                       <Sparkles aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
-                      <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-                        {habilidade.nome}
-                      </h3>
-                      <div className="flex shrink-0 gap-1">
+                      <div className="flex shrink-0 items-center gap-0.5">
                         {temDescricao ? (
                           <Botao
                             variante="fantasma"
                             tamanho="sm"
+                            className="h-9 w-9 px-0"
                             onClick={() => alternarDescricao(habilidade.id)}
                             aria-expanded={descricaoAberta}
                             aria-controls={idRegiaoDescricao}
@@ -499,6 +500,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                         <Botao
                           variante="fantasma"
                           tamanho="sm"
+                          className="h-9 w-9 px-0"
                           onClick={() => abrirEdicao(habilidade)}
                           aria-label={`Editar ${habilidade.nome}`}
                         >
@@ -507,6 +509,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                         <Botao
                           variante="fantasma"
                           tamanho="sm"
+                          className="h-9 w-9 px-0"
                           onClick={() => setExcluindo(habilidade)}
                           aria-label={`Excluir ${habilidade.nome}`}
                         >
@@ -515,7 +518,22 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                       </div>
                     </div>
 
-                    {/* Linha 2: badges em 100% da largura, cada uma sem quebrar */}
+                    {/*
+                      Linha 2: título em 100% da largura do cartão. Sem `truncate`:
+                      o nome quebra em duas linhas quando recolhido (`line-clamp-2`)
+                      e aparece inteiro quando a descrição está aberta.
+                    */}
+                    <h3
+                      title={habilidade.nome}
+                      className={cn(
+                        "w-full min-w-0 break-words text-sm font-semibold leading-snug tracking-normal normal-case text-foreground sm:text-[15px]",
+                        tituloCompleto ? null : "line-clamp-2"
+                      )}
+                    >
+                      {habilidade.nome}
+                    </h3>
+
+                    {/* Linha 3: badges em 100% da largura, cada uma sem quebrar */}
                     <div className="flex w-full flex-wrap items-center gap-1.5">
                       {ehHabilidadeDeOrigem(habilidade.id) ? (
                         <Badge variante="neutro" title="Habilidade concedida pela Origem">
@@ -554,27 +572,6 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                       ) : null}
                     </div>
 
-                    {temDescricao ? (
-                      <div id={idRegiaoDescricao} hidden={!descricaoAberta}>
-                        <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                          <TextoComDados texto={habilidade.descricao} />
-                        </p>
-                      </div>
-                    ) : null}
-
-                    {rolagem ? (
-                      <Botao
-                        variante="contorno"
-                        tamanho="sm"
-                        larguraTotal
-                        onClick={() => rolarAuxiliar(habilidade)}
-                        title="Rola os dados auxiliares deste poder"
-                      >
-                        <Dices aria-hidden="true" className="h-3.5 w-3.5" />
-                        {`Rolar ${rolagem.formula}`}
-                      </Botao>
-                    ) : null}
-
                     {degraus.length > 1 ? (
                       <div className="grid grid-cols-2 gap-1.5">
                         {degraus.map((degrau) => (
@@ -598,6 +595,28 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                         larguraTotal
                       />
                     ) : null}
+
+                    {temDescricao ? (
+                      <div id={idRegiaoDescricao} hidden={!descricaoAberta}>
+                        <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
+                          <TextoComDados texto={habilidade.descricao} />
+                        </p>
+                      </div>
+                    ) : null}
+
+                    {rolagem ? (
+                      <Botao
+                        variante="contorno"
+                        tamanho="sm"
+                        larguraTotal
+                        onClick={() => rolarAuxiliar(habilidade)}
+                        title="Rola os dados auxiliares deste poder"
+                      >
+                        <Dices aria-hidden="true" className="h-3.5 w-3.5" />
+                        {`Rolar ${rolagem.formula}`}
+                      </Botao>
+                    ) : null}
+
                   </div>
                 </li>
               );

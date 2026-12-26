@@ -541,25 +541,62 @@ describe("aba de habilidades — catálogo na interface", () => {
     expect(html).not.toContain("+20 · 5 PE");
   });
 
-  it("deixa o título em linha própria e as badges em uma linha inteira abaixo", () => {
+  it("separa a barra de ações do título e dá largura total ao nome", () => {
     const ficha = fichaCom({ classe: "combatente", nex: 35 });
     ficha.habilidades = [criarHabilidadeDaClasse(ATAQUE_ESPECIAL)];
 
     const html = montar(ficha);
 
-    // Título com `flex-1` e `truncate`: ocupa o espaço livre, sem coluna estreita.
-    expect(html).toMatch(/<h3 class="min-w-0 flex-1 truncate[^"]*">Ataque Especial<\/h3>/);
+    // Linha 1: barra de controles (ícone à esquerda, ações à direita).
+    expect(html).toContain('class="flex items-center justify-between gap-2"');
+    expect(html).toContain('class="flex shrink-0 items-center gap-0.5"');
 
-    // A fileira de ações segue `shrink-0`, ao lado do título.
-    expect(html).toContain('class="flex shrink-0 gap-1"');
+    // Linha 2: título em 100% da largura, sem `truncate` e sem `nowrap`.
+    expect(html).toMatch(/<h3 title="Ataque Especial" class="w-full min-w-0 break-words[^"]*">Ataque Especial<\/h3>/);
+    expect(html).not.toMatch(/<h3[^>]*truncate/);
+    expect(html).not.toMatch(/<h3[^>]*whitespace-nowrap/);
 
-    // Badges fora da coluna do título, em uma linha de 100% da largura.
+    // Recolhido fica em 2 linhas; a classe do clamp some quando não há corte.
+    expect(html).toContain("line-clamp-2");
+
+    // Badges em linha própria, 100% da largura do cartão.
     expect(html).toContain('class="flex w-full flex-wrap items-center gap-1.5"');
     expect(html).toMatch(/flex w-full flex-wrap items-center gap-1\.5"><span[^>]*>2–3 PE<\/span>/);
 
     // Cada pílula não quebra de linha (e usa a sans da interface).
     expect(html).toContain("whitespace-nowrap");
     expect(html).toContain("font-sans text-[11px]");
+  });
+
+  it("mostra nomes longos por inteiro, em qualquer largura de coluna", () => {
+    const ficha = fichaCom({ classe: "ocultista", nex: 55 });
+    ficha.habilidades = [
+      {
+        id: "teste-nome-longo",
+        nome: "Escolhido pelo Outro Lado",
+        descricao: "Texto curto.",
+        custo: null,
+        referenciaPagina: null,
+      },
+      {
+        id: "teste-nome-medio",
+        nome: "Saber é Poder",
+        descricao: "",
+        custo: null,
+        referenciaPagina: null,
+      },
+    ];
+
+    const html = montar(ficha);
+
+    // O HTML traz o nome completo (nada de "ESC..." / "SAB...").
+    expect(html).toContain(">Escolhido pelo Outro Lado</h3>");
+    expect(html).toContain(">Saber é Poder</h3>");
+    expect(html).not.toContain("ESC...");
+    expect(html).not.toContain("SAB...");
+
+    // Sem descrição, o nome nunca é cortado (nem o clamp entra).
+    expect(html).toMatch(/<h3 title="Saber é Poder" class="w-full min-w-0 break-words[^"]*">/);
   });
 
   it("recolhe a descrição atrás da seta do cartão", () => {

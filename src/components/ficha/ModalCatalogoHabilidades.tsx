@@ -228,8 +228,8 @@ export function ModalCatalogoHabilidades({
                 return (
                   <li key={item.id} className="flex items-start gap-3 py-3">
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-foreground">
-                        <span className="min-w-0">{item.nome}</span>
+                      <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium leading-snug text-foreground">
+                        <span className="min-w-0 break-words">{item.nome}</span>
                         {item.custoPe !== undefined ? (
                           <Badge variante="destaque">{item.custoPe} PE</Badge>
                         ) : null}
@@ -251,6 +251,7 @@ export function ModalCatalogoHabilidades({
                     <Botao
                       variante={bloqueado ? "fantasma" : "contorno"}
                       tamanho="sm"
+                      className="shrink-0"
                       disabled={bloqueado}
                       onClick={() => onAdicionar(item)}
                       aria-label={
