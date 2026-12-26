@@ -58,6 +58,7 @@ import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import {
   CATALOGO_ITENS,
   converterArmaParaItemEAtaque,
+  descricaoOficialDoItem,
   ehArmaCatalogo,
   type ItemCatalogo,
   type ItemEAtaqueConvertidos,
@@ -107,6 +108,7 @@ const ROTULO_ESTADO: Record<
 const DESCRICOES_DO_CATALOGO = new Map(
   CATALOGO_ITENS.map((item) => [item.id, normalizarTexto(item.descricao)])
 );
+
 
 /** Síntese mecânica gerada para armas (mesmo formato de `descreverArma`). */
 const SINTESE_DE_ARMA =
@@ -514,6 +516,8 @@ export function AbaInventario({
                       categoria.length > 0 ? `Cat. ${categoria}` : "Sem cat.",
                     ].join(" · ");
 
+                const descricaoOficial = descricaoOficialDoItem(item.id);
+
                 /** Ficha técnica do painel: uma linha `rótulo → valor` por dado real. */
                 const linhas: Array<{ rotulo: string; valor: ReactNode }> = [
                   { rotulo: "Tipo", valor: tipoRotulo },
@@ -568,7 +572,6 @@ export function AbaInventario({
                     });
                   }
                 }
-
                 linhas.push({
                   rotulo: "Observação",
                   valor: mostrarObservacao ? (
@@ -703,6 +706,17 @@ export function AbaInventario({
                               </Fragment>
                             ))}
                           </dl>
+
+                          {descricaoOficial ? (
+                            <div className="mt-3 border-l-2 border-accent/40 pl-2.5">
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+                                Descrição
+                              </p>
+                              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                                {descricaoOficial}
+                              </p>
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                     </div>

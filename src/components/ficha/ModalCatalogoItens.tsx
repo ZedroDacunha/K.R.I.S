@@ -461,7 +461,13 @@ export function ModalCatalogoItens({
                         {naFicha ? <Badge variante="sucesso">na ficha</Badge> : null}
                       </p>
 
-                      <p className="text-[11px] leading-snug text-muted-foreground">
+                      {item.descricaoOficial ? (
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          {item.descricaoOficial}
+                        </p>
+                      ) : null}
+
+                      <p className="text-[11px] leading-snug text-muted-foreground/80">
                         {item.descricao}
                       </p>
 

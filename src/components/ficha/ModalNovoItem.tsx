@@ -46,6 +46,7 @@ import { ATRIBUTO_FOCO_INICIAL, usarModalFixo } from "@/components/ficha/modalFi
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import {
   converterArmaParaItemEAtaque,
+  descricaoOficialDoItem,
   type ItemEAtaqueConvertidos,
 } from "@/lib/regras/catalogoItens";
 import {
@@ -344,6 +345,16 @@ export function ModalNovoItem({
   );
   const [erro, setErro] = useState<string | null>(null);
 
+  /**
+   * Descrição de leitura da arma/munição do catálogo: só aparece ao editar um
+   * item que veio da tabela 3.3, para o texto oficial ficar à vista enquanto
+   * os campos mecânicos são ajustados.
+   */
+  const descricaoOficial = useMemo(
+    () => (item ? descricaoOficialDoItem(item.id) : null),
+    [item]
+  );
+
   // Abrir/trocar de item sempre recomeça do estado certo.
   useEffect(() => {
     if (!aberto) return;
@@ -496,6 +507,13 @@ export function ModalNovoItem({
         </header>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3 sm:px-5">
+          {descricaoOficial ? (
+            <p className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              <span className="font-medium text-foreground">Descrição oficial. </span>
+              {descricaoOficial}
+            </p>
+          ) : null}
+
           <fieldset className="space-y-2">
             <legend className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               Tipo de item
