@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { BotaoConta } from "@/components/layout/BotaoConta";
-import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
+import { LogoKris } from "@/components/layout/LogoKris";
 import { SeletorTema } from "@/components/tema/SeletorTema";
 import { cn } from "@/components/ui/controles";
 import { useTemaStore } from "@/store/temaStore";
@@ -36,7 +36,7 @@ export function ShellApp({ children }: PropsShellApp) {
       <header className="print:hidden fixed inset-x-0 top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-sm">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" aria-label="K.R.I.S — início" className="flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <EmblemaElemento elemento="padrao" className="h-7 w-7 text-accent" />
+            <LogoKris className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
             <span className="wordmark-tema font-[var(--font-titulo)] text-lg font-bold tracking-[.22em]"><span className="text-accent">K</span><span className="text-vital-pv">.</span><span className="text-foreground">R</span><span className="text-vital-pv">.</span><span className="text-foreground">I</span><span className="text-vital-pv">.</span><span className="text-foreground">S</span></span>
           </Link>
           <nav aria-label="Navegação principal" className="hidden h-full items-center gap-8 md:flex">

@@ -12,6 +12,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, Library, Plus, Users, Sparkles } from "lucide-react";
+import { LogoKris } from "@/components/layout/LogoKris";
 import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
 import { TEMAS_ELEMENTAIS, useTemaStore } from "@/store/temaStore";
 import { supabaseEstaConfigurado } from "@/lib/supabase/client";
@@ -53,7 +54,7 @@ export default function PaginaInicial() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-10 md:py-14">
       <header className="anim-entrada relative overflow-hidden rounded-3xl border border-border bg-card px-6 py-10 sm:px-10 md:py-14">
-        <div className="pointer-events-none absolute -right-10 -top-16 opacity-[0.07]"><EmblemaElemento elemento="padrao" className="h-80 w-80" /></div>
+        <div className="pointer-events-none absolute -right-10 -top-16"><LogoKris marcaDagua className="h-80 w-80" /></div>
         <div className="relative max-w-3xl space-y-5">
           <div className="flex items-center gap-3"><span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-[var(--font-mono)] text-[10px] tracking-widest text-accent">v1.0.0</span><span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Arquivo paranormal</span></div>
           <h1 className="font-[var(--font-titulo)] text-5xl font-bold tracking-tight sm:text-6xl">K.R.I.S<span className="text-accent">.</span></h1>
