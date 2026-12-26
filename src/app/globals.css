@@ -170,10 +170,19 @@ html[data-portrait-transparente="true"] body {
 @keyframes anim-entrada-key { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .anim-entrada { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) backwards; }
 .anim-stagger { animation: anim-entrada-key 560ms cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(var(--indice, 0) * 55ms); }
-/* Ficha/dossiê: elevação discreta e filete de ouro, sem brilho plástico. */
-.card-interativo { transition: transform 260ms cubic-bezier(.22,1,.36,1), border-color 260ms ease, box-shadow 260ms ease, background-color 260ms ease; }
-.card-interativo:hover { transform: translateY(-1px); border-color: hsl(var(--accent) / .45); box-shadow: 0 10px 26px rgb(0 0 0 / .35), inset 0 1px 0 hsl(var(--accent) / .12); }
-.card-interativo:active { transform: scale(.995); }
+/* Ficha/dossiê: elevação discreta e filete de ouro, sem brilho plástico.
+ *
+ * **Nada de `transform` aqui.** Alguns cartões (Habilidades, Perícias) abrigam
+ * modais no próprio JSX, e `transform` em um ancestral transforma o cartão no
+ * bloco de contenção de qualquer `position: fixed` dentro dele: o modal deixa
+ * de ser preso à janela e passa a ser preso ao cartão. Como o cartão só recebe
+ * o hover com o ponteiro em cima do modal (que é descendente dele), a
+ * alternância hover → modal "pula" → ponteiro fora → sem hover → modal volta
+ * entrava em laço e a janela piscava entre as duas posições.
+ * A elevação fica por conta do filete e da sombra, que não mexem no layout. */
+.card-interativo { transition: border-color 260ms ease, box-shadow 260ms ease, background-color 260ms ease; }
+.card-interativo:hover { border-color: hsl(var(--accent) / .45); box-shadow: 0 10px 26px rgb(0 0 0 / .35), inset 0 1px 0 hsl(var(--accent) / .12); }
+.card-interativo:active { border-color: hsl(var(--accent) / .6); }
 .btn-tatil { position: relative; isolation: isolate; overflow: hidden; transition: transform 180ms cubic-bezier(.22,1,.36,1), background-color 180ms ease, box-shadow 180ms ease; }
 .btn-tatil::after { content: ""; position: absolute; z-index: -1; inset: -60% auto -60% -35%; width: 22%; transform: skewX(-20deg) translateX(-180%); background: linear-gradient(90deg, transparent, rgb(184 147 74 / .16), transparent); transition: transform 620ms cubic-bezier(.22,1,.36,1); }
 .btn-tatil:hover::after { transform: skewX(-20deg) translateX(650%); }

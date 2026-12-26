@@ -278,6 +278,62 @@ export const periciasSchema = z.record(
   periciaFichaSchema
 );
 
+/**
+ * Características de uma arma (`inventario.itens[].arma`).
+ *
+ * Todas as chaves são obrigatórias **dentro** do bloco, mas o bloco inteiro é
+ * opcional no item — fichas antigas, sem arma nenhuma, continuam válidas.
+ * `subtipoDistancia` é obrigatório nas armas à distância e proibido no corpo a
+ * corpo, exatamente como a regra descreve.
+ */
+export const dadosArmaSchema = z
+  .object({
+    proficiencia: z.enum(["simples", "taticas", "pesadas"], {
+      message: "arma.proficiencia deve ser simples, taticas ou pesadas",
+    }),
+    tipoAtaque: z.enum(["corpo_a_corpo", "distancia"], {
+      message: "arma.tipoAtaque deve ser corpo_a_corpo ou distancia",
+    }),
+    subtipoDistancia: z
+      .enum(["arremesso", "disparo", "fogo"], {
+        message: "arma.subtipoDistancia deve ser arremesso, disparo ou fogo",
+      })
+      .optional(),
+    empunhadura: z.enum(["leve", "uma_mao", "duas_maos"], {
+      message: "arma.empunhadura deve ser leve, uma_mao ou duas_maos",
+    }),
+    dano: z.string().min(1, { message: "arma.dano é obrigatório (ex.: 1d8+3)" }),
+    /**
+     * Dano com as duas mãos (tabela 3.3 traz pares como `1d8/1d10`). Opcional e
+     * livre de validação de expressão para não invalidar ficha antiga.
+     */
+    danoDuasMaos: z.string().optional(),
+    margemCritico: z
+      .number()
+      .int({ message: "arma.margemCritico deve ser um número inteiro" })
+      .min(1, { message: "arma.margemCritico deve ser maior ou igual a 1" })
+      .max(20, { message: "arma.margemCritico deve ser menor ou igual a 20" }),
+    multiplicadorCritico: z
+      .number()
+      .int({ message: "arma.multiplicadorCritico deve ser um número inteiro" })
+      .min(2, { message: "arma.multiplicadorCritico deve ser maior ou igual a 2" }),
+    alcance: z.string().optional(),
+    tipoDano: z.string().optional(),
+    ataqueId: z.string().optional(),
+  })
+  .strict()
+  .refine(
+    (arma) =>
+      arma.tipoAtaque === "distancia"
+        ? arma.subtipoDistancia !== undefined
+        : arma.subtipoDistancia === undefined,
+    {
+      message:
+        "arma.subtipoDistancia é obrigatório em armas à distância e deve ficar vazio no corpo a corpo",
+      path: ["subtipoDistancia"],
+    }
+  );
+
 /** Ataque da ficha (expressões conforme RULES_SPEC §4.4). */
 export const ataqueSchema = z
   .object({
@@ -292,6 +348,23 @@ export const ataqueSchema = z
       .default(2),
     alcance: z.string(),
     observacao: z.string(),
+    /**
+     * Campos opcionais da Parte 1 de Itens & Catálogo de Armas. Fichas antigas
+     * (sem nenhum deles) continuam válidas sem migração e sem mudar
+     * `versaoSchema`.
+     */
+    itemId: z.string().optional(),
+    proficiencia: z.enum(["simples", "taticas", "pesadas"]).optional(),
+    tipoAtaque: z.enum(["corpo_a_corpo", "distancia"]).optional(),
+    subtipoDistancia: z.enum(["arremesso", "disparo", "fogo"]).optional(),
+    empunhadura: z.enum(["leve", "uma_mao", "duas_maos"]).optional(),
+    margemCritico: z
+      .number()
+      .int({ message: "ataque.margemCritico deve ser um número inteiro" })
+      .min(1, { message: "ataque.margemCritico deve ser maior ou igual a 1" })
+      .max(20, { message: "ataque.margemCritico deve ser menor ou igual a 20" })
+      .optional(),
+    tipoDano: z.string().optional(),
   })
   .strict();
 
@@ -363,6 +436,19 @@ export const itemInventarioSchema = z
       .default(1),
     categoria: z.string(),
     observacao: z.string(),
+    /**
+     * Tipo do item (Parte 1 de Itens & Catálogo). Opcional de propósito: item
+     * antigo, sem `tipoItem`, continua válido e a interface o trata como
+     * "Geral" discreto.
+     */
+    tipoItem: z
+      .enum(["arma", "municao", "comum", "paranormal", "equipamento", "geral"], {
+        message:
+          "item de inventário: tipoItem deve ser arma, municao, comum, paranormal, equipamento ou geral",
+      })
+      .optional(),
+    /** Características de arma (só quando `tipoItem === "arma"`). */
+    arma: dadosArmaSchema.optional(),
   })
   .strict();
 
@@ -455,6 +541,7 @@ export type Ataque = z.infer<typeof ataqueSchema>;
 export type Habilidade = z.infer<typeof habilidadeSchema>;
 export type Ritual = z.infer<typeof ritualSchema>;
 export type ItemInventario = z.infer<typeof itemInventarioSchema>;
+export type DadosArmaFicha = z.infer<typeof dadosArmaSchema>;
 export type Condicao = z.infer<typeof condicaoSchema>;
 
 // ---------------------------------------------------------------------------
