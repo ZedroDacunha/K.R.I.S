@@ -334,6 +334,36 @@ export const dadosArmaSchema = z
     }
   );
 
+/**
+ * Características de uma proteção (`inventario.itens[].protecao`), tabelas 3.6
+ * e 3.7.
+ *
+ * Bloco opcional: ficha antiga, sem proteção nenhuma, continua válida, e a
+ * interface trata item sem bloco como item comum.
+ */
+export const dadosProtecaoSchema = z
+  .object({
+    tipo: z.enum(["leve", "pesada", "escudo"], {
+      message: "protecao.tipo deve ser leve, pesada ou escudo",
+    }),
+    /** Defesa da tabela (5, 10 ou 2); as modificações entram na leitura. */
+    defesa: z
+      .number()
+      .int({ message: "protecao.defesa deve ser um número inteiro" })
+      .min(0, { message: "protecao.defesa deve ser maior ou igual a 0" }),
+    /** Modificações aplicadas, na ordem da tabela 3.7. */
+    modificacoes: z
+      .array(
+        z.enum(["antibombas", "blindada", "discreta", "reforcada"], {
+          message: "protecao.modificacoes aceita antibombas, blindada, discreta ou reforcada",
+        })
+      )
+      .optional(),
+    /** `true` quando está vestida e soma Defesa na ficha. */
+    equipada: z.boolean().optional(),
+  })
+  .strict();
+
 /** Ataque da ficha (expressões conforme RULES_SPEC §4.4). */
 export const ataqueSchema = z
   .object({
@@ -442,13 +472,15 @@ export const itemInventarioSchema = z
      * "Geral" discreto.
      */
     tipoItem: z
-      .enum(["arma", "municao", "comum", "paranormal", "equipamento", "geral"], {
+      .enum(["arma", "municao", "protecao", "comum", "paranormal", "equipamento", "geral"], {
         message:
-          "item de inventário: tipoItem deve ser arma, municao, comum, paranormal, equipamento ou geral",
+          "item de inventário: tipoItem deve ser arma, municao, protecao, comum, paranormal, equipamento ou geral",
       })
       .optional(),
     /** Características de arma (só quando `tipoItem === "arma"`). */
     arma: dadosArmaSchema.optional(),
+    /** Características de proteção (só quando `tipoItem === "protecao"`). */
+    protecao: dadosProtecaoSchema.optional(),
   })
   .strict();
 

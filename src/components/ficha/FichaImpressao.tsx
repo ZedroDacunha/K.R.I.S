@@ -106,6 +106,19 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
           <p><strong>DT de Rituais:</strong> {derivados.dtRitual}</p>
           <p><strong>Carga:</strong> {numero(derivados.carga.usado)} / {numero(derivados.carga.espacosMax)} ({derivados.carga.estado})</p>
         </div>
+        {derivados.protecao.equipadas.length > 0 ? (
+          <p className="mt-1">
+            <strong>Proteção equipada:</strong>{" "}
+            {derivados.protecao.equipadas
+              .map(
+                (entrada) =>
+                  `${entrada.nome} (+${entrada.derivada.defesa} Defesa${
+                    entrada.derivada.rd > 0 ? `, RD ${entrada.derivada.rd}` : ""
+                  })`
+              )
+              .join(" · ")}
+          </p>
+        ) : null}
         {transcender.length > 0 ? (
           <p className="mt-1"><strong>Níveis de Transcender registrados:</strong> {transcender.map((nivel) => `${nivel}%`).join(", ")}</p>
         ) : null}

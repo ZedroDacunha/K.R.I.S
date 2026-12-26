@@ -124,6 +124,15 @@ export function CabecalhoFicha({
   // Impacto automático da Origem pronta (vem do motor, nunca recalculado aqui).
   const origemNosVitais = vitaisCalculados.origem;
   const dicaOrigem = resumoDerivados.origem?.bonus.join(" · ");
+  // Defesa: bônus da Origem + proteções vestidas, na mesma dica.
+  const dicaDefesa = [
+    dicaOrigem,
+    ...resumoDerivados.protecao.equipadas.map(
+      (entrada) => `${entrada.nome}: +${entrada.derivada.defesa} Defesa`
+    ),
+  ]
+    .filter((linha): linha is string => Boolean(linha))
+    .join(" · ");
   const dicaVital = (valor: number | undefined): string | undefined => {
     if (!origemNosVitais || !valor) return undefined;
     return `${origemNosVitais.nome}: ${valor > 0 ? "+" : "−"}${Math.abs(valor)} no máximo`;
@@ -515,7 +524,7 @@ export function CabecalhoFicha({
         <ItemDerivado
           rotulo="Defesa"
           valor={String(resumoDerivados.defesa)}
-          title={dicaOrigem}
+          title={dicaDefesa.length > 0 ? dicaDefesa : undefined}
         />
         <ItemDerivado
           rotulo="Deslocamento"

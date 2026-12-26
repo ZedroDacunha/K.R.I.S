@@ -32,15 +32,17 @@ import { normalizarTexto } from "@/lib/utils/texto";
 export type TipoItemFicha =
   | "arma"
   | "municao"
+  | "protecao"
   | "comum"
   | "paranormal"
   | "equipamento"
   | "geral";
 
-/** Os six tipos, na ordem das abas do catálogo (Armas, Munições e o resto). */
+/** Os sete tipos, na ordem das abas do catálogo (Armas, Munições… e o resto). */
 export const TIPOS_ITEM: readonly TipoItemFicha[] = [
   "arma",
   "municao",
+  "protecao",
   "comum",
   "paranormal",
   "equipamento",
@@ -51,6 +53,7 @@ export const TIPOS_ITEM: readonly TipoItemFicha[] = [
 export const ROTULOS_TIPO_ITEM: Readonly<Record<TipoItemFicha, string>> = {
   arma: "Arma",
   municao: "Munição",
+  protecao: "Proteção",
   comum: "Item comum",
   paranormal: "Item paranormal",
   equipamento: "Equipamento",
@@ -61,6 +64,7 @@ export const ROTULOS_TIPO_ITEM: Readonly<Record<TipoItemFicha, string>> = {
 export const ROTULOS_TIPO_ITEM_PLURAL: Readonly<Record<TipoItemFicha, string>> = {
   arma: "Armas",
   municao: "Munições",
+  protecao: "Proteções",
   comum: "Itens comuns",
   paranormal: "Paranormais",
   equipamento: "Equipamentos",

@@ -39,7 +39,16 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import { Fragment, useId, useMemo, useState, type ReactNode } from "react";
-import { Backpack, ChevronDown, Pencil, Plus, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import {
+  Backpack,
+  ChevronDown,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import { ModalCatalogoItens } from "@/components/ficha/ModalCatalogoItens";
@@ -60,9 +69,16 @@ import {
   converterArmaParaItemEAtaque,
   descricaoOficialDoItem,
   ehArmaCatalogo,
+  ehProtecaoCatalogo,
   type ItemCatalogo,
   type ItemEAtaqueConvertidos,
 } from "@/lib/regras/catalogoItens";
+import {
+  alternarEquipada,
+  derivarItemProtecao,
+  resumoProtecao,
+} from "@/lib/regras/protecoes";
+import { TEXTO_PENALIDADE_PROTECAO, type ModificacaoProtecaoId } from "@/lib/dados/protecoes";
 import {
   formatarDanoArma,
   obterProficienciasBase,
@@ -109,6 +125,14 @@ const DESCRICOES_DO_CATALOGO = new Map(
   CATALOGO_ITENS.map((item) => [item.id, normalizarTexto(item.descricao)])
 );
 
+
+/** Rótulo curto de cada modificação de proteção (tabela 3.7). */
+const ROTULOS_MODIFICACAO: Readonly<Record<ModificacaoProtecaoId, string>> = {
+  antibombas: "Antibombas",
+  blindada: "Blindada",
+  discreta: "Discreta",
+  reforcada: "Reforçada",
+};
 
 /** Síntese mecânica gerada para armas (mesmo formato de `descreverArma`). */
 const SINTESE_DE_ARMA =
@@ -249,6 +273,25 @@ export function AbaInventario({
   ): string | null => {
     if (idsNaFicha.has(item.id)) return `"${item.nome}" já está na mochila.`;
 
+    if (ehProtecaoCatalogo(item)) {
+      aplicarItem({
+        item: {
+          id: item.id,
+          nome: item.nome,
+          espacos: item.espacos,
+          categoria: item.categoria,
+          observacao: item.descricao,
+          tipoItem: "protecao",
+          protecao: {
+            tipo: item.protecao.tipo,
+            defesa: item.protecao.defesa,
+          },
+        },
+        ataque: null,
+      });
+      return null;
+    }
+
     if (ehArmaCatalogo(item)) {
       aplicarItem(
         converterArmaParaItemEAtaque(
@@ -290,6 +333,20 @@ export function AbaInventario({
     setItemEmEdicao(item);
     setTipoInicial(item.tipoItem ?? "geral");
     setFormularioAberto(true);
+  };
+
+  /**
+   * Equipa/desequipa a proteção. O corpo é um slot só (vestir a pesada tira a
+   * leve) e o escudo é outro, que acumula Defesa com a proteção do corpo.
+   */
+  const alternarProtecao = (id: string) => {
+    onAtualizar((atual) => ({
+      ...atual,
+      inventario: {
+        ...atual.inventario,
+        itens: alternarEquipada(atual.inventario.itens, id),
+      },
+    }));
   };
 
   const excluir = (item: ItemInventario) => {
@@ -472,6 +529,8 @@ export function AbaInventario({
                 const painelId = `${idBase}-detalhes-${indice}`;
                 const aberto = Boolean(itensExpandidos[chave]);
                 const arma = item.arma;
+                const protecaoDerivada = derivarItemProtecao(item.protecao);
+                const equipada = item.protecao?.equipada === true;
                 const semProficiencia =
                   arma !== undefined && !proficiencias.temProficiencia(arma.proficiencia);
                 const categoria = item.categoria.trim();
@@ -498,7 +557,9 @@ export function AbaInventario({
                   : [];
 
                 /** Linha de leitura abaixo do nome: a arma, ou o resumo do item. */
-                const descricaoDoItem = arma
+                const descricaoDoItem = protecaoDerivada
+                  ? resumoProtecao(protecaoDerivada)
+                  : arma
                   ? resumoDaArma({
                       dano: arma.dano,
                       multiplicadorCritico: arma.multiplicadorCritico,
@@ -519,10 +580,18 @@ export function AbaInventario({
                 const descricaoOficial = descricaoOficialDoItem(item.id);
 
                 /** Ficha técnica do painel: uma linha `rótulo → valor` por dado real. */
+                // Na proteção, categoria e espaços vêm da derivação (as
+                // modificações mudam os dois); nos outros itens, do próprio item.
+                const categoriaDoItem = protecaoDerivada ? protecaoDerivada.categoria : categoria;
+                const espacosDoItem = protecaoDerivada ? protecaoDerivada.espacos : item.espacos;
+
                 const linhas: Array<{ rotulo: string; valor: ReactNode }> = [
                   { rotulo: "Tipo", valor: tipoRotulo },
-                  { rotulo: "Categoria", valor: categoria.length > 0 ? categoria : "—" },
-                  { rotulo: "Espaços", valor: `${formatarEspacos(item.espacos)} esp.` },
+                  {
+                    rotulo: "Categoria",
+                    valor: categoriaDoItem.length > 0 ? categoriaDoItem : "—",
+                  },
+                  { rotulo: "Espaços", valor: `${formatarEspacos(espacosDoItem)} esp.` },
                 ];
 
                 if (arma) {
@@ -572,6 +641,65 @@ export function AbaInventario({
                     });
                   }
                 }
+                if (protecaoDerivada) {
+                  linhas.push({
+                    rotulo: "Defesa",
+                    valor: (
+                      <span className="font-mono text-[13px]">+{protecaoDerivada.defesa}</span>
+                    ),
+                  });
+                  if (protecaoDerivada.rd > 0) {
+                    linhas.push({
+                      rotulo: "RD",
+                      valor: `${protecaoDerivada.rd} (${
+                        protecaoDerivada.tiposResistencia.join(", ") || "geral"
+                      })`,
+                    });
+                  }
+                  linhas.push({
+                    rotulo: "Modificações",
+                    valor:
+                      protecaoDerivada.modificacoes.length > 0 ? (
+                        <span className="flex flex-wrap gap-1">
+                          {protecaoDerivada.modificacoes.map((id) => (
+                            <span
+                              key={id}
+                              className="rounded-md border border-border/70 bg-muted/30 px-1.5 py-0.5 text-[10px] leading-tight text-muted-foreground"
+                            >
+                              {ROTULOS_MODIFICACAO[id]}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        <span className="italic text-muted-foreground">Nenhuma</span>
+                      ),
+                  });
+                  if (protecaoDerivada.bonusArea > 0) {
+                    linhas.push({
+                      rotulo: "Área",
+                      valor: `+${protecaoDerivada.bonusArea} em testes de resistência contra efeitos de área`,
+                    });
+                  }
+                  if (protecaoDerivada.bonusOcultar > 0) {
+                    linhas.push({
+                      rotulo: "Ocultar",
+                      valor: `+${protecaoDerivada.bonusOcultar} em Crime${
+                        protecaoDerivada.dispensaTreinoOcultar ? " · testa mesmo sem treino" : ""
+                      }`,
+                    });
+                  }
+                  if (protecaoDerivada.penalidadeCarga !== 0) {
+                    linhas.push({
+                      rotulo: "Carga",
+                      valor: `${protecaoDerivada.penalidadeCarga} em perícias que sofrem penalidade de carga`,
+                    });
+                  }
+                  linhas.push({
+                    rotulo: "Sem prof.",
+                    valor: TEXTO_PENALIDADE_PROTECAO,
+                  });
+                }
+
                 linhas.push({
                   rotulo: "Observação",
                   valor: mostrarObservacao ? (
@@ -612,6 +740,20 @@ export function AbaInventario({
                             <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-accent/70" />
                           </span>
                         ) : null}
+                        {protecaoDerivada ? (
+                          <span
+                            title={equipada ? "Proteção equipada" : "Proteção na mochila"}
+                            className={cn(
+                              "flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10px] font-medium",
+                              equipada
+                                ? "border-accent/50 bg-accent/15 text-accent"
+                                : "border-border bg-muted/30 text-muted-foreground"
+                            )}
+                          >
+                            <ShieldCheck aria-hidden="true" className="h-3 w-3" />
+                            {equipada ? "equipada" : "guardada"}
+                          </span>
+                        ) : null}
                         {semProficiencia ? (
                           <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-1.5 py-0.5 text-[10px] font-medium text-estado-sobrecarga">
                             <TriangleAlert aria-hidden="true" className="h-3 w-3" />
@@ -648,6 +790,21 @@ export function AbaInventario({
                             )}
                           />
                         </button>
+
+                        {protecaoDerivada && !somenteLeitura ? (
+                          <Botao
+                            variante="fantasma"
+                            tamanho="sm"
+                            onClick={() => alternarProtecao(item.id)}
+                            aria-label={
+                              equipada ? `Desequipar ${item.nome}` : `Equipar ${item.nome}`
+                            }
+                            title={equipada ? "Desequipar" : "Equipar"}
+                            className={cn("opacity-70 hover:opacity-100", equipada && "text-accent")}
+                          >
+                            <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
+                          </Botao>
+                        ) : null}
 
                         {somenteLeitura ? null : (
                           <>
