@@ -6,8 +6,9 @@
  *   escolha, sem passar de 5 por esse meio (a criação já limita a 3).
  * - **Grau de treinamento**: NEX 35% e 70% → perícias treinadas sobem um grau
  *   (treinado → veterano → expert). O número de perícias por rodada muda de
- *   classe para classe: **5 + Intelecto no Especialista** (Tabela 1.4) e
- *   2 + Intelecto nas demais (Tabela 1.3).
+ *   classe para classe, sempre a mesma base das perícias treinadas iniciais:
+ *   **2 + Intelecto no Combatente** (Tabela 1.3), **5 + Intelecto no
+ *   Especialista** (Tabela 1.4) e **3 + Intelecto no Ocultista** (Tabela 1.5).
  * - **Versatilidade**: NEX 50% → um poder de classe a mais (ou o primeiro poder
  *   de outra trilha, que este app não modela).
  *
@@ -37,14 +38,14 @@ export const LIMITE_AUMENTO_ATRIBUTO = 5;
 /**
  * Base de perícias por rodada de grau de treinamento, por classe.
  *
- * O Especialista treina muito mais perícias (Tabela 1.4: 5 + Int); Combatente
- * usa 2 + Int (Tabela 1.3). O texto do Ocultista não está no material que este
- * projeto usa, então ele fica com a mesma base do Combatente.
+ * Cada tabela de classe repete a mesma base das perícias treinadas iniciais:
+ * Combatente 2 + Int (Tabela 1.3), Especialista 5 + Int (Tabela 1.4) e
+ * Ocultista 3 + Int (Tabela 1.5).
  */
 export const BASE_GRAU_POR_CLASSE: Readonly<Record<ChaveClasse, number>> = {
   combatente: 2,
   especialista: 5,
-  ocultista: 2,
+  ocultista: 3,
 };
 
 /** Base de perícias do grau de treinamento da classe. */
@@ -62,7 +63,8 @@ export interface DescricoesConcessoes {
 /** Descritivo literal do material para cada concessão, na classe da ficha. */
 export function descricoesConcessoes(classe: ChaveClasse): DescricoesConcessoes {
   const base = baseGrauDeTreinamento(classe);
-  const poder = classe === "especialista" ? "especialista" : "combatente";
+  // Cada classe tem a sua própria lista de poderes na Versatilidade.
+  const poder = classe;
 
   return {
     aumentoAtributo:

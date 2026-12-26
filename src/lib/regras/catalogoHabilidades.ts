@@ -22,7 +22,10 @@
 
 import { PODERES_ESPECIALISTA } from "@/lib/dados/habilidades/poderesEspecialista";
 import type { PoderEspecialista } from "@/lib/dados/habilidades/poderesEspecialista";
+import { PODERES_OCULTISTA } from "@/lib/dados/habilidades/poderesOcultista";
+import type { PoderOcultista } from "@/lib/dados/habilidades/poderesOcultista";
 import { PREFIXO_PODER_ESPECIALISTA } from "@/lib/regras/poderesEspecialista";
+import { PREFIXO_PODER_OCULTISTA } from "@/lib/regras/poderesOcultista";
 
 /** Classes cujas habilidades aparecem nas abas do catálogo. */
 export type ClasseIdHabilidade = "combatente" | "especialista" | "ocultista";
@@ -100,6 +103,32 @@ const ITENS_PODERES_ESPECIALISTA: readonly HabilidadeCatalogo[] = PODERES_ESPECI
     permiteRepetir: poder.repetivel === true ? true : undefined,
     resumo: poder.resumo,
     referencia: poder.referenciaPagina ?? "Tabela 1.4",
+  })
+);
+
+/**
+ * Poderes de ocultista no formato do catálogo.
+ *
+ * Mesma receita dos de especialista: gerados de `PODERES_OCULTISTA` (fonte
+ * única do texto e dos pré-requisitos) e com o prefixo `poder_ocu:` — o mesmo
+ * da ficha, para não colidir com `poder:transcender` (Combatente) nem com
+ * `poder_esp:transcender` (Especialista).
+ */
+const ITENS_PODERES_OCULTISTA: readonly HabilidadeCatalogo[] = PODERES_OCULTISTA.map(
+  (poder: PoderOcultista): HabilidadeCatalogo => ({
+    id: `${PREFIXO_PODER_OCULTISTA}${poder.chave}`,
+    arteId: poder.chave,
+    nome: poder.nome,
+    classes: ["ocultista"],
+    tipo: "poder",
+    custoPe: poder.custoPe ?? undefined,
+    nexMinimo: poder.nexMinimo,
+    preRequisito: poder.requisitosTexto
+      ? poder.requisitosTexto.replace(/^Pré-requisitos?:\s*/i, "")
+      : undefined,
+    permiteRepetir: poder.repetivel === true ? true : undefined,
+    resumo: poder.resumo,
+    referencia: poder.referenciaPagina ?? "Tabela 1.5",
   })
 );
 
@@ -399,6 +428,41 @@ export const CATALOGO_HABILIDADES: readonly HabilidadeCatalogo[] = [
       "Habilita rituais do 1º círculo e libera círculos maiores conforme o NEX (2º em 25%, 3º em 55%, 4º em 85%).",
     referencia: "Tabela 1.5",
   },
+  {
+    id: "classe:camuflar_ocultismo",
+    arteId: "camuflar_ocultismo",
+    nome: "Camuflar Ocultismo",
+    classes: ["ocultista"],
+    tipo: "base",
+    custoPe: 2,
+    nexMinimo: 5,
+    resumo:
+      "Esconde símbolos e sigilos com uma ação livre; gasta +2 PE para lançar ritual só com concentração, sem componentes nem gestos.",
+    referencia: "Tabela 1.5",
+  },
+  {
+    id: "classe:criar_selo",
+    arteId: "criar_selo",
+    nome: "Criar Selo",
+    classes: ["ocultista"],
+    tipo: "base",
+    nexMinimo: 5,
+    resumo:
+      "Fabrica selos paranormais de rituais conhecidos: uma ação de interlúdio e PE iguais ao custo do ritual; máximo igual à Presença.",
+    referencia: "Tabela 1.5",
+  },
+  {
+    id: "classe:envolto_em_misterio",
+    arteId: "envolto_em_misterio",
+    nome: "Envolto em Mistério",
+    classes: ["ocultista"],
+    tipo: "base",
+    nexMinimo: 5,
+    resumo:
+      "+5 em Enganação e Intimidação contra pessoas não treinadas em Ocultismo; o mestre define os limites.",
+    referencia: "Tabela 1.5",
+  },
+  ...ITENS_PODERES_OCULTISTA,
 ];
 
 /** Itens de uma classe, na ordem do catálogo. */

@@ -283,6 +283,9 @@ describe("Ocultista (Tabela 1.5)", () => {
   it("traz Escolhido pelo Outro Lado sem custo de PE", () => {
     expect(habilidadesDaClasse("ocultista").map((item) => item.chave)).toEqual([
       "escolhido_pelo_outro_lado",
+      "camuflar_ocultismo",
+      "criar_selo",
+      "envolto_em_misterio",
     ]);
 
     expect(ESCOLHIDO.grupo).toBe("ocultista");
@@ -294,6 +297,21 @@ describe("Ocultista (Tabela 1.5)", () => {
     const habilidade = habilidadeSchema.parse(criarHabilidadeDaClasse(ESCOLHIDO));
     expect(habilidade.custo).toBeNull();
     expect(habilidade.arteId).toBe("escolhido_pelo_outro_lado");
+  });
+
+  it("a aba mostra as vagas de poder de ocultista e a versatilidade em NEX 50", () => {
+    const html = montar(fichaCom({ classe: "ocultista", nex: 55 }));
+
+    expect(html).toContain("Poderes de ocultista 0/4");
+    expect(html).toContain("+1 Versatilidade");
+    expect(html).toContain("Em NEX 50% a versatilidade troca a trilha por um poder de ocultista a mais.");
+    expect(html).not.toContain("Progressão da classe");
+  });
+
+  it("não mostra o contador de ocultista em ficha de outra classe", () => {
+    const html = montar(fichaCom({ classe: "especialista", nex: 55 }));
+
+    expect(html).not.toContain("Poderes de ocultista");
   });
 
   it("libera um círculo de ritual por faixa de NEX na progressão", () => {
@@ -334,6 +352,9 @@ describe("habilidades da classe na criação da ficha", () => {
     ]);
     expect(habilidadesDeClasseParaFicha("ocultista", 35).map((item) => item.id)).toEqual([
       "classe:escolhido_pelo_outro_lado",
+      "classe:camuflar_ocultismo",
+      "classe:criar_selo",
+      "classe:envolto_em_misterio",
     ]);
   });
 
@@ -372,6 +393,9 @@ describe("habilidades da classe na criação da ficha", () => {
     expect(comOcultista.map((item) => item.id)).toEqual([
       "origem:academico",
       "classe:escolhido_pelo_outro_lado",
+      "classe:camuflar_ocultismo",
+      "classe:criar_selo",
+      "classe:envolto_em_misterio",
     ]);
     expect(comOcultista.some((item) => item.id === "classe:ataque_especial")).toBe(false);
   });
@@ -428,12 +452,15 @@ describe("migração de ficha gravada antes do catálogo", () => {
     expect(migrarHabilidadesDeClasse(semAtaqueEspecial)).toBeNull();
   });
 
-  it("ficha antiga de Ocultista recebe só a habilidade dela", () => {
+  it("ficha antiga de Ocultista recebe só as habilidades dela", () => {
     const deOcultista = migrarHabilidadesDeClasse(fichaCom({ classe: "ocultista", nex: 35 }));
 
     expect(deOcultista?.habilidades.map((item) => item.id)).toEqual([
       "exemplo-habilidade-1",
       "classe:escolhido_pelo_outro_lado",
+      "classe:camuflar_ocultismo",
+      "classe:criar_selo",
+      "classe:envolto_em_misterio",
     ]);
   });
 });

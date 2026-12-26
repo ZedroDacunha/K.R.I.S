@@ -148,7 +148,12 @@ describe("estadoWizard — montarFicha", () => {
 
     expect(deClasse(combatente)).toEqual(["classe:ataque_especial"]);
     expect(deClasse(especialista)).toEqual(["classe:ecletico", "classe:perito"]);
-    expect(deClasse(ocultista)).toEqual(["classe:escolhido_pelo_outro_lado"]);
+    expect(deClasse(ocultista)).toEqual([
+      "classe:escolhido_pelo_outro_lado",
+      "classe:camuflar_ocultismo",
+      "classe:criar_selo",
+      "classe:envolto_em_misterio",
+    ]);
 
     // A habilidade digitada na Origem continua no lugar.
     for (const ficha of [combatente, especialista, ocultista]) {

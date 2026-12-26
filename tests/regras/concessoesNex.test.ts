@@ -78,7 +78,9 @@ describe("graus de treinamento", () => {
     expect(periciasPorGrauDeTreinamento(2)).toBe(4);
     expect(periciasPorGrauDeTreinamento(5)).toBe(7);
     expect(periciasPorGrauDeTreinamento(2, "combatente")).toBe(4);
-    expect(periciasPorGrauDeTreinamento(2, "ocultista")).toBe(4);
+    // O Ocultista treina 3 + Int (Tabela 1.5).
+    expect(periciasPorGrauDeTreinamento(2, "ocultista")).toBe(5);
+    expect(periciasPorGrauDeTreinamento(0, "ocultista")).toBe(3);
   });
 
   it("o Especialista treina 5 + Intelecto perícias por rodada (Tabela 1.4)", () => {

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { HABILIDADES_PRONTAS } from "@/lib/dados/habilidades";
 import { PODERES_COMBATE } from "@/lib/dados/habilidades/poderesCombate";
 import { PODERES_ESPECIALISTA } from "@/lib/dados/habilidades/poderesEspecialista";
+import { PODERES_OCULTISTA } from "@/lib/dados/habilidades/poderesOcultista";
 import {
   CATALOGO_HABILIDADES,
   CLASSES_HABILIDADE,
@@ -23,7 +24,8 @@ describe("catálogo central de habilidades", () => {
       const prefixoValido =
         item.id === `classe:${item.arteId}` ||
         item.id === `poder:${item.arteId}` ||
-        item.id === `poder_esp:${item.arteId}`;
+        item.id === `poder_esp:${item.arteId}` ||
+        item.id === `poder_ocu:${item.arteId}`;
       expect(prefixoValido).toBe(true);
       expect(item.classes.length).toBeGreaterThan(0);
       expect(item.nome.trim().length).toBeGreaterThan(0);
@@ -71,7 +73,9 @@ describe("catálogo central de habilidades", () => {
     expect(contagem.combatente).toBe(PODERES_COMBATE.length + 1);
     // Eclético, Perito, Engenhosidade + os 15 poderes de especialista.
     expect(contagem.especialista).toBe(PODERES_ESPECIALISTA.length + 3);
-    expect(contagem.ocultista).toBe(1);
+    // Escolhido pelo Outro Lado, Camuflar Ocultismo, Criar Selo, Envolto em
+    // Mistério + os 13 poderes de ocultista.
+    expect(contagem.ocultista).toBe(PODERES_OCULTISTA.length + 4);
     expect(itensDaClasse("combatente").every((item) => item.classes.includes("combatente"))).toBe(
       true
     );
