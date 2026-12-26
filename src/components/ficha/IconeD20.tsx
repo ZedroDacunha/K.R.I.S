@@ -3,19 +3,17 @@
 /**
  * Ícone do d20 usado pelo material de referência no meio das frases de regra.
  *
- * O desenho fica em `public/dados/d20.png` (fundo transparente, gerado pelo
- * autor do projeto). Trocar a arte = trocar o arquivo; nenhum código muda.
- * Enquanto a variante específica não existir, a marca de bônus/penalidade é
- * desenhada em CSS sobre o mesmo dado.
+ * A arte vem de `IconeD20` (`src/components/ui/IconeD20.tsx`), que aponta para
+ * `public/dados/d20.png` — aqui só mora o comportamento inline: o dado herda a
+ * altura da linha (`1.15em`) e ganha a marca de bônus/penalidade desenhada em
+ * CSS quando a variante pede.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
 import { cn } from "@/components/ui/controles";
+import { IconeD20 as IconeD20Base } from "@/components/ui/IconeD20";
 import type { VarianteDado } from "@/lib/utils/textoDados";
-
-/** Caminho público da arte do dado — único ponto a mudar quando a arte mudar. */
-export const ARTE_D20 = "/dados/d20.png";
 
 const ROTULOS: Record<VarianteDado, string> = {
   neutro: "d20",
@@ -37,14 +35,7 @@ export function IconeD20({ variante = "neutro", className }: PropsIconeD20) {
       title={ROTULOS[variante]}
       className={cn("relative inline-flex shrink-0 items-center align-[-0.18em]", className)}
     >
-      <img
-        src={ARTE_D20}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        decoding="async"
-        className="h-[1.15em] w-auto select-none"
-      />
+      <IconeD20Base className="h-[1.15em] w-auto" />
       {variante === "neutro" ? null : (
         <span
           aria-hidden="true"
