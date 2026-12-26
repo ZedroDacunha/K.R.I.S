@@ -3,14 +3,15 @@
 /**
  * Catálogo de itens em modal — o "Adicionar item" da aba Inventário.
  *
- * Cinco abas (`Armas`, `Itens comuns`, `Paranormais`, `Equipamentos`, `Geral`),
- * busca sem acento e, na aba de armas, filtros por proficiência, tipo de ataque
- * (incluindo os subtipos à distância), empunhadura e categoria.
+ * Seis abas (`Armas`, `Munições`, `Itens comuns`, `Paranormais`, `Equipamentos`,
+ * `Geral`), busca sem acento (hífen vira espaço) e, na aba de armas, filtros por
+ * proficiência, tipo de ataque (incluindo os subtipos à distância), empunhadura
+ * e categoria. No celular esses filtros ficam recolhidos atrás de "Filtros" para
+ * sobrar altura para a lista.
  *
- * **Catálogo vazio de propósito nesta parte:** os arrays de
- * `src/lib/regras/catalogoItens.ts` só ganham dados nas próximas. Por isso o
- * estado vazio é o caminho principal hoje — ele leva direto ao
- * `ModalNovoItem` já com o tipo da aba atual pré-selecionado.
+ * Armas e munições já vêm da tabela 3.3; as outras abas continuam vazias até as
+ * próximas partes, então o estado vazio leva direto ao `ModalNovoItem` já com o
+ * tipo da aba atual pré-selecionado.
  *
  * Regras de camada: `createPortal(document.body)`, fundo **opaco** (`--popover`),
  * `z-[120]`, `print:hidden`, `role="dialog"`/`aria-modal`, `Escape` e clique no
@@ -24,7 +25,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { PackageOpen, Plus, Search, TriangleAlert, X } from "lucide-react";
+import { ChevronDown, PackageOpen, Plus, Search, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
 
 import { AvisoEstado, Badge, Botao, cn } from "@/components/ui/controles";
 import { usarModalFixo } from "@/components/ficha/modalFixo";
@@ -37,6 +38,7 @@ import {
 import {
   EMPUNHADURAS_ARMA,
   formatarCriticoArma,
+  formatarDanoArma,
   obterProficienciasBase,
   PROFICIENCIAS_ARMA,
   ROTULOS_EMPUNHADURA,
@@ -144,6 +146,8 @@ export function ModalCatalogoItens({
   const [categoria, setCategoria] = useState<string | null>(null);
   const [emCombate, setEmCombate] = useState<Record<string, boolean>>({});
   const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  // No celular os filtros começam recolhidos para sobrar altura para a lista.
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
   // Reabrir sempre na primeira aba, com a busca e os filtros limpos.
   useEffect(() => {
@@ -186,6 +190,9 @@ export function ModalCatalogoItens({
   if (!montado || !aberto) return null;
 
   const ehAbaArmas = tipoItem === "arma";
+  const filtrosAtivos = [proficiencia, tipoAtaque, empunhadura, categoria].filter(
+    (valor) => valor !== null
+  ).length;
 
   const adicionar = (item: ItemCatalogo) => {
     if (somenteLeitura) return;
@@ -298,7 +305,38 @@ export function ModalCatalogoItens({
           </div>
 
           {ehAbaArmas ? (
-            <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={() => setFiltrosAbertos((atual) => !atual)}
+              aria-expanded={filtrosAbertos}
+              aria-controls={`${idBase}-filtros`}
+              className={cn(
+                "flex min-h-11 w-full items-center justify-between rounded-lg border border-border px-2.5",
+                "text-[11px] font-medium text-muted-foreground sm:hidden",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              )}
+            >
+              <span className="flex items-center gap-1.5">
+                <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
+                Filtros
+                {filtrosAtivos > 0 ? (
+                  <Badge variante="destaque" className="ml-1">
+                    {filtrosAtivos}
+                  </Badge>
+                ) : null}
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className={cn("h-3.5 w-3.5 transition-transform", filtrosAbertos && "rotate-180")}
+              />
+            </button>
+          ) : null}
+
+          {ehAbaArmas ? (
+            <div
+              id={`${idBase}-filtros`}
+              className={cn("space-y-1.5", filtrosAbertos ? "block" : "hidden sm:block")}
+            >
               <GrupoFiltro rotulo="Proficiência">
                 <ChipFiltro
                   ativo={proficiencia === null}
@@ -391,8 +429,8 @@ export function ModalCatalogoItens({
                 Nenhum item cadastrado neste catálogo ainda.
               </p>
               <p className="max-w-xs text-[11px] leading-snug text-muted-foreground">
-                O catálogo ganha os dados oficiais nas próximas atualizações. Por enquanto, crie o
-                seu — o tipo da aba atual já vem escolhido.
+                Esta categoria ganha dados nas próximas atualizações. Enquanto isso, crie o seu — o
+                tipo da aba atual já vem escolhido.
               </p>
               {somenteLeitura ? null : (
                 <Botao tamanho="sm" onClick={() => onCriarNovo(tipoItem)} className="mt-1 min-h-11 sm:min-h-9">
@@ -433,19 +471,16 @@ export function ModalCatalogoItens({
                             {ROTULOS_PROFICIENCIA_ARMA[arma.proficiencia]}
                           </Badge>
                           <Badge variante="neutro" className="whitespace-nowrap">
-                            {arma.tipoAtaque === "corpo_a_corpo"
-                              ? "Corpo a corpo"
-                              : `À distância · ${
-                                  arma.subtipoDistancia
-                                    ? ROTULOS_SUBTIPO_DISTANCIA[arma.subtipoDistancia]
-                                    : "—"
-                                }`}
-                          </Badge>
-                          <Badge variante="neutro" className="whitespace-nowrap">
-                            {ROTULOS_EMPUNHADURA[arma.empunhadura]}
+                            {`${
+                              arma.tipoAtaque === "corpo_a_corpo"
+                                ? "Corpo a corpo"
+                                : arma.subtipoDistancia
+                                  ? ROTULOS_SUBTIPO_DISTANCIA[arma.subtipoDistancia]
+                                  : "À distância"
+                            } · ${ROTULOS_EMPUNHADURA[arma.empunhadura]}`}
                           </Badge>
                           <Badge variante="destaque" className="whitespace-nowrap">
-                            {arma.dano}
+                            {formatarDanoArma(arma)}
                           </Badge>
                           <Badge variante="neutro" className="whitespace-nowrap">
                             {formatarCriticoArma(arma.margemCritico, arma.multiplicadorCritico)}

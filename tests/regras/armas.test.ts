@@ -4,6 +4,7 @@ import {
   armaSomaForcaNoDano,
   dadosArmaPadrao,
   formatarCriticoArma,
+  formatarDanoArma,
   formatarMargemCritico,
   obterPericiaAtaqueArma,
   obterProficienciasBase,
@@ -13,10 +14,16 @@ import {
 } from "@/lib/regras/armas";
 import {
   CATALOGO_ARMAS,
+  CATALOGO_ARMAS_PESADAS,
+  CATALOGO_ARMAS_SIMPLES,
+  CATALOGO_ARMAS_TATICAS,
   CATALOGO_ITENS,
+  CATALOGO_MUNICOES,
+  contarItensPorTipo,
   converterArmaParaItemEAtaque,
   ehArmaCatalogo,
   filtrarCatalogoItens,
+  itensDoTipo,
   type ArmaCatalogo,
 } from "@/lib/regras/catalogoItens";
 import { criarExemploFichaPadrao, fichaSchema } from "@/schemas/ficha";
@@ -107,6 +114,17 @@ describe("formatação de crítico", () => {
     expect(formatarMargemCritico(20)).toBe("20");
     expect(formatarMargemCritico(19)).toBe("19-20");
     expect(formatarMargemCritico(18)).toBe("18-20");
+  });
+});
+
+describe("dano com duas mãos", () => {
+  it("resume o par da tabela na leitura do card", () => {
+    expect(formatarDanoArma({ dano: "1d8", danoDuasMaos: "1d10" })).toBe(
+      "1d8 (1d10 com duas mãos)"
+    );
+    expect(formatarDanoArma({ dano: "1d6" })).toBe("1d6");
+    // Cajado é 1d6/1d6: não vale repetir.
+    expect(formatarDanoArma({ dano: "1d6", danoDuasMaos: "1d6" })).toBe("1d6");
   });
 });
 
@@ -205,6 +223,39 @@ describe("schema da ficha — retrocompatibilidade", () => {
     expect(resultado.success).toBe(true);
   });
 
+  it("aceita danoDuasMaos e o tipo munição sem invalidar a ficha", () => {
+    const ficha = criarExemploFichaPadrao();
+    ficha.inventario.itens = [
+      {
+        id: "item-teste",
+        nome: "Espada",
+        espacos: 1,
+        categoria: "I",
+        observacao: "",
+        tipoItem: "arma",
+        arma: {
+          proficiencia: "taticas",
+          tipoAtaque: "corpo_a_corpo",
+          empunhadura: "uma_mao",
+          dano: "1d8",
+          danoDuasMaos: "1d10",
+          margemCritico: 19,
+          multiplicadorCritico: 2,
+        },
+      },
+      {
+        id: "municao-teste",
+        nome: "Balas curtas",
+        espacos: 1,
+        categoria: "0",
+        observacao: "",
+        tipoItem: "municao",
+      },
+    ];
+
+    expect(fichaSchema.safeParse(ficha).success).toBe(true);
+  });
+
   it("subtipo à distância é exigido só nas armas à distância", () => {
     const semSubtipo = {
       ...criarExemploFichaPadrao().inventario.itens[0],
@@ -225,45 +276,137 @@ describe("schema da ficha — retrocompatibilidade", () => {
   });
 });
 
-describe("catálogo de itens", () => {
-  it("começa vazio nesta parte", () => {
-    expect(CATALOGO_ARMAS).toHaveLength(0);
-    expect(CATALOGO_ITENS).toHaveLength(0);
-    expect(filtrarCatalogoItens({ tipoItem: "arma" })).toHaveLength(0);
-    expect(filtrarCatalogoItens({ busca: "machado" })).toHaveLength(0);
+describe("catálogo de itens — tabela 3.3", () => {
+  it("traz as 35 armas da tabela e as 6 munições", () => {
+    expect(CATALOGO_ARMAS).toHaveLength(35);
+    expect(CATALOGO_ARMAS_SIMPLES).toHaveLength(13);
+    expect(CATALOGO_ARMAS_TATICAS).toHaveLength(19);
+    expect(CATALOGO_ARMAS_PESADAS).toHaveLength(3);
+    expect(CATALOGO_MUNICOES).toHaveLength(6);
+    expect(CATALOGO_ITENS).toHaveLength(41);
+
+    expect(contarItensPorTipo()).toEqual({
+      arma: 35,
+      municao: 6,
+      comum: 0,
+      paranormal: 0,
+      equipamento: 0,
+      geral: 0,
+    });
+  });
+
+  it("não repete id e usa kebab-case sem acento", () => {
+    const ids = CATALOGO_ITENS.map((item) => item.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain("arma:fuzil-de-caca");
+    expect(ids).toContain("arma:lanca-chamas");
+    expect(ids).toContain("municao:balas-longas");
+  });
+
+  it("transcreve as colunas de dano, crítico, alcance e espaços", () => {
+    const porNome = (nome: string) => CATALOGO_ARMAS.find((arma) => arma.nome === nome);
+
+    const faca = porNome("Faca");
+    expect(faca?.arma).toMatchObject({
+      proficiencia: "simples",
+      tipoAtaque: "corpo_a_corpo",
+      empunhadura: "leve",
+      dano: "1d4",
+      margemCritico: 19,
+      multiplicadorCritico: 2,
+      alcance: "Curto",
+      tipoDano: "Corte",
+    });
+    expect(faca?.espacos).toBe(1);
+
+    // `19/x3` = margem 19 e multiplicador 3.
+    expect(porNome("Revólver")?.arma).toMatchObject({ margemCritico: 19, multiplicadorCritico: 3 });
+    // `x4` = só no 20 natural, multiplicando por 4.
+    expect(porNome("Gadanho")?.arma).toMatchObject({ margemCritico: 20, multiplicadorCritico: 4 });
+    // `18` = margem 18 sem multiplicador extra.
+    expect(porNome("Florete")?.arma).toMatchObject({ margemCritico: 18, multiplicadorCritico: 2 });
+
+    expect(porNome("Bazuca")?.arma).toMatchObject({
+      proficiencia: "pesadas",
+      dano: "10d8",
+      tipoDano: "Impacto",
+    });
+    expect(porNome("Lança-chamas")?.arma).toMatchObject({
+      subtipoDistancia: "fogo",
+      tipoDano: "Fogo",
+    });
+    expect(porNome("Arco composto")?.arma).toMatchObject({
+      subtipoDistancia: "disparo",
+      multiplicadorCritico: 3,
+      alcance: "Médio",
+    });
+
+    // Duas mãos guarda o segundo valor de dano da tabela.
+    expect(porNome("Espada")?.arma.danoDuasMaos).toBe("1d10");
+    expect(porNome("Bastão")?.arma.danoDuasMaos).toBe("1d8");
+    expect(porNome("Cajado")?.arma.danoDuasMaos).toBe("1d6");
+
+    // Nenhuma arma de disparo/fogo ficou sem subtipo.
+    for (const arma of CATALOGO_ARMAS) {
+      if (arma.arma.tipoAtaque === "distancia") {
+        expect(arma.arma.subtipoDistancia, arma.nome).toBeDefined();
+      } else {
+        expect(arma.arma.subtipoDistancia, arma.nome).toBeUndefined();
+      }
+    }
+  });
+
+  it("munição entra como item sem características de arma", () => {
+    expect(itensDoTipo("municao")).toHaveLength(6);
+    for (const municao of CATALOGO_MUNICOES) {
+      expect(ehArmaCatalogo(municao)).toBe(false);
+      expect("arma" in municao).toBe(false);
+      expect(municao.espacos).toBe(1);
+    }
   });
 
   it("filtra por tipo, busca sem acento, proficiência, tipo de ataque e empunhadura", () => {
-    // O catálogo ainda está vazio; o filtro é provado com uma arma de exemplo
-    // passada à mão (a função é pura e aceita a lista).
-    const exemplo: ArmaCatalogo = {
-      id: "arma:teste",
-      tipoItem: "arma",
-      nome: "Lâmina de Teste",
-      categoria: "I",
-      espacos: 1,
-      descricao: "Arma fictícia para o teste do filtro.",
-      arma: arma({ tipoAtaque: "corpo_a_corpo", empunhadura: "uma_mao" }),
-    };
-    expect(ehArmaCatalogo(exemplo)).toBe(true);
+    // Busca sem acento e sem caixa.
+    expect(filtrarCatalogoItens({ busca: "lamina" })).toHaveLength(0);
+    expect(
+      filtrarCatalogoItens({ busca: "revolver", tipoItem: "arma" }).map((item) => item.nome)
+    ).toEqual(["Revólver"]);
+    // A busca também olha a descrição: "revólver" aparece na munição de balas curtas.
+    expect(filtrarCatalogoItens({ busca: "revolver" }).map((item) => item.nome)).toEqual([
+      "Revólver",
+      "Balas curtas",
+    ]);
+    // Hífen da tabela não atrapalha: "lanca chamas" acha "Lança-chamas" (e o combustível dele).
+    expect(filtrarCatalogoItens({ busca: "LANCA CHAMAS" }).map((item) => item.nome)).toEqual([
+      "Lança-chamas",
+      "Combustível",
+    ]);
+    // "balas longas" aparece na descrição de quem a usa e no nome da munição.
+    expect(
+      filtrarCatalogoItens({ busca: "balas longas", tipoItem: "arma" }).map((item) => item.nome)
+    ).toEqual(["Fuzil de caça", "Fuzil de assalto", "Fuzil de precisão", "Metralhadora"]);
+    expect(
+      filtrarCatalogoItens({ busca: "balas longas", tipoItem: "municao" }).map((item) => item.nome)
+    ).toEqual(["Balas longas"]);
 
-    // Busca sem acento e sem caixa acha "Lâmina".
-    expect(filtrarCatalogoItens({ busca: "lamina" }, [exemplo])).toHaveLength(1);
-    expect(filtrarCatalogoItens({ busca: "LAMINA DE" }, [exemplo])).toHaveLength(1);
-    expect(filtrarCatalogoItens({ busca: "ficticia" }, [exemplo])).toHaveLength(1);
-    expect(filtrarCatalogoItens({ busca: "espada" }, [exemplo])).toHaveLength(0);
+    // Tipo/aba.
+    expect(filtrarCatalogoItens({ tipoItem: "municao" })).toHaveLength(6);
+    expect(filtrarCatalogoItens({ tipoItem: "arma" })).toHaveLength(35);
 
-    // Tipo, proficiência, ataque, empunhadura e categoria.
-    expect(filtrarCatalogoItens({ tipoItem: "arma" }, [exemplo])).toHaveLength(1);
-    expect(filtrarCatalogoItens({ tipoItem: "comum" }, [exemplo])).toHaveLength(0);
-    expect(filtrarCatalogoItens({ proficiencia: "simples" }, [exemplo])).toHaveLength(1);
-    expect(filtrarCatalogoItens({ proficiencia: "pesadas" }, [exemplo])).toHaveLength(0);
-    expect(filtrarCatalogoItens({ tipoAtaque: "corpo_a_corpo" }, [exemplo])).toHaveLength(1);
-    expect(filtrarCatalogoItens({ tipoAtaque: "fogo" }, [exemplo])).toHaveLength(0);
-    expect(filtrarCatalogoItens({ empunhadura: "uma_mao" }, [exemplo])).toHaveLength(1);
-    expect(filtrarCatalogoItens({ empunhadura: "duas_maos" }, [exemplo])).toHaveLength(0);
-    expect(filtrarCatalogoItens({ categoria: "I" }, [exemplo])).toHaveLength(1);
-    expect(filtrarCatalogoItens({ categoria: "III" }, [exemplo])).toHaveLength(0);
+    // Proficiência, ataque, empunhadura e categoria.
+    expect(filtrarCatalogoItens({ proficiencia: "pesadas" })).toHaveLength(3);
+    expect(
+      filtrarCatalogoItens({ proficiencia: "simples", tipoAtaque: "fogo" }).map((item) => item.nome)
+    ).toEqual(["Pistola", "Revólver", "Fuzil de caça"]);
+    expect(filtrarCatalogoItens({ tipoAtaque: "fogo", proficiencia: "pesadas" })).toHaveLength(3);
+    expect(filtrarCatalogoItens({ empunhadura: "leve", proficiencia: "taticas" })).toHaveLength(2);
+    expect(
+      filtrarCatalogoItens({ categoria: "III" }).map((item) => item.nome)
+    ).toEqual(["Fuzil de precisão", "Bazuca", "Lança-chamas"]);
+
+    // Filtro que não existe devolve lista vazia (nunca quebra a tela).
+    expect(filtrarCatalogoItens({ busca: "arco-íris" })).toHaveLength(0);
+    expect(filtrarCatalogoItens({ tipoItem: "comum" })).toHaveLength(0);
   });
 });
 
@@ -316,6 +459,21 @@ describe("conversão de arma para item e ataque", () => {
     expect(ataque).toBeNull();
     expect(item.arma?.ataqueId).toBeUndefined();
     expect(item.id.length).toBeGreaterThan(0);
+  });
+
+  it("leva o dano com duas mãos para o item, sem mexer no ataque", () => {
+    const { item, ataque } = converterArmaParaItemEAtaque(
+      {
+        nome: "Espada",
+        categoria: "I",
+        espacos: 1,
+        arma: dadosArmaPadrao({ dano: "1d8", danoDuasMaos: "1d10", margemCritico: 19 }),
+      },
+      { incluirEmCombate: true }
+    );
+
+    expect(item.arma?.danoDuasMaos).toBe("1d10");
+    expect(ataque?.dano).toBe("1d8");
   });
 
   it("arremesso gera ataque com subtipo e margem natural", () => {

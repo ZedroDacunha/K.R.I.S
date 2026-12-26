@@ -303,6 +303,11 @@ export const dadosArmaSchema = z
       message: "arma.empunhadura deve ser leve, uma_mao ou duas_maos",
     }),
     dano: z.string().min(1, { message: "arma.dano é obrigatório (ex.: 1d8+3)" }),
+    /**
+     * Dano com as duas mãos (tabela 3.3 traz pares como `1d8/1d10`). Opcional e
+     * livre de validação de expressão para não invalidar ficha antiga.
+     */
+    danoDuasMaos: z.string().optional(),
     margemCritico: z
       .number()
       .int({ message: "arma.margemCritico deve ser um número inteiro" })
@@ -437,8 +442,9 @@ export const itemInventarioSchema = z
      * "Geral" discreto.
      */
     tipoItem: z
-      .enum(["arma", "comum", "paranormal", "equipamento", "geral"], {
-        message: "item de inventário: tipoItem deve ser arma, comum, paranormal, equipamento ou geral",
+      .enum(["arma", "municao", "comum", "paranormal", "equipamento", "geral"], {
+        message:
+          "item de inventário: tipoItem deve ser arma, municao, comum, paranormal, equipamento ou geral",
       })
       .optional(),
     /** Características de arma (só quando `tipoItem === "arma"`). */

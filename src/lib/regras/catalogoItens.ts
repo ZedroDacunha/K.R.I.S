@@ -1,13 +1,14 @@
 /**
- * Catálogo de itens e armas da ficha — **estrutura pronta, dados nas próximas
- * partes**.
+ * Catálogo de itens e armas da ficha.
  *
- * Nada de arma oficial aqui: os cinco arrays começam vazios (`[]`) de
- * propósito. Quando os dados chegarem, basta preencher o array do tipo certo —
- * nenhuma tela muda, porque a interface só conhece este módulo.
+ * **Armas e munições da tabela 3.3** já estão aqui, transcritas coluna a coluna
+ * (`categoria`, `dano`, `crítico`, `alcance`, `tipo`, `espaços`). Itens comuns,
+ * paranormais, equipamentos e itens gerais continuam vazios de propósito: suas
+ * tabelas entram nas próximas partes.
  *
- * Clean-room: `descricao` é um resumo mecânico escrito para este projeto;
- * `referenciaPagina` aponta a página/tabela do material do próprio usuário.
+ * Clean-room: `descricao` é montada por `descreverArma` a partir das mesmas
+ * colunas da tabela (nenhum texto de sabor inventado) e `referenciaPagina`
+ * aponta a tabela do material do próprio usuário.
  *
  * Módulo puro: sem DOM, sem store, sem rede.
  *
@@ -24,8 +25,10 @@ import type {
   TipoItemFicha,
 } from "@/lib/regras/armas";
 import {
+  formatarCriticoArma,
   formatarMargemCritico,
   obterPericiaAtaqueArma,
+  ROTULOS_EMPUNHADURA,
   TIPOS_ITEM,
 } from "@/lib/regras/armas";
 import { normalizarTexto } from "@/lib/utils/texto";
@@ -52,19 +55,591 @@ export interface ArmaCatalogo extends ItemCatalogoBase {
   arma: Omit<DadosArma, "ataqueId">;
 }
 
-/** Armamento — **vazio na Parte 1**; os dados entram na próxima parte. */
-export const CATALOGO_ARMAS: readonly ArmaCatalogo[] = [];
+// ---------------------------------------------------------------------------
+// Tabela 3.3 — Armas
+// ---------------------------------------------------------------------------
 
-/** Itens comuns — **vazio na Parte 1**. */
+/**
+ * Linha da tabela 3.3, já traduzida para os campos da ficha.
+ *
+ * A tabela do livro traz tudo em colunas curtas (`x2`, `19`, `19/x3`, `—`);
+ * aqui cada valor vira número ou `undefined`, e a descrição é montada por
+ * `construirArma` a partir das mesmas colunas — nada de texto inventado.
+ */
+interface LinhaTabelaArma {
+  nome: string;
+  /** Categoria (coluna "Categoria"); `""` quando a tabela traz `—`. */
+  categoria: string;
+  /** Espaços (coluna "Espaços"); `0` quando a tabela traz `—`. */
+  espacos: number;
+  proficiencia: ProficienciaArma;
+  empunhadura: EmpunhaduraArma;
+  /** `corpo` = corpo a corpo; `disparo` = arco/besta; `fogo` = arma de fogo. */
+  modo: "corpo" | "disparo" | "fogo";
+  dano: string;
+  danoDuasMaos?: string;
+  /** Margem de ameaça (padrão 20). */
+  margem?: number;
+  /** Multiplicador do crítico (padrão 2). */
+  multiplicador?: number;
+  /** Alcance (coluna "Alcance"); `undefined` quando a tabela traz `—`. */
+  alcance?: string;
+  /** Tipo de dano por extenso (C = corte, P = perfuração, I = impacto, B = balístico). */
+  tipoDano?: string;
+  /** Observação de leitura, quando a linha pede uma (ex.: munição). */
+  nota?: string;
+}
+
+/** Id estável do catálogo a partir do nome (`arma:fuzil-de-caca`). */
+function idDoCatalogo(prefixo: string, nome: string): string {
+  return `${prefixo}:${normalizarTexto(nome).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+}
+
+/** Monta a descrição mecânica de uma arma a partir das colunas da tabela. */
+function descreverArma(linha: LinhaTabelaArma): string {
+  const cabecalho =
+    linha.modo === "corpo" ? "Corpo a corpo" : linha.modo === "disparo" ? "Disparo" : "Arma de fogo";
+
+  return [
+    cabecalho,
+    ROTULOS_EMPUNHADURA[linha.empunhadura].toLowerCase(),
+    `dano ${linha.dano}${
+      linha.danoDuasMaos && linha.danoDuasMaos !== linha.dano
+        ? ` (${linha.danoDuasMaos} com duas mãos)`
+        : ""
+    }`,
+    `crítico ${formatarCriticoArma(linha.margem ?? 20, linha.multiplicador ?? 2)}`,
+    linha.alcance ? `alcance ${linha.alcance.toLowerCase()}` : null,
+    linha.tipoDano ? linha.tipoDano.toLowerCase() : null,
+    linha.nota ?? null,
+  ]
+    .filter((parte): parte is string => Boolean(parte))
+    .join(" · ");
+}
+
+/** Converte uma linha da tabela 3.3 no item de catálogo da ficha. */
+function construirArma(linha: LinhaTabelaArma): ArmaCatalogo {
+  const margemCritico = linha.margem ?? 20;
+
+  return {
+    id: idDoCatalogo("arma", linha.nome),
+    tipoItem: "arma",
+    nome: linha.nome,
+    categoria: linha.categoria,
+    espacos: linha.espacos,
+    descricao: descreverArma(linha),
+    referenciaPagina: "Tabela 3.3 — Armas",
+    arma: {
+      proficiencia: linha.proficiencia,
+      tipoAtaque: linha.modo === "corpo" ? "corpo_a_corpo" : "distancia",
+      ...(linha.modo === "corpo" ? {} : { subtipoDistancia: linha.modo }),
+      empunhadura: linha.empunhadura,
+      dano: linha.dano,
+      ...(linha.danoDuasMaos ? { danoDuasMaos: linha.danoDuasMaos } : {}),
+      margemCritico,
+      multiplicadorCritico: linha.multiplicador ?? 2,
+      ...(linha.alcance ? { alcance: linha.alcance } : {}),
+      ...(linha.tipoDano ? { tipoDano: linha.tipoDano } : {}),
+    },
+  };
+}
+
+/** Munição da tabela 3.3 (não é arma: não gera card de ataque). */
+function construirMunicao(
+  nome: string,
+  categoria: string,
+  descricao: string,
+  espacos = 1
+): ItemCatalogoBase {
+  return {
+    id: idDoCatalogo("municao", nome),
+    tipoItem: "municao",
+    nome,
+    categoria,
+    espacos,
+    descricao,
+    referenciaPagina: "Tabela 3.3 — Armas",
+  };
+}
+
+/**
+ * **Armas Simples** — todas as classes começam proficientes.
+ *
+ * A tabela usa `x2`/`x3` para "só no 20 natural" e `19`/`18` para margens
+ * maiores; `19/x3` combina as duas coisas.
+ */
+export const CATALOGO_ARMAS_SIMPLES: readonly ArmaCatalogo[] = [
+  // Corpo a corpo — leves
+  construirArma({
+    nome: "Coronhada",
+    categoria: "",
+    espacos: 0,
+    proficiencia: "simples",
+    empunhadura: "leve",
+    modo: "corpo",
+    dano: "1d4",
+    danoDuasMaos: "1d6",
+    tipoDano: "Impacto",
+    nota: "golpe com a coronha de uma arma",
+  }),
+  construirArma({
+    nome: "Faca",
+    categoria: "0",
+    espacos: 1,
+    proficiencia: "simples",
+    empunhadura: "leve",
+    modo: "corpo",
+    dano: "1d4",
+    margem: 19,
+    alcance: "Curto",
+    tipoDano: "Corte",
+  }),
+  construirArma({
+    nome: "Martelo",
+    categoria: "0",
+    espacos: 1,
+    proficiencia: "simples",
+    empunhadura: "leve",
+    modo: "corpo",
+    dano: "1d6",
+    tipoDano: "Impacto",
+  }),
+  construirArma({
+    nome: "Punhal",
+    categoria: "0",
+    espacos: 1,
+    proficiencia: "simples",
+    empunhadura: "leve",
+    modo: "corpo",
+    dano: "1d4",
+    multiplicador: 3,
+    tipoDano: "Perfuração",
+  }),
+  // Corpo a corpo — uma mão
+  construirArma({
+    nome: "Bastão",
+    categoria: "0",
+    espacos: 1,
+    proficiencia: "simples",
+    empunhadura: "uma_mao",
+    modo: "corpo",
+    dano: "1d6",
+    danoDuasMaos: "1d8",
+    tipoDano: "Impacto",
+  }),
+  construirArma({
+    nome: "Machete",
+    categoria: "0",
+    espacos: 1,
+    proficiencia: "simples",
+    empunhadura: "uma_mao",
+    modo: "corpo",
+    dano: "1d6",
+    margem: 19,
+    tipoDano: "Corte",
+  }),
+  construirArma({
+    nome: "Lança",
+    categoria: "0",
+    espacos: 1,
+    proficiencia: "simples",
+    empunhadura: "uma_mao",
+    modo: "corpo",
+    dano: "1d6",
+    alcance: "Curto",
+    tipoDano: "Perfuração",
+  }),
+  // Corpo a corpo — duas mãos
+  construirArma({
+    nome: "Cajado",
+    categoria: "0",
+    espacos: 2,
+    proficiencia: "simples",
+    empunhadura: "duas_maos",
+    modo: "corpo",
+    dano: "1d6",
+    danoDuasMaos: "1d6",
+    tipoDano: "Impacto",
+  }),
+  // Armas de disparo — duas mãos
+  construirArma({
+    nome: "Arco",
+    categoria: "0",
+    espacos: 2,
+    proficiencia: "simples",
+    empunhadura: "duas_maos",
+    modo: "disparo",
+    dano: "1d6",
+    multiplicador: 3,
+    alcance: "Médio",
+    tipoDano: "Perfuração",
+    nota: "usa flechas",
+  }),
+  construirArma({
+    nome: "Besta",
+    categoria: "0",
+    espacos: 2,
+    proficiencia: "simples",
+    empunhadura: "duas_maos",
+    modo: "disparo",
+    dano: "1d8",
+    margem: 19,
+    alcance: "Médio",
+    tipoDano: "Perfuração",
+    nota: "usa flechas",
+  }),
+  // Armas de fogo — leves
+  construirArma({
+    nome: "Pistola",
+    categoria: "I",
+    espacos: 1,
+    proficiencia: "simples",
+    empunhadura: "leve",
+    modo: "fogo",
+    dano: "1d12",
+    margem: 18,
+    alcance: "Curto",
+    tipoDano: "Balístico",
+    nota: "usa balas curtas",
+  }),
+  construirArma({
+    nome: "Revólver",
+    categoria: "I",
+    espacos: 1,
+    proficiencia: "simples",
+    empunhadura: "leve",
+    modo: "fogo",
+    dano: "2d6",
+    margem: 19,
+    multiplicador: 3,
+    alcance: "Curto",
+    tipoDano: "Balístico",
+    nota: "usa balas curtas",
+  }),
+  // Armas de fogo — duas mãos
+  construirArma({
+    nome: "Fuzil de caça",
+    categoria: "I",
+    espacos: 2,
+    proficiencia: "simples",
+    empunhadura: "duas_maos",
+    modo: "fogo",
+    dano: "2d8",
+    margem: 19,
+    multiplicador: 3,
+    alcance: "Médio",
+    tipoDano: "Balístico",
+    nota: "usa balas longas",
+  }),
+];
+
+/** **Armas Táticas** — só o Combatente começa proficiente. */
+export const CATALOGO_ARMAS_TATICAS: readonly ArmaCatalogo[] = [
+  // Corpo a corpo — leves
+  construirArma({
+    nome: "Machadinha",
+    categoria: "0",
+    espacos: 1,
+    proficiencia: "taticas",
+    empunhadura: "leve",
+    modo: "corpo",
+    dano: "1d6",
+    multiplicador: 3,
+    alcance: "Curto",
+    tipoDano: "Corte",
+  }),
+  construirArma({
+    nome: "Nunchaku",
+    categoria: "0",
+    espacos: 1,
+    proficiencia: "taticas",
+    empunhadura: "leve",
+    modo: "corpo",
+    dano: "1d8",
+    tipoDano: "Impacto",
+  }),
+  // Corpo a corpo — uma mão
+  construirArma({
+    nome: "Corrente",
+    categoria: "0",
+    espacos: 1,
+    proficiencia: "taticas",
+    empunhadura: "uma_mao",
+    modo: "corpo",
+    dano: "1d8",
+    tipoDano: "Impacto",
+  }),
+  construirArma({
+    nome: "Espada",
+    categoria: "I",
+    espacos: 1,
+    proficiencia: "taticas",
+    empunhadura: "uma_mao",
+    modo: "corpo",
+    dano: "1d8",
+    danoDuasMaos: "1d10",
+    margem: 19,
+    tipoDano: "Corte",
+  }),
+  construirArma({
+    nome: "Florete",
+    categoria: "I",
+    espacos: 1,
+    proficiencia: "taticas",
+    empunhadura: "uma_mao",
+    modo: "corpo",
+    dano: "1d6",
+    margem: 18,
+    tipoDano: "Corte",
+  }),
+  construirArma({
+    nome: "Machado",
+    categoria: "I",
+    espacos: 1,
+    proficiencia: "taticas",
+    empunhadura: "uma_mao",
+    modo: "corpo",
+    dano: "1d8",
+    multiplicador: 3,
+    tipoDano: "Corte",
+  }),
+  construirArma({
+    nome: "Maça",
+    categoria: "I",
+    espacos: 1,
+    proficiencia: "taticas",
+    empunhadura: "uma_mao",
+    modo: "corpo",
+    dano: "2d4",
+    tipoDano: "Impacto",
+  }),
+  // Corpo a corpo — duas mãos
+  construirArma({
+    nome: "Acha",
+    categoria: "I",
+    espacos: 2,
+    proficiencia: "taticas",
+    empunhadura: "duas_maos",
+    modo: "corpo",
+    dano: "1d12",
+    multiplicador: 3,
+    tipoDano: "Corte",
+  }),
+  construirArma({
+    nome: "Gadanho",
+    categoria: "I",
+    espacos: 2,
+    proficiencia: "taticas",
+    empunhadura: "duas_maos",
+    modo: "corpo",
+    dano: "2d4",
+    multiplicador: 4,
+    tipoDano: "Corte",
+  }),
+  construirArma({
+    nome: "Katana",
+    categoria: "I",
+    espacos: 2,
+    proficiencia: "taticas",
+    empunhadura: "duas_maos",
+    modo: "corpo",
+    dano: "1d10",
+    margem: 19,
+    tipoDano: "Corte",
+  }),
+  construirArma({
+    nome: "Marreta",
+    categoria: "I",
+    espacos: 2,
+    proficiencia: "taticas",
+    empunhadura: "duas_maos",
+    modo: "corpo",
+    dano: "3d4",
+    tipoDano: "Impacto",
+  }),
+  construirArma({
+    nome: "Montante",
+    categoria: "I",
+    espacos: 2,
+    proficiencia: "taticas",
+    empunhadura: "duas_maos",
+    modo: "corpo",
+    dano: "2d6",
+    margem: 19,
+    tipoDano: "Corte",
+  }),
+  construirArma({
+    nome: "Motosserra",
+    categoria: "I",
+    espacos: 2,
+    proficiencia: "taticas",
+    empunhadura: "duas_maos",
+    modo: "corpo",
+    dano: "3d6",
+    tipoDano: "Corte",
+  }),
+  // Armas de disparo — duas mãos
+  construirArma({
+    nome: "Arco composto",
+    categoria: "I",
+    espacos: 2,
+    proficiencia: "taticas",
+    empunhadura: "duas_maos",
+    modo: "disparo",
+    dano: "1d10",
+    multiplicador: 3,
+    alcance: "Médio",
+    tipoDano: "Perfuração",
+    nota: "usa flechas",
+  }),
+  construirArma({
+    nome: "Balestra",
+    categoria: "I",
+    espacos: 2,
+    proficiencia: "taticas",
+    empunhadura: "duas_maos",
+    modo: "disparo",
+    dano: "1d12",
+    margem: 19,
+    alcance: "Médio",
+    tipoDano: "Perfuração",
+    nota: "usa flechas",
+  }),
+  // Armas de fogo — uma mão
+  construirArma({
+    nome: "Submetralhadora",
+    categoria: "I",
+    espacos: 1,
+    proficiencia: "taticas",
+    empunhadura: "uma_mao",
+    modo: "fogo",
+    dano: "2d6",
+    margem: 19,
+    multiplicador: 3,
+    alcance: "Curto",
+    tipoDano: "Balístico",
+    nota: "usa balas curtas",
+  }),
+  // Armas de fogo — duas mãos
+  construirArma({
+    nome: "Espingarda",
+    categoria: "I",
+    espacos: 2,
+    proficiencia: "taticas",
+    empunhadura: "duas_maos",
+    modo: "fogo",
+    dano: "4d6",
+    multiplicador: 3,
+    alcance: "Curto",
+    tipoDano: "Balístico",
+    nota: "usa cartuchos",
+  }),
+  construirArma({
+    nome: "Fuzil de assalto",
+    categoria: "II",
+    espacos: 2,
+    proficiencia: "taticas",
+    empunhadura: "duas_maos",
+    modo: "fogo",
+    dano: "2d10",
+    margem: 19,
+    multiplicador: 3,
+    alcance: "Médio",
+    tipoDano: "Balístico",
+    nota: "usa balas longas",
+  }),
+  construirArma({
+    nome: "Fuzil de precisão",
+    categoria: "III",
+    espacos: 2,
+    proficiencia: "taticas",
+    empunhadura: "duas_maos",
+    modo: "fogo",
+    dano: "2d10",
+    margem: 19,
+    multiplicador: 3,
+    alcance: "Longo",
+    tipoDano: "Balístico",
+    nota: "usa balas longas",
+  }),
+];
+
+/** **Armas Pesadas** — ninguém começa proficiente (exige *Armamento Pesado*). */
+export const CATALOGO_ARMAS_PESADAS: readonly ArmaCatalogo[] = [
+  construirArma({
+    nome: "Bazuca",
+    categoria: "III",
+    espacos: 2,
+    proficiencia: "pesadas",
+    empunhadura: "duas_maos",
+    modo: "fogo",
+    dano: "10d8",
+    alcance: "Médio",
+    tipoDano: "Impacto",
+    nota: "usa foguetes",
+  }),
+  construirArma({
+    nome: "Lança-chamas",
+    categoria: "III",
+    espacos: 2,
+    proficiencia: "pesadas",
+    empunhadura: "duas_maos",
+    modo: "fogo",
+    dano: "6d6",
+    alcance: "Curto",
+    tipoDano: "Fogo",
+    nota: "usa combustível",
+  }),
+  construirArma({
+    nome: "Metralhadora",
+    categoria: "II",
+    espacos: 2,
+    proficiencia: "pesadas",
+    empunhadura: "duas_maos",
+    modo: "fogo",
+    dano: "2d12",
+    margem: 19,
+    multiplicador: 3,
+    alcance: "Médio",
+    tipoDano: "Balístico",
+    nota: "usa balas longas",
+  }),
+];
+
+/** Armamento inteiro da tabela 3.3, na ordem do livro. */
+export const CATALOGO_ARMAS: readonly ArmaCatalogo[] = [
+  ...CATALOGO_ARMAS_SIMPLES,
+  ...CATALOGO_ARMAS_TATICAS,
+  ...CATALOGO_ARMAS_PESADAS,
+];
+
+/**
+ * **Munições** — a tabela 3.3 lista junto de cada arma que a consome. Não são
+ * armas: entram na mochila como item, sem gerar card de ataque.
+ */
+export const CATALOGO_MUNICOES: readonly ItemCatalogoBase[] = [
+  construirMunicao("Flechas", "0", "Munição de arco, arco composto, besta e balestra."),
+  construirMunicao("Balas curtas", "0", "Munição de pistola, revólver e submetralhadora."),
+  construirMunicao("Balas longas", "I", "Munição de fuzil de caça, de assalto e de precisão."),
+  construirMunicao("Cartuchos", "I", "Munição de espingarda."),
+  construirMunicao("Foguete", "I", "Munição de bazuca."),
+  construirMunicao("Combustível", "I", "Carga do lança-chamas."),
+];
+
+/**
+ * **Itens comuns** — ainda vazios. As tabelas de equipamento, itens
+ * paranormais e itens gerais entram nas próximas partes; até lá o estado vazio
+ * do catálogo manda criar o item à mão.
+ */
 export const CATALOGO_ITENS_COMUNS: readonly ItemCatalogoBase[] = [];
 
-/** Itens paranormais — **vazio na Parte 1**. */
+/** Itens paranormais — TODO(Parte 4): preencher. */
 export const CATALOGO_ITENS_PARANORMAIS: readonly ItemCatalogoBase[] = [];
 
-/** Equipamentos — **vazio na Parte 1**. */
+/** Equipamentos — TODO(Parte 5): preencher. */
 export const CATALOGO_EQUIPAMENTOS: readonly ItemCatalogoBase[] = [];
 
-/** Itens gerais — **vazio na Parte 1**. */
+/** Itens gerais — TODO(Parte 6): preencher. */
 export const CATALOGO_GERAL: readonly ItemCatalogoBase[] = [];
 
 /** Item do catálogo completo (arma ou não). */
@@ -73,6 +648,7 @@ export type ItemCatalogo = ArmaCatalogo | ItemCatalogoBase;
 /** Catálogo inteiro, na ordem das abas. */
 export const CATALOGO_ITENS: readonly ItemCatalogo[] = [
   ...CATALOGO_ARMAS,
+  ...CATALOGO_MUNICOES,
   ...CATALOGO_ITENS_COMUNS,
   ...CATALOGO_ITENS_PARANORMAIS,
   ...CATALOGO_EQUIPAMENTOS,
@@ -98,6 +674,14 @@ export function contarItensPorTipo(): Record<TipoItemFicha, number> {
 
   for (const item of CATALOGO_ITENS) contagem[item.tipoItem] += 1;
   return contagem;
+}
+
+/**
+ * Texto pronto para a busca: sem acento, minúsculo e com hífen/underscore
+ * virando espaço — assim "lanca chamas" acha "Lança-chamas".
+ */
+function normalizarBusca(texto: string): string {
+  return normalizarTexto(texto).replace(/[-_]+/g, " ");
 }
 
 /** Filtros aceitos pela busca do catálogo de itens. */
@@ -134,7 +718,7 @@ export function filtrarCatalogoItens(
   }: FiltrosCatalogoItens = {},
   itens: readonly ItemCatalogo[] = CATALOGO_ITENS
 ): readonly ItemCatalogo[] {
-  const termo = normalizarTexto(busca);
+  const termo = normalizarBusca(busca);
   const categoriaAlvo = categoria?.trim() ?? "";
 
   return itens.filter((item) => {
@@ -142,7 +726,7 @@ export function filtrarCatalogoItens(
     if (categoriaAlvo.length > 0 && item.categoria.trim() !== categoriaAlvo) return false;
 
     if (termo.length > 0) {
-      const alvo = normalizarTexto(`${item.nome} ${item.descricao}`);
+      const alvo = normalizarBusca(`${item.nome} ${item.descricao}`);
       if (!alvo.includes(termo)) return false;
     }
 

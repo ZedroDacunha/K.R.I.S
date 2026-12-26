@@ -24,6 +24,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Backpack,
+  Boxes,
   Package,
   Shield,
   Sparkles,
@@ -89,6 +90,7 @@ export interface PropsModalNovoItem {
 /** Rótulo compacto dos botões de tipo (a grade tem cinco colunas no desktop). */
 const ROTULOS_CURTOS_TIPO: Record<TipoItemFicha, string> = {
   arma: "Arma",
+  municao: "Munição",
   comum: "Comum",
   paranormal: "Paranormal",
   equipamento: "Equipamento",
@@ -98,6 +100,7 @@ const ROTULOS_CURTOS_TIPO: Record<TipoItemFicha, string> = {
 /** Ícone discreto de cada tipo de item. */
 const ICONES_TIPO: Record<TipoItemFicha, typeof Sword> = {
   arma: Sword,
+  municao: Boxes,
   comum: Package,
   paranormal: Sparkles,
   equipamento: Shield,
@@ -160,6 +163,9 @@ function formularioInicial(
         ...(item.arma.subtipoDistancia ? { subtipoDistancia: item.arma.subtipoDistancia } : {}),
         empunhadura: item.arma.empunhadura,
         dano: item.arma.dano,
+        ...(item.arma.danoDuasMaos !== undefined
+          ? { danoDuasMaos: item.arma.danoDuasMaos }
+          : {}),
         margemCritico: item.arma.margemCritico,
         multiplicadorCritico: item.arma.multiplicadorCritico,
         ...(item.arma.alcance !== undefined ? { alcance: item.arma.alcance } : {}),
@@ -363,8 +369,16 @@ export function ModalNovoItem({
   const ehArma = formulario.tipoItem === "arma";
   const arma = formulario.arma;
   const erroDano = arma.dano.trim().length > 0 ? validarDano(arma.dano) : null;
+  const erroDanoDuasMaos =
+    arma.danoDuasMaos && arma.danoDuasMaos.trim().length > 0
+      ? validarDano(arma.danoDuasMaos)
+      : null;
   const semProficiencia = ehArma && !proficiencias.temProficiencia(arma.proficiencia);
   const exemploCritico = simularExemploCritico(arma.dano, arma.multiplicadorCritico);
+  const exemploCriticoDuasMaos =
+    arma.danoDuasMaos && arma.danoDuasMaos !== arma.dano
+      ? simularExemploCritico(arma.danoDuasMaos, arma.multiplicadorCritico)
+      : null;
   const categorias = CATEGORIAS_PADRAO.includes(
     formulario.categoria as (typeof CATEGORIAS_PADRAO)[number]
   )
@@ -402,6 +416,11 @@ export function ModalNovoItem({
       return;
     }
 
+    if (erroDanoDuasMaos) {
+      setErro(`Dano com duas mãos inválido: ${erroDanoDuasMaos}`);
+      return;
+    }
+
     const dados: Omit<DadosArma, "ataqueId"> = {
       proficiencia: arma.proficiencia,
       tipoAtaque: arma.tipoAtaque,
@@ -410,6 +429,9 @@ export function ModalNovoItem({
         : {}),
       empunhadura: arma.empunhadura,
       dano: arma.dano.trim(),
+      ...(arma.danoDuasMaos && arma.danoDuasMaos.trim().length > 0
+        ? { danoDuasMaos: arma.danoDuasMaos.trim() }
+        : {}),
       margemCritico: arma.margemCritico,
       multiplicadorCritico: arma.multiplicadorCritico,
       ...(arma.alcance && arma.alcance.trim().length > 0 ? { alcance: arma.alcance.trim() } : {}),
@@ -478,7 +500,7 @@ export function ModalNovoItem({
             <legend className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               Tipo de item
             </legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {TIPOS_ITEM.map((tipo) => {
                 const Icone = ICONES_TIPO[tipo];
                 const ativo = formulario.tipoItem === tipo;
@@ -650,6 +672,24 @@ export function ModalNovoItem({
                   onChange={(evento) => alterarArma({ dano: evento.target.value })}
                 />
               </div>
+              {arma.empunhadura === "duas_maos" ? null : (
+                <div className="sm:col-span-2">
+                  <CampoTexto
+                    id={`${idBase}-dano-duas-maos`}
+                    rotulo="Dano com duas mãos (opcional)"
+                    placeholder="1d10"
+                    value={arma.danoDuasMaos ?? ""}
+                    disabled={somenteLeitura}
+                    erro={erroDanoDuasMaos}
+                    dica={
+                      erroDanoDuasMaos
+                        ? undefined
+                        : "Preencha quando a arma rende mais empunhada com as duas mãos."
+                    }
+                    onChange={(evento) => alterarArma({ danoDuasMaos: evento.target.value })}
+                  />
+                </div>
+              )}
               <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
                 <CampoInteiro
                   id={`${idBase}-margem`}
@@ -713,6 +753,17 @@ export function ModalNovoItem({
                     </span>
                   )}
                 </p>
+                {exemploCriticoDuasMaos ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    Com duas mãos:{" "}
+                    <span className="font-mono text-[11px] text-foreground">
+                      {arma.danoDuasMaos}
+                    </span>
+                    {" → "}
+                    <span className="font-mono text-[11px] text-accent">{exemploCriticoDuasMaos}</span>
+                    {" no crítico"}
+                  </p>
+                ) : null}
                 <div className="flex flex-wrap gap-1.5">
                   {obterTagsRegrasArma(arma).map((tag) => (
                     <Badge key={tag} variante="neutro" className="whitespace-nowrap">

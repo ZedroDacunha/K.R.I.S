@@ -6,8 +6,8 @@
  * soma de atributo no dano, proficiência e prévia de crítico. Quem desenha é
  * `AbaInventario`, `ModalCatalogoItens`, `ModalNovoItem` e `AbaCombate`.
  *
- * **Sem armas oficiais aqui.** O catálogo (`src/lib/regras/catalogoItens.ts`)
- * começa vazio de propósito: os dados entram nas próximas partes.
+ * **Sem dados de arma aqui.** A tabela 3.3 vive em
+ * `src/lib/regras/catalogoItens.ts`; este módulo só conhece as regras.
  *
  * Proficiência (resumo da regra usada nestas funções):
  * - `simples`: manejo fácil, **todas** as classes começam sabendo usar;
@@ -29,11 +29,18 @@ import { normalizarTexto } from "@/lib/utils/texto";
 // ---------------------------------------------------------------------------
 
 /** Tipos de item aceitos no inventário da ficha. */
-export type TipoItemFicha = "arma" | "comum" | "paranormal" | "equipamento" | "geral";
+export type TipoItemFicha =
+  | "arma"
+  | "municao"
+  | "comum"
+  | "paranormal"
+  | "equipamento"
+  | "geral";
 
-/** Os cinco tipos, na ordem das abas do catálogo. */
+/** Os six tipos, na ordem das abas do catálogo (Armas, Munições e o resto). */
 export const TIPOS_ITEM: readonly TipoItemFicha[] = [
   "arma",
+  "municao",
   "comum",
   "paranormal",
   "equipamento",
@@ -43,6 +50,7 @@ export const TIPOS_ITEM: readonly TipoItemFicha[] = [
 /** Rótulo de cada tipo, em PT-BR. */
 export const ROTULOS_TIPO_ITEM: Readonly<Record<TipoItemFicha, string>> = {
   arma: "Arma",
+  municao: "Munição",
   comum: "Item comum",
   paranormal: "Item paranormal",
   equipamento: "Equipamento",
@@ -52,6 +60,7 @@ export const ROTULOS_TIPO_ITEM: Readonly<Record<TipoItemFicha, string>> = {
 /** Rótulo do plural, usado nas abas do catálogo. */
 export const ROTULOS_TIPO_ITEM_PLURAL: Readonly<Record<TipoItemFicha, string>> = {
   arma: "Armas",
+  municao: "Munições",
   comum: "Itens comuns",
   paranormal: "Paranormais",
   equipamento: "Equipamentos",
@@ -133,6 +142,12 @@ export interface DadosArma {
   empunhadura: EmpunhaduraArma;
   /** Expressão de dano validada com `parseExpressao` (ex.: `1d8+3`). */
   dano: string;
+  /**
+   * Dano quando a arma é empunhada com as **duas mãos** (ex.: espada 1d8/1d10).
+   * Opcional: só a tabela traz esse segundo valor, e o card de Combate usa
+   * sempre `dano`.
+   */
+  danoDuasMaos?: string;
   /** Margem de ameaça: 20 é o padrão; 19 ameaça em 19–20; 18 em 18–20. */
   margemCritico: number;
   /** Multiplicador do crítico (mínimo 2). */
@@ -249,6 +264,16 @@ export function rotuloTipoAtaqueArma(
 /** Margem de crítico no formato da tabela de combate (`20`, `19-20`, `18-20`). */
 export function formatarMargemCritico(margemCritico: number): string {
   return margemCritico >= 20 ? "20" : `${margemCritico}-20`;
+}
+
+/** Dano da arma no formato de leitura (`1d8`, `1d8 (1d10 com duas mãos)`). */
+export function formatarDanoArma(arma: {
+  dano: string;
+  danoDuasMaos?: string | null;
+}): string {
+  const duasMaos = arma.danoDuasMaos?.trim();
+  if (!duasMaos || duasMaos === arma.dano) return arma.dano;
+  return `${arma.dano} (${duasMaos} com duas mãos)`;
 }
 
 /** Crítico no formato curto da arma (`20/x2`, `19/x3`…). */

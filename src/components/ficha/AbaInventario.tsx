@@ -53,6 +53,7 @@ import {
 } from "@/lib/regras/catalogoItens";
 import {
   formatarCriticoArma,
+  formatarDanoArma,
   obterProficienciasBase,
   ROTULOS_EMPUNHADURA,
   ROTULOS_PROFICIENCIA_ARMA,
@@ -414,7 +415,7 @@ export function AbaInventario({
                           {ROTULOS_EMPUNHADURA[arma.empunhadura]}
                         </Badge>
                         <Badge variante="destaque" className="whitespace-nowrap">
-                          {arma.dano}
+                          {formatarDanoArma(arma)}
                         </Badge>
                         <Badge variante="neutro" className="whitespace-nowrap">
                           {formatarCriticoArma(arma.margemCritico, arma.multiplicadorCritico)}
