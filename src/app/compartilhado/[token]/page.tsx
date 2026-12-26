@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { MandalaAtributos } from "@/components/atributos/MandalaAtributos";
 import { BotaoImprimir } from "@/components/ficha/BotaoImprimir";
 import { FichaImpressao } from "@/components/ficha/FichaImpressao";
-import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
+import { LogoKris } from "@/components/layout/LogoKris";
 import { montarLinhasPericiasImpressao, resumirVitaisImpressao } from "@/lib/ficha/resumoImpressao";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
 import { obterFichaCompartilhadaPorToken } from "@/lib/supabase/compartilhamento";
@@ -74,7 +74,7 @@ export default function PaginaFichaCompartilhada() {
       <main className="print:hidden mx-auto w-full max-w-[1600px] space-y-4 px-4 py-6">
         <header className="anim-entrada flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
           <div className="flex min-w-0 items-center gap-3">
-            <EmblemaElemento elemento="medo" className="h-9 w-9 shrink-0 text-accent/80" />
+            <LogoKris className="h-9 w-9 shrink-0" />
             <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">K.R.I.S · somente leitura</p><h1 className="truncate font-[var(--font-titulo)] text-xl font-bold">{fichaRecalculada.nome}</h1><p className="truncate text-xs text-muted-foreground">{fichaRecalculada.classe}{fichaRecalculada.subclasse ? " · " + fichaRecalculada.subclasse : ""}{fichaRecalculada.origem ? " · " + fichaRecalculada.origem : ""}</p></div>
           </div>
           <div className="flex items-center gap-2"><span className="rounded-full border border-border px-2.5 py-1 text-[10px] text-muted-foreground">Ficha compartilhada</span><BotaoImprimir /></div>

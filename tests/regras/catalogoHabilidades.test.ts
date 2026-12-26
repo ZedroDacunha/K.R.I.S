@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+
+import { HABILIDADES_PRONTAS } from "@/lib/dados/habilidades";
+import { PODERES_COMBATE } from "@/lib/dados/habilidades/poderesCombate";
+import {
+  CATALOGO_HABILIDADES,
+  CLASSES_HABILIDADE,
+  contarPorClasse,
+  filtrarCatalogo,
+  itemCatalogoPorId,
+  itensDaClasse,
+  tiposDaClasse,
+} from "@/lib/regras/catalogoHabilidades";
+import { criarExemploFichaPadrao, fichaSchema, habilidadeSchema } from "@/schemas/ficha";
+
+describe("catálogo central de habilidades", () => {
+  it("tem ids únicos e coerentes com o prefixo", () => {
+    const ids = CATALOGO_HABILIDADES.map((item) => item.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    for (const item of CATALOGO_HABILIDADES) {
+      expect(item.id === `classe:${item.arteId}` || item.id === `poder:${item.arteId}`).toBe(true);
+      expect(item.classes.length).toBeGreaterThan(0);
+      expect(item.nome.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it("cobre todas as habilidades prontas e todos os poderes de combatente", () => {
+    for (const definicao of HABILIDADES_PRONTAS) {
+      expect(itemCatalogoPorId(`classe:${definicao.chave}`)).not.toBeNull();
+    }
+
+    for (const poder of PODERES_COMBATE) {
+      const item = itemCatalogoPorId(`poder:${poder.chave}`);
+      expect(item).not.toBeNull();
+      expect(item?.nome).toBe(poder.nome);
+      expect(item?.nexMinimo).toBe(poder.nexMinimo);
+      expect(item?.custoPe).toBe(poder.custoPe ?? undefined);
+      expect(item?.permiteRepetir === true).toBe(poder.repetivel === true);
+    }
+  });
+
+  it("lista as classes nas abas com contagem", () => {
+    expect(CLASSES_HABILIDADE).toEqual(["combatente", "especialista", "ocultista"]);
+
+    const contagem = contarPorClasse();
+    expect(contagem.combatente).toBe(PODERES_COMBATE.length + 1);
+    expect(contagem.especialista).toBe(2);
+    expect(contagem.ocultista).toBe(1);
+    expect(itensDaClasse("combatente").every((item) => item.classes.includes("combatente"))).toBe(
+      true
+    );
+  });
+
+  it("filtra por tipo e só mostra tipos existentes na classe", () => {
+    const poderes = filtrarCatalogo({ classe: "combatente", tipo: "poder" });
+    expect(poderes.every((item) => item.tipo === "poder")).toBe(true);
+    expect(poderes).toHaveLength(PODERES_COMBATE.length);
+
+    expect(filtrarCatalogo({ classe: "combatente", tipo: "base" }).map((item) => item.nome)).toEqual(
+      ["Ataque Especial"]
+    );
+
+    expect(tiposDaClasse("combatente")).toEqual(["base", "poder"]);
+    expect(tiposDaClasse("especialista")).toEqual(["base"]);
+  });
+
+  it("busca sem acento por nome, resumo e pré-requisito", () => {
+    const porNome = filtrarCatalogo({ classe: "combatente", busca: "protecao pesada" });
+    expect(porNome.map((item) => item.nome)).toContain("Proteção Pesada");
+
+    const porPreRequisito = filtrarCatalogo({ classe: "combatente", busca: "iniciativa" });
+    expect(porPreRequisito.map((item) => item.nome)).toContain("Saque Rápido");
+
+    const porResumo = filtrarCatalogo({ classe: "ocultista", busca: "rituais" });
+    expect(porResumo.map((item) => item.nome)).toContain("Escolhido pelo Outro Lado");
+  });
+
+  it("filtra pelo NEX quando pedido e mantém tudo fora do filtro", () => {
+    const liberados = filtrarCatalogo({
+      classe: "combatente",
+      apenasLiberados: true,
+      nex: 15,
+    });
+    expect(liberados.every((item) => (item.nexMinimo ?? 0) <= 15)).toBe(true);
+    expect(liberados.map((item) => item.nome)).not.toContain("Segurar o Gatilho");
+    expect(filtrarCatalogo({ classe: "combatente" })).toHaveLength(PODERES_COMBATE.length + 1);
+  });
+
+  it("mantém o resumo curto e sem marcador interno do texto longo", () => {
+    for (const item of CATALOGO_HABILIDADES) {
+      expect(item.resumo.length).toBeLessThanOrEqual(200);
+      expect(item.resumo).not.toContain("{d20");
+    }
+  });
+
+  it("devolve null para id fora do catálogo", () => {
+    expect(itemCatalogoPorId("poder:inexistente")).toBeNull();
+    expect(itemCatalogoPorId("classe:nao_existe")).toBeNull();
+  });
+});
+
+describe("retrocompatibilidade do schema 1.0.0", () => {
+  it("aceita habilidade antiga sem origemCatalogoId e a nova com o campo", () => {
+    const antiga = {
+      id: "habilidade-antiga",
+      nome: "Antiga",
+      descricao: "Sem campo novo",
+      custo: null,
+      referenciaPagina: null,
+    };
+    expect(habilidadeSchema.parse(antiga).origemCatalogoId).toBeUndefined();
+
+    const nova = habilidadeSchema.parse({ ...antiga, origemCatalogoId: "poder:transcender" });
+    expect(nova.origemCatalogoId).toBe("poder:transcender");
+  });
+
+  it("não muda a versão do schema da ficha", () => {
+    const ficha = fichaSchema.parse(criarExemploFichaPadrao());
+    expect(ficha.versaoSchema).toBe("1.0.0");
+  });
+});

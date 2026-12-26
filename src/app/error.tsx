@@ -1,6 +1,6 @@
 "use client";
 
-import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
+import { LogoKris } from "@/components/layout/LogoKris";
 
 import Link from "next/link";
 
@@ -12,7 +12,7 @@ export default function PaginaErro({
 }) {
   return (
     <section className="mx-auto flex min-h-[70vh] w-full max-w-2xl flex-col items-center justify-center px-4 py-16 text-center anim-entrada">
-      <EmblemaElemento elemento="medo" className="mb-5 h-12 w-12 text-accent/70" /><p className="font-[var(--font-mono)] text-sm font-semibold tracking-[0.2em] text-accent">ERRO</p>
+      <LogoKris className="mb-5 h-12 w-12" /><p className="font-[var(--font-mono)] text-sm font-semibold tracking-[0.2em] text-accent">ERRO</p>
       <h1 className="mt-3 text-3xl font-bold text-foreground">Não foi possível concluir esta operação</h1>
       <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
         Ocorreu um problema ao carregar esta página. Nenhum detalhe técnico ou dado interno é exibido aqui.
