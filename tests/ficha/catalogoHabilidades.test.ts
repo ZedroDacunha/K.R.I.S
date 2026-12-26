@@ -271,8 +271,9 @@ describe("Especialista (Tabela 1.4)", () => {
     expect(html).toContain("+1d8 · 3 PE");
     expect(html).toContain("+1d10 · 4 PE");
     expect(html).not.toContain("+1d12 · 5 PE");
-    expect(html).toContain("Progressão da classe");
-    expect(html).toContain("Engenhosidade");
+    // A progressão da classe saiu da aba: vive só no modal "Progressão & NEX".
+    expect(html).not.toContain("Progressão da classe");
+    expect(html).not.toContain("Engenhosidade");
   });
 });
 
@@ -499,14 +500,15 @@ describe("aba de habilidades — catálogo na interface", () => {
     expect(html).not.toContain("Habilidades prontas");
   });
 
-  it("mostra a progressão da classe a partir da tabela", () => {
+  it("não repete a progressão da classe (ela vive no modal Progressão & NEX)", () => {
     const html = montar(fichaCom({ classe: "combatente", nex: 35 }));
 
-    expect(html).toContain("Progressão da classe");
-    expect(html).toContain("Poder de combate");
-    expect(html).toContain("Grau de treinamento");
-    expect(html).toContain("2 PE, +5");
-    expect(html).toContain("5 PE, +20");
+    expect(html).not.toContain("Progressão da classe");
+    expect(html).not.toContain("Poder de combate");
+    expect(html).not.toContain("2 PE, +5");
+    // O que é da aba continua lá: a busca e os dois fluxos de inclusão.
+    expect(html).toContain("Buscar habilidade");
+    expect(html).toContain("Adicionar habilidade");
   });
 
   it("não vaza texto de outras classes na lista da ficha", () => {

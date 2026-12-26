@@ -32,7 +32,7 @@ import { TextoComDados } from "@/components/ficha/TextoComDados";
 import { resolverArteHabilidade } from "@/components/ficha/artesHabilidade";
 import { AvisoEstado, Badge, Botao, CampoTexto, Cartao, cn } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
-import { degrausAte, definicaoPorChave, marcosDaClasse } from "@/lib/dados/habilidades";
+import { degrausAte, definicaoPorChave } from "@/lib/dados/habilidades";
 import { poderCombatePorChave } from "@/lib/dados/habilidades/poderesCombate";
 import { poderEspecialistaPorChave } from "@/lib/dados/habilidades/poderesEspecialista";
 import { salvarHabilidadeNaBiblioteca } from "@/lib/db/homebrew";
@@ -99,7 +99,6 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
   const idsNaFicha = new Set(ficha.habilidades.map((item) => item.id));
-  const marcos = marcosDaClasse(ficha.classe);
   const vagasPoder = resumoVagasDePoder(ficha);
   const poderesNaFicha = poderesEscolhidos(ficha);
   const vagasPoderEspecialista = resumoVagasDePoderEspecialista(ficha);
@@ -408,39 +407,6 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
             <Badge variante="neutro">PE atual: {ficha.vitais.pe.atual}</Badge>
           </div>
         </div>
-
-        {marcos.length > 0 ? (
-          <details className="rounded-lg border border-border bg-card/40 px-3 py-2">
-            <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Progressão da classe ({marcos.length})
-            </summary>
-            <ul className="mt-1 grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-              {marcos.map((marco) => {
-                const atual = marco.nex <= ficha.progressao.nex;
-                return (
-                  <li
-                    key={`${marco.nex}-${marco.nome}`}
-                    className={
-                      atual
-                        ? "flex items-baseline gap-2 border-b border-border/60 py-1 text-[11px] text-foreground last:border-b-0"
-                        : "flex items-baseline gap-2 border-b border-border/60 py-1 text-[11px] text-muted-foreground last:border-b-0"
-                    }
-                  >
-                    <span className="w-9 shrink-0 tabular-nums text-muted-foreground">
-                      {marco.nex}%
-                    </span>
-                    <span className="min-w-0">
-                      {marco.nome}
-                      {marco.detalhe ? (
-                        <span className="text-muted-foreground"> ({marco.detalhe})</span>
-                      ) : null}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </details>
-        ) : null}
 
         {erroRolagem ? (
           <AvisoEstado variante="erro" titulo="Rolagem não realizada">
