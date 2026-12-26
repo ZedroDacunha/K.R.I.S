@@ -474,11 +474,12 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                     <div className="flex items-center justify-between gap-2">
                       <Sparkles aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
                       {/*
-              `px-0!` (importante): o `cn` do projeto só concatena classes, e
-              o `px-3` do tamanho `sm` do `Botao` venceria por ordem no CSS —
-              o ícone ficaria espremido a 12px dentro do quadrado de 36px.
-            */}
-            <div className="flex shrink-0 items-center gap-0.5">
+                        `px-0!` (importante): o `cn` do projeto só concatena
+                        classes e o `px-3` do tamanho `sm` do `Botao` venceria
+                        por ordem no CSS — o ícone ficaria espremido a 12px
+                        dentro do quadrado de 36px.
+                      */}
+                      <div className="flex shrink-0 items-center gap-0.5">
                         {temDescricao ? (
                           <Botao
                             variante="fantasma"
