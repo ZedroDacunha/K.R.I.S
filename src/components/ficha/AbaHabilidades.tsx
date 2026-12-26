@@ -65,12 +65,13 @@ import {
 import {
   adicionarPoderCombate,
   ehPoderCombate,
-  idPoderCombate,
   pendenciasDoPoder,
   poderesEscolhidos,
   poderesLiberadosPorNex,
+  removerPoderDaFicha,
   resumoVagasDePoder,
 } from "@/lib/regras/poderesCombate";
+import type { PoderNaFicha } from "@/lib/regras/poderesCombate";
 import {
   ehHabilidadeDeOrigem,
   PREFIXO_HABILIDADE_ORIGEM,
@@ -204,9 +205,12 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
   // Poderes de combatente: vagas liberadas pelo NEX, nunca automáticos.
   const vagasPoder = resumoVagasDePoder(ficha);
   const poderesNaFicha = poderesEscolhidos(ficha);
-  const chavesNaFicha = new Set(poderesNaFicha.map((poder) => poder.chave));
+  // Repetíveis (Transcender, Treinamento em Perícia) continuam na lista.
+  const chavesJaEscolhidas = new Set(
+    poderesNaFicha.filter((item) => item.poder.repetivel !== true).map((item) => item.poder.chave)
+  );
   const poderesOferecidos = poderesLiberadosPorNex(ficha.progressao.nex).filter(
-    (poder) => !chavesNaFicha.has(poder.chave)
+    (poder) => !chavesJaEscolhidas.has(poder.chave)
   );
   const poderSelecionadoDetalhe = poderCombatePorChave(poderSelecionado);
   const previaDoRascunho = rascunho
@@ -340,17 +344,13 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
     });
   };
 
-  /** Devolve a vaga: o poder sai da ficha, o catálogo o oferece de novo. */
-  const removerPoder = (poder: PoderCombate) => {
-    const id = idPoderCombate(poder.chave);
-    onAtualizar((atual) => ({
-      ...atual,
-      habilidades: atual.habilidades.filter((habilidade) => habilidade.id !== id),
-    }));
+  /** Devolve a vaga: a ocorrência sai da ficha, o catálogo a oferece de novo. */
+  const removerPoder = (ocorrencia: PoderNaFicha) => {
+    onAtualizar((atual) => ({ ...atual, habilidades: removerPoderDaFicha(atual, ocorrencia.id).habilidades }));
     setErro(null);
     setFeedback({
       titulo: "Poder de combatente removido",
-      texto: `"${poder.nome}" saiu da ficha e a vaga ficou livre.`,
+      texto: `"${ocorrencia.poder.nome}" saiu da ficha e a vaga ficou livre.`,
     });
   };
 
@@ -571,20 +571,21 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                   Nenhum poder escolhido ainda.
                 </li>
               ) : (
-                poderesNaFicha.map((poder) => (
-                  <li key={poder.chave} className="flex flex-wrap items-start justify-between gap-2 py-2">
+                poderesNaFicha.map((item) => (
+                  <li key={item.id} className="flex flex-wrap items-start justify-between gap-2 py-2">
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-foreground">
-                        <span className="min-w-0 truncate">{poder.nome}</span>
-                        {poder.custoPe !== null ? (
-                          <Badge variante="destaque">{poder.custoPe} PE</Badge>
+                        <span className="min-w-0 truncate">{item.poder.nome}</span>
+                        {item.ocorrencia > 1 ? <Badge>{item.ocorrencia}ª vez</Badge> : null}
+                        {item.poder.custoPe !== null ? (
+                          <Badge variante="destaque">{item.poder.custoPe} PE</Badge>
                         ) : null}
                       </p>
                       <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                        {poder.requisitosTexto ?? "Sem pré-requisitos."}
+                        {item.poder.requisitosTexto ?? "Sem pré-requisitos."}
                       </p>
                     </div>
-                    <Botao variante="fantasma" tamanho="sm" onClick={() => removerPoder(poder)}>
+                    <Botao variante="fantasma" tamanho="sm" onClick={() => removerPoder(item)}>
                       <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                       Remover
                     </Botao>

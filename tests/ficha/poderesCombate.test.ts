@@ -12,6 +12,7 @@ import {
   poderesLiberadosPorNex,
   proximaVagaDePoderCombate,
   removerPoderCombate,
+  removerPoderDaFicha,
   resumoVagasDePoder,
   vagasDePoderCombate,
 } from "@/lib/regras/poderesCombate";
@@ -71,9 +72,47 @@ describe("poderes de combatente — vagas por NEX", () => {
 });
 
 describe("poderes de combatente — catálogo", () => {
-  it("traz os 13 poderes da lista, sem duplicar chave", () => {
-    expect(PODERES_COMBATE).toHaveLength(13);
-    expect(new Set(PODERES_COMBATE.map((poder) => poder.chave)).size).toBe(13);
+  it("traz os 19 poderes da lista, sem duplicar chave", () => {
+    expect(PODERES_COMBATE).toHaveLength(19);
+    expect(new Set(PODERES_COMBATE.map((poder) => poder.chave)).size).toBe(19);
+  });
+
+  it("Tanque de Guerra exige ter escolhido Proteção Pesada", () => {
+    const tanque = poderCombatePorChave("tanque_de_guerra");
+    const protecao = poderCombatePorChave("protecao_pesada");
+    expect(tanque).not.toBeNull();
+    expect(protecao).not.toBeNull();
+    if (!tanque || !protecao) return;
+
+    const base = combatente({ progressao: { ...criarExemploFichaPadrao().progressao, nex: 45 } });
+    expect(pendenciasDoPoder(base, tanque)[0]?.texto).toContain("Proteção Pesada");
+
+    const comProtecao = adicionarPoderCombate(base, protecao).ficha;
+    expect(pendenciasDoPoder(comProtecao, tanque)).toEqual([]);
+  });
+
+  it("Sentido Tático exige Int 2 e treinamento em Percepção e Tática", () => {
+    const poder = poderCombatePorChave("sentido_tatico");
+    expect(poder).not.toBeNull();
+    if (!poder) return;
+
+    const semNada = semTreinoNasPericias(combatente(), ["percepcao", "tatica"]);
+    const pendencias = pendenciasDoPoder(semNada, poder).map((item) => item.texto).join(" ");
+    expect(pendencias).toContain("Percepção e Tática");
+
+    const comInt = { ...semNada, atributos: { ...semNada.atributos, int: 2 } };
+    const completo = comPericiaTreinada(comPericiaTreinada(comInt, "percepcao"), "tatica");
+    expect(pendenciasDoPoder(completo, poder)).toEqual([]);
+  });
+
+  it("Tiro Certeiro exige Pontaria treinada", () => {
+    const poder = poderCombatePorChave("tiro_certeiro");
+    expect(poder).not.toBeNull();
+    if (!poder) return;
+
+    const semPontaria = semTreinoNasPericias(combatente(), ["pontaria"]);
+    expect(pendenciasDoPoder(semPontaria, poder)[0]?.texto).toContain("Pontaria");
+    expect(pendenciasDoPoder(comPericiaTreinada(semPontaria, "pontaria"), poder)).toEqual([]);
   });
 
   it("só oferece poderes liberados pelo NEX", () => {
@@ -149,6 +188,44 @@ describe("poderes de combatente — escolha na ficha", () => {
     expect(segundo).not.toBeNull();
     if (!segundo) return;
     expect(adicionarPoderCombate(primeiro.ficha, segundo).erro).toContain("1 vagas");
+  });
+
+  it("permite repetir Transcender e Treinamento em Perícia em vagas diferentes", () => {
+    const transcender = poderCombatePorChave("transcender");
+    expect(transcender).not.toBeNull();
+    if (!transcender) return;
+
+    const base = combatente({ progressao: { ...criarExemploFichaPadrao().progressao, nex: 30 } });
+    const primeira = adicionarPoderCombate(base, transcender);
+    expect(primeira.erro).toBeNull();
+
+    const segunda = adicionarPoderCombate(primeira.ficha, transcender);
+    expect(segunda.erro).toBeNull();
+    expect(segunda.ficha.habilidades.filter((item) => ehPoderCombate(item.id)).map((item) => item.id)).toEqual([
+      "poder:transcender",
+      "poder:transcender:2",
+    ]);
+
+    const naFicha = poderesEscolhidos(segunda.ficha);
+    expect(naFicha).toHaveLength(2);
+    expect(naFicha.map((item) => item.ocorrencia)).toEqual([1, 2]);
+    expect(resumoVagasDePoder(segunda.ficha)).toEqual({ usadas: 2, total: 2 });
+
+    // Sem vaga, a terceira escolha é recusada.
+    expect(adicionarPoderCombate(segunda.ficha, transcender).erro).toContain("2 vagas");
+  });
+
+  it("remove só a ocorrência escolhida", () => {
+    const transcender = poderCombatePorChave("transcender");
+    expect(transcender).not.toBeNull();
+    if (!transcender) return;
+
+    const base = combatente({ progressao: { ...criarExemploFichaPadrao().progressao, nex: 30 } });
+    const comDuas = adicionarPoderCombate(adicionarPoderCombate(base, transcender).ficha, transcender).ficha;
+    const semPrimeira = removerPoderDaFicha(comDuas, "poder:transcender");
+    expect(semPrimeira.habilidades.filter((item) => ehPoderCombate(item.id)).map((item) => item.id)).toEqual([
+      "poder:transcender:2",
+    ]);
   });
 
   it("devolve a vaga ao remover e sobrevive à sincronização de classe", () => {

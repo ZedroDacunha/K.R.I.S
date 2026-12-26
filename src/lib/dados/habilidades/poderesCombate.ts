@@ -27,6 +27,8 @@ export interface RequisitosPoder {
    * qualquer uma da lista (ex.: "treinado em Luta **ou** Pontaria").
    */
   pericias?: { chaves: readonly string[]; exigirTodas: boolean };
+  /** Outros poderes de combatente exigidos (ex.: Tanque de Guerra → Proteção Pesada). */
+  poderes?: readonly string[];
 }
 
 /** Definição estática de um poder de combatente. */
@@ -43,6 +45,8 @@ export interface PoderCombate {
   requisitos: RequisitosPoder;
   /** Pré-requisitos como no material (texto curto, para a interface). */
   requisitosTexto: string | null;
+  /** `true` quando o material permite escolher o mesmo poder várias vezes. */
+  repetivel?: boolean;
   /** Referência do material do autor (opcional). */
   referenciaPagina?: string | null;
 }
@@ -188,6 +192,71 @@ export const PODERES_COMBATE: readonly PoderCombate[] = [
     nexMinimo: 60,
     requisitos: { nex: 60 },
     requisitosTexto: "Pré-requisito: NEX 60%.",
+  },
+  {
+    chave: "sentido_tatico",
+    nome: "Sentido Tático",
+    descricao:
+      "Você pode gastar uma ação de movimento e 2 PE para analisar o ambiente. Se fizer isso, recebe um bônus em Defesa e em testes de resistência igual ao seu Intelecto até o final da cena.",
+    custoPe: 2,
+    nexMinimo: 15,
+    requisitos: {
+      atributos: { int: 2 },
+      pericias: { chaves: ["percepcao", "tatica"], exigirTodas: true },
+    },
+    requisitosTexto: "Pré-requisitos: Int 2, treinado em Percepção e Tática.",
+  },
+  {
+    chave: "tanque_de_guerra",
+    nome: "Tanque de Guerra",
+    descricao:
+      "Se estiver usando uma proteção pesada, a Defesa e a resistência a dano que ela fornece aumentam em +2.",
+    custoPe: null,
+    nexMinimo: 15,
+    requisitos: { poderes: ["protecao_pesada"] },
+    requisitosTexto: "Pré-requisito: Proteção Pesada.",
+  },
+  {
+    chave: "tiro_certeiro",
+    nome: "Tiro Certeiro",
+    descricao:
+      "Se estiver usando uma arma de disparo, você soma sua Agilidade nas rolagens de dano e ignora a penalidade contra alvos envolvidos em combate corpo a corpo (mesmo se não usar a ação mirar).",
+    custoPe: null,
+    nexMinimo: 15,
+    requisitos: { pericias: { chaves: ["pontaria"], exigirTodas: true } },
+    requisitosTexto: "Pré-requisito: treinado em Pontaria.",
+  },
+  {
+    chave: "tiro_de_cobertura",
+    nome: "Tiro de Cobertura",
+    descricao:
+      "Você pode gastar uma ação padrão e 1 PE para disparar uma arma de fogo na direção de um ser no alcance da arma para forçá-lo a se proteger. Faça um teste de Pontaria contra a Vontade do alvo. Se vencer, até o início do seu próximo turno o alvo não pode sair do lugar onde está e sofre –5 em testes de ataque. A critério do mestre, o alvo recebe +5 no teste de Vontade se estiver em um lugar extremamente perigoso, como uma casa em chamas ou um barco afundando. Este é um efeito de medo.",
+    custoPe: 1,
+    nexMinimo: 15,
+    requisitos: {},
+    requisitosTexto: null,
+  },
+  {
+    chave: "transcender",
+    nome: "Transcender",
+    descricao:
+      "Escolha um poder paranormal (veja a página 114). Você recebe o poder escolhido, mas não ganha Sanidade neste aumento de NEX. Você pode escolher este poder várias vezes.",
+    custoPe: null,
+    nexMinimo: 15,
+    requisitos: {},
+    requisitosTexto: null,
+    repetivel: true,
+  },
+  {
+    chave: "treinamento_em_pericia",
+    nome: "Treinamento em Perícia",
+    descricao:
+      "Escolha duas perícias. Você se torna treinado nessas perícias. A partir de NEX 35%, você pode escolher perícias nas quais já é treinado para se tornar veterano. A partir de NEX 70%, pode escolher perícias nas quais já é veterano para se tornar expert. Você pode escolher este poder várias vezes.",
+    custoPe: null,
+    nexMinimo: 15,
+    requisitos: {},
+    requisitosTexto: null,
+    repetivel: true,
   },
 ];
 
