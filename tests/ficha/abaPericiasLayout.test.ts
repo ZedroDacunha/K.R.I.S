@@ -106,6 +106,17 @@ describe("layout da tabela de perícias", () => {
     }
   });
 
+  it("dá alvo de toque de 40px ao bônus do cartão mobile, igual ao grau", () => {
+    const inputsMobile = classesDe(HTML, /<input[^>]*id="[^"]*-mob-bonus-[^"]*"[^>]*class="([^"]*)"/g);
+    expect(inputsMobile.length).toBe(28);
+    for (const classes of inputsMobile) {
+      expect(classes).toContain("min-h-[40px]");
+      expect(classes).toContain("text-center");
+      expect(classes).toContain("[appearance:textfield]");
+      expect(classes).toContain("[&::-webkit-inner-spin-button]:appearance-none");
+    }
+  });
+
   it("centraliza os rótulos GRAU e BÔN. sobre os controles", () => {
     const cabecalho = HTML.slice(HTML.indexOf("border-b border-border/60 px-2"), HTML.indexOf("border-b border-border/60 px-2") + 900);
     expect(cabecalho).toContain(">Grau<");

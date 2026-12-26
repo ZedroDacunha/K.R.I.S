@@ -482,7 +482,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                         maximo={99}
                         onValor={(bonus) => alterarPericia(pericia, { bonus })}
                         className="min-w-0"
-                        classNameInput="min-w-0 box-border text-center text-sm font-semibold tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        classNameInput="min-w-0 box-border min-h-[40px] text-center text-sm font-semibold tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                       <div className="flex min-w-0 items-end">
                         <BotaoTeste
