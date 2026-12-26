@@ -473,12 +473,17 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                     {/* Linha 1: barra de controles — ícone à esquerda, ações à direita */}
                     <div className="flex items-center justify-between gap-2">
                       <Sparkles aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
-                      <div className="flex shrink-0 items-center gap-0.5">
+                      {/*
+              `px-0!` (importante): o `cn` do projeto só concatena classes, e
+              o `px-3` do tamanho `sm` do `Botao` venceria por ordem no CSS —
+              o ícone ficaria espremido a 12px dentro do quadrado de 36px.
+            */}
+            <div className="flex shrink-0 items-center gap-0.5">
                         {temDescricao ? (
                           <Botao
                             variante="fantasma"
                             tamanho="sm"
-                            className="h-9 w-9 px-0"
+                            className="h-9 w-9 px-0!"
                             onClick={() => alternarDescricao(habilidade.id)}
                             aria-expanded={descricaoAberta}
                             aria-controls={idRegiaoDescricao}
@@ -500,7 +505,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                         <Botao
                           variante="fantasma"
                           tamanho="sm"
-                          className="h-9 w-9 px-0"
+                          className="h-9 w-9 px-0!"
                           onClick={() => abrirEdicao(habilidade)}
                           aria-label={`Editar ${habilidade.nome}`}
                         >
@@ -509,7 +514,7 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                         <Botao
                           variante="fantasma"
                           tamanho="sm"
-                          className="h-9 w-9 px-0"
+                          className="h-9 w-9 px-0!"
                           onClick={() => setExcluindo(habilidade)}
                           aria-label={`Excluir ${habilidade.nome}`}
                         >

@@ -20,9 +20,10 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useEffect, useId, useState } from "react";
-import { ChevronDown, Dices } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
+import { IconeD20 } from "@/components/ui/IconeD20";
 import {
   AvisoEstado,
   Badge,
@@ -69,17 +70,21 @@ const OPCOES_FILTRO_GRAU = [
  *
  * A primeira coluna absorve o espaço restante (`minmax(0,1fr)`): quando o
  * painel fica estreito ela encolhe e trunca o nome, nunca empurra as demais.
- * Ordem das tracks: nome · Atrib. · **GRAU (72px)** · **BÔN. (64px)** · Total ·
- * Dados · Rolar.
+ * Ordem das tracks: nome · Atrib. (56px) · **GRAU (68px)** · **BÔN. (60px)** ·
+ * **TOTAL (56px)** · **DADOS (64px)** · **ROLAR (48px)**.
  *
- * - `GRAU = 72px`: cabe `+15` (3 caracteres em `tabular-nums`) + a seta
+ * - `GRAU = 68px`: cabe `+15` (3 caracteres em `tabular-nums`) + a seta
  *   desenhada por nós em `right-1.5`, sem o vão morto que sobrava quando o
  *   `<select>` nativo empurrava a seta para a borda.
- * - `BÔN. = 64px`: cabe `-99`/`+99` centralizado com `px-1` dos dois lados,
+ * - `BÔN. = 60px`: cabe `-99`/`+99` centralizado com `px-1` dos dois lados,
  *   então a borda direita do `<input>` aparece inteira.
+ * - `TOTAL = 56px`, `DADOS = 64px`, `ROLAR = 48px`: três colunas centradas
+ *   (`text-center` no cabeçalho, `justify-center` na célula), com espaço para
+ *   `+114`, para `2 + d20 + ↓` e para o botão de 36px sem encostar na borda.
+ *   O nome absorve o que sobra, então larguras maiores aqui saem dele.
  */
 const GRADE_PERICIAS =
-  "grid-cols-[minmax(0,1fr)_58px_72px_64px_42px_46px_34px]";
+  "grid-cols-[minmax(0,1fr)_56px_68px_60px_56px_64px_48px]";
 
 /** Foco visível padrão dos controles compactos das linhas. */
 const CLASSES_FOCO_COMPACTO =
@@ -95,6 +100,19 @@ const CLASSES_FOCO_COMPACTO =
  */
 const CLASSES_CAIXA_COMPACTA =
   "box-border h-10 w-full min-w-0 rounded-md border border-border md:h-9";
+
+/**
+ * Traduz o valor do atributo na "parada" de dados do teste.
+ *
+ * Atributo 0 → `2d20` pegando o **menor** (↓); qualquer outro → `Nd20` pegando
+ * o **maior** (↑). É a mesma leitura que o texto antigo (`2d20↓` / `Nd20↑`)
+ * fazia, agora em pedaços para a coluna `DADOS` montar `1 + d20 + ↑`.
+ */
+function resolverParada(valorAtributo: number): { quantidade: number; pegaMenor: boolean } {
+  return valorAtributo === 0
+    ? { quantidade: 2, pegaMenor: true }
+    : { quantidade: valorAtributo, pegaMenor: false };
+}
 
 /** Formata o bônus fixo com sinal (ex.: +12, −1, +0). */
 function formatarComSinal(valor: number): string {
@@ -268,7 +286,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
             <li
               aria-hidden="true"
               className={cn(
-                "grid h-9 min-w-0 items-center gap-2 border-b border-border/60 px-2 text-[9.5px] uppercase tracking-[0.14em] text-muted-foreground",
+                "grid h-9 min-w-0 items-center gap-1.5 border-b border-border/60 px-2 text-[9.5px] uppercase tracking-[0.14em] text-muted-foreground",
                 GRADE_PERICIAS
               )}
             >
@@ -276,7 +294,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
               <span className="text-center">Atrib.</span>
               <span className="text-center">Grau</span>
               <span className="text-center">Bôn.</span>
-              <span className="text-right">Total</span>
+              <span className="text-center">Total</span>
               <span className="text-center">Dados</span>
               <span className="text-center">Rolar</span>
             </li>
@@ -286,13 +304,13 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
               const treinada = dados.grau !== "destreinado";
               const total = bonusGrauTreinamento(dados.grau) + dados.bonus;
               const valorAtributo = ficha.atributos[dados.atributo];
-              const parada = valorAtributo === 0 ? "2d20↓" : `${valorAtributo}d20↑`;
+              const dadosDoTeste = resolverParada(valorAtributo);
 
               return (
                 <li
                   key={pericia.chave}
                   className={cn(
-                    "grid min-h-[48px] min-w-0 items-center gap-2 border-b border-border/50 px-2 py-1.5",
+                    "grid min-h-[48px] min-w-0 items-center gap-1.5 border-b border-border/50 px-2 py-1.5",
                     GRADE_PERICIAS,
                     treinada && "bg-pericia-treinada/5"
                   )}
@@ -348,23 +366,22 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                     onValor={(bonus) => alterarPericia(pericia, { bonus })}
                   />
 
-                  <span
-                    className={cn(
-                      "whitespace-nowrap text-right font-mono text-sm font-semibold tabular-nums",
-                      treinada ? "text-pericia-treinada" : "text-foreground"
-                    )}
-                  >
-                    {formatarComSinal(total)}
+                  <span className="flex min-w-0 items-center justify-center">
+                    <span
+                      className={cn(
+                        "whitespace-nowrap font-mono text-sm font-semibold tabular-nums",
+                        treinada ? "text-pericia-treinada" : "text-foreground"
+                      )}
+                    >
+                      {formatarComSinal(total)}
+                    </span>
                   </span>
 
-                  <span
-                    className={cn(
-                      "whitespace-nowrap text-center font-mono text-[11px] tabular-nums",
-                      treinada ? "text-pericia-treinada" : "text-muted-foreground"
-                    )}
-                  >
-                    {parada}
-                  </span>
+                  <CelulaDados
+                    quantidade={dadosDoTeste.quantidade}
+                    pegaMenor={dadosDoTeste.pegaMenor}
+                    treinada={treinada}
+                  />
 
                   <div className="flex justify-center">
                     <BotaoTeste
@@ -395,6 +412,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
               const treinada = dados.grau !== "destreinado";
               const valorAtributo = ficha.atributos[dados.atributo];
               const bonusGrau = bonusGrauTreinamento(dados.grau);
+              const parada = resolverParada(valorAtributo);
               return (
                 <li
                   key={pericia.chave}
@@ -431,9 +449,24 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                             </Badge>
                           ) : null}
                         </span>
-                        <span className="mt-0.5 block truncate font-mono text-[11px] tabular-nums text-muted-foreground">
-                          {dados.atributo.toUpperCase()} ·{" "}
-                          {valorAtributo === 0 ? "2d20↓" : `${valorAtributo}d20↑`}
+                        <span className="mt-0.5 flex min-w-0 items-center gap-1 font-mono text-[11px] tabular-nums text-muted-foreground">
+                          <span className="shrink-0">{dados.atributo.toUpperCase()}</span>
+                          <span aria-hidden="true" className="shrink-0">
+                            ·
+                          </span>
+                          <span
+                            role="img"
+                            aria-label={`${parada.quantidade} ${
+                              parada.quantidade === 1 ? "dado" : "dados"
+                            } de 20 lados, ${parada.pegaMenor ? "manter o menor" : "manter o maior"}`}
+                            className="inline-flex min-w-0 items-center gap-1"
+                          >
+                            <span className="shrink-0 leading-none">{parada.quantidade}</span>
+                            <IconeD20 className="h-3 w-3" />
+                            <span aria-hidden="true" className="shrink-0">
+                              {parada.pegaMenor ? "↓" : "↑"}
+                            </span>
+                          </span>
                         </span>
                       </span>
                       <span
@@ -689,6 +722,50 @@ function CampoBonusCompacto({
 }
 
 /**
+ * Célula `DADOS`: `quantidade + arte do d20 + seta`, num único eixo centrado.
+ *
+ * O `role="img"` + `aria-label` fazem o leitor de tela ler a frase inteira
+ * ("1 dado de 20 lados, manter o maior") em vez de soletrar "1 ↑".
+ */
+function CelulaDados({
+  quantidade,
+  pegaMenor,
+  treinada,
+}: {
+  quantidade: number;
+  pegaMenor: boolean;
+  treinada: boolean;
+}) {
+  const descricao = `${quantidade} ${quantidade === 1 ? "dado" : "dados"} de 20 lados, ${
+    pegaMenor ? "manter o menor" : "manter o maior"
+  }`;
+
+  return (
+    <span
+      role="img"
+      aria-label={descricao}
+      title={`${quantidade}d20${pegaMenor ? "↓" : "↑"}`}
+      className={cn(
+        "inline-flex min-w-0 items-center justify-center gap-1 whitespace-nowrap tabular-nums",
+        treinada ? "text-pericia-treinada" : "text-foreground"
+      )}
+    >
+      <span className="font-mono text-sm font-semibold leading-none">{quantidade}</span>
+      <IconeD20 className="h-4 w-4" />
+      <span
+        aria-hidden="true"
+        className={cn(
+          "text-xs leading-none",
+          treinada ? "text-pericia-treinada" : "text-muted-foreground"
+        )}
+      >
+        {pegaMenor ? "↓" : "↑"}
+      </span>
+    </span>
+  );
+}
+
+/**
  * Botão de rolagem: só ícone, quadrado e sem texto na linha.
  *
  * Quando a perícia é "somente treinada" e o grau está destreinado, o botão fica
@@ -724,12 +801,22 @@ function BotaoTeste({
           : `Rolar ${pericia.nome}`
       }
       className={cn(
-        "h-8 w-8 shrink-0 justify-center p-0",
-        larguraTotal && "w-full",
-        bloqueada && "cursor-not-allowed opacity-40"
+        // `px-0!` (importante) porque o `cn` do projeto só concatena: o `px-3`
+        // do tamanho `sm` do `Botao` venceria por ordem no CSS e espremeria
+        // o dado para ~10px.
+        "group h-9 w-9 shrink-0 justify-center rounded-lg px-0!",
+        "transition-transform duration-150 hover:scale-105 active:scale-95",
+        "motion-reduce:transform-none motion-reduce:transition-none",
+        larguraTotal && "h-11 min-h-[44px] w-full",
+        bloqueada && "cursor-not-allowed opacity-40 hover:scale-100 active:scale-100"
       )}
     >
-      <Dices aria-hidden="true" className="dado-icone h-4 w-4" />
+      <IconeD20
+        className={cn(
+          "h-5 w-5 transition-transform duration-150 group-hover:rotate-12 sm:h-6 sm:w-6",
+          "motion-reduce:transform-none motion-reduce:transition-none"
+        )}
+      />
     </Botao>
   );
 }
