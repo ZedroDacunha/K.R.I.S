@@ -4,8 +4,11 @@
  *
  * - **Aumento de atributo**: NEX 20%, 50%, 80% e 95% → +1 num atributo à
  *   escolha, sem passar de 5 por esse meio (a criação já limita a 3).
- * - **Grau de treinamento**: NEX 35% e 70% → (2 + Intelecto) perícias treinadas
- *   sobem um grau (treinado → veterano → expert).
+ * - **Grau de treinamento**: NEX 35% e 70% → perícias treinadas sobem um grau
+ *   (treinado → veterano → expert). O número de perícias por rodada muda de
+ *   classe para classe, sempre a mesma base das perícias treinadas iniciais:
+ *   **2 + Intelecto no Combatente** (Tabela 1.3), **5 + Intelecto no
+ *   Especialista** (Tabela 1.4) e **3 + Intelecto no Ocultista** (Tabela 1.5).
  * - **Versatilidade**: NEX 50% → um poder de classe a mais (ou o primeiro poder
  *   de outra trilha, que este app não modela).
  *
@@ -17,6 +20,7 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import { ATRIBUTOS, SOMA_CRIACAO_ATRIBUTOS } from "@/lib/dados/atributos";
+import type { ChaveClasse } from "@/lib/dados/classes";
 import type { Ficha } from "@/schemas/ficha";
 
 /** NEX em que cada aumento de atributo é concedido. */
@@ -32,17 +36,52 @@ export const NEX_VERSATILIDADE = 50;
 export const LIMITE_AUMENTO_ATRIBUTO = 5;
 
 /**
+ * Base de perícias por rodada de grau de treinamento, por classe.
+ *
+ * Cada tabela de classe repete a mesma base das perícias treinadas iniciais:
+ * Combatente 2 + Int (Tabela 1.3), Especialista 5 + Int (Tabela 1.4) e
+ * Ocultista 3 + Int (Tabela 1.5).
+ */
+export const BASE_GRAU_POR_CLASSE: Readonly<Record<ChaveClasse, number>> = {
+  combatente: 2,
+  especialista: 5,
+  ocultista: 3,
+};
+
+/** Base de perícias do grau de treinamento da classe. */
+export function baseGrauDeTreinamento(classe: ChaveClasse): number {
+  return BASE_GRAU_POR_CLASSE[classe];
+}
+
+/** Texto literal das concessões, por classe (usado como dica na interface). */
+export interface DescricoesConcessoes {
+  aumentoAtributo: string;
+  grauTreinamento: string;
+  versatilidade: string;
+}
+
+/** Descritivo literal do material para cada concessão, na classe da ficha. */
+export function descricoesConcessoes(classe: ChaveClasse): DescricoesConcessoes {
+  const base = baseGrauDeTreinamento(classe);
+  // Cada classe tem a sua própria lista de poderes na Versatilidade.
+  const poder = classe;
+
+  return {
+    aumentoAtributo:
+      "Em NEX 20%, e novamente em NEX 50%, 80% e 95%, aumente um atributo a sua escolha em +1. Você não pode aumentar um atributo além de 5 desta forma.",
+    grauTreinamento: `Em NEX 35%, e novamente em NEX 70%, escolha um número de perícias treinadas igual a ${base} + Int. Seu grau de treinamento nessas perícias aumenta em um (de treinado para veterano ou de veterano para expert).`,
+    versatilidade: `Em NEX 50%, escolha entre receber um poder de ${poder} ou o primeiro poder de uma trilha de ${poder} que não a sua.`,
+  };
+}
+
+/**
  * Texto literal do material para cada concessão, usado só como dica (`title`)
  * na interface — nada é reescrito nem parafraseado.
+ *
+ * @deprecated prefira `descricoesConcessoes(classe)`, que respeita a classe
+ * (o Especialista tem 5 + Int e a Versatilidade de poder de especialista).
  */
-export const DESCRICOES_CONCESSOES = {
-  aumentoAtributo:
-    "Em NEX 20%, e novamente em NEX 50%, 80% e 95%, aumente um atributo a sua escolha em +1. Você não pode aumentar um atributo além de 5 desta forma.",
-  grauTreinamento:
-    "Em NEX 35%, e novamente em NEX 70%, escolha um número de perícias treinadas igual a 2 + Int. Seu grau de treinamento nessas perícias aumenta em um (de treinado para veterano ou de veterano para expert).",
-  versatilidade:
-    "Em NEX 50%, escolha entre receber um poder de combatente ou o primeiro poder de uma trilha de combatente que não a sua.",
-} as const;
+export const DESCRICOES_CONCESSOES = descricoesConcessoes("combatente");
 
 /** Quantos aumentos de atributo o NEX já concedeu (0 a 4). */
 export function aumentosDeAtributoConcedidos(nex: number): number {
@@ -93,9 +132,17 @@ export function grausDeTreinamentoUsados(ficha: Ficha): number {
   return usados;
 }
 
-/** Perícias que cada rodada de grau de treinamento alcança (2 + Int, mínimo 2). */
-export function periciasPorGrauDeTreinamento(intelecto: number): number {
-  return Math.max(2, 2 + intelecto);
+/**
+ * Perícias que cada rodada de grau de treinamento alcança na classe.
+ *
+ * `intelecto` entra somado à base (2 no Combatente/Ocultista, 5 no Especialista);
+ * Intelecto é sempre `>= 0`, então o total nunca fica abaixo da base.
+ */
+export function periciasPorGrauDeTreinamento(
+  intelecto: number,
+  classe: ChaveClasse = "combatente"
+): number {
+  return baseGrauDeTreinamento(classe) + Math.max(0, intelecto);
 }
 
 /** Resumo das concessões do NEX, com avisos quando a ficha passa do permitido. */
@@ -104,6 +151,8 @@ export interface ResumoConcessoesNex {
   aumentos: { concedidos: number; aplicados: number; excedente: number };
   graus: {
     concedidos: number;
+    /** Base da classe somada ao Intelecto (2 ou 5). */
+    base: number;
     porMarco: number;
     vagas: number;
     usados: number;
@@ -139,7 +188,8 @@ export function resumoConcessoesNex(ficha: Ficha): ResumoConcessoesNex {
   }
 
   const grausConcedidos = grausDeTreinamentoConcedidos(nex);
-  const porMarco = periciasPorGrauDeTreinamento(ficha.atributos.int ?? 0);
+  const base = baseGrauDeTreinamento(ficha.classe);
+  const porMarco = periciasPorGrauDeTreinamento(ficha.atributos.int ?? 0, ficha.classe);
   const vagas = porMarco * grausConcedidos;
   const usados = grausDeTreinamentoUsados(ficha);
   const grausExcedentes = Math.max(0, usados - vagas);
@@ -156,7 +206,14 @@ export function resumoConcessoesNex(ficha: Ficha): ResumoConcessoesNex {
   return {
     nex,
     aumentos: { concedidos: aumentosConcedidos, aplicados: aumentosAplicados, excedente: aumentosExcedentes },
-    graus: { concedidos: grausConcedidos, porMarco, vagas, usados, excedente: grausExcedentes },
+    graus: {
+      concedidos: grausConcedidos,
+      base,
+      porMarco,
+      vagas,
+      usados,
+      excedente: grausExcedentes,
+    },
     versatilidade: concedeVersatilidade(nex),
     avisos,
   };

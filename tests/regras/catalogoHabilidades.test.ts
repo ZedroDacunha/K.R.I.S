@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { HABILIDADES_PRONTAS } from "@/lib/dados/habilidades";
 import { PODERES_COMBATE } from "@/lib/dados/habilidades/poderesCombate";
+import { PODERES_ESPECIALISTA } from "@/lib/dados/habilidades/poderesEspecialista";
+import { PODERES_OCULTISTA } from "@/lib/dados/habilidades/poderesOcultista";
 import {
   CATALOGO_HABILIDADES,
   CLASSES_HABILIDADE,
@@ -19,7 +21,12 @@ describe("catálogo central de habilidades", () => {
     expect(new Set(ids).size).toBe(ids.length);
 
     for (const item of CATALOGO_HABILIDADES) {
-      expect(item.id === `classe:${item.arteId}` || item.id === `poder:${item.arteId}`).toBe(true);
+      const prefixoValido =
+        item.id === `classe:${item.arteId}` ||
+        item.id === `poder:${item.arteId}` ||
+        item.id === `poder_esp:${item.arteId}` ||
+        item.id === `poder_ocu:${item.arteId}`;
+      expect(prefixoValido).toBe(true);
       expect(item.classes.length).toBeGreaterThan(0);
       expect(item.nome.trim().length).toBeGreaterThan(0);
     }
@@ -40,13 +47,35 @@ describe("catálogo central de habilidades", () => {
     }
   });
 
+  it("cobre todos os poderes de especialista, com prefixo próprio", () => {
+    for (const poder of PODERES_ESPECIALISTA) {
+      const item = itemCatalogoPorId(`poder_esp:${poder.chave}`);
+      expect(item).not.toBeNull();
+      expect(item?.nome).toBe(poder.nome);
+      expect(item?.classes).toEqual(["especialista"]);
+      expect(item?.tipo).toBe("poder");
+      expect(item?.nexMinimo).toBe(poder.nexMinimo);
+      expect(item?.custoPe).toBe(poder.custoPe ?? undefined);
+      expect(item?.permiteRepetir === true).toBe(poder.repetivel === true);
+      expect(item?.resumo).toBe(poder.resumo);
+    }
+
+    // Prefixos distintos: o mesmo nome pode existir nas duas listas sem colidir.
+    expect(itemCatalogoPorId("poder:artista_marcial")).not.toBeNull();
+    expect(itemCatalogoPorId("poder_esp:artista_marcial")).not.toBeNull();
+    expect(itemCatalogoPorId("poder_esp:inexistente")).toBeNull();
+  });
+
   it("lista as classes nas abas com contagem", () => {
     expect(CLASSES_HABILIDADE).toEqual(["combatente", "especialista", "ocultista"]);
 
     const contagem = contarPorClasse();
     expect(contagem.combatente).toBe(PODERES_COMBATE.length + 1);
-    expect(contagem.especialista).toBe(2);
-    expect(contagem.ocultista).toBe(1);
+    // Eclético, Perito, Engenhosidade + os 15 poderes de especialista.
+    expect(contagem.especialista).toBe(PODERES_ESPECIALISTA.length + 3);
+    // Escolhido pelo Outro Lado, Camuflar Ocultismo, Criar Selo, Envolto em
+    // Mistério + os 13 poderes de ocultista.
+    expect(contagem.ocultista).toBe(PODERES_OCULTISTA.length + 4);
     expect(itensDaClasse("combatente").every((item) => item.classes.includes("combatente"))).toBe(
       true
     );
@@ -62,7 +91,11 @@ describe("catálogo central de habilidades", () => {
     );
 
     expect(tiposDaClasse("combatente")).toEqual(["base", "poder"]);
-    expect(tiposDaClasse("especialista")).toEqual(["base"]);
+    expect(tiposDaClasse("especialista")).toEqual(["base", "poder"]);
+
+    const poderesEspecialista = filtrarCatalogo({ classe: "especialista", tipo: "poder" });
+    expect(poderesEspecialista).toHaveLength(PODERES_ESPECIALISTA.length);
+    expect(poderesEspecialista.every((item) => item.id.startsWith("poder_esp:"))).toBe(true);
   });
 
   it("busca sem acento por nome, resumo e pré-requisito", () => {
@@ -74,6 +107,12 @@ describe("catálogo central de habilidades", () => {
 
     const porResumo = filtrarCatalogo({ classe: "ocultista", busca: "rituais" });
     expect(porResumo.map((item) => item.nome)).toContain("Escolhido pelo Outro Lado");
+
+    const porPreRequisitoEspecialista = filtrarCatalogo({
+      classe: "especialista",
+      busca: "tecnologia",
+    });
+    expect(porPreRequisitoEspecialista.map((item) => item.nome)).toContain("Hacker");
   });
 
   it("filtra pelo NEX quando pedido e mantém tudo fora do filtro", () => {

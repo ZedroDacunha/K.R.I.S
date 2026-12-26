@@ -31,7 +31,7 @@ import { Badge, cn } from "@/components/ui/controles";
 import { PASSOS_TRANSCENDER } from "@/lib/dados/nex";
 import { marcosDaClasse } from "@/lib/dados/habilidades";
 import {
-  DESCRICOES_CONCESSOES,
+  descricoesConcessoes,
   type ResumoConcessoesNex,
 } from "@/lib/regras/concessoesNex";
 import type { ResultadoTranscender } from "@/lib/regras/transcender";
@@ -63,11 +63,20 @@ function resumoGrausTreinamento(concessoes: ResumoConcessoesNex): string {
     return `${concessoes.graus.porMarco} perícias sobem de grau a partir do NEX 35%.`;
   }
   const marcos = concessoes.graus.concedidos === 1 ? "marco alcançado" : "marcos alcançados";
-  return `${concessoes.graus.porMarco} perícias por marco (2 + Int), ${concessoes.graus.concedidos} ${marcos}.`;
+  return `${concessoes.graus.porMarco} perícias por marco (${concessoes.graus.base} + Int), ${concessoes.graus.concedidos} ${marcos}.`;
 }
 
 /** Bloco `CONCESSÕES DO NEX` em três cartões, um por concessão. */
-export function GradeConcessoes({ concessoes }: { concessoes: ResumoConcessoesNex }) {
+export function GradeConcessoes({
+  concessoes,
+  classe,
+}: {
+  concessoes: ResumoConcessoesNex;
+  /** Classe da ficha: muda o texto literal das dicas (5 + Int no Especialista). */
+  classe: Ficha["classe"];
+}) {
+  const descricoes = descricoesConcessoes(classe);
+
   return (
     <section className="space-y-2" aria-label="Concessões do NEX">
       <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -81,7 +90,7 @@ export function GradeConcessoes({ concessoes }: { concessoes: ResumoConcessoesNe
               ? "border-estado-sobrecarga/45 bg-estado-sobrecarga/10"
               : "border-border bg-background/60"
           )}
-          title={DESCRICOES_CONCESSOES.aumentoAtributo}
+          title={descricoes.aumentoAtributo}
         >
           <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             Aumentos de atributo
@@ -97,7 +106,7 @@ export function GradeConcessoes({ concessoes }: { concessoes: ResumoConcessoesNe
               ? "border-estado-sobrecarga/45 bg-estado-sobrecarga/10"
               : "border-border bg-background/60"
           )}
-          title={DESCRICOES_CONCESSOES.grauTreinamento}
+          title={descricoes.grauTreinamento}
         >
           <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             Graus de treinamento
@@ -113,7 +122,7 @@ export function GradeConcessoes({ concessoes }: { concessoes: ResumoConcessoesNe
               ? "border-accent/45 bg-accent/10"
               : "border-border bg-background/60"
           )}
-          title={DESCRICOES_CONCESSOES.versatilidade}
+          title={descricoes.versatilidade}
         >
           <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             Versatilidade
@@ -290,7 +299,7 @@ export function ConteudoProgressaoNex({
 }: PropsConteudoProgressaoNex) {
   return (
     <div className="space-y-5 p-4 sm:p-5">
-      <GradeConcessoes concessoes={concessoes} />
+      <GradeConcessoes concessoes={concessoes} classe={ficha.classe} />
       <GradeTranscender
         ficha={ficha}
         transcender={transcender}

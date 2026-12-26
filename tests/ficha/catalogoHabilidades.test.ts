@@ -206,6 +206,17 @@ describe("Especialista (Tabela 1.4)", () => {
     expect(habilidadesDaClasse("especialista").map((item) => item.chave)).toEqual([
       "ecletico",
       "perito",
+      "engenhosidade",
+    ]);
+
+    // Engenhosidade: 2 PE adicionais no NEX 40% (veterano) e 4 PE no 75% (expert).
+    expect(definicaoPorChave("engenhosidade")?.nexMinimo).toBe(40);
+    expect(degrausAte(definicaoPorChave("engenhosidade")!, 40)).toEqual([
+      { nex: 40, custoPe: 2, bonus: "veterano" },
+    ]);
+    expect(degrausAte(definicaoPorChave("engenhosidade")!, 75)).toEqual([
+      { nex: 40, custoPe: 2, bonus: "veterano" },
+      { nex: 75, custoPe: 4, bonus: "expert" },
     ]);
 
     expect(ECLETICO.grupo).toBe("especialista");
@@ -260,8 +271,9 @@ describe("Especialista (Tabela 1.4)", () => {
     expect(html).toContain("+1d8 · 3 PE");
     expect(html).toContain("+1d10 · 4 PE");
     expect(html).not.toContain("+1d12 · 5 PE");
-    expect(html).toContain("Progressão da classe");
-    expect(html).toContain("Engenhosidade");
+    // A progressão da classe saiu da aba: vive só no modal "Progressão & NEX".
+    expect(html).not.toContain("Progressão da classe");
+    expect(html).not.toContain("Engenhosidade");
   });
 });
 
@@ -271,6 +283,9 @@ describe("Ocultista (Tabela 1.5)", () => {
   it("traz Escolhido pelo Outro Lado sem custo de PE", () => {
     expect(habilidadesDaClasse("ocultista").map((item) => item.chave)).toEqual([
       "escolhido_pelo_outro_lado",
+      "camuflar_ocultismo",
+      "criar_selo",
+      "envolto_em_misterio",
     ]);
 
     expect(ESCOLHIDO.grupo).toBe("ocultista");
@@ -282,6 +297,21 @@ describe("Ocultista (Tabela 1.5)", () => {
     const habilidade = habilidadeSchema.parse(criarHabilidadeDaClasse(ESCOLHIDO));
     expect(habilidade.custo).toBeNull();
     expect(habilidade.arteId).toBe("escolhido_pelo_outro_lado");
+  });
+
+  it("a aba mostra as vagas de poder de ocultista e a versatilidade em NEX 50", () => {
+    const html = montar(fichaCom({ classe: "ocultista", nex: 55 }));
+
+    expect(html).toContain("Poderes de ocultista 0/4");
+    expect(html).toContain("+1 Versatilidade");
+    expect(html).toContain("Em NEX 50% a versatilidade troca a trilha por um poder de ocultista a mais.");
+    expect(html).not.toContain("Progressão da classe");
+  });
+
+  it("não mostra o contador de ocultista em ficha de outra classe", () => {
+    const html = montar(fichaCom({ classe: "especialista", nex: 55 }));
+
+    expect(html).not.toContain("Poderes de ocultista");
   });
 
   it("libera um círculo de ritual por faixa de NEX na progressão", () => {
@@ -322,6 +352,9 @@ describe("habilidades da classe na criação da ficha", () => {
     ]);
     expect(habilidadesDeClasseParaFicha("ocultista", 35).map((item) => item.id)).toEqual([
       "classe:escolhido_pelo_outro_lado",
+      "classe:camuflar_ocultismo",
+      "classe:criar_selo",
+      "classe:envolto_em_misterio",
     ]);
   });
 
@@ -360,6 +393,9 @@ describe("habilidades da classe na criação da ficha", () => {
     expect(comOcultista.map((item) => item.id)).toEqual([
       "origem:academico",
       "classe:escolhido_pelo_outro_lado",
+      "classe:camuflar_ocultismo",
+      "classe:criar_selo",
+      "classe:envolto_em_misterio",
     ]);
     expect(comOcultista.some((item) => item.id === "classe:ataque_especial")).toBe(false);
   });
@@ -416,12 +452,15 @@ describe("migração de ficha gravada antes do catálogo", () => {
     expect(migrarHabilidadesDeClasse(semAtaqueEspecial)).toBeNull();
   });
 
-  it("ficha antiga de Ocultista recebe só a habilidade dela", () => {
+  it("ficha antiga de Ocultista recebe só as habilidades dela", () => {
     const deOcultista = migrarHabilidadesDeClasse(fichaCom({ classe: "ocultista", nex: 35 }));
 
     expect(deOcultista?.habilidades.map((item) => item.id)).toEqual([
       "exemplo-habilidade-1",
       "classe:escolhido_pelo_outro_lado",
+      "classe:camuflar_ocultismo",
+      "classe:criar_selo",
+      "classe:envolto_em_misterio",
     ]);
   });
 });
@@ -488,14 +527,15 @@ describe("aba de habilidades — catálogo na interface", () => {
     expect(html).not.toContain("Habilidades prontas");
   });
 
-  it("mostra a progressão da classe a partir da tabela", () => {
+  it("não repete a progressão da classe (ela vive no modal Progressão & NEX)", () => {
     const html = montar(fichaCom({ classe: "combatente", nex: 35 }));
 
-    expect(html).toContain("Progressão da classe");
-    expect(html).toContain("Poder de combate");
-    expect(html).toContain("Grau de treinamento");
-    expect(html).toContain("2 PE, +5");
-    expect(html).toContain("5 PE, +20");
+    expect(html).not.toContain("Progressão da classe");
+    expect(html).not.toContain("Poder de combate");
+    expect(html).not.toContain("2 PE, +5");
+    // O que é da aba continua lá: a busca e os dois fluxos de inclusão.
+    expect(html).toContain("Buscar habilidade");
+    expect(html).toContain("Adicionar habilidade");
   });
 
   it("não vaza texto de outras classes na lista da ficha", () => {

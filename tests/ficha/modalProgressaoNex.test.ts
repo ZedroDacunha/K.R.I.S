@@ -108,7 +108,10 @@ describe("modal Progressão & NEX", () => {
 
   it("agrupa concessões em três cartões com contadores", () => {
     const html = renderToStaticMarkup(
-      createElement(GradeConcessoes, { concessoes: resumoConcessoesNex(fichaCom({ nex: 50 })) })
+      createElement(GradeConcessoes, {
+        concessoes: resumoConcessoesNex(fichaCom({ nex: 50 })),
+        classe: "combatente",
+      })
     );
     expect(html).toContain("Concessões do NEX");
     expect(html).toContain("Aumentos de atributo");

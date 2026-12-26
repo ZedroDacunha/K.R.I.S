@@ -6,9 +6,11 @@
  * 1. **Adicionar habilidade** (botão principal) → `ModalCatalogoHabilidades`:
  *    catálogo tipado de `src/lib/regras/catalogoHabilidades.ts`, com abas
  *    Combatente / Especialista / Ocultista (abre na classe da ficha).
- *    Poder de combatente continua passando por `adicionarPoderCombate`, que
- *    confere pré-requisitos e vagas de NEX; habilidade de classe por
- *    `adicionarHabilidadeDaClasse`, que não duplica.
+ *    Poderes de combatente, de especialista e de ocultista passam por
+ *    `adicionarPoderCombate`, `adicionarPoderEspecialista` e
+ *    `adicionarPoderOcultista`, que conferem pré-requisitos e vagas de NEX (o
+ *    id decide qual dos três: `poder:`, `poder_esp:` ou `poder_ocu:`);
+ *    habilidade de classe por `adicionarHabilidadeDaClasse`, que não duplica.
  *
  * 2. **Nova habilidade** (botão secundário) → `FormularioHabilidade`:
  *    criação/edição manual (homebrew), com imagem opcional e a opção de
@@ -31,8 +33,10 @@ import { TextoComDados } from "@/components/ficha/TextoComDados";
 import { resolverArteHabilidade } from "@/components/ficha/artesHabilidade";
 import { AvisoEstado, Badge, Botao, CampoTexto, Cartao, cn } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
-import { degrausAte, definicaoPorChave, marcosDaClasse } from "@/lib/dados/habilidades";
+import { degrausAte, definicaoPorChave } from "@/lib/dados/habilidades";
 import { poderCombatePorChave } from "@/lib/dados/habilidades/poderesCombate";
+import { poderEspecialistaPorChave } from "@/lib/dados/habilidades/poderesEspecialista";
+import { poderOcultistaPorChave } from "@/lib/dados/habilidades/poderesOcultista";
 import { salvarHabilidadeNaBiblioteca } from "@/lib/db/homebrew";
 import { ehHabilidadeDeClasse, adicionarHabilidadeDaClasse, PREFIXO_HABILIDADE_CLASSE } from "@/lib/regras/habilidadesClasse";
 import {
@@ -48,6 +52,22 @@ import {
   vagaDaVersatilidade,
   PREFIXO_PODER_COMBATE,
 } from "@/lib/regras/poderesCombate";
+import {
+  adicionarPoderEspecialista,
+  ehPoderEspecialista,
+  poderesEspecialistaEscolhidos,
+  resumoVagasDePoderEspecialista,
+  vagaDaVersatilidadeEspecialista,
+  PREFIXO_PODER_ESPECIALISTA,
+} from "@/lib/regras/poderesEspecialista";
+import {
+  adicionarPoderOcultista,
+  ehPoderOcultista,
+  poderesOcultistaEscolhidos,
+  resumoVagasDePoderOcultista,
+  vagaDaVersatilidadeOcultista,
+  PREFIXO_PODER_OCULTISTA,
+} from "@/lib/regras/poderesOcultista";
 import { itemCatalogoPorId } from "@/lib/regras/catalogoHabilidades";
 import type { HabilidadeCatalogo } from "@/lib/regras/catalogoHabilidades";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
@@ -89,9 +109,12 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
   const idsNaFicha = new Set(ficha.habilidades.map((item) => item.id));
-  const marcos = marcosDaClasse(ficha.classe);
   const vagasPoder = resumoVagasDePoder(ficha);
   const poderesNaFicha = poderesEscolhidos(ficha);
+  const vagasPoderEspecialista = resumoVagasDePoderEspecialista(ficha);
+  const poderesEspecialistaNaFicha = poderesEspecialistaEscolhidos(ficha);
+  const vagasPoderOcultista = resumoVagasDePoderOcultista(ficha);
+  const poderesOcultistaNaFicha = poderesOcultistaEscolhidos(ficha);
 
   const termo = normalizarTexto(busca);
   const habilidades = ficha.habilidades.filter((habilidade) => {
@@ -124,6 +147,50 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
    */
   const adicionarDoCatalogo = (item: HabilidadeCatalogo) => {
     setErroCatalogo(null);
+
+    if (item.id.startsWith(PREFIXO_PODER_ESPECIALISTA)) {
+      const poder = poderEspecialistaPorChave(item.id.slice(PREFIXO_PODER_ESPECIALISTA.length));
+      if (!poder) {
+        setErroCatalogo(`"${item.nome}" não está mais no catálogo de poderes de especialista.`);
+        return;
+      }
+
+      const resultado = adicionarPoderEspecialista(ficha, poder);
+      if (resultado.erro) {
+        setErroCatalogo(resultado.erro);
+        setFeedback(null);
+        return;
+      }
+
+      onAtualizar((atual) => ({ ...atual, habilidades: resultado.ficha.habilidades }));
+      setFeedback({
+        titulo: "Poder adicionado",
+        texto: `"${poder.nome}" entrou na ficha e ocupou uma vaga de poder de especialista.`,
+      });
+      return;
+    }
+
+    if (item.id.startsWith(PREFIXO_PODER_OCULTISTA)) {
+      const poder = poderOcultistaPorChave(item.id.slice(PREFIXO_PODER_OCULTISTA.length));
+      if (!poder) {
+        setErroCatalogo(`"${item.nome}" não está mais no catálogo de poderes de ocultista.`);
+        return;
+      }
+
+      const resultado = adicionarPoderOcultista(ficha, poder);
+      if (resultado.erro) {
+        setErroCatalogo(resultado.erro);
+        setFeedback(null);
+        return;
+      }
+
+      onAtualizar((atual) => ({ ...atual, habilidades: resultado.ficha.habilidades }));
+      setFeedback({
+        titulo: "Poder adicionado",
+        texto: `"${poder.nome}" entrou na ficha e ocupou uma vaga de poder de ocultista.`,
+      });
+      return;
+    }
 
     if (item.id.startsWith(PREFIXO_PODER_COMBATE)) {
       const poder = poderCombatePorChave(item.id.slice(PREFIXO_PODER_COMBATE.length));
@@ -352,42 +419,42 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                 +1 Versatilidade
               </Badge>
             ) : null}
+            {ficha.classe === "especialista" ? (
+              <Badge
+                variante={
+                  vagasPoderEspecialista.usadas >= vagasPoderEspecialista.total
+                    ? "destaque"
+                    : "neutro"
+                }
+                title="Vagas de poder de especialista liberadas pelo NEX (15%, 30%, 45%, 60%, 75% e 90%, mais a Versatilidade em 50%)."
+              >
+                Poderes de especialista {vagasPoderEspecialista.usadas}/
+                {vagasPoderEspecialista.total}
+              </Badge>
+            ) : null}
+            {vagaDaVersatilidadeEspecialista(ficha.progressao.nex) &&
+            ficha.classe === "especialista" ? (
+              <Badge title="Em NEX 50% a Versatilidade troca a trilha por um poder de especialista a mais.">
+                +1 Versatilidade
+              </Badge>
+            ) : null}
+            {ficha.classe === "ocultista" ? (
+              <Badge
+                variante={vagasPoderOcultista.usadas >= vagasPoderOcultista.total ? "destaque" : "neutro"}
+                title="Vagas de poder de ocultista liberadas pelo NEX (15%, 30%, 45%, 60%, 75% e 90%, mais a versatilidade em 50%)."
+              >
+                Poderes de ocultista {vagasPoderOcultista.usadas}/
+                {vagasPoderOcultista.total}
+              </Badge>
+            ) : null}
+            {vagaDaVersatilidadeOcultista(ficha.progressao.nex) && ficha.classe === "ocultista" ? (
+              <Badge title="Em NEX 50% a versatilidade troca a trilha por um poder de ocultista a mais.">
+                +1 Versatilidade
+              </Badge>
+            ) : null}
             <Badge variante="neutro">PE atual: {ficha.vitais.pe.atual}</Badge>
           </div>
         </div>
-
-        {marcos.length > 0 ? (
-          <details className="rounded-lg border border-border bg-card/40 px-3 py-2">
-            <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Progressão da classe ({marcos.length})
-            </summary>
-            <ul className="mt-1 grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-              {marcos.map((marco) => {
-                const atual = marco.nex <= ficha.progressao.nex;
-                return (
-                  <li
-                    key={`${marco.nex}-${marco.nome}`}
-                    className={
-                      atual
-                        ? "flex items-baseline gap-2 border-b border-border/60 py-1 text-[11px] text-foreground last:border-b-0"
-                        : "flex items-baseline gap-2 border-b border-border/60 py-1 text-[11px] text-muted-foreground last:border-b-0"
-                    }
-                  >
-                    <span className="w-9 shrink-0 tabular-nums text-muted-foreground">
-                      {marco.nex}%
-                    </span>
-                    <span className="min-w-0">
-                      {marco.nome}
-                      {marco.detalhe ? (
-                        <span className="text-muted-foreground"> ({marco.detalhe})</span>
-                      ) : null}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </details>
-        ) : null}
 
         {erroRolagem ? (
           <AvisoEstado variante="erro" titulo="Rolagem não realizada">
@@ -551,8 +618,20 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                           Poder
                         </Badge>
                       ) : null}
+                      {ehPoderEspecialista(habilidade.id) ? (
+                        <Badge variante="neutro" title="Poder de especialista escolhido por NEX">
+                          Poder
+                        </Badge>
+                      ) : null}
+                      {ehPoderOcultista(habilidade.id) ? (
+                        <Badge variante="neutro" title="Poder de ocultista escolhido por NEX">
+                          Poder
+                        </Badge>
+                      ) : null}
                       {!ehHabilidadeDeOrigem(habilidade.id) &&
                       !ehPoderCombate(habilidade.id) &&
+                      !ehPoderEspecialista(habilidade.id) &&
+                      !ehPoderOcultista(habilidade.id) &&
                       !ehHabilidadeDeClasse(habilidade.id) ? (
                         <Badge variante="neutro" title="Habilidade criada à mão (homebrew)">
                           Homebrew
@@ -630,11 +709,23 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
           </ul>
         )}
 
-        {poderesNaFicha.length > 0 ? (
+        {poderesNaFicha.length > 0 ||
+        poderesEspecialistaNaFicha.length > 0 ||
+        poderesOcultistaNaFicha.length > 0 ? (
           <p className="text-[11px] leading-snug text-muted-foreground">
-            {poderesNaFicha.length === 1
-              ? "1 poder de combatente na ficha."
-              : `${poderesNaFicha.length} poderes de combatente na ficha.`}{" "}
+            {[
+              poderesNaFicha.length > 0
+                ? `${poderesNaFicha.length} ${poderesNaFicha.length === 1 ? "poder de combatente" : "poderes de combatente"} na ficha.`
+                : null,
+              poderesEspecialistaNaFicha.length > 0
+                ? `${poderesEspecialistaNaFicha.length} ${poderesEspecialistaNaFicha.length === 1 ? "poder de especialista" : "poderes de especialista"} na ficha.`
+                : null,
+              poderesOcultistaNaFicha.length > 0
+                ? `${poderesOcultistaNaFicha.length} ${poderesOcultistaNaFicha.length === 1 ? "poder de ocultista" : "poderes de ocultista"} na ficha.`
+                : null,
+            ]
+              .filter((trecho) => trecho !== null)
+              .join(" ")}{" "}
             Para trocar um poder, exclua o cartão: a vaga volta para o catálogo.
           </p>
         ) : null}

@@ -4,10 +4,12 @@
  * Fonte: material de referência do autor (Tabela 1.5 e descrição da
  * habilidade), usado aqui em modo pessoal — ver `AGENTS.md` §4.2/§4.3.
  *
- * Só `Escolhido pelo Outro Lado` tem texto próprio; os demais marcos da tabela
- * (habilidade de trilha, poder de ocultista, aumento de atributo…) são escolhas
- * ou progressões automáticas e ficam apenas como referência em
- * `MARCOS_OCULTISTA`.
+ * `Escolhido pelo Outro Lado`, `Camuflar Ocultismo`, `Criar Selo` e `Envolto em
+ * Mistério` são as quatro **habilidades de classe** (vêm com o Ocultista no
+ * NEX 5%); o resto da tabela (habilidade de trilha, poder de ocultista, aumento
+ * de atributo…) é escolha ou progressão automática e fica apenas como
+ * referência em `MARCOS_OCULTISTA`. Os poderes escolhidos em vaga moram em
+ * `./poderesOcultista.ts` (`poder_ocu:`).
  *
  * Escolhido pelo Outro Lado **não custa PE**: ela libera círculos de ritual
  * (1º no NEX 5%, 2º no 25%, 3º no 55% e 4º no 85%). Por isso a definição vai com
@@ -31,13 +33,45 @@ export const HABILIDADES_OCULTISTA: readonly DefinicaoHabilidade[] = [
     nexMinimo: 5,
     referenciaPagina: "Tabela 1.5",
   },
+  {
+    chave: "camuflar_ocultismo",
+    grupo: "ocultista",
+    nome: "Camuflar Ocultismo",
+    descricao:
+      "Você pode gastar uma ação livre para esconder símbolos e sigilos que estejam desenhados ou gravados em objetos ou em sua pele, tornando-os invisíveis para outras pessoas além de você mesmo. Além disso, quando lança um ritual, pode gastar +2 PE para lançá-lo sem usar componentes ritualísticos e sem gesticular (o que permite conjurar um ritual com as mãos presas), usando apenas concentração. Outros seres só perceberão que você lançou um ritual se passarem num teste de Ocultismo (DT 25).",
+    custoPe: 2,
+    nexMinimo: 5,
+    referenciaPagina: "Tabela 1.5",
+  },
+  {
+    chave: "criar_selo",
+    grupo: "ocultista",
+    nome: "Criar Selo",
+    descricao:
+      "Você sabe fabricar selos paranormais de rituais que conheça. Fabricar um selo gasta uma ação de interlúdio e um número de PE iguais ao custo de conjurar o ritual. Você pode ter um número máximo de selos criados ao mesmo tempo igual à sua Presença.",
+    custoPe: null,
+    nexMinimo: 5,
+    referenciaPagina: "Tabela 1.5",
+  },
+  {
+    chave: "envolto_em_misterio",
+    grupo: "ocultista",
+    nome: "Envolto em Mistério",
+    descricao:
+      "Sua aparência e postura assombrosas o permitem manipular e assustar pessoas ignorantes ou supersticiosas. O mestre define o que exatamente você pode fazer e quem se encaixa nessa descrição. Como regra geral, você recebe +5 em Enganação e Intimidação contra pessoas não treinadas em Ocultismo.",
+    custoPe: null,
+    nexMinimo: 5,
+    referenciaPagina: "Tabela 1.5",
+  },
 ];
 
 /**
  * Tabela 1.5 — O Ocultista, linha por linha.
  *
  * O detalhe das quatro linhas de `Escolhido pelo Outro Lado` é o círculo que a
- * habilidade libera naquele NEX; o resto é nome de marco, sem texto próprio.
+ * habilidade libera naquele NEX; o resto é nome de marco, sem texto próprio —
+ * as quatro habilidades de classe chegam todas no NEX 5% e não têm linha
+ * própria além da primeira.
  */
 export const MARCOS_OCULTISTA: readonly MarcoDeClasse[] = [
   { nex: 5, nome: "Escolhido pelo Outro Lado", detalhe: "1º círculo", chave: "escolhido_pelo_outro_lado" },
