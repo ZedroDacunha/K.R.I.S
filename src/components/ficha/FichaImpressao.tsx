@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
+import { TextoComDados } from "@/components/ficha/TextoComDados";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
@@ -148,7 +149,7 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
               <strong>{habilidade.nome}</strong>
               {habilidade.custo !== null ? ` · Custo: ${habilidade.custo} PE` : ""}
               {habilidade.referenciaPagina ? ` · Ref.: ${habilidade.referenciaPagina}` : ""}
-              {habilidade.descricao ? <p>{habilidade.descricao}</p> : null}
+              {habilidade.descricao ? <p><TextoComDados texto={habilidade.descricao} /></p> : null}
             </li>
           ))}</ul>
         ) : <p>Nenhuma habilidade cadastrada.</p>}
