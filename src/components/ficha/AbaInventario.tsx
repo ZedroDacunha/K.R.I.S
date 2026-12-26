@@ -8,9 +8,18 @@
  * cor de alerta — nada bloqueia adicionar ou editar itens.
  *
  * Dois fluxos, como na aba de Habilidades:
- * 1. **Adicionar item** → `ModalCatalogoItens` (catálogo pronto, cinco abas);
+ * 1. **Adicionar item** → `ModalCatalogoItens` (catálogo pronto, arquivo das
+ *    armas da tabela 3.3 e munições);
  * 2. **Novo item** → `ModalNovoItem` (criação/edição manual, com o tipo de item
  *    escolhido primeiro e a seção completa quando é arma).
+ *
+ * **Cards recolhidos por padrão.** Cada item é uma linha com nome, espaços,
+ * categoria e — quando é arma — o dano e o aviso de `−2d20` sem proficiência.
+ * O resto (classificação, crítico, alcance, tipo de dano, vínculo com Combate,
+ * regras e a observação) vive no painel que a setinha abre, animado com
+ * `grid-template-rows: 0fr → 1fr` em CSS puro e desligado por completo quando o
+ * card está fechado (`inert` + `aria-hidden`, para não cair no Tab oculto).
+ * No `prefers-reduced-motion` a transição é desligada.
  *
  * Armas guardam as características em `item.arma` e podem gerar/atualizar o
  * card de `ficha.ataques` vinculado por `itemId`/`ataqueId`. Excluir o item
@@ -20,16 +29,17 @@
  * `espacos` aceita decimais (ex.: 0, 0.5, 1), conforme o schema 1.0.0.
  * Patente e prestígio são campos livres, sem limite por categoria.
  *
- * `somenteLeitura` esconde os dois botões, as ações de editar/excluir e travam
- * a nota da mochila (usado por fichas compartilhadas / de terceiros).
+ * `somenteLeitura` esconde os dois botões e as ações de editar/excluir e trava
+ * a nota da mochila — **a setinha continua funcionando** (fichas
+ * compartilhadas / de terceiros).
  *
- * Apenas tokens CSS; sem radix/shadcn.
+ * Apenas tokens CSS; sem radix/shadcn e sem dependência nova.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useId, useMemo, useState } from "react";
-import { Backpack, Pencil, Plus, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { Backpack, ChevronDown, Pencil, Plus, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import { ModalCatalogoItens } from "@/components/ficha/ModalCatalogoItens";
@@ -46,6 +56,7 @@ import {
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import {
+  CATALOGO_ITENS,
   converterArmaParaItemEAtaque,
   ehArmaCatalogo,
   type ItemCatalogo,
@@ -53,13 +64,13 @@ import {
 } from "@/lib/regras/catalogoItens";
 import {
   formatarCriticoArma,
-  formatarDanoArma,
   obterProficienciasBase,
+  obterTagsRegrasArma,
   ROTULOS_EMPUNHADURA,
   ROTULOS_PROFICIENCIA_ARMA,
   ROTULOS_TIPO_ITEM,
   rotuloTipoAtaqueArma,
-  TEXTO_PENALIDADE_SEM_PROFICIENCIA,
+  type DadosArma,
   type TipoItemFicha,
 } from "@/lib/regras/armas";
 import type { ResumoDerivados } from "@/lib/regras/motor";
@@ -73,7 +84,7 @@ export interface PropsAbaInventario {
   /** Derivados do motor (carga atual). */
   resumoDerivados: ResumoDerivados;
   regrasOpcionais?: RegrasOpcionais;
-  /** Ficha somente leitura: sem adicionar, editar, excluir nem mexer na nota. */
+  /** Ficha somente leitura: sem adicionar, editar ou excluir (a setinha fica). */
   somenteLeitura?: boolean;
 }
 
@@ -86,6 +97,38 @@ const ROTULO_ESTADO: Record<
   excedido: { texto: "Excedido", variante: "erro", barra: "bg-vital-pv" },
 };
 
+/**
+ * Descrição automática de cada item do catálogo, normalizada.
+ *
+ * Serve só para não repetir no card o que já está nas pílulas: arma vinda do
+ * catálogo chega com `observacao` igual ao resumo mecânico das colunas da
+ * tabela ("Corpo a corpo · leve · dano 1d4 · crítico 20/x3…"), que é exatamente
+ * o que as tags do painel mostram.
+ */
+const DESCRICOES_DO_CATALOGO = new Map(
+  CATALOGO_ITENS.map((item) => [item.id, normalizarTexto(item.descricao)])
+);
+
+/** Síntese mecânica gerada para armas (mesmo formato de `descreverArma`). */
+const SINTESE_DE_ARMA =
+  /^(corpo a corpo|disparo|arma de fogo) · .* · dano .* · crítico \d+\/x\d+/;
+
+/** `true` quando a observação é só o resumo automático dos campos da arma. */
+function observacaoRepeteAsTags(item: ItemInventario): boolean {
+  const texto = normalizarTexto(item.observacao);
+  if (texto.length === 0) return false;
+
+  const doCatalogo = DESCRICOES_DO_CATALOGO.get(item.id);
+  if (doCatalogo !== undefined && doCatalogo === texto) return true;
+
+  return Boolean(item.arma) && SINTESE_DE_ARMA.test(texto);
+}
+
+/** Espaços no padrão brasileiro (`1`, `0,5`). */
+function formatarEspacos(valor: number): string {
+  return Number.isInteger(valor) ? String(valor) : String(valor).replace(".", ",");
+}
+
 /** Insere ou substitui o item pelo id (a mesma regra do antigo formulário). */
 function comItem(itens: readonly ItemInventario[], item: ItemInventario): ItemInventario[] {
   return itens.some((registro) => registro.id === item.id)
@@ -93,7 +136,7 @@ function comItem(itens: readonly ItemInventario[], item: ItemInventario): ItemIn
     : [...itens, item];
 }
 
-/** Inventário com carga, categorias dinâmicas e nota livre. */
+/** Inventário com carga, categorias dinâmicas, cards recolhíveis e nota livre. */
 export function AbaInventario({
   ficha,
   onAtualizar,
@@ -109,6 +152,8 @@ export function AbaInventario({
   const [formularioAberto, setFormularioAberto] = useState(false);
   const [tipoInicial, setTipoInicial] = useState<TipoItemFicha>("geral");
   const [excluindo, setExcluindo] = useState<ItemInventario | null>(null);
+  /** Cards abertos, por chave do item. Começa vazio: tudo recolhido. */
+  const [itensExpandidos, setItensExpandidos] = useState<Record<string, boolean>>({});
 
   const { carga } = resumoDerivados;
   const estado = ROTULO_ESTADO[carga.estado];
@@ -139,6 +184,29 @@ export function AbaInventario({
     () => new Set(ficha.inventario.itens.map((item) => item.id)),
     [ficha.inventario.itens]
   );
+
+  /** Chave estável do card (id do item; índice como rede de segurança). */
+  const chaveDoItem = (item: ItemInventario, indice: number): string =>
+    item.id && item.id.length > 0 ? item.id : `indice-${indice}`;
+
+  const alternarItem = (chave: string) =>
+    setItensExpandidos((atual) => ({ ...atual, [chave]: !atual[chave] }));
+
+  const todosExpandidos =
+    itens.length > 0 && itens.every((item, indice) => itensExpandidos[chaveDoItem(item, indice)]);
+
+  const alternarTodos = () => {
+    if (todosExpandidos) {
+      setItensExpandidos({});
+      return;
+    }
+
+    const todos: Record<string, boolean> = {};
+    itens.forEach((item, indice) => {
+      todos[chaveDoItem(item, indice)] = true;
+    });
+    setItensExpandidos(todos);
+  };
 
   /** Grava (ou atualiza) o item e mantém o ataque vinculado em dia. */
   const aplicarItem = (resultado: ItemEAtaqueConvertidos) => {
@@ -379,93 +447,236 @@ export function AbaInventario({
             Nenhum item corresponde aos filtros atuais.
           </p>
         ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border">
-            {itens.map((item) => {
-              const arma = item.arma;
-              const semProficiencia =
-                arma !== undefined && !proficiencias.temProficiencia(arma.proficiencia);
-
-              return (
-                <li key={item.id} className="flex flex-wrap items-start gap-2 p-2.5">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="flex flex-wrap items-center gap-1.5 text-sm text-foreground">
-                      <span className="truncate">{item.nome}</span>
-                      <Badge variante="neutro" className="whitespace-nowrap">
-                        {item.espacos} esp.
-                      </Badge>
-                      {item.categoria.trim().length > 0 ? (
-                        <Badge variante="destaque">{item.categoria}</Badge>
-                      ) : null}
-                      {item.tipoItem && item.tipoItem !== "geral" ? (
-                        <Badge variante="neutro" className="whitespace-nowrap">
-                          {ROTULOS_TIPO_ITEM[item.tipoItem]}
-                        </Badge>
-                      ) : null}
-                    </p>
-
-                    {arma ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge variante="neutro" className="whitespace-nowrap">
-                          {ROTULOS_PROFICIENCIA_ARMA[arma.proficiencia]}
-                        </Badge>
-                        <Badge variante="neutro" className="whitespace-nowrap">
-                          {rotuloTipoAtaqueArma(arma)}
-                        </Badge>
-                        <Badge variante="neutro" className="whitespace-nowrap">
-                          {ROTULOS_EMPUNHADURA[arma.empunhadura]}
-                        </Badge>
-                        <Badge variante="destaque" className="whitespace-nowrap">
-                          {formatarDanoArma(arma)}
-                        </Badge>
-                        <Badge variante="neutro" className="whitespace-nowrap">
-                          {formatarCriticoArma(arma.margemCritico, arma.multiplicadorCritico)}
-                        </Badge>
-                        {semProficiencia ? (
-                          <Badge variante="alerta" className="whitespace-nowrap">
-                            <TriangleAlert aria-hidden="true" className="mr-1 h-3 w-3" />
-                            {TEXTO_PENALIDADE_SEM_PROFICIENCIA}
-                          </Badge>
-                        ) : null}
-                        {arma.ataqueId ? (
-                          <Badge variante="sucesso" className="whitespace-nowrap">
-                            <Sparkles aria-hidden="true" className="mr-1 h-3 w-3" />
-                            em Combate
-                          </Badge>
-                        ) : null}
-                      </div>
-                    ) : null}
-
-                    {item.observacao.trim().length > 0 ? (
-                      <p className="text-[11px] leading-snug text-muted-foreground">
-                        {item.observacao}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  {somenteLeitura ? null : (
-                    <div className="flex shrink-0 gap-1">
-                      <Botao
-                        variante="fantasma"
-                        tamanho="sm"
-                        onClick={() => abrirEdicao(item)}
-                        aria-label={`Editar ${item.nome}`}
-                      >
-                        <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
-                      </Botao>
-                      <Botao
-                        variante="fantasma"
-                        tamanho="sm"
-                        onClick={() => setExcluindo(item)}
-                        aria-label={`Excluir ${item.nome}`}
-                      >
-                        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                      </Botao>
-                    </div>
+          <div className="space-y-1.5">
+            {/* Ação discreta da lista: só aparece com dois itens ou mais. */}
+            {itens.length >= 2 ? (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={alternarTodos}
+                  className={cn(
+                    "min-h-9 rounded-md px-1.5 text-[11px] text-muted-foreground",
+                    "underline-offset-2 hover:text-foreground hover:underline",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   )}
-                </li>
-              );
-            })}
-          </ul>
+                >
+                  {todosExpandidos ? "Recolher todos" : "Expandir todos"}
+                </button>
+              </div>
+            ) : null}
+
+            <ul className="divide-y divide-border rounded-lg border border-border">
+              {itens.map((item, indice) => {
+                const chave = chaveDoItem(item, indice);
+                const painelId = `${idBase}-detalhes-${indice}`;
+                const aberto = Boolean(itensExpandidos[chave]);
+                const arma = item.arma;
+                const semProficiencia =
+                  arma !== undefined && !proficiencias.temProficiencia(arma.proficiencia);
+                const categoria = item.categoria.trim();
+                const tipoRotulo = item.tipoItem ? ROTULOS_TIPO_ITEM[item.tipoItem] : "Item";
+                const mostrarObservacao =
+                  item.observacao.trim().length > 0 && !observacaoRepeteAsTags(item);
+                // As tags de regra trazem alcance e tipo de dano; a de empunhadura
+                // só repetiria a pílula "Leve", então sai da lista.
+                const palavrasRegra = arma
+                  ? obterTagsRegrasArma(arma as DadosArma).filter(
+                      (tag) => tag !== "Leve (1 mão)"
+                    )
+                  : [];
+
+                return (
+                  <li key={chave} className="px-2 py-1.5 sm:px-2.5">
+                    <div className="flex items-start gap-1 sm:items-center">
+                      {/* Área clicável: nome + metadados essenciais */}
+                      <button
+                        type="button"
+                        onClick={() => alternarItem(chave)}
+                        aria-expanded={aberto}
+                        aria-controls={painelId}
+                        className={cn(
+                          "flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md py-1 text-left",
+                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        )}
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="min-w-0 truncate text-sm font-medium text-foreground">
+                            {item.nome}
+                          </span>
+                          {arma?.ataqueId ? (
+                            <span
+                              title="Também em Combate"
+                              aria-label="Também em Combate"
+                              role="img"
+                              className="inline-flex shrink-0"
+                            >
+                              <Sparkles
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5 text-accent/70"
+                              />
+                            </span>
+                          ) : null}
+                        </span>
+
+                        <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                          <span className="whitespace-nowrap tabular-nums">
+                            {formatarEspacos(item.espacos)} esp.
+                          </span>
+                          <span className="whitespace-nowrap">
+                            {categoria.length > 0 ? `Cat. ${categoria}` : "Sem cat."}
+                          </span>
+                          {arma ? (
+                            <span className="whitespace-nowrap rounded-full border border-accent/40 bg-accent/15 px-1.5 py-0.5 text-[11px] font-medium text-accent">
+                              {arma.dano}
+                            </span>
+                          ) : null}
+                          {semProficiencia ? (
+                            <span className="flex items-center gap-1 whitespace-nowrap rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-1.5 py-0.5 text-[11px] font-medium text-estado-sobrecarga">
+                              <TriangleAlert aria-hidden="true" className="h-3 w-3" />
+                              −2d20
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+
+                      {/* Ações */}
+                      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+                        <button
+                          type="button"
+                          onClick={() => alternarItem(chave)}
+                          aria-expanded={aberto}
+                          aria-controls={painelId}
+                          aria-label={
+                            aberto
+                              ? `Ocultar detalhes de ${item.nome}`
+                              : `Mostrar detalhes de ${item.nome}`
+                          }
+                          title={aberto ? "Ocultar detalhes" : "Mostrar detalhes"}
+                          className={cn(
+                            "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md",
+                            "text-muted-foreground hover:text-foreground",
+                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "sm:min-h-9 sm:min-w-9"
+                          )}
+                        >
+                          <ChevronDown
+                            aria-hidden="true"
+                            className={cn(
+                              "h-4 w-4 transition-transform duration-200 motion-reduce:transition-none",
+                              aberto && "rotate-180"
+                            )}
+                          />
+                        </button>
+
+                        {somenteLeitura ? null : (
+                          <>
+                            <Botao
+                              variante="fantasma"
+                              tamanho="sm"
+                              onClick={() => abrirEdicao(item)}
+                              aria-label={`Editar ${item.nome}`}
+                              className="opacity-70 hover:opacity-100"
+                            >
+                              <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                            </Botao>
+                            <Botao
+                              variante="fantasma"
+                              tamanho="sm"
+                              onClick={() => setExcluindo(item)}
+                              aria-label={`Excluir ${item.nome}`}
+                              className="opacity-70 hover:opacity-100"
+                            >
+                              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                            </Botao>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Painel expansível (tudo o que ficou escondido) */}
+                    <div
+                      id={painelId}
+                      role="region"
+                      aria-label={`Detalhes de ${item.nome}`}
+                      aria-hidden={!aberto}
+                      inert={!aberto}
+                      className={cn(
+                        "grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out",
+                        "motion-reduce:transition-none",
+                        aberto ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                      )}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="mt-2.5 flex flex-col gap-2.5 border-t border-border/60 pt-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variante="neutro">{tipoRotulo}</Badge>
+                            {arma ? (
+                              <>
+                                <Badge variante="neutro">
+                                  {ROTULOS_PROFICIENCIA_ARMA[arma.proficiencia]}
+                                </Badge>
+                                <Badge variante="neutro">{rotuloTipoAtaqueArma(arma)}</Badge>
+                                <Badge variante="neutro">
+                                  {ROTULOS_EMPUNHADURA[arma.empunhadura]}
+                                </Badge>
+                                <Badge variante="neutro">
+                                  {`Crítico ${formatarCriticoArma(
+                                    arma.margemCritico,
+                                    arma.multiplicadorCritico
+                                  )}`}
+                                </Badge>
+                                {arma.danoDuasMaos && arma.danoDuasMaos !== arma.dano ? (
+                                  <Badge variante="neutro">
+                                    {`Duas mãos: ${arma.danoDuasMaos}`}
+                                  </Badge>
+                                ) : null}
+                                {arma.ataqueId ? (
+                                  <Badge variante="sucesso">
+                                    <Sparkles aria-hidden="true" className="mr-1 h-3 w-3" />
+                                    Em combate
+                                  </Badge>
+                                ) : null}
+                                {semProficiencia ? (
+                                  <Badge variante="alerta">
+                                    <TriangleAlert aria-hidden="true" className="mr-1 h-3 w-3" />
+                                    Não proficiente (−2d20)
+                                  </Badge>
+                                ) : null}
+                              </>
+                            ) : null}
+                          </div>
+
+                          {arma && palavrasRegra.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {palavrasRegra.map((tag) => (
+                                <Badge
+                                  key={tag}
+                                  variante="neutro"
+                                  className="text-[10px] font-normal opacity-80"
+                                >
+                                  {tag}
+                                </Badge>
+                              ))}
+                            </div>
+                          ) : null}
+
+                          {mostrarObservacao ? (
+                            <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
+                              {item.observacao}
+                            </p>
+                          ) : (
+                            <p className="text-xs italic text-muted-foreground">
+                              Nenhuma observação adicional registrada.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
 
         <AreaTexto

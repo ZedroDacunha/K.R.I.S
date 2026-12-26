@@ -7,23 +7,46 @@
  * depois que o próprio usuário cria um ataque (ou adiciona o exemplo
  * claramente fictício).
  *
- * Quando o ataque veio de uma arma da mochila (`itemId` + os campos opcionais
- * `proficiencia`/`tipoAtaque`/`subtipoDistancia`/`empunhadura`), o cartão ganha
- * chips de leitura — perícia, "Soma FOR", empunhadura, proficiência e o aviso
- * âmbar de −2d20 sem proficiência. Ataque antigo, sem esses campos, continua
- * exatamente como era: nada é obrigatório e nenhuma rolagem muda.
+ * **Cards recolhidos por padrão**, no mesmo padrão da aba de Inventário:
+ * - a faixa de cima traz nome (+ ícone discreto quando vem do inventário),
+ *   `dano`, o crítico compacto (`20/x3`) e o âmbar `−2d20` sem proficiência;
+ * - a faixa de baixo deixa **Rolar Dano** e **Rolar Crítico** sempre à mão, sem
+ *   precisar abrir nada;
+ * - o resto (origem, perícia, tipo de ataque, empunhadura, atributo no dano,
+ *   tipo de dano, alcance, crítico completo, prévia do crítico, regras e
+ *   observação) vive no painel que a setinha abre, com transição de
+ *   `grid-template-rows: 0fr → 1fr` em CSS puro, desligada por completo quando
+ *   fechado (`inert` + `aria-hidden`, fora do Tab) e respeitando
+ *   `prefers-reduced-motion`.
+ *
+ * Ataques vinculados a uma arma da mochila (`itemId` + os campos opcionais
+ * `proficiencia`/`tipoAtaque`/`subtipoDistancia`/`empunhadura`) ganham os chips
+ * completos; ataque antigo, sem esses campos, continua funcionando: nada é
+ * obrigatório e nenhuma rolagem muda.
  *
  * O dano é validado em tempo real com `parseExpressao` e as rolagens usam
  * `avaliarExpressao` — o multiplicador crítico multiplica **apenas** os dados
  * `NdF`, nunca os bônus fixos. Tudo é registrado no `rolagemStore`.
  *
- * Apenas tokens CSS; sem radix/shadcn.
+ * `somenteLeitura` esconde criar/editar/excluir (a setinha e as rolagens
+ * continuam).
+ *
+ * Apenas tokens CSS; sem radix/shadcn e sem dependência nova.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useId, useMemo, useState } from "react";
-import { Dices, Pencil, Plus, Swords, Trash2, X } from "lucide-react";
+import {
+  ChevronDown,
+  Dices,
+  Link2,
+  Pencil,
+  Plus,
+  Trash2,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import {
@@ -38,15 +61,21 @@ import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import {
   armaSomaForcaNoDano,
+  dadosArmaPadrao,
+  formatarCriticoArma,
+  formatarMargemCritico,
   obterPericiaAtaqueArma,
   obterProficienciasBase,
+  obterTagsRegrasArma,
   ROTULOS_EMPUNHADURA,
   ROTULOS_PROFICIENCIA_ARMA,
   rotuloTipoAtaqueArma,
-  TEXTO_PENALIDADE_SEM_PROFICIENCIA,
+  simularExemploCritico,
+  type DadosArma,
 } from "@/lib/regras/armas";
 import { parseExpressao, avaliarExpressao } from "@/lib/regras/expressoes";
 import { useRolagemStore } from "@/store/rolagemStore";
+import { normalizarTexto } from "@/lib/utils/texto";
 import type { Ataque, Ficha } from "@/schemas/ficha";
 import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 
@@ -54,6 +83,8 @@ export interface PropsAbaCombate {
   ficha: Ficha;
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
   regrasOpcionais?: RegrasOpcionais;
+  /** Ficha somente leitura: sem criar, editar ou excluir (a setinha fica). */
+  somenteLeitura?: boolean;
 }
 
 interface RascunhoAtaque {
@@ -89,14 +120,27 @@ function validarDano(dano: string): string | null {
   }
 }
 
-/** Ataques da ficha com rolagem de dano e de crítico. */
-export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaCombate) {
+/**
+ * Observação que o próprio app gerou ao vincular a arma do inventário
+ * ("Arma da mochila · teste de Luta."). Ela só repete as pílulas do painel.
+ */
+const OBSERVACAO_AUTOMATICA = /^arma da mochila · teste de (luta|pontaria)\.$/;
+
+/** Combate: ataques recolhíveis com rolagem de dano e de crítico. */
+export function AbaCombate({
+  ficha,
+  onAtualizar,
+  regrasOpcionais,
+  somenteLeitura = false,
+}: PropsAbaCombate) {
   const idBase = useId();
 
   const [rascunho, setRascunho] = useState<RascunhoAtaque | null>(null);
   const [erroDano, setErroDano] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [excluindo, setExcluindo] = useState<Ataque | null>(null);
+  /** Cards abertos, por chave do ataque. Começa vazio: tudo recolhido. */
+  const [ataquesExpandidos, setAtaquesExpandidos] = useState<Record<string, boolean>>({});
 
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
 
@@ -104,6 +148,30 @@ export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaComb
     () => obterProficienciasBase(ficha.classe, ficha.habilidades),
     [ficha.classe, ficha.habilidades]
   );
+
+  /** Chave estável do card (id do ataque; índice como rede de segurança). */
+  const chaveDoAtaque = (ataque: Ataque, indice: number): string =>
+    ataque.id && ataque.id.length > 0 ? ataque.id : `indice-${indice}`;
+
+  const alternarAtaque = (chave: string) =>
+    setAtaquesExpandidos((atual) => ({ ...atual, [chave]: !atual[chave] }));
+
+  const todosExpandidos =
+    ficha.ataques.length > 0 &&
+    ficha.ataques.every((ataque, indice) => ataquesExpandidos[chaveDoAtaque(ataque, indice)]);
+
+  const alternarTodos = () => {
+    if (todosExpandidos) {
+      setAtaquesExpandidos({});
+      return;
+    }
+
+    const todos: Record<string, boolean> = {};
+    ficha.ataques.forEach((ataque, indice) => {
+      todos[chaveDoAtaque(ataque, indice)] = true;
+    });
+    setAtaquesExpandidos(todos);
+  };
 
   const alterarRascunho = (parcial: Partial<RascunhoAtaque>) => {
     setRascunho((atual) => (atual ? { ...atual, ...parcial } : atual));
@@ -232,18 +300,37 @@ export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaComb
     }
   };
 
+  /** Arma montada a partir dos campos do ataque — só quando dá para confiar. */
+  const dadosDaArma = (ataque: Ataque): DadosArma | null => {
+    if (!ataque.proficiencia || !ataque.tipoAtaque || !ataque.empunhadura) return null;
+
+    return dadosArmaPadrao({
+      proficiencia: ataque.proficiencia,
+      tipoAtaque: ataque.tipoAtaque,
+      ...(ataque.subtipoDistancia ? { subtipoDistancia: ataque.subtipoDistancia } : {}),
+      empunhadura: ataque.empunhadura,
+      dano: ataque.dano,
+      margemCritico: ataque.margemCritico ?? 20,
+      multiplicadorCritico: ataque.multiplicadorCritico,
+      ...(ataque.alcance.trim().length > 0 ? { alcance: ataque.alcance } : {}),
+      ...(ataque.tipoDano ? { tipoDano: ataque.tipoDano } : {}),
+    });
+  };
+
   return (
     <Cartao
       titulo={`Combate (${ficha.ataques.length})`}
       espacamento="compacto"
       acoes={
-        rascunho ? (
+        somenteLeitura ? (
+          <Badge variante="neutro">Somente leitura</Badge>
+        ) : rascunho ? (
           <Botao variante="fantasma" tamanho="sm" onClick={() => setRascunho(null)}>
             <X aria-hidden="true" className="h-3.5 w-3.5" />
             Fechar formulário
           </Botao>
         ) : ficha.ataques.length > 0 ? (
-          <Botao tamanho="sm" onClick={abrirNovo}>
+          <Botao tamanho="sm" onClick={abrirNovo} className="min-h-11 sm:min-h-9">
             <Plus aria-hidden="true" className="h-3.5 w-3.5" />
             Novo ataque
           </Botao>
@@ -257,7 +344,7 @@ export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaComb
           </AvisoEstado>
         ) : null}
 
-        {rascunho ? (
+        {rascunho && !somenteLeitura ? (
           <form
             onSubmit={(evento) => {
               evento.preventDefault();
@@ -305,7 +392,11 @@ export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaComb
                 valor={rascunho.multiplicadorCritico}
                 minimo={2}
                 maximo={10}
-                dica={regrasOpcionais?.criticoMultiplicaBonusFixo ? "Multiplica dados e bônus fixos (ex.: 2d6+4 x2 = 4d6+8)." : "Multiplica só os dados NdF (ex.: 2d6+4 x2 = 4d6+4)."}
+                dica={
+                  regrasOpcionais?.criticoMultiplicaBonusFixo
+                    ? "Multiplica dados e bônus fixos (ex.: 2d6+4 x2 = 4d6+8)."
+                    : "Multiplica só os dados NdF (ex.: 2d6+4 x2 = 4d6+4)."
+                }
                 onValor={(valor) => alterarRascunho({ multiplicadorCritico: valor })}
               />
               <CampoTexto
@@ -338,135 +429,348 @@ export function AbaCombate({ ficha, onAtualizar, regrasOpcionais }: PropsAbaComb
         {ficha.ataques.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-4 text-center">
             <p className="text-sm text-muted-foreground">Nenhum ataque</p>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <Botao tamanho="sm" onClick={abrirNovo}>
-                <Plus aria-hidden="true" className="h-3.5 w-3.5" />
-                Novo ataque
-              </Botao>
-              <Botao variante="contorno" tamanho="sm" onClick={adicionarExemplo}>
-                Adicionar ataque de exemplo
-              </Botao>
-            </div>
+            {somenteLeitura ? null : (
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                <Botao tamanho="sm" onClick={abrirNovo}>
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                  Novo ataque
+                </Botao>
+                <Botao variante="contorno" tamanho="sm" onClick={adicionarExemplo}>
+                  Adicionar ataque de exemplo
+                </Botao>
+              </div>
+            )}
           </div>
         ) : (
-          <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-            {ficha.ataques.map((ataque) => (
-              <li
-                key={ataque.id}
-                className="min-w-0 space-y-2 rounded-xl border border-border bg-background p-3"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                      <Swords aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
-                      <span className="truncate">{ataque.nome}</span>
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <Badge variante="destaque">{ataque.dano}</Badge>
-                      {ataque.critico.trim().length > 0 ? (
-                        <Badge variante="neutro">crítico {ataque.critico}</Badge>
-                      ) : null}
-                      <Badge variante="neutro">x{ataque.multiplicadorCritico}</Badge>
-                      {ataque.alcance.trim().length > 0 ? (
-                        <Badge variante="neutro">{ataque.alcance}</Badge>
-                      ) : null}
-                      {ataque.tipoAtaque ? (
-                        <>
-                          <Badge variante="neutro" className="whitespace-nowrap">
-                            {obterPericiaAtaqueArma({ tipoAtaque: ataque.tipoAtaque }) === "luta"
-                              ? "Luta"
-                              : "Pontaria"}
-                          </Badge>
-                          <Badge variante="neutro" className="whitespace-nowrap">
-                            {rotuloTipoAtaqueArma({
-                              tipoAtaque: ataque.tipoAtaque,
-                              subtipoDistancia: ataque.subtipoDistancia,
-                            })}
-                          </Badge>
-                          {armaSomaForcaNoDano({
-                            tipoAtaque: ataque.tipoAtaque,
-                            subtipoDistancia: ataque.subtipoDistancia,
-                          }) ? (
-                            <Badge variante="neutro" className="whitespace-nowrap">
-                              Soma FOR
-                            </Badge>
-                          ) : (
-                            <Badge variante="neutro" className="whitespace-nowrap">
-                              Sem atributo no dano
-                            </Badge>
+          <div className="space-y-1.5">
+            {/* Ação discreta da lista: só aparece com dois ataques ou mais. */}
+            {ficha.ataques.length >= 2 ? (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={alternarTodos}
+                  className={cn(
+                    "min-h-9 rounded-md px-1.5 text-[11px] text-muted-foreground",
+                    "underline-offset-2 hover:text-foreground hover:underline",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  )}
+                >
+                  {todosExpandidos ? "Recolher todos" : "Expandir todos"}
+                </button>
+              </div>
+            ) : null}
+
+            <ul className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+              {ficha.ataques.map((ataque, indice) => {
+                const chave = chaveDoAtaque(ataque, indice);
+                const painelId = `${idBase}-detalhes-${indice}`;
+                const aberto = Boolean(ataquesExpandidos[chave]);
+                const proficienciaDoAtaque = ataque.proficiencia;
+                const semProficiencia = proficienciaDoAtaque
+                  ? !proficiencias.temProficiencia(proficienciaDoAtaque)
+                  : false;
+                const criticoCurto =
+                  ataque.margemCritico !== undefined
+                    ? formatarCriticoArma(ataque.margemCritico, ataque.multiplicadorCritico)
+                    : ataque.critico.trim().length > 0
+                      ? `${ataque.critico.trim()}/x${ataque.multiplicadorCritico}`
+                      : `x${ataque.multiplicadorCritico}`;
+
+                const arma = dadosDaArma(ataque);
+                const tagsDeRegra = arma
+                  ? obterTagsRegrasArma(arma).filter((tag) => {
+                      // O que já virou pílula acima não se repete aqui.
+                      if (tag.startsWith("Teste:")) return false;
+                      if (tag === "Soma FOR no dano" || tag === "Não soma atributo no dano")
+                        return false;
+                      if (tag === "Leve (1 mão)") return false;
+                      if (tag.startsWith("Alcance:") && ataque.alcance.trim().length > 0)
+                        return false;
+                      if (ataque.tipoDano && tag === ataque.tipoDano.trim()) return false;
+                      return true;
+                    })
+                  : [];
+
+                const exemploCritico = simularExemploCritico(
+                  ataque.dano,
+                  ataque.multiplicadorCritico
+                );
+
+                const temDetalhesEstruturados = Boolean(
+                  ataque.proficiencia ||
+                    ataque.tipoAtaque ||
+                    ataque.empunhadura ||
+                    ataque.tipoDano ||
+                    ataque.alcance.trim().length > 0 ||
+                    ataque.margemCritico !== undefined ||
+                    tagsDeRegra.length > 0
+                );
+
+                const observacao = ataque.observacao.trim();
+                const observacaoReal =
+                  observacao.length > 0 &&
+                  !OBSERVACAO_AUTOMATICA.test(normalizarTexto(observacao));
+
+                return (
+                  <li
+                    key={chave}
+                    className="min-w-0 rounded-xl border border-border bg-background p-2.5"
+                  >
+                    {/* Faixa 1 — nome + metadados mínimos + ações */}
+                    <div className="flex items-start gap-1 sm:items-center">
+                      <button
+                        type="button"
+                        onClick={() => alternarAtaque(chave)}
+                        aria-expanded={aberto}
+                        aria-controls={painelId}
+                        className={cn(
+                          "flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md py-1 text-left",
+                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        )}
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="min-w-0 truncate text-sm font-medium text-foreground">
+                            {ataque.nome}
+                          </span>
+                          {ataque.itemId ? (
+                            <span
+                              title="Vinculado ao inventário"
+                              aria-label="Vinculado ao inventário"
+                              role="img"
+                              className="inline-flex shrink-0"
+                            >
+                              <Link2 aria-hidden="true" className="h-3.5 w-3.5 text-accent/70" />
+                            </span>
+                          ) : null}
+                        </span>
+
+                        <span className="flex flex-wrap items-center gap-1.5 text-xs">
+                          <span className="whitespace-nowrap rounded-full border border-accent/40 bg-accent/15 px-1.5 py-0.5 text-[11px] font-medium text-accent">
+                            {ataque.dano}
+                          </span>
+                          <span className="whitespace-nowrap text-[11px] text-muted-foreground tabular-nums">
+                            {criticoCurto}
+                          </span>
+                          {semProficiencia ? (
+                            <span className="flex items-center gap-1 whitespace-nowrap rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-1.5 py-0.5 text-[11px] font-medium text-estado-sobrecarga">
+                              <TriangleAlert aria-hidden="true" className="h-3 w-3" />
+                              −2d20
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+
+                      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+                        <button
+                          type="button"
+                          onClick={() => alternarAtaque(chave)}
+                          aria-expanded={aberto}
+                          aria-controls={painelId}
+                          aria-label={
+                            aberto
+                              ? `Ocultar detalhes de ${ataque.nome}`
+                              : `Mostrar detalhes de ${ataque.nome}`
+                          }
+                          title={aberto ? "Ocultar detalhes" : "Mostrar detalhes"}
+                          className={cn(
+                            "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md",
+                            "text-muted-foreground hover:text-foreground",
+                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "sm:min-h-9 sm:min-w-9"
                           )}
-                        </>
-                      ) : null}
-                      {ataque.empunhadura ? (
-                        <Badge variante="neutro" className="whitespace-nowrap">
-                          {ROTULOS_EMPUNHADURA[ataque.empunhadura]}
-                        </Badge>
-                      ) : null}
-                      {ataque.proficiencia ? (
-                        <Badge variante="neutro" className="whitespace-nowrap">
-                          {ROTULOS_PROFICIENCIA_ARMA[ataque.proficiencia]}
-                        </Badge>
-                      ) : null}
-                      {ataque.proficiencia && !proficiencias.temProficiencia(ataque.proficiencia) ? (
-                        <Badge variante="alerta" className="whitespace-nowrap">
-                          {TEXTO_PENALIDADE_SEM_PROFICIENCIA}
-                        </Badge>
-                      ) : null}
+                        >
+                          <ChevronDown
+                            aria-hidden="true"
+                            className={cn(
+                              "h-4 w-4 transition-transform duration-200 motion-reduce:transition-none",
+                              aberto && "rotate-180"
+                            )}
+                          />
+                        </button>
+
+                        {somenteLeitura ? null : (
+                          <>
+                            <Botao
+                              variante="fantasma"
+                              tamanho="sm"
+                              onClick={() => abrirEdicao(ataque)}
+                              aria-label={`Editar ${ataque.nome}`}
+                              className="opacity-70 hover:opacity-100"
+                            >
+                              <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                            </Botao>
+                            <Botao
+                              variante="fantasma"
+                              tamanho="sm"
+                              onClick={() => setExcluindo(ataque)}
+                              aria-label={`Excluir ${ataque.nome}`}
+                              className="opacity-70 hover:opacity-100"
+                            >
+                              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                            </Botao>
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex shrink-0 gap-1">
-                    <Botao
-                      variante="fantasma"
-                      tamanho="sm"
-                      onClick={() => abrirEdicao(ataque)}
-                      aria-label={`Editar ${ataque.nome}`}
-                    >
-                      <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
-                    </Botao>
-                    <Botao
-                      variante="fantasma"
-                      tamanho="sm"
-                      onClick={() => setExcluindo(ataque)}
-                      aria-label={`Excluir ${ataque.nome}`}
-                    >
-                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                    </Botao>
-                  </div>
-                </div>
 
-                {ataque.observacao.trim().length > 0 ? (
-                  <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                    {ataque.observacao}
-                  </p>
-                ) : null}
+                    {/* Faixa 2 — rolagem sempre a um clique */}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Botao
+                        variante="contorno"
+                        tamanho="sm"
+                        onClick={() => rolar(ataque, 1)}
+                        aria-label={`Rolar dano de ${ataque.nome}`}
+                        className="min-h-11 flex-1 whitespace-nowrap px-2 text-[11px] sm:min-h-9 sm:px-3 sm:text-xs"
+                      >
+                        <Dices aria-hidden="true" className="h-3.5 w-3.5" />
+                        Rolar Dano
+                      </Botao>
+                      <Botao
+                        tamanho="sm"
+                        onClick={() => rolar(ataque, ataque.multiplicadorCritico)}
+                        aria-label={`Rolar crítico de ${ataque.nome}`}
+                        className="min-h-11 flex-1 whitespace-nowrap px-2 text-[11px] sm:min-h-9 sm:px-3 sm:text-xs"
+                      >
+                        <Dices aria-hidden="true" className="h-3.5 w-3.5" />
+                        Rolar Crítico (x{ataque.multiplicadorCritico})
+                      </Botao>
+                    </div>
 
-                <div className={cn("flex flex-col gap-2 sm:flex-row")}>
-                  <Botao
-                    variante="contorno"
-                    tamanho="sm"
-                    larguraTotal
-                    onClick={() => rolar(ataque, 1)}
-                    aria-label={`Rolar dano de ${ataque.nome}`}
-                  >
-                    <Dices aria-hidden="true" className="h-3.5 w-3.5" />
-                    Rolar Dano
-                  </Botao>
-                  <Botao
-                    tamanho="sm"
-                    larguraTotal
-                    onClick={() => rolar(ataque, ataque.multiplicadorCritico)}
-                    aria-label={`Rolar crítico de ${ataque.nome}`}
-                  >
-                    <Dices aria-hidden="true" className="h-3.5 w-3.5" />
-                    Rolar Crítico (x{ataque.multiplicadorCritico})
-                  </Botao>
-                </div>
-              </li>
-            ))}
-          </ul>
+                    {/* Painel expansível — detalhes guardados */}
+                    <div
+                      id={painelId}
+                      role="region"
+                      aria-label={`Detalhes de ${ataque.nome}`}
+                      aria-hidden={!aberto}
+                      inert={!aberto}
+                      className={cn(
+                        "grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out",
+                        "motion-reduce:transition-none",
+                        aberto ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                      )}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="mt-2.5 flex flex-col gap-2.5 border-t border-border/60 pt-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variante="neutro">
+                              {ataque.itemId ? "Vinculado ao inventário" : "Ataque manual"}
+                            </Badge>
+
+                            {ataque.proficiencia ? (
+                              <>
+                                <Badge variante="neutro">
+                                  {ROTULOS_PROFICIENCIA_ARMA[ataque.proficiencia]}
+                                </Badge>
+                                {semProficiencia ? (
+                                  <Badge variante="alerta">
+                                    <TriangleAlert aria-hidden="true" className="mr-1 h-3 w-3" />
+                                    Não proficiente (−2d20)
+                                  </Badge>
+                                ) : null}
+                              </>
+                            ) : null}
+
+                            {ataque.tipoAtaque ? (
+                              <>
+                                <Badge variante="neutro">
+                                  {obterPericiaAtaqueArma({ tipoAtaque: ataque.tipoAtaque }) ===
+                                  "luta"
+                                    ? "Luta"
+                                    : "Pontaria"}
+                                </Badge>
+                                <Badge variante="neutro">
+                                  {rotuloTipoAtaqueArma({
+                                    tipoAtaque: ataque.tipoAtaque,
+                                    subtipoDistancia: ataque.subtipoDistancia,
+                                  })}
+                                </Badge>
+                                <Badge variante="neutro">
+                                  {armaSomaForcaNoDano({
+                                    tipoAtaque: ataque.tipoAtaque,
+                                    subtipoDistancia: ataque.subtipoDistancia,
+                                  })
+                                    ? "Soma FOR no dano"
+                                    : "Não soma atributo no dano"}
+                                </Badge>
+                              </>
+                            ) : null}
+
+                            {ataque.empunhadura ? (
+                              <Badge variante="neutro">
+                                {ROTULOS_EMPUNHADURA[ataque.empunhadura]}
+                              </Badge>
+                            ) : null}
+
+                            {ataque.tipoDano && ataque.tipoDano.trim().length > 0 ? (
+                              <Badge variante="neutro">{ataque.tipoDano}</Badge>
+                            ) : null}
+
+                            {ataque.alcance.trim().length > 0 ? (
+                              <Badge variante="neutro">{`Alcance: ${ataque.alcance}`}</Badge>
+                            ) : null}
+
+                            {ataque.margemCritico !== undefined ? (
+                              <Badge variante="neutro">
+                                {`Crítico ${formatarCriticoArma(
+                                  ataque.margemCritico,
+                                  ataque.multiplicadorCritico
+                                )}`}
+                              </Badge>
+                            ) : ataque.critico.trim().length > 0 ? (
+                              <Badge variante="neutro">{`Crítico ${ataque.critico}`}</Badge>
+                            ) : null}
+
+                            {ataque.margemCritico !== undefined &&
+                            ataque.critico.trim().length > 0 &&
+                            ataque.critico.trim() !== formatarMargemCritico(ataque.margemCritico) ? (
+                              <Badge variante="neutro">{`Margem: ${ataque.critico}`}</Badge>
+                            ) : null}
+                          </div>
+
+                          {exemploCritico ? (
+                            <p className="text-[11px] leading-snug text-muted-foreground">
+                              Crítico:{" "}
+                              <span className="font-mono text-foreground">{ataque.dano}</span>
+                              {" → "}
+                              <span className="font-mono text-accent">{exemploCritico}</span>
+                              {" (apenas os dados multiplicam)"}
+                            </p>
+                          ) : null}
+
+                          {tagsDeRegra.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {tagsDeRegra.map((tag) => (
+                                <Badge
+                                  key={tag}
+                                  variante="neutro"
+                                  className="text-[10px] font-normal opacity-80"
+                                >
+                                  {tag}
+                                </Badge>
+                              ))}
+                            </div>
+                          ) : null}
+
+                          {observacaoReal ? (
+                            <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
+                              {ataque.observacao}
+                            </p>
+                          ) : !temDetalhesEstruturados ? (
+                            <p className="text-xs italic text-muted-foreground">
+                              Nenhuma observação adicional registrada.
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
 
-        {ficha.ataques.length > 0 ? (
+        {ficha.ataques.length > 0 && !somenteLeitura ? (
           <div className="flex justify-end">
             <Botao variante="fantasma" tamanho="sm" onClick={adicionarExemplo}>
               <Plus aria-hidden="true" className="h-3.5 w-3.5" />
