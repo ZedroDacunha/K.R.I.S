@@ -73,6 +73,7 @@ import {
   type DadosArma,
 } from "@/lib/regras/armas";
 import { parseExpressao, avaliarExpressao } from "@/lib/regras/expressoes";
+import { descricaoOficialDoItem } from "@/lib/regras/catalogoItens";
 import { formatarCritico, resumoDaArma } from "@/components/ficha/resumoArma";
 import { useRolagemStore } from "@/store/rolagemStore";
 import { normalizarTexto } from "@/lib/utils/texto";
@@ -86,6 +87,7 @@ export interface PropsAbaCombate {
   /** Ficha somente leitura: sem criar, editar ou excluir (a setinha fica). */
   somenteLeitura?: boolean;
 }
+
 
 interface RascunhoAtaque {
   /** `null` = ataque novo; caso contrário, é o ataque em edição. */
@@ -515,6 +517,11 @@ export function AbaCombate({
                 // `danoDuasMaos` só existe na arma do inventário: usa quando o
                 // dano do ataque ainda é o da arma (`1d4 (1d6 com duas mãos)`).
                 const armaDoItem = itemDoAtaque?.arma;
+
+                /** Texto de leitura da arma, quando ela veio do catálogo. */
+                const descricaoOficial = itemDoAtaque
+                  ? descricaoOficialDoItem(itemDoAtaque.id)
+                  : null;
                 const danoDuasMaos =
                   armaDoItem && armaDoItem.dano === ataque.dano
                     ? (armaDoItem.danoDuasMaos ?? null)
@@ -631,7 +638,6 @@ export function AbaCombate({
                     ),
                   });
                 }
-
                 linhas.push({
                   rotulo: "Observação",
                   valor: observacaoReal ? (
@@ -791,6 +797,17 @@ export function AbaCombate({
                               </Fragment>
                             ))}
                           </dl>
+
+                          {descricaoOficial ? (
+                            <div className="mt-3 border-l-2 border-accent/40 pl-2.5">
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+                                Descrição
+                              </p>
+                              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                                {descricaoOficial}
+                              </p>
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                     </div>

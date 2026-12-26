@@ -6,9 +6,10 @@
  * paranormais, equipamentos e itens gerais continuam vazios de propósito: suas
  * tabelas entram nas próximas partes.
  *
- * Clean-room: `descricao` é montada por `descreverArma` a partir das mesmas
- * colunas da tabela (nenhum texto de sabor inventado) e `referenciaPagina`
- * aponta a tabela do material do próprio usuário.
+ * `descricao` é montada por `descreverArma` a partir das colunas da tabela
+ * (nenhum texto de sabor inventado) e `descricaoOficial` traz a descrição de
+ * leitura transcrita do material do usuário (`src/lib/dados/descricoesItens.ts`).
+ * `referenciaPagina` aponta a tabela de origem.
  *
  * Módulo puro: sem DOM, sem store, sem rede.
  *
@@ -32,6 +33,7 @@ import {
   TIPOS_ITEM,
 } from "@/lib/regras/armas";
 import { normalizarTexto } from "@/lib/utils/texto";
+import { descricaoDaArma, descricaoDaMunicao } from "@/lib/dados/descricoesItens";
 
 /** Item genérico do catálogo (comum, paranormal, equipamento ou geral). */
 export interface ItemCatalogoBase {
@@ -45,6 +47,8 @@ export interface ItemCatalogoBase {
   espacos: number;
   /** Resumo mecânico curto, escrito para este projeto. */
   descricao: string;
+  /** Descrição oficial da arma/munição, transcrita do material de referência. */
+  descricaoOficial?: string;
   referenciaPagina?: string | null;
 }
 
@@ -120,6 +124,7 @@ function descreverArma(linha: LinhaTabelaArma): string {
 /** Converte uma linha da tabela 3.3 no item de catálogo da ficha. */
 function construirArma(linha: LinhaTabelaArma): ArmaCatalogo {
   const margemCritico = linha.margem ?? 20;
+  const oficial = descricaoDaArma(linha.nome);
 
   return {
     id: idDoCatalogo("arma", linha.nome),
@@ -128,6 +133,7 @@ function construirArma(linha: LinhaTabelaArma): ArmaCatalogo {
     categoria: linha.categoria,
     espacos: linha.espacos,
     descricao: descreverArma(linha),
+    ...(oficial ? { descricaoOficial: oficial } : {}),
     referenciaPagina: "Tabela 3.3 — Armas",
     arma: {
       proficiencia: linha.proficiencia,
@@ -151,6 +157,8 @@ function construirMunicao(
   descricao: string,
   espacos = 1
 ): ItemCatalogoBase {
+  const oficial = descricaoDaMunicao(nome);
+
   return {
     id: idDoCatalogo("municao", nome),
     tipoItem: "municao",
@@ -158,6 +166,7 @@ function construirMunicao(
     categoria,
     espacos,
     descricao,
+    ...(oficial ? { descricaoOficial: oficial } : {}),
     referenciaPagina: "Tabela 3.3 — Armas",
   };
 }
@@ -655,6 +664,18 @@ export const CATALOGO_ITENS: readonly ItemCatalogo[] = [
   ...CATALOGO_GERAL,
 ];
 
+/**
+ * Descrição de leitura de um item do catálogo, por id (`null` quando o item
+ * não é uma arma ou munição da tabela 3.3).
+ *
+ * A ficha guarda só o resumo mecânico (`observacao`); o texto transcrito vive
+ * no catálogo e é buscado na hora de exibir, sem entrar no `versaoSchema`.
+ */
+export function descricaoOficialDoItem(id: string): string | null {
+  const item = CATALOGO_ITENS.find((registro) => registro.id === id);
+  return item?.descricaoOficial ?? null;
+}
+
 /** `true` quando o item do catálogo traz características de arma. */
 export function ehArmaCatalogo(item: ItemCatalogo): item is ArmaCatalogo {
   return item.tipoItem === "arma" && "arma" in item;
@@ -726,6 +747,8 @@ export function filtrarCatalogoItens(
     if (categoriaAlvo.length > 0 && item.categoria.trim() !== categoriaAlvo) return false;
 
     if (termo.length > 0) {
+      // A busca fica no nome + resumo mecânico: a descrição de leitura é
+      // texto de sabor e não entra no filtro (contrato do teste do catálogo).
       const alvo = normalizarBusca(`${item.nome} ${item.descricao}`);
       if (!alvo.includes(termo)) return false;
     }
