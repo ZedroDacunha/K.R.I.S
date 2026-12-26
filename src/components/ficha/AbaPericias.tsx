@@ -28,7 +28,6 @@ import {
   Badge,
   Botao,
   CampoTexto,
-  CLASSES_CAMPO,
   SelectCampo,
   cn,
 } from "@/components/ui/controles";
@@ -66,13 +65,36 @@ const OPCOES_FILTRO_GRAU = [
 ] as const;
 
 /**
- * Grade das linhas no desktop.
+ * Grade das linhas no desktop — cabeçalho e corpo usam exatamente esta string.
  *
  * A primeira coluna absorve o espaço restante (`minmax(0,1fr)`): quando o
  * painel fica estreito ela encolhe e trunca o nome, nunca empurra as demais.
+ * Ordem das tracks: nome · Atrib. · **GRAU (72px)** · **BÔN. (64px)** · Total ·
+ * Dados · Rolar.
+ *
+ * - `GRAU = 72px`: cabe `+15` (3 caracteres em `tabular-nums`) + a seta
+ *   desenhada por nós em `right-1.5`, sem o vão morto que sobrava quando o
+ *   `<select>` nativo empurrava a seta para a borda.
+ * - `BÔN. = 64px`: cabe `-99`/`+99` centralizado com `px-1` dos dois lados,
+ *   então a borda direita do `<input>` aparece inteira.
  */
 const GRADE_PERICIAS =
-  "grid-cols-[minmax(0,1fr)_58px_66px_46px_42px_46px_34px]";
+  "grid-cols-[minmax(0,1fr)_58px_72px_64px_42px_46px_34px]";
+
+/** Foco visível padrão dos controles compactos das linhas. */
+const CLASSES_FOCO_COMPACTO =
+  "focus-visible:outline-none focus-visible:border-accent focus-visible:ring-2 " +
+  "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+/**
+ * Caixa comum de `GRAU` e `BÔN.`.
+ *
+ * `box-border` + `min-w-0` garantem que o padding/borda não somem por fora da
+ * track do grid; `h-10` no toque (mobile) e `h-9` a partir de `md` mantêm os
+ * dois controles exatamente na mesma altura.
+ */
+const CLASSES_CAIXA_COMPACTA =
+  "box-border h-10 w-full min-w-0 rounded-md border border-border md:h-9";
 
 /** Formata o bônus fixo com sinal (ex.: +12, −1, +0). */
 function formatarComSinal(valor: number): string {
@@ -237,11 +259,16 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
       ) : (
         <>
           {/* Desktop / coluna de perícias: linhas em CSS Grid */}
-          <ul className="hidden list-none border-t border-border md:block">
+          <ul className="hidden min-w-0 list-none border-t border-border md:block">
+            {/*
+              Cabeçalho com a MESMA `GRADE_PERICIAS` do corpo e o mesmo padding
+              lateral: qualquer mudança de track tem de acontecer só na
+              constante, senão rótulo e campo saem do lugar.
+            */}
             <li
               aria-hidden="true"
               className={cn(
-                "grid items-center gap-1 border-b border-border/60 px-1.5 py-1.5 text-[9.5px] uppercase tracking-[0.14em] text-muted-foreground",
+                "grid h-9 min-w-0 items-center gap-2 border-b border-border/60 px-2 text-[9.5px] uppercase tracking-[0.14em] text-muted-foreground",
                 GRADE_PERICIAS
               )}
             >
@@ -265,7 +292,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                 <li
                   key={pericia.chave}
                   className={cn(
-                    "grid min-h-[40px] items-center gap-1 border-b border-border/50 px-1.5 py-1.5",
+                    "grid min-h-[48px] min-w-0 items-center gap-2 border-b border-border/50 px-2 py-1.5",
                     GRADE_PERICIAS,
                     treinada && "bg-pericia-treinada/5"
                   )}
@@ -455,6 +482,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                         maximo={99}
                         onValor={(bonus) => alterarPericia(pericia, { bonus })}
                         className="min-w-0"
+                        classNameInput="min-w-0 box-border min-h-[40px] text-center text-sm font-semibold tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                       <div className="flex min-w-0 items-end">
                         <BotaoTeste
@@ -491,9 +519,10 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
 
 /** Classes comuns dos `<select>` compactos das linhas. */
 const CLASSES_SELECT_COMPACTO =
-  "h-8 w-full min-w-0 rounded-md border border-border bg-muted/40 px-1 text-xs " +
+  "box-border h-10 w-full min-w-0 rounded-md border border-border bg-muted/40 px-1 text-xs " +
   "focus-visible:outline-none focus-visible:border-accent focus-visible:ring-2 " +
-  "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
+  "md:h-9";
 
 const OPCOES_ATRIBUTO = ATRIBUTOS.map((atributo) => ({
   valor: atributo.chave,
@@ -559,29 +588,51 @@ function SeletorGrau({
     GRAUS_TREINAMENTO.find((grau) => grau.chave === valor)?.rotulo ?? valor;
 
   return (
-    <select
-      id={id}
-      value={valor}
-      aria-label={`Grau de treinamento de ${rotulo}`}
-      title={`Grau de ${rotulo}: ${rotuloCompleto}`}
-      onChange={(evento) => onValor(evento.target.value as GrauTreinamento)}
-      className={cn(CLASSES_SELECT_COMPACTO, treinada ? "text-pericia-treinada" : "text-foreground")}
-    >
-      {OPCOES_GRAU.map((opcao) => (
-        <option
-          key={opcao.valor}
-          value={opcao.valor}
-          title={opcao.titulo}
-          disabled={!grauLiberadoParaNex(opcao.valor, nex, { liberarGrausSemNex })}
-        >
-          {opcao.rotulo}
-        </option>
-      ))}
-    </select>
+    // `relative` ancora o chevron: a seta nativa do `<select>` reservava a
+    // largura toda da coluna e deixava um vão morto entre `+15` e a seta.
+    <div className="relative flex min-w-0 items-center">
+      <select
+        id={id}
+        value={valor}
+        aria-label={`Grau de treinamento de ${rotulo}`}
+        title={`Grau de ${rotulo}: ${rotuloCompleto}`}
+        onChange={(evento) => onValor(evento.target.value as GrauTreinamento)}
+        className={cn(
+          CLASSES_CAIXA_COMPACTA,
+          CLASSES_FOCO_COMPACTO,
+          "cursor-pointer appearance-none bg-muted/40 py-0 pl-2.5 pr-6",
+          "whitespace-nowrap text-left text-sm font-semibold tabular-nums leading-none",
+          treinada ? "text-pericia-treinada" : "text-foreground"
+        )}
+      >
+        {OPCOES_GRAU.map((opcao) => (
+          <option
+            key={opcao.valor}
+            value={opcao.valor}
+            title={opcao.titulo}
+            disabled={!grauLiberadoParaNex(opcao.valor, nex, { liberarGrausSemNex })}
+          >
+            {opcao.rotulo}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        aria-hidden="true"
+        className="pointer-events-none absolute right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+      />
+    </div>
   );
 }
 
-/** Bônus extra compacto: sempre mostra o número, sem herdar o padding grande. */
+/**
+ * Bônus extra compacto da linha (`BÔN.`, 64px).
+ *
+ * Não herda `CLASSES_CAMPO`: o `px-3` de lá convivia com o `px-1` do override
+ * (o `cn` do projeto só concatena, não faz merge de utilitários) e, somado aos
+ * spinners nativos do `type="number"`, estourava a coluna e cortava o dígito.
+ * Aqui o padding é explícito, `box-border` + `min-w-0` mantêm tudo dentro da
+ * track e os spinners são removidos: nada reserva largura invisível.
+ */
 function CampoBonusCompacto({
   id,
   rotulo,
@@ -624,7 +675,15 @@ function CampoBonusCompacto({
         confirmar(evento.target.value);
       }}
       onBlur={() => setTexto(String(valor))}
-      className={cn(CLASSES_CAMPO, "h-8 px-1 py-0 text-center text-xs tabular-nums")}
+      className={cn(
+        CLASSES_CAIXA_COMPACTA,
+        CLASSES_FOCO_COMPACTO,
+        "bg-input/70 px-1 py-0 shadow-[inset_0_1px_0_rgb(0_0_0_/_0.25)]",
+        "text-center text-sm font-semibold tabular-nums leading-none text-foreground",
+        "[appearance:textfield]",
+        "[&::-webkit-outer-spin-button]:appearance-none",
+        "[&::-webkit-inner-spin-button]:appearance-none"
+      )}
     />
   );
 }
