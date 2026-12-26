@@ -65,8 +65,6 @@ import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import {
   armaSomaForcaNoDano,
   dadosArmaPadrao,
-  formatarDanoArma,
-  formatarMargemCritico,
   obterPericiaAtaqueArma,
   obterProficienciasBase,
   obterTagsRegrasArma,
@@ -75,6 +73,7 @@ import {
   type DadosArma,
 } from "@/lib/regras/armas";
 import { parseExpressao, avaliarExpressao } from "@/lib/regras/expressoes";
+import { formatarCritico, resumoDaArma } from "@/components/ficha/resumoArma";
 import { useRolagemStore } from "@/store/rolagemStore";
 import { normalizarTexto } from "@/lib/utils/texto";
 import type { Ataque, Ficha } from "@/schemas/ficha";
@@ -472,12 +471,12 @@ export function AbaCombate({
                   : false;
                 // Crítico no formato de leitura: `20/x3` e, quando a margem é
                 // menor que 20, a faixa inteira (`19-20/x3`).
-                const criticoCurto =
-                  ataque.margemCritico !== undefined
-                    ? `${formatarMargemCritico(ataque.margemCritico)}/x${ataque.multiplicadorCritico}`
-                    : ataque.critico.trim().length > 0
-                      ? `${ataque.critico.trim()}/x${ataque.multiplicadorCritico}`
-                      : `x${ataque.multiplicadorCritico}`;
+                const criticoCurto = formatarCritico({
+                  dano: ataque.dano,
+                  multiplicadorCritico: ataque.multiplicadorCritico,
+                  margemCritico: ataque.margemCritico,
+                  criticoTexto: ataque.critico,
+                });
 
                 const arma = dadosDaArma(ataque);
                 const tagsDeRegra = arma
@@ -513,38 +512,26 @@ export function AbaCombate({
                   ? ficha.inventario.itens.find((item) => item.id === ataque.itemId)
                   : undefined;
 
-                const resumoDaArma = (() => {
-                  const partes: string[] = [];
+                // `danoDuasMaos` só existe na arma do inventário: usa quando o
+                // dano do ataque ainda é o da arma (`1d4 (1d6 com duas mãos)`).
+                const armaDoItem = itemDoAtaque?.arma;
+                const danoDuasMaos =
+                  armaDoItem && armaDoItem.dano === ataque.dano
+                    ? (armaDoItem.danoDuasMaos ?? null)
+                    : null;
 
-                  if (ataque.empunhadura) {
-                    partes.push(ROTULOS_EMPUNHADURA[ataque.empunhadura].toLowerCase());
-                  }
-
-                  // `danoDuasMaos` só existe na arma do inventário: usa quando o
-                  // dano do ataque ainda é o da arma (`1d4 (1d6 com duas mãos)`).
-                  const armaDoItem = itemDoAtaque?.arma;
-                  const danoDuasMaos =
-                    armaDoItem && armaDoItem.dano === ataque.dano
-                      ? (armaDoItem.danoDuasMaos ?? null)
-                      : null;
-                  partes.push(`dano ${formatarDanoArma({ dano: ataque.dano, danoDuasMaos })}`);
-
-                  partes.push(`crítico ${criticoCurto}`);
-
-                  if (ataque.alcance.trim().length > 0) {
-                    partes.push(ataque.alcance.trim().toLowerCase());
-                  } else if (ataque.tipoAtaque === "corpo_a_corpo") {
-                    partes.push("corpo a corpo");
-                  } else if (ataque.tipoAtaque === "distancia") {
-                    partes.push("à distância");
-                  }
-
-                  if (ataque.tipoDano && ataque.tipoDano.trim().length > 0) {
-                    partes.push(ataque.tipoDano.trim().toLowerCase());
-                  }
-
-                  return partes.join(" · ");
-                })();
+                const descricaoDaArma = resumoDaArma({
+                  dano: ataque.dano,
+                  multiplicadorCritico: ataque.multiplicadorCritico,
+                  empunhadura: ataque.empunhadura,
+                  danoDuasMaos,
+                  margemCritico: ataque.margemCritico,
+                  criticoTexto: ataque.critico,
+                  alcance: ataque.alcance.trim().length > 0 ? ataque.alcance : null,
+                  tipoDano: ataque.tipoDano,
+                  tipoAtaque: ataque.tipoAtaque,
+                  subtipoDistancia: ataque.subtipoDistancia,
+                });
 
                 const periciaDoAtaque = ataque.tipoAtaque
                   ? obterPericiaAtaqueArma({ tipoAtaque: ataque.tipoAtaque }) === "luta"
@@ -751,7 +738,7 @@ export function AbaCombate({
 
                     {/* Descrição da arma — mesma leitura da mochila */}
                     <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
-                      {resumoDaArma}
+                      {descricaoDaArma}
                     </p>
 
                     {/* Faixa 2 — rolagem sempre a um clique */}
