@@ -76,6 +76,13 @@ export function ModalConfirmacao({
   const botaoCancelarRef = useRef<HTMLButtonElement | null>(null);
   const botaoConfirmarRef = useRef<HTMLButtonElement | null>(null);
 
+  // Mesmo cuidado do catálogo: o pai recria `onCancelar` a cada render e, sem
+  // a ref, o efeito reexecutava e destravava/travava o scroll do documento.
+  const cancelarRef = useRef(onCancelar);
+  useEffect(() => {
+    cancelarRef.current = onCancelar;
+  }, [onCancelar]);
+
   // Foco inicial, trava do scroll e atalhos de teclado.
   useEffect(() => {
     if (!aberto || typeof document === "undefined") return;
@@ -90,7 +97,7 @@ export function ModalConfirmacao({
     const aoPressionarTecla = (evento: KeyboardEvent) => {
       if (evento.key === "Escape") {
         evento.preventDefault();
-        onCancelar();
+        cancelarRef.current();
         return;
       }
 
@@ -119,7 +126,7 @@ export function ModalConfirmacao({
       document.body.style.overflow = overflowAnterior;
       elementoAnterior?.focus();
     };
-  }, [aberto, onCancelar, focoInicial]);
+  }, [aberto, focoInicial]);
 
   if (!aberto) return null;
 

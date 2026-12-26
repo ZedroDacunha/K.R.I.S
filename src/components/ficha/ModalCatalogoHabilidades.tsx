@@ -12,10 +12,16 @@
  * A11y: `role="dialog"` + `aria-modal`, foco inicial na busca, Esc e clique no
  * fundo fecham, rolagem do documento travada enquanto está aberto.
  *
+ * O modal é desenhado em **portal** para o `body`: a aba que o abre vive dentro
+ * de um `.card-interativo` e qualquer ancestral com `transform`/`filter` vira o
+ * bloco de contenção dos filhos `position: fixed` — o `inset-0` do modal passava
+ * a medir o cartão, não a janela.
+ *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Plus, Search, X } from "lucide-react";
 
 import {
@@ -59,6 +65,19 @@ export function ModalCatalogoHabilidades({
   const [tipo, setTipo] = useState<TipoCatalogoHabilidade | null>(null);
   const campoBusca = useRef<HTMLInputElement | null>(null);
 
+  // `createPortal` só existe no cliente: no SSR o primeiro render é vazio.
+  const [montado, setMontado] = useState(false);
+  useEffect(() => {
+    setMontado(true);
+  }, []);
+
+  // O callback muda a cada render do pai; guardar em ref evita reexecutar o
+  // efeito (e destravar/destravar o scroll) a cada digitação na ficha.
+  const fecharRef = useRef(onFechar);
+  useEffect(() => {
+    fecharRef.current = onFechar;
+  }, [onFechar]);
+
   const contagem = contarPorClasse();
   const tipos = tiposDaClasse(classe);
   const itens = filtrarCatalogo({ classe, tipo, busca, apenasLiberados: false });
@@ -76,7 +95,7 @@ export function ModalCatalogoHabilidades({
     if (!aberto) return;
 
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") onFechar();
+      if (evento.key === "Escape") fecharRef.current();
     };
 
     const overflowAnterior = document.body.style.overflow;
@@ -89,11 +108,11 @@ export function ModalCatalogoHabilidades({
       document.removeEventListener("keydown", aoTeclar);
       window.clearTimeout(foco);
     };
-  }, [aberto, onFechar]);
+  }, [aberto]);
 
-  if (!aberto) return null;
+  if (!montado || !aberto) return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <button
         type="button"
@@ -286,7 +305,8 @@ export function ModalCatalogoHabilidades({
           </p>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
