@@ -39,6 +39,8 @@ import type { GrauTreinamento } from "@/lib/dados/nex";
 import type { PericiaDef } from "@/lib/dados/pericias";
 import { resolverEdicao } from "@/lib/edicoes/registro";
 import { calcularPericiasIniciais } from "@/lib/regras/classes";
+import { penalidadeDeCargaNaPericia } from "@/lib/regras/cargaPericias";
+import { calcularResumoDerivados } from "@/lib/regras/motor";
 import {
   bonusGrauTreinamento,
   calcularResultadoTeste,
@@ -131,6 +133,11 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
 
   const edicao = resolverEdicao(ficha.edicaoId);
+  // Sobrecarga (cap. 3): −5 só nas perícias marcadas com Carga na tabela 2.1.
+  const sobrecarregado = calcularResumoDerivados(ficha, regrasOpcionais).carga.penalidades
+    .sobrecarregado;
+  const penalidadeDaPericia = (pericia: PericiaDef) =>
+    penalidadeDeCargaNaPericia(pericia.chave, sobrecarregado);
   const pericias = edicao.pericias.listar();
   const iniciais = calcularPericiasIniciais(ficha.classe, ficha.atributos.int);
 
@@ -179,7 +186,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
         atributo: ficha.atributos[dados.atributo],
         grau: dados.grau,
         nex: ficha.progressao.nex,
-        bonusExtras: dados.bonus,
+        bonusExtras: dados.bonus + penalidadeDaPericia(pericia),
         liberarGrausSemNex: regrasOpcionais?.liberarGrausTreinamentoSemNex,
         permitirSomenteTreinadaSemTreino: regrasOpcionais?.permitirPericiaSomenteTreinadaSemTreino,
       });
@@ -201,7 +208,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
           atributo: ficha.atributos[dados.atributo],
           grau: dados.grau,
           nex: ficha.progressao.nex,
-          bonusExtras: dados.bonus,
+          bonusExtras: dados.bonus + penalidadeDaPericia(pericia),
           somenteTreinada: pericia.somenteTreinada,
           chavePericia: pericia.chave,
         },
@@ -302,7 +309,8 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
             {filtradas.map((pericia) => {
               const dados = dadosDe(pericia);
               const treinada = dados.grau !== "destreinado";
-              const total = bonusGrauTreinamento(dados.grau) + dados.bonus;
+              const penalidade = penalidadeDaPericia(pericia);
+              const total = bonusGrauTreinamento(dados.grau) + dados.bonus + penalidade;
               const valorAtributo = ficha.atributos[dados.atributo];
               const dadosDoTeste = resolverParada(valorAtributo);
 
@@ -333,6 +341,15 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                       >
                         *
                       </span>
+                    ) : null}
+                    {penalidade !== 0 ? (
+                      <Badge
+                        variante="alerta"
+                        className="shrink-0 px-1 py-0 text-[9px]"
+                        title={`Sobrecarregado: ${penalidade} nos testes desta perícia`}
+                      >
+                        Carga
+                      </Badge>
                     ) : null}
                     {dados.atributo !== pericia.atributoPadrao ? (
                       <Badge variante="destaque" className="shrink-0 px-1 py-0 text-[9px]">
@@ -412,6 +429,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
               const treinada = dados.grau !== "destreinado";
               const valorAtributo = ficha.atributos[dados.atributo];
               const bonusGrau = bonusGrauTreinamento(dados.grau);
+              const penalidade = penalidadeDaPericia(pericia);
               const parada = resolverParada(valorAtributo);
               return (
                 <li
@@ -474,9 +492,11 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                           "shrink-0 font-mono text-sm font-semibold tabular-nums",
                           treinada ? "text-pericia-treinada" : "text-foreground"
                         )}
-                        title={`Total: ${formatarComSinal(bonusGrau)} de grau ${formatarComSinal(dados.bonus)} de bônus extra`}
+                        title={`Total: ${formatarComSinal(bonusGrau)} de grau ${formatarComSinal(dados.bonus)} de bônus extra${
+                          penalidade !== 0 ? ` e ${formatarComSinal(penalidade)} de carga` : ""
+                        }`}
                       >
-                        {formatarComSinal(bonusGrau + dados.bonus)}
+                        {formatarComSinal(bonusGrau + dados.bonus + penalidade)}
                       </span>
                       <ChevronDown
                         aria-hidden="true"

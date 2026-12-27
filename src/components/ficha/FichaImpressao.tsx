@@ -152,7 +152,8 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
             <div key={pericia.chave} className="flex items-baseline justify-between gap-2 border-b border-gray-200 py-0.5">
               <span className="min-w-0">{pericia.nome}{pericia.somenteTreinada ? "*" : ""}{pericia.atributoAlterado ? " · Alt." : ""}</span>
               <span className="shrink-0 text-right tabular-nums">
-                {pericia.atributoEfetivo.toUpperCase()} {fichaRecalculada.atributos[pericia.atributoEfetivo]} · {pericia.rotuloGrau} · {formatarSinalNumero(pericia.bonusTotal)} · {pericia.parada}
+                {pericia.atributoEfetivo.toUpperCase()} {fichaRecalculada.atributos[pericia.atributoEfetivo]} · {pericia.rotuloGrau} · {formatarSinalNumero(pericia.bonusTotal + pericia.penalidadeCarga)}
+                {pericia.penalidadeCarga !== 0 ? " (carga)" : ""} · {pericia.parada}
               </span>
             </div>
           ))}

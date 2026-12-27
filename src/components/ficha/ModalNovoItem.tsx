@@ -104,6 +104,18 @@ import {
 } from "@/lib/regras/armasModificacoes";
 import { modificacaoArma } from "@/lib/dados/armasModificacoes";
 import type { ModificacaoArmaId } from "@/lib/dados/armasModificacoes";
+import {
+  ROTULOS_MUNICAO,
+  TIPOS_MUNICAO,
+  alternarModificacaoMunicao,
+  baseDaMunicao,
+  categoriaComMunicao,
+  derivarMunicao,
+  modificacoesDaMunicao,
+  tipoMunicaoDoItem,
+  type ModificacaoMunicaoId,
+  type TipoMunicao,
+} from "@/lib/regras/municoes";
 import type { Ficha, ItemInventario } from "@/schemas/ficha";
 
 export interface PropsModalNovoItem {
@@ -155,6 +167,8 @@ interface FormularioItem {
   incluirEmCombate: boolean;
   /** Tipo e modificações da proteção (tabela 3.7). */
   protecao: { tipo: TipoProtecao; modificacoes: ModificacaoProtecaoId[] };
+  /** Tipo e modificações da munição (tabela 3.5). */
+  municao: { tipo: TipoMunicao | ""; modificacoes: ModificacaoMunicaoId[] };
 }
 
 /** Converte texto decimal (aceita vírgula) em número `>= 0`. */
@@ -193,6 +207,7 @@ function formularioInicial(
         tipo: tipoInicial === "protecao" ? "leve" : "leve",
         modificacoes: [],
       },
+      municao: { tipo: "", modificacoes: [] },
     };
   }
 
@@ -216,7 +231,11 @@ function formularioInicial(
 
   // A categoria/espaços do item já vêm com a derivação: o formulário trabalha
   // com a base para não somar as modificações duas vezes.
-  const base = item.arma ? baseDaArma(item) : { categoria: item.categoria, espacos: item.espacos };
+  const base = item.arma
+    ? baseDaArma(item)
+    : item.tipoItem === "municao" || item.municao
+    ? { categoria: baseDaMunicao(item), espacos: item.espacos }
+    : { categoria: item.categoria, espacos: item.espacos };
 
   return {
     tipoItem: item.tipoItem ?? tipoInicial,
@@ -229,6 +248,10 @@ function formularioInicial(
     protecao: {
       tipo: item.protecao?.tipo ?? "leve",
       modificacoes: [...(item.protecao?.modificacoes ?? [])],
+    },
+    municao: {
+      tipo: item.municao?.tipo ?? tipoMunicaoDoItem(item) ?? "",
+      modificacoes: [...(item.municao?.modificacoes ?? [])],
     },
   };
 }
@@ -423,6 +446,19 @@ export function ModalNovoItem({
     setFormulario((atual) => ({ ...atual, arma: { ...atual.arma, ...parcial } }));
   };
 
+  const trocarTipoMunicao = (tipo: TipoMunicao | "") => {
+    setFormulario((atual) => {
+      const selecionadas = atual.municao.modificacoes.reduce<ModificacaoMunicaoId[]>(
+        (validas, id) =>
+          modificacoesDaMunicao(tipo === "" ? null : tipo).includes(id)
+            ? [...validas, id]
+            : validas,
+        []
+      );
+      return { ...atual, municao: { tipo, modificacoes: selecionadas } };
+    });
+  };
+
   const alterarProtecao = (parcial: Partial<FormularioItem["protecao"]>) => {
     setFormulario((atual) => ({ ...atual, protecao: { ...atual.protecao, ...parcial } }));
   };
@@ -454,6 +490,14 @@ export function ModalNovoItem({
     ? derivarProtecao(formulario.protecao.tipo, formulario.protecao.modificacoes)
     : null;
   const arma = formulario.arma;
+  const ehMunicao = formulario.tipoItem === "municao";
+  const municaoDerivada = derivarMunicao({
+    nome: formulario.nome,
+    municao: {
+      ...(formulario.municao.tipo ? { tipo: formulario.municao.tipo } : {}),
+      modificacoes: formulario.municao.modificacoes,
+    },
+  });
   const armaDerivada = derivarArma(arma);
   const categoriasDaArma = modificacoesDaArma(arma);
   const erroDano = arma.dano.trim().length > 0 ? validarDano(arma.dano) : null;
@@ -472,6 +516,13 @@ export function ModalNovoItem({
   )
     ? CATEGORIAS_PADRAO
     : [...CATEGORIAS_PADRAO, formulario.categoria];
+
+  const tipoDaMunicao = formulario.municao.tipo || tipoMunicaoDoItem({ nome: formulario.nome });
+  const opcoesMunicao = modificacoesDaMunicao(tipoDaMunicao);
+  const categoriaFinalMunicao = categoriaComMunicao(
+    formulario.categoria || "0",
+    municaoDerivada
+  );
 
   const espacosBaseArma = converterDecimal(formulario.espacos) ?? 0;
   const categoriaFinalArma = categoriaComModificacoes(
@@ -511,6 +562,30 @@ export function ModalNovoItem({
             : {}),
           ...(item?.protecao?.equipada ? { equipada: true } : {}),
         },
+      };
+      onSalvar({ item: salvo, ataque: null });
+      return;
+    }
+
+    if (ehMunicao) {
+      const salvo: ItemInventario = {
+        id: item?.id ?? gerarIdentificadorUnico(),
+        nome,
+        espacos,
+        // Cada modificação de munição sobe I na categoria.
+        categoria: categoriaComMunicao(formulario.categoria || "0", municaoDerivada),
+        observacao: formulario.observacao,
+        tipoItem: "municao",
+        ...(formulario.municao.tipo || municaoDerivada.modificacoes.length > 0
+          ? {
+              municao: {
+                ...(formulario.municao.tipo ? { tipo: formulario.municao.tipo } : {}),
+                ...(municaoDerivada.modificacoes.length > 0
+                  ? { modificacoes: [...municaoDerivada.modificacoes] }
+                  : {}),
+              },
+            }
+          : {}),
       };
       onSalvar({ item: salvo, ataque: null });
       return;
@@ -1110,6 +1185,97 @@ export function ModalNovoItem({
                   </span>
                 </span>
               </label>
+            </section>
+          ) : ehMunicao ? (
+            <section aria-label="Munição" className="space-y-3">
+              <SelectCampo
+                id={`${idBase}-tipo-municao`}
+                rotulo="Tipo de munição"
+                value={formulario.municao.tipo}
+                disabled={somenteLeitura}
+                onChange={(evento) => trocarTipoMunicao(evento.target.value as TipoMunicao | "")}
+                opcoes={[
+                  { valor: "", rotulo: "Outra / não listada" },
+                  ...TIPOS_MUNICAO.map((tipo) => ({ valor: tipo, rotulo: ROTULOS_MUNICAO[tipo] })),
+                ]}
+              />
+
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Modificações (tabela 3.5)
+                  </h3>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                    Cat. {categoriaFinalMunicao}
+                  </span>
+                </div>
+
+                {opcoesMunicao.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
+                    Dum Dum e Explosiva só podem ser aplicadas em balas curtas e longas. Escolha um
+                    desses tipos para liberar as modificações.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {opcoesMunicao.map((id) => {
+                      const modificacao = modificacaoArma(id);
+                      if (!modificacao) return null;
+                      const ativa = municaoDerivada.modificacoes.includes(id);
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={ativa}
+                          disabled={somenteLeitura}
+                          onClick={() =>
+                            setFormulario((atual) => ({
+                              ...atual,
+                              municao: {
+                                ...atual.municao,
+                                modificacoes: alternarModificacaoMunicao(
+                                  tipoDaMunicao,
+                                  atual.municao.modificacoes,
+                                  id
+                                ),
+                              },
+                            }))
+                          }
+                          title={`${modificacao.resumo} ${modificacao.descricao}`}
+                          className={cn(
+                            "min-h-9 rounded-md border px-2.5 py-1 text-[11px] font-medium",
+                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "disabled:cursor-not-allowed disabled:opacity-60",
+                            ativa
+                              ? "border-accent/70 bg-accent/15 text-foreground"
+                              : "border-border text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          {modificacao.nome}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {municaoDerivada.modificacoes.length > 0 ? (
+                  <div className="space-y-1 rounded-lg border border-border/70 bg-muted/20 px-3 py-2">
+                    {municaoDerivada.modificacoes.map((id) => {
+                      const modificacao = modificacaoArma(id);
+                      if (!modificacao) return null;
+                      return (
+                        <p key={id} className="text-[11px] leading-snug text-muted-foreground">
+                          <span className="font-medium text-foreground">{modificacao.nome}.</span>{" "}
+                          {modificacao.resumo}
+                        </p>
+                      );
+                    })}
+                    <p className="text-[10px] leading-snug text-muted-foreground/80">
+                      Cada modificação sobe I na categoria. O efeito vale quando a munição é usada
+                      numa arma compatível.
+                    </p>
+                  </div>
+                ) : null}
+              </div>
             </section>
           ) : (
             <>

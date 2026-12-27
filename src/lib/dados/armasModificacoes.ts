@@ -312,9 +312,9 @@ export const MODIFICACOES_ARMA: readonly ModificacaoArma[] = [
     id: "silenciador",
     nome: "Silenciador",
     grupos: ["fogo"],
-    resumo: "Reduz a penalidade em Furtividade para se esconder após atacar.",
+    resumo: "Reduz em –2d20 a penalidade em Furtividade para se esconder após atacar.",
     descricao:
-      "Um silenciador reduz a penalidade em Furtividade para se esconder no mesmo turno em que atacou com a arma de fogo.",
+      "Um silenciador reduz em –2d20 a penalidade em Furtividade para se esconder no mesmo turno em que atacou com a arma de fogo.",
     bonusAtaque: 0,
     bonusDano: 0,
     bonusMargemAmeaca: 0,

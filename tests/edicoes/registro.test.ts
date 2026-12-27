@@ -100,6 +100,7 @@ describe("tabela das 28 perícias do op-1e", () => {
       nome: "Fortitude",
       atributoPadrao: "vig",
       somenteTreinada: false,
+      afetadaPorCarga: false,
     });
     expect(edicao.pericias.porChave("crime")?.somenteTreinada).toBe(true);
     // Chave fora da tabela: o cast simula entrada inválida vinda de dados

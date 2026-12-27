@@ -8,6 +8,8 @@ import { resolverEdicao } from "@/lib/edicoes/registro";
 import type { Ficha } from "@/schemas/ficha";
 import "@/lib/edicoes/op-1e";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
+import { penalidadeDeCargaNaPericia } from "@/lib/regras/cargaPericias";
+import { calcularResumoDerivados } from "@/lib/regras/motor";
 
 export interface LinhaPericiaImpressao {
   chave: ChavePericia;
@@ -19,7 +21,10 @@ export interface LinhaPericiaImpressao {
   rotuloGrau: string;
   bonusGrau: number;
   bonusExtra: number;
+  /** Bônus de grau + bônus digitado, sem a carga. */
   bonusTotal: number;
+  /** Penalidade de sobrecarga (`-5` em Acrobacia, Crime e Furtividade). */
+  penalidadeCarga: number;
   parada: string;
 }
 
@@ -47,6 +52,7 @@ const ROTULOS_GRAU = {
 
 export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpressao[] {
   const edicao = resolverEdicao(ficha.edicaoId);
+  const sobrecarregado = calcularResumoDerivados(ficha).carga.penalidades.sobrecarregado;
   return [...edicao.pericias.listar()]
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
     .map((definicao) => {
@@ -66,6 +72,7 @@ export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpress
         bonusGrau,
         bonusExtra,
         bonusTotal: bonusGrau + bonusExtra,
+        penalidadeCarga: penalidadeDeCargaNaPericia(definicao.chave, sobrecarregado),
         parada: formatarParadaAtributo(ficha.atributos[atributoEfetivo]),
       };
     });

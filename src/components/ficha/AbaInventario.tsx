@@ -90,6 +90,12 @@ import {
   multiplicadorComModificacoes,
 } from "@/lib/regras/armasModificacoes";
 import { modificacaoArma } from "@/lib/dados/armasModificacoes";
+import {
+  ROTULOS_MUNICAO,
+  derivarMunicao,
+  tipoMunicaoDoItem,
+} from "@/lib/regras/municoes";
+import { alternarUso, resumoDeUso, rotuloUso, type UsoItem } from "@/lib/regras/usoItens";
 import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
 import {
   alternarArmaFavorita,
@@ -208,6 +214,7 @@ export function AbaInventario({
   const [itensExpandidos, setItensExpandidos] = useState<Record<string, boolean>>({});
 
   const { carga } = resumoDerivados;
+  const uso = resumoDeUso(ficha.inventario.itens);
   /**
    * A patente é escolha do jogador: a tabela só reconhece o nome escrito para
    * mostrar crédito e limites. Nada é aplicado sozinho e nenhum limite bloqueia.
@@ -440,6 +447,23 @@ export function AbaInventario({
     }));
   };
 
+  /** Marca/desmarca empunhado ou vestido (o item guardado não guarda marca). */
+  const definirUso = (item: ItemInventario, alvo: UsoItem) => {
+    onAtualizar((atual) => ({
+      ...atual,
+      inventario: {
+        ...atual.inventario,
+        itens: atual.inventario.itens.map((registro) => {
+          if (registro.id !== item.id) return registro;
+          const novo = alternarUso(registro.uso, alvo);
+          if (novo) return { ...registro, uso: novo };
+          const { uso: _descartado, ...resto } = registro;
+          return resto;
+        }),
+      },
+    }));
+  };
+
   return (
     <Cartao
       titulo={`Inventário (${ficha.inventario.itens.length})`}
@@ -509,6 +533,17 @@ export function AbaInventario({
               style={{ width: `${percentual}%` }}
             />
           </div>
+
+          <p
+            className={cn(
+              "text-[10px] leading-snug",
+              uso.excedeEmpunhados ? "text-estado-sobrecarga" : "text-muted-foreground"
+            )}
+          >
+            Empunhados {uso.empunhados} de {uso.limiteEmpunhados} (duas mãos) · Vestidos{" "}
+            {uso.vestidos} (sem limite)
+            {uso.excedeEmpunhados ? " — acima das mãos disponíveis; aviso, não trava." : "."}
+          </p>
 
           {carga.penalidades.sobrecarregado ? (
             <p className="rounded-md border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-2 py-1.5 text-[11px] leading-snug text-estado-sobrecarga">
@@ -870,6 +905,78 @@ export function AbaInventario({
                     });
                   }
                 }
+                if (item.tipoItem === "municao") {
+                  const municao = derivarMunicao(item);
+                  if (municao.tipo) {
+                    linhas.push({ rotulo: "Munição", valor: ROTULOS_MUNICAO[municao.tipo] });
+                  }
+                  if (municao.modificacoes.length > 0) {
+                    const nomes = municao.modificacoes
+                      .map((id) => modificacaoArma(id)?.nome)
+                      .filter((nome): nome is string => Boolean(nome));
+                    const efeitos = [
+                      ...(municao.multiplicadorExtra > 0
+                        ? [`+${municao.multiplicadorExtra} multiplicador de crítico`]
+                        : []),
+                      ...(municao.danoExtra ? [`+${municao.danoExtra} de dano`] : []),
+                    ];
+                    linhas.push({
+                      rotulo: "Modificações",
+                      valor: (
+                        <span className="space-y-0.5">
+                          <span className="block">{nomes.join(", ")}</span>
+                          {efeitos.length > 0 ? (
+                            <span className="block text-[11px] leading-snug text-muted-foreground">
+                              {efeitos.join(" · ")}
+                            </span>
+                          ) : null}
+                        </span>
+                      ),
+                    });
+                  }
+                }
+
+                if (!protecaoDerivada) {
+                  linhas.push({
+                    rotulo: "Uso",
+                    valor: (
+                      <span className="flex flex-wrap gap-1">
+                        {(["empunhado", "vestido"] as UsoItem[]).map((alvo) => {
+                          const ativo = item.uso === alvo;
+                          return (
+                            <button
+                              key={alvo}
+                              type="button"
+                              aria-pressed={ativo}
+                              disabled={somenteLeitura}
+                              onClick={() => definirUso(item, alvo)}
+                              className={cn(
+                                "min-h-7 rounded-md border px-2 py-0.5 text-[10px] font-medium",
+                                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                "disabled:cursor-not-allowed disabled:opacity-60",
+                                ativo
+                                  ? "border-accent/70 bg-accent/15 text-foreground"
+                                  : "border-border text-muted-foreground hover:text-foreground"
+                              )}
+                            >
+                              {rotuloUso(alvo)}
+                            </button>
+                          );
+                        })}
+                        {item.uso && !somenteLeitura ? (
+                          <button
+                            type="button"
+                            onClick={() => definirUso(item, item.uso as UsoItem)}
+                            className="min-h-7 rounded-md border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            Guardar
+                          </button>
+                        ) : null}
+                      </span>
+                    ),
+                  });
+                }
+
                 if (protecaoDerivada) {
                   linhas.push({
                     rotulo: "Defesa",

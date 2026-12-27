@@ -490,6 +490,29 @@ export const ritualSchema = z
   .strict();
 
 /** Item do inventário (RULES_SPEC §7: espacos aceita número >= 0, padrão 1). */
+/**
+ * Munição (`inventario.itens[].municao`), tabela 3.5.
+ *
+ * Bloco opcional: item comum continua válido. Dum Dum e Explosiva só entram em
+ * balas curtas e longas, e cada uma sobe I na categoria do item.
+ */
+export const dadosMunicaoSchema = z
+  .object({
+    tipo: z
+      .enum(["flechas", "balas-curtas", "balas-longas", "cartuchos", "foguete", "combustivel"], {
+        message: "municao.tipo deve ser um dos tipos da tabela 3.3",
+      })
+      .optional(),
+    modificacoes: z
+      .array(
+        z.enum(["dum-dum", "explosiva"], {
+          message: "municao.modificacoes aceita dum-dum ou explosiva",
+        })
+      )
+      .optional(),
+  })
+  .strict();
+
 export const itemInventarioSchema = z
   .object({
     id: z.string().min(1, { message: "item de inventário: id é obrigatório" }),
@@ -515,6 +538,13 @@ export const itemInventarioSchema = z
     arma: dadosArmaSchema.optional(),
     /** Características de proteção (só quando `tipoItem === "protecao"`). */
     protecao: dadosProtecaoSchema.optional(),
+    /** Características de munição (só quando `tipoItem === "municao"`). */
+    municao: dadosMunicaoSchema.optional(),
+    /**
+     * Como o item está em uso (cap. 3): empunhado (arma/equipamento tático) ou
+     * vestido. Opcional: item guardado não tem marca.
+     */
+    uso: z.enum(["empunhado", "vestido"]).optional(),
   })
   .strict();
 
