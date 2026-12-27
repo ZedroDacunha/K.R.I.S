@@ -92,6 +92,25 @@ describe("catálogo das trilhas de Especialista", () => {
   });
 });
 
+describe("valores que o PDF entregou como O", () => {
+  it("Sombra Fugaz anula a penalidade de –3d20", () => {
+    const sombra = trilhaPorChave("infiltrador")!.poderes.find(
+      (poder) => poder.nome === "Sombra Fugaz"
+    )!;
+    expect(sombra.descricao).toContain("–3d20");
+    expect(sombra.descricao).not.toContain("OOO");
+  });
+
+  it("Discurso Motivador dá +1d20 e, em NEX 65%, +2d20", () => {
+    const discurso = trilhaPorChave("negociador")!.poderes.find(
+      (poder) => poder.nome === "Discurso Motivador"
+    )!;
+    expect(discurso.descricao).toContain("+1d20");
+    expect(discurso.descricao).toContain("+2d20");
+    expect(discurso.descricao).not.toMatch(/\+O\b/);
+  });
+});
+
 describe("trilha de Especialista na ficha", () => {
   function fichaCom(trilhaId: string | null, nex = 65): Ficha {
     const ficha = criarExemploFichaPadrao();

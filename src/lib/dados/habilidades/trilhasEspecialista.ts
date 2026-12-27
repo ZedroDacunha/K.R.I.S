@@ -93,7 +93,7 @@ export const TRILHAS_ESPECIALISTA: readonly Trilha[] = [
         nome: "Sombra Fugaz",
         custoPe: 3,
         descricao:
-          "Quando faz um teste de Furtividade após atacar ou fazer outra ação chamativa, você pode gastar 3 PE para não sofrer a penalidade de –5 no teste.",
+          "Quando faz um teste de Furtividade após atacar ou fazer outra ação chamativa, você pode gastar 3 PE para não sofrer a penalidade de –3d20 no teste.",
       },
     ],
   },
@@ -157,7 +157,7 @@ export const TRILHAS_ESPECIALISTA: readonly Trilha[] = [
         nome: "Discurso Motivador",
         custoPe: 4,
         descricao:
-          "Você pode gastar uma ação padrão e 4 PE para inspirar seus aliados com suas palavras. Você e todos os seus aliados em alcance curto ganham +1 em testes de perícia até o fim da cena. A partir de NEX 65%, você pode gastar 8 PE para fornecer um bônus total de +2.",
+          "Você pode gastar uma ação padrão e 4 PE para inspirar seus aliados com suas palavras. Você e todos os seus aliados em alcance curto ganham +1d20 em testes de perícia até o fim da cena. A partir de NEX 65%, você pode gastar 8 PE para fornecer um bônus total de +2d20.",
       },
       {
         nex: 65,
