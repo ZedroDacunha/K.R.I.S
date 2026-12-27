@@ -26,6 +26,7 @@ import Link from "next/link";
 import { ArrowLeft, Upload } from "lucide-react";
 
 import { BarraVital } from "@/components/ficha/BarraVital";
+import { SeletorTrilha } from "@/components/ficha/SeletorTrilha";
 import type { VarianteVital } from "@/components/ficha/BarraVital";
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import {
@@ -33,7 +34,6 @@ import {
   Badge,
   Botao,
   CampoTexto,
-  SelectCampo,
   cn,
 } from "@/components/ui/controles";
 import type { VarianteBadge } from "@/components/ui/controles";
@@ -386,31 +386,24 @@ export function CabecalhoFicha({
                 onChange={(evento) => alterarRascunho({ jogador: evento.target.value })}
               />
               {trilhasDaClasse(ficha.classe).length > 0 ? (
-                <SelectCampo
-                  id={`${idBase}-trilha`}
-                  rotulo="Trilha"
-                  value={
+                <SeletorTrilha
+                  classe={ficha.classe}
+                  nex={ficha.progressao.nex}
+                  valor={
                     trilhaDaFicha(ficha.classe, rascunho.trilhaId)?.chave ??
                     (rascunho.trilhaId === "autoral" || rascunho.subclasse.length > 0
                       ? "autoral"
                       : "")
                   }
-                  onChange={(evento) => {
-                    const valor = evento.target.value;
+                  nomeAutoral={rascunho.subclasse}
+                  onChange={(valor) => {
                     // Autoral mantém o nome já digitado; as demais limpam.
                     alterarRascunho({
                       trilhaId: valor,
                       ...(valor === "autoral" ? {} : { subclasse: "" }),
                     });
                   }}
-                  opcoes={[
-                    { valor: "", rotulo: "Sem trilha" },
-                    ...trilhasDaClasse(ficha.classe).map((trilha) => ({
-                      valor: trilha.chave,
-                      rotulo: trilha.nome,
-                    })),
-                    { valor: "autoral", rotulo: "De minha autoria" },
-                  ]}
+                  rotulo="Trilha"
                 />
               ) : null}
               {trilhasDaClasse(ficha.classe).length === 0 ||
