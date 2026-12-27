@@ -101,6 +101,12 @@ import { avisoUsoAcessorio, resumoAcessorios } from "@/lib/regras/itensGerais";
 import { ROTULOS_ACESSORIO } from "@/lib/dados/equipamentosGerais";
 import { derivarAcessorio } from "@/lib/regras/acessoriosModificacoes";
 import { ROTULOS_ELEMENTO, itemPedeElemento, nomeComElemento } from "@/lib/dados/elementos";
+import {
+  armasQueUsamMunicao,
+  avisosDeMunicao,
+  municaoDaArma,
+  temMunicaoDaArma,
+} from "@/lib/regras/municaoArma";
 import { PERICIAS_POR_CHAVE } from "@/lib/dados/pericias";
 import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
 import {
@@ -991,11 +997,65 @@ export function AbaInventario({
                   });
                 }
 
+                if (arma && municaoDaArma(item.nome)) {
+                  const tipoMunicao = municaoDaArma(item.nome) as NonNullable<
+                    ReturnType<typeof municaoDaArma>
+                  >;
+                  const temMunicao = temMunicaoDaArma(item.nome, ficha.inventario.itens);
+                  const avisos = avisosDeMunicao(
+                    { nome: item.nome, modificacoes: arma.modificacoes },
+                    ficha.inventario.itens
+                  );
+                  linhas.push({
+                    rotulo: "Munição",
+                    valor: (
+                      <span className="space-y-0.5">
+                        <span className="block">
+                          {ROTULOS_MUNICAO[tipoMunicao]}{" "}
+                          <span
+                            className={cn(
+                              "text-[11px]",
+                              temMunicao ? "text-muted-foreground" : "text-estado-alerta"
+                            )}
+                          >
+                            {temMunicao ? "(na mochila)" : "(sem munição na mochila)"}
+                          </span>
+                        </span>
+                        {avisos
+                          .filter((aviso) => aviso.tipo === "calibre-grosso")
+                          .map((aviso) => (
+                            <span
+                              key={aviso.tipo}
+                              className="block text-[11px] leading-snug text-estado-alerta"
+                            >
+                              {aviso.texto}
+                            </span>
+                          ))}
+                      </span>
+                    ),
+                  });
+                }
+
                 if (item.tipoItem === "municao") {
                   const municao = derivarMunicao(item);
                   if (municao.tipo) {
                     linhas.push({ rotulo: "Munição", valor: ROTULOS_MUNICAO[municao.tipo] });
                   }
+                  const armasCompativeis = municao.tipo
+                    ? armasQueUsamMunicao(ficha.inventario.itens, municao.tipo)
+                    : [];
+                  linhas.push({
+                    rotulo: "Compatível com",
+                    valor:
+                      armasCompativeis.length > 0 ? (
+                        armasCompativeis.join(", ")
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground">
+                          Nenhuma arma da mochila usa este tipo.
+                        </span>
+                      ),
+                  });
+
                   if (municao.modificacoes.length > 0) {
                     const nomes = municao.modificacoes
                       .map((id) => modificacaoArma(id)?.nome)

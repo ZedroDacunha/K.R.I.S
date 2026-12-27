@@ -74,6 +74,7 @@ import {
   type TipoItemFicha,
 } from "@/lib/regras/armas";
 import { parseExpressao } from "@/lib/regras/expressoes";
+import { municaoDaArma } from "@/lib/regras/municaoArma";
 import { PERICIAS, type ChavePericia } from "@/lib/dados/pericias";
 import {
   ROTULOS_ACESSORIO,
@@ -590,6 +591,8 @@ export function ModalNovoItem({
         }
       )
     : null;
+
+  const municaoDaArmaAtual = ehArma ? municaoDaArma(formulario.nome) : null;
 
   const espacosBaseArma = converterDecimal(formulario.espacos) ?? 0;
   const categoriaFinalArma = categoriaComModificacoes(
@@ -1184,10 +1187,24 @@ export function ModalNovoItem({
                   </span>
                 </div>
 
+                {municaoDaArmaAtual ? (
+                  <p className="text-[11px] leading-snug text-muted-foreground">
+                    <span className="font-medium text-foreground">Munição:</span>{" "}
+                    {ROTULOS_MUNICAO[municaoDaArmaAtual]}.
+                    {armaDerivada.modificacoes.includes("calibre-grosso") &&
+                    municaoDaArmaAtual !== "balas-longas" ? (
+                      <span className="mt-1 block text-estado-alerta">
+                        Calibre Grosso só rende o dado extra com munição de calibre grosso (Balas
+                        longas).
+                      </span>
+                    ) : null}
+                  </p>
+                ) : null}
+
                 {categoriasDaArma.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
-                    A tabela 3.5 não traz modificações para armas de arremesso. Troque o subtipo
-                    para disparo ou fogo.
+                    A tabela 3.5 não traz modificações para este tipo de arma. Escolha corpo a
+                    corpo, disparo, arremesso ou fogo.
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">

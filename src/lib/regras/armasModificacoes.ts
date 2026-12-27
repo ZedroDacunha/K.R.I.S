@@ -31,13 +31,17 @@ export interface ArmaComModificacoes {
  * Grupo da Tabela 3.5 que a arma aceita.
  *
  * Corpo a corpo e armas de **disparo** (arcos, bestas) usam o grupo
- * `cac_disparo`; armas de **fogo** usam `fogo`; **arremesso** não aparece na
- * tabela e fica sem modificações. `Discreta` e `Tática` estão nos dois grupos.
+ * `cac_disparo`; armas de **fogo** usam `fogo`. Armas de **arremesso** são
+ * armas corpo a corpo usadas à distância (faca, machadinha, lança), então
+ * entram no mesmo grupo `cac_disparo`. `Discreta` e `Tática` estão nos dois
+ * grupos.
  */
 export function grupoDaArma(arma: ArmaComModificacoes | undefined): GrupoModificacaoArma | null {
   if (!arma) return null;
   if (arma.tipoAtaque === "corpo_a_corpo") return "cac_disparo";
-  if (arma.subtipoDistancia === "disparo") return "cac_disparo";
+  if (arma.subtipoDistancia === "disparo" || arma.subtipoDistancia === "arremesso") {
+    return "cac_disparo";
+  }
   if (arma.subtipoDistancia === "fogo") return "fogo";
   return null;
 }

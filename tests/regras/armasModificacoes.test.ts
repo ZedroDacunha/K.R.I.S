@@ -46,7 +46,15 @@ describe("grupos da tabela 3.5", () => {
     expect(grupoDaArma({ tipoAtaque: "distancia", subtipoDistancia: "disparo" })).toBe(
       "cac_disparo"
     );
-    expect(grupoDaArma({ tipoAtaque: "distancia", subtipoDistancia: "arremesso" })).toBeNull();
+    // Arremesso é arma corpo a corpo usada à distância: mesmo grupo.
+    expect(grupoDaArma({ tipoAtaque: "distancia", subtipoDistancia: "arremesso" })).toBe(
+      "cac_disparo"
+    );
+    expect(
+      modificacoesDaArma({ tipoAtaque: "distancia", subtipoDistancia: "arremesso" }).map(
+        (modificacao) => modificacao.id
+      )
+    ).toContain("certeira");
   });
 
   it("lista só as modificações do grupo", () => {
