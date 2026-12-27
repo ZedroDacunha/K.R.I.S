@@ -501,6 +501,21 @@ export function AbaInventario({
             />
           </div>
 
+          {carga.penalidades.sobrecarregado ? (
+            <p className="rounded-md border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-2 py-1.5 text-[11px] leading-snug text-estado-sobrecarga">
+              Sobrecarregado: -5 Defesa, -3 m de deslocamento e -5 nos testes de perícia afetadas
+              por carga.{" "}
+              {carga.penalidades.acimaDoDobro
+                ? `Acima do dobro do limite (${carga.espacosMax * 2} espaços): as regras não permitem carregar tanto.`
+                : `Teto sobrecarregado: ${carga.espacosMax * 2} espaços (o dobro).`}
+            </p>
+          ) : (
+            <p className="text-[10px] leading-snug text-muted-foreground">
+              Sem penalidade até {carga.espacosMax} espaços; sobrecarregado até {carga.espacosMax * 2}{" "}
+              espaços (o dobro).
+            </p>
+          )}
+
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="space-y-1">
               <CampoTexto

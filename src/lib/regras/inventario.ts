@@ -19,6 +19,43 @@ export function calcularCargaMaxima(forca: number, cargaBonus = 0): number {
   return Math.max(0, base + cargaBonus);
 }
 
+/** Penalidades de estar sobrecarregado (manual do autor, cap. 3). */
+export const PENALIDADE_SOBRECARGA = {
+  defesa: -5,
+  deslocamentoMetros: -3,
+} as const;
+
+/** Efeito da carga: sobrecarga ativa as penalidades; o dobro é o teto. */
+export interface PenalidadesCarga {
+  /** `usado > espacosMax`: sobrecarregado (independente do alerta mascarado). */
+  sobrecarregado: boolean;
+  /** `usado > 2 * espacosMax`: acima do dobro que as regras permitem. */
+  acimaDoDobro: boolean;
+  /** Penalidade de Defesa (`0` ou `-5`). */
+  defesa: number;
+  /** Penalidade de deslocamento em metros (`0` ou `-3`). */
+  deslocamentoMetros: number;
+}
+
+/**
+ * Penalidades da carga: `-5` em Defesa e `-3 m` de deslocamento ao passar do
+ * limite. O material também fala em `-5` nos testes das perícias afetadas por
+ * carga — quais são ainda não está definido no material que temos, então essa
+ * parte fica só como aviso na interface.
+ *
+ * Lê a classificação **crua**, sem o opcional que mascara o alerta: esconder o
+ * aviso não devolve Defesa nem deslocamento ao personagem.
+ */
+export function penalidadesDeCarga(usado: number, espacosMax: number): PenalidadesCarga {
+  const sobrecarregado = classificarEstadoCarga(usado, espacosMax) !== "normal";
+  return {
+    sobrecarregado,
+    acimaDoDobro: usado > 2 * espacosMax,
+    defesa: sobrecarregado ? PENALIDADE_SOBRECARGA.defesa : 0,
+    deslocamentoMetros: sobrecarregado ? PENALIDADE_SOBRECARGA.deslocamentoMetros : 0,
+  };
+}
+
 /**
  * Classifica a carga:
  * - `normal`: `usado <= espacosMax`;

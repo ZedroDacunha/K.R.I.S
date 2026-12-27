@@ -251,7 +251,7 @@ function CampoEspacos({
         value={texto}
         disabled={desabilitado}
         aria-invalid={erro ? true : undefined}
-        aria-describedby={erro ? `${id}-erro` : undefined}
+        aria-describedby={erro ? `${id}-erro` : `${id}-ajuda`}
         onChange={(evento) => {
           setTexto(evento.target.value);
           const convertido = converterDecimal(evento.target.value);
@@ -269,7 +269,12 @@ function CampoEspacos({
         <p id={`${id}-erro`} className="text-xs text-vital-pv">
           {erro}
         </p>
-      ) : null}
+      ) : (
+        <p id={`${id}-ajuda`} className="text-[10px] leading-snug text-muted-foreground">
+          1 é o padrão · 2 para arma de duas mãos, proteção leve e item volumoso · 5 para proteção
+          pesada e recipiente · 10 para algo como uma pessoa.
+        </p>
+      )}
     </div>
   );
 }
