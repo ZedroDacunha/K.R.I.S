@@ -98,6 +98,7 @@ import {
 import { alternarUso, resumoDeUso, rotuloUso, type UsoItem } from "@/lib/regras/usoItens";
 import { avisoUsoAcessorio, resumoAcessorios } from "@/lib/regras/itensGerais";
 import { ROTULOS_ACESSORIO } from "@/lib/dados/equipamentosGerais";
+import { derivarAcessorio } from "@/lib/regras/acessoriosModificacoes";
 import { PERICIAS_POR_CHAVE } from "@/lib/dados/pericias";
 import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
 import {
@@ -219,6 +220,10 @@ export function AbaInventario({
   const { carga } = resumoDerivados;
   const uso = resumoDeUso(ficha.inventario.itens);
   const acessorios = resumoAcessorios(ficha.inventario.itens);
+  const capacidadeExtra = ficha.inventario.itens.reduce(
+    (total, item) => total + (item.capacidadeExtra ?? 0),
+    0
+  );
   /**
    * A patente é escolha do jogador: a tabela só reconhece o nome escrito para
    * mostrar crédito e limites. Nada é aplicado sozinho e nenhum limite bloqueia.
@@ -392,6 +397,7 @@ export function AbaInventario({
         tipoItem: item.tipoItem,
         // Acessórios da tabela 3.8 entram marcados; a perícia é escolhida na ficha.
         ...(item.acessorio ? { acessorio: { tipo: item.acessorio } } : {}),
+        ...(item.capacidadeExtra ? { capacidadeExtra: item.capacidadeExtra } : {}),
       },
       ataque: null,
     });
@@ -525,6 +531,13 @@ export function AbaInventario({
               </Badge>
             </p>
           </div>
+
+          {capacidadeExtra > 0 ? (
+            <p className="text-[10px] leading-snug text-muted-foreground">
+              Capacidade extra de {capacidadeExtra} espaço{capacidadeExtra === 1 ? "" : "s"} (mochila
+              militar e itens parecidos).
+            </p>
+          ) : null}
 
           <div
             role="progressbar"
@@ -936,6 +949,10 @@ export function AbaInventario({
                     ? PERICIAS_POR_CHAVE[item.acessorio.pericia]?.nome
                     : null;
                   const aviso = avisoUsoAcessorio(item);
+                  const derivado = derivarAcessorio(item.acessorio, {
+                    categoria: item.categoria,
+                    espacos: item.espacos,
+                  });
                   linhas.push({
                     rotulo: "Acessório",
                     valor: (
@@ -944,6 +961,11 @@ export function AbaInventario({
                           {ROTULOS_ACESSORIO[item.acessorio.tipo]}
                           {nomePericia ? ` · ${nomePericia}` : " · escolha a perícia"}
                         </span>
+                        {derivado?.resumo ? (
+                          <span className="block text-[11px] leading-snug text-muted-foreground">
+                            {derivado.resumo}
+                          </span>
+                        ) : null}
                         {aviso ? (
                           <span className="block text-[11px] leading-snug text-estado-alerta">
                             {aviso}

@@ -18,6 +18,7 @@ import { GRAUS_TREINAMENTO, PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/n
 import type { GrauTreinamento } from "@/lib/dados/nex";
 import { PERICIAS } from "@/lib/dados/pericias";
 import { TIPOS_ACESSORIO } from "@/lib/dados/equipamentosGerais";
+import { TIPOS_MODIFICACAO_ACESSORIO } from "@/lib/dados/acessoriosModificacoes";
 import type { ChavePericia } from "@/lib/dados/pericias";
 import { TAMANHO_MAXIMO_IMAGEM_HABILIDADE_DATA_URL } from "@/lib/utils/imagemHabilidade";
 
@@ -518,6 +519,19 @@ export const dadosMunicaoSchema = z
  * Acessório da tabela 3.8 (kit de perícia, utensílio ou vestimenta) e a perícia
  * que ele melhora. Opcional para não invalidar fichas antigas.
  */
+export const modificacaoAcessorioSchema = z
+  .object({
+    tipo: z.enum(TIPOS_MODIFICACAO_ACESSORIO, {
+      message: "acessorio.modificacoes[].tipo deve ser da tabela 3.9",
+    }),
+    pericia: z
+      .enum(CHAVES_PERICIA, {
+        message: "acessorio.modificacoes[].pericia deve ser uma perícia da tabela 2.1",
+      })
+      .optional(),
+  })
+  .strict();
+
 export const acessorioSchema = z
   .object({
     tipo: z.enum(TIPOS_ACESSORIO, {
@@ -526,6 +540,8 @@ export const acessorioSchema = z
     pericia: z
       .enum(CHAVES_PERICIA, { message: "acessorio.pericia deve ser uma perícia da tabela 2.1" })
       .optional(),
+    /** Modificações da tabela 3.9 (cada uma sobe I na categoria). */
+    modificacoes: z.array(modificacaoAcessorioSchema).optional(),
   })
   .strict();
 
@@ -563,6 +579,8 @@ export const itemInventarioSchema = z
     uso: z.enum(["empunhado", "vestido"]).optional(),
     /** Acessório da tabela 3.8 (quando o item é kit, utensílio ou vestimenta). */
     acessorio: acessorioSchema.optional(),
+    /** Espaços extras de carga (mochila militar: +2). */
+    capacidadeExtra: z.number().min(0).optional(),
   })
   .strict();
 

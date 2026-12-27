@@ -20,6 +20,7 @@ import {
 } from "@/lib/regras/itensGerais";
 import { PERICIAS } from "@/lib/dados/pericias";
 import { montarLinhasPericiasImpressao } from "@/lib/ficha/resumoImpressao";
+import { calcularResumoDerivados } from "@/lib/regras/motor";
 import { criarExemploFichaPadrao } from "@/schemas/ficha";
 import type { Ficha } from "@/schemas/ficha";
 
@@ -47,10 +48,45 @@ describe("catálogo da tabela 3.8", () => {
     expect(porNome.get("Mina antipessoal")).toMatchObject({ categoria: "I", espacos: 1 });
     expect(porNome.get("Equipamento de sobrevivência")).toMatchObject({ categoria: "0", espacos: 2 });
     expect(porNome.get("Traje hazmat")).toMatchObject({ categoria: "I", espacos: 2 });
-    // A mochila militar vem com * na coluna de espaços.
-    expect(porNome.get("Mochila militar")).toMatchObject({ categoria: "I", espacos: null });
+    // A mochila militar não ocupa espaço e dá +2 de capacidade de carga.
+    expect(porNome.get("Mochila militar")).toMatchObject({
+      categoria: "I",
+      espacos: 0,
+      capacidadeExtra: 2,
+    });
     const mochila = CATALOGO_EQUIPAMENTOS.find((item) => item.nome === "Mochila militar");
-    expect(mochila).toMatchObject({ espacos: 0, espacosVariavel: true });
+    expect(mochila).toMatchObject({ espacos: 0, capacidadeExtra: 2 });
+  });
+
+  it("todos os itens têm descrição oficial transcrita", () => {
+    expect(CATALOGO_EQUIPAMENTOS.every((item) => (item.descricaoOficial ?? "").length > 20)).toBe(
+      true
+    );
+    const granada = CATALOGO_EQUIPAMENTOS.find((item) => item.nome === "Granada de fumaça");
+    expect(granada?.descricaoOficial).toContain("ação padrão para arremessá-la");
+    const mochila = CATALOGO_EQUIPAMENTOS.find((item) => item.nome === "Mochila militar");
+    expect(mochila?.descricaoOficial).toContain("aumenta sua capacidade de carga em 2 espaços");
+  });
+
+  it("a mochila militar soma +2 na capacidade de carga", () => {
+    const ficha: Ficha = criarExemploFichaPadrao();
+    ficha.atributos = { ...ficha.atributos, for: 3 };
+    const semMochila = calcularResumoDerivados(ficha).carga.espacosMax;
+    ficha.inventario = {
+      ...ficha.inventario,
+      itens: [
+        {
+          id: "mochila",
+          nome: "Mochila militar",
+          espacos: 0,
+          categoria: "I",
+          observacao: "",
+          tipoItem: "equipamento",
+          capacidadeExtra: 2,
+        },
+      ],
+    };
+    expect(calcularResumoDerivados(ficha).carga.espacosMax).toBe(semMochila + 2);
   });
 
   it("entra no catálogo como equipamento e é filtrável", () => {

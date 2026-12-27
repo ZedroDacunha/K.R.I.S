@@ -24,6 +24,11 @@ import {
   type TipoAcessorio,
 } from "@/lib/dados/equipamentosGerais";
 import type { ItemInventario } from "@/schemas/ficha";
+import {
+  bonusDoAcessorioNaPericia,
+  derivarAcessorio,
+  type DadosAcessorio,
+} from "./acessoriosModificacoes";
 
 /** Bônus de um utensílio/vestimenta em uma perícia. */
 export const BONUS_ACESSORIO = 2;
@@ -50,7 +55,7 @@ export const TEXTO_BONUS_NAO_CUMULATIVO =
 
 /** Item mínimo para as contas de acessório. */
 interface ItemComAcessorio {
-  acessorio?: { tipo: TipoAcessorio; pericia?: ChavePericia };
+  acessorio?: DadosAcessorio;
   /** Utensílio só vale empunhado; vestimenta, vestida. */
   uso?: "empunhado" | "vestido";
 }
@@ -60,14 +65,16 @@ export function periciaAceitaAcessorio(pericia: ChavePericia): boolean {
   return !PERICIAS_SEM_ACESSORIO.includes(pericia);
 }
 
-/** Acessórios do inventário que miram uma perícia. */
+/** Acessórios do inventário que dão bônus em uma perícia. */
 export function acessoriosDaPericia(
   itens: readonly ItemComAcessorio[],
   pericia: ChavePericia
 ): Array<{ item: ItemComAcessorio; tipo: TipoAcessorio }> {
   return itens.flatMap((item) => {
     const tipo = item.acessorio?.tipo;
-    if (!tipo || item.acessorio?.pericia !== pericia) return [];
+    if (!tipo || tipo === "kit") return [];
+    const derivado = derivarAcessorio(item.acessorio, { categoria: "0", espacos: 0 });
+    if (bonusDoAcessorioNaPericia(derivado, pericia) <= 0) return [];
     return [{ item, tipo }];
   });
 }
@@ -84,12 +91,17 @@ export function bonusDeItensNaPericia(
   pericia: ChavePericia
 ): number {
   if (!periciaAceitaAcessorio(pericia)) return 0;
-  const temBonus = acessoriosDaPericia(itens, pericia).some(({ item, tipo }) => {
-    if (tipo === "utensilio") return item.uso === "empunhado";
-    if (tipo === "vestimenta") return item.uso === "vestido";
-    return false;
+  const valores = itens.flatMap((item) => {
+    const tipo = item.acessorio?.tipo;
+    if (!tipo || tipo === "kit") return [];
+    if (tipo === "utensilio" && item.uso !== "empunhado") return [];
+    if (tipo === "vestimenta" && item.uso !== "vestido") return [];
+    const derivado = derivarAcessorio(item.acessorio, { categoria: "0", espacos: 0 });
+    const valor = bonusDoAcessorioNaPericia(derivado, pericia);
+    return valor > 0 ? [valor] : [];
   });
-  return temBonus ? BONUS_ACESSORIO : 0;
+  // Bônus de itens não são cumulativos: vale o maior, nunca a soma.
+  return valores.length > 0 ? Math.max(...valores) : 0;
 }
 
 /**
@@ -105,7 +117,14 @@ export function temKitDaPericia(
   itens: readonly ItemComAcessorio[],
   pericia: ChavePericia
 ): boolean {
-  return acessoriosDaPericia(itens, pericia).some(({ tipo }) => tipo === "kit");
+  return itens.some((item) => {
+    const dados = item.acessorio;
+    if (!dados) return false;
+    if (dados.tipo === "kit" && dados.pericia === pericia) return true;
+    // Instrumental: o acessório vale como kit da perícia escolhida.
+    const derivado = derivarAcessorio(dados, { categoria: "0", espacos: 0 });
+    return derivado?.kit === pericia;
+  });
 }
 
 /** Resumo dos acessórios da mochila. */

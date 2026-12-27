@@ -23,7 +23,7 @@ import { calcularBasesClasse } from "./classes";
 import { calcularDeslocamento } from "./defesa";
 import { penalidadesDeCarga, type PenalidadesCarga } from "./inventario";
 import { espacosEfetivos, resumoProtecoes, type ResumoProtecoes } from "./protecoes";
-import { calcularEstadoCarga } from "./inventario";
+import { calcularEstadoCarga, capacidadeExtraDosItens } from "./inventario";
 import {
   bonusDtRitualDaTrilha,
   bonusForcaCargaDaTrilha,
@@ -141,7 +141,8 @@ export function calcularResumoDerivados(ficha: Ficha, opcionais?: Partial<Regras
       ficha.progressao.nex,
       ficha.atributos.int
     ),
-    ficha.modificadores.cargaBonus,
+    // Mochila militar e itens parecidos aumentam a capacidade de carga.
+    ficha.modificadores.cargaBonus + capacidadeExtraDosItens(ficha.inventario.itens),
     { ignorarAlertasSobrecarga: opcionais?.ignorarAlertasSobrecarga }
   );
   const penalidades = penalidadesDeCarga(cargaCalculada.usado, cargaCalculada.espacosMax);

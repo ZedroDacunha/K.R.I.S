@@ -10,6 +10,13 @@ export interface ItemEspacos {
   espacos: number;
 }
 
+/** Soma dos espaços extras de carga oferecidos por itens (mochila militar: +2). */
+export function capacidadeExtraDosItens(
+  itens: readonly { capacidadeExtra?: number }[]
+): number {
+  return itens.reduce((total, item) => total + (item.capacidadeExtra ?? 0), 0);
+}
+
 /**
  * Carga máxima = `(for === 0 ? 2 : 5 * for) + cargaBonus`, com piso 0.
  * Borda `for === 0` → 2 espaços.

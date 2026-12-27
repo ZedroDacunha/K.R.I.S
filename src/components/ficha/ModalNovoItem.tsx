@@ -82,6 +82,17 @@ import {
 } from "@/lib/dados/equipamentosGerais";
 import { REGRAS_ACESSORIO, TEXTO_BONUS_NAO_CUMULATIVO } from "@/lib/regras/itensGerais";
 import {
+  MODIFICACOES_ACESSORIO,
+  type ModificacaoAcessorioId,
+} from "@/lib/dados/acessoriosModificacoes";
+import {
+  baseDoAcessorio,
+  derivarAcessorio,
+  modificacoesDoAcessorio,
+  podeAplicarModificacaoAcessorio,
+  rotuloModificacaoAplicada,
+} from "@/lib/regras/acessoriosModificacoes";
+import {
   MODIFICACOES_PROTECAO,
   ROTULOS_TIPO_PROTECAO,
   TEXTO_CATEGORIA_MODIFICACAO,
@@ -176,8 +187,12 @@ interface FormularioItem {
   protecao: { tipo: TipoProtecao; modificacoes: ModificacaoProtecaoId[] };
   /** Tipo e modificações da munição (tabela 3.5). */
   municao: { tipo: TipoMunicao | ""; modificacoes: ModificacaoMunicaoId[] };
-  /** Acessório da tabela 3.8 (kit, utensílio ou vestimenta) e a perícia. */
-  acessorio: { tipo: TipoAcessorio | ""; pericia: ChavePericia | "" };
+  /** Acessório da tabela 3.8 (kit, utensílio ou vestimenta), a perícia e as modificações da 3.9. */
+  acessorio: {
+    tipo: TipoAcessorio | "";
+    pericia: ChavePericia | "";
+    modificacoes: Array<{ tipo: ModificacaoAcessorioId | ""; pericia: ChavePericia | "" }>;
+  };
 }
 
 /** Converte texto decimal (aceita vírgula) em número `>= 0`. */
@@ -217,7 +232,7 @@ function formularioInicial(
         modificacoes: [],
       },
       municao: { tipo: "", modificacoes: [] },
-      acessorio: { tipo: "", pericia: "" },
+      acessorio: { tipo: "", pericia: "", modificacoes: [] },
     };
   }
 
@@ -245,7 +260,9 @@ function formularioInicial(
     ? baseDaArma(item)
     : item.tipoItem === "municao" || item.municao
     ? { categoria: baseDaMunicao(item), espacos: item.espacos }
-    : { categoria: item.categoria, espacos: item.espacos };
+    : item.acessorio
+      ? baseDoAcessorio(item)
+      : { categoria: item.categoria, espacos: item.espacos };
 
   return {
     tipoItem: item.tipoItem ?? tipoInicial,
@@ -266,6 +283,10 @@ function formularioInicial(
     acessorio: {
       tipo: item.acessorio?.tipo ?? "",
       pericia: item.acessorio?.pericia ?? "",
+      modificacoes: (item.acessorio?.modificacoes ?? []).map((modificacao) => ({
+        tipo: modificacao.tipo,
+        pericia: modificacao.pericia ?? "",
+      })),
     },
   };
 }
@@ -538,6 +559,27 @@ export function ModalNovoItem({
     municaoDerivada
   );
 
+  const modificacoesAcessorio = formulario.acessorio.modificacoes.filter(
+    (modificacao): modificacao is { tipo: ModificacaoAcessorioId; pericia: ChavePericia | "" } =>
+      modificacao.tipo !== ""
+  );
+  const derivadoAcessorio = formulario.acessorio.tipo
+    ? derivarAcessorio(
+        {
+          tipo: formulario.acessorio.tipo,
+          ...(formulario.acessorio.pericia ? { pericia: formulario.acessorio.pericia } : {}),
+          modificacoes: modificacoesAcessorio.map((modificacao) => ({
+            tipo: modificacao.tipo,
+            ...(modificacao.pericia ? { pericia: modificacao.pericia } : {}),
+          })),
+        },
+        {
+          categoria: formulario.categoria || "0",
+          espacos: converterDecimal(formulario.espacos) ?? 0,
+        }
+      )
+    : null;
+
   const espacosBaseArma = converterDecimal(formulario.espacos) ?? 0;
   const categoriaFinalArma = categoriaComModificacoes(
     formulario.categoria || "0",
@@ -610,8 +652,9 @@ export function ModalNovoItem({
       const salvo: ItemInventario = {
         id: item?.id ?? gerarIdentificadorUnico(),
         nome,
-        espacos,
-        categoria: formulario.categoria,
+        // Categoria e espaços do acessório vêm da derivação (tabela 3.9).
+        espacos: derivadoAcessorio ? derivadoAcessorio.espacos : espacos,
+        categoria: derivadoAcessorio ? derivadoAcessorio.categoria : formulario.categoria,
         observacao: formulario.observacao,
         tipoItem: formulario.tipoItem,
         ...(tipoAcessorio
@@ -621,9 +664,19 @@ export function ModalNovoItem({
                 ...(formulario.acessorio.pericia
                   ? { pericia: formulario.acessorio.pericia }
                   : {}),
+                ...(modificacoesAcessorio.length > 0
+                  ? {
+                      modificacoes: modificacoesAcessorio.map((modificacao) => ({
+                        tipo: modificacao.tipo,
+                        ...(modificacao.pericia ? { pericia: modificacao.pericia } : {}),
+                      })),
+                    }
+                  : {}),
               },
             }
           : {}),
+        // Itens com capacidade extra (mochila militar) mantêm o valor ao editar.
+        ...(item?.capacidadeExtra ? { capacidadeExtra: item.capacidadeExtra } : {}),
         // Uso e munição salvos antes continuam valendo ao editar o item.
         ...(item?.uso ? { uso: item.uso } : {}),
       };
@@ -1357,10 +1410,155 @@ export function ModalNovoItem({
                   />
                 </div>
                 {formulario.acessorio.tipo ? (
-                  <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
-                    {REGRAS_ACESSORIO[formulario.acessorio.tipo]}{" "}
-                    {TEXTO_BONUS_NAO_CUMULATIVO}
-                  </p>
+                  <>
+                    <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
+                      {REGRAS_ACESSORIO[formulario.acessorio.tipo]}{" "}
+                      {TEXTO_BONUS_NAO_CUMULATIVO}
+                    </p>
+
+                    <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h4 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          Modificações (tabela 3.9)
+                        </h4>
+                        <span className="text-[11px] tabular-nums text-muted-foreground">
+                          {derivadoAcessorio
+                            ? `Cat. ${derivadoAcessorio.categoria} · ${derivadoAcessorio.espacos} esp.`
+                            : ""}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {modificacoesDoAcessorio(formulario.acessorio.tipo).map((modificacao) => {
+                          const pode = podeAplicarModificacaoAcessorio(
+                            {
+                              tipo: formulario.acessorio.tipo || "utensilio",
+                              modificacoes: modificacoesAcessorio.map((aplicada) => ({
+                                tipo: aplicada.tipo as ModificacaoAcessorioId,
+                                ...(aplicada.pericia ? { pericia: aplicada.pericia } : {}),
+                              })),
+                            },
+                            modificacao.id
+                          );
+                          return (
+                            <button
+                              key={modificacao.id}
+                              type="button"
+                              disabled={somenteLeitura || !pode}
+                              title={modificacao.descricao}
+                              onClick={() =>
+                                setFormulario((atual) => ({
+                                  ...atual,
+                                  acessorio: {
+                                    ...atual.acessorio,
+                                    modificacoes: [
+                                      ...atual.acessorio.modificacoes,
+                                      {
+                                        tipo: modificacao.id,
+                                        pericia:
+                                          modificacao.id === "aprimorado"
+                                            ? atual.acessorio.pericia
+                                            : "",
+                                      },
+                                    ],
+                                  },
+                                }))
+                              }
+                              className={cn(
+                                "min-h-9 rounded-md border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground",
+                                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                "hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                              )}
+                            >
+                              + {modificacao.nome}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {formulario.acessorio.modificacoes.length > 0 ? (
+                        <ul className="space-y-1.5">
+                          {formulario.acessorio.modificacoes.map((aplicada, indice) => {
+                            const dados = MODIFICACOES_ACESSORIO.find(
+                              (modificacao) => modificacao.id === aplicada.tipo
+                            );
+                            if (!dados) return null;
+                            return (
+                              <li key={`${aplicada.tipo}-${indice}`} className="flex flex-wrap items-center gap-1.5">
+                                <span className="min-w-0 flex-1 text-[11px] font-medium text-foreground">
+                                  {rotuloModificacaoAplicada({
+                                    tipo: dados.id,
+                                    ...(aplicada.pericia ? { pericia: aplicada.pericia } : {}),
+                                  })}
+                                </span>
+                                {dados.pedePericia ? (
+                                  <select
+                                    aria-label={`Perícia de ${dados.nome}`}
+                                    value={aplicada.pericia}
+                                    disabled={somenteLeitura}
+                                    onChange={(evento) =>
+                                      setFormulario((atual) => ({
+                                        ...atual,
+                                        acessorio: {
+                                          ...atual.acessorio,
+                                          modificacoes: atual.acessorio.modificacoes.map(
+                                            (outra, outroIndice) =>
+                                              outroIndice === indice
+                                                ? {
+                                                    ...outra,
+                                                    pericia: evento.target.value as ChavePericia | "",
+                                                  }
+                                                : outra
+                                          ),
+                                        },
+                                      }))
+                                    }
+                                    className="h-8 rounded-md border border-border bg-background px-2 text-[11px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  >
+                                    <option value="">Escolha a perícia</option>
+                                    {PERICIAS.map((pericia) => (
+                                      <option key={pericia.chave} value={pericia.chave}>
+                                        {pericia.nome}
+                                      </option>
+                                    ))}
+                                  </select>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  disabled={somenteLeitura}
+                                  aria-label={`Remover ${dados.nome}`}
+                                  onClick={() =>
+                                    setFormulario((atual) => ({
+                                      ...atual,
+                                      acessorio: {
+                                        ...atual.acessorio,
+                                        modificacoes: atual.acessorio.modificacoes.filter(
+                                          (_outra, outroIndice) => outroIndice !== indice
+                                        ),
+                                      },
+                                    }))
+                                  }
+                                  className="text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-40"
+                                >
+                                  Remover
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : null}
+
+                      {derivadoAcessorio?.resumo ? (
+                        <p className="text-[11px] leading-snug text-muted-foreground">
+                          {derivadoAcessorio.resumo}
+                        </p>
+                      ) : null}
+                      <p className="text-[10px] leading-snug text-muted-foreground/80">
+                        Cada modificação sobe I na categoria; a mesma não se repete, exceto
+                        Aprimorado quando há Função Adicional.
+                      </p>
+                    </div>
+                  </>
                 ) : (
                   <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
                     Kit, utensílio e vestimenta da tabela 3.8 dão bônus ou impõem penalidade

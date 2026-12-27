@@ -46,6 +46,7 @@ import {
   descricaoDaArma,
   descricaoDaMunicao,
   descricaoDoEquipamento,
+  GRANADA_INTRO,
 } from "@/lib/dados/descricoesItens";
 import {
   PROTECOES_OFICIAIS,
@@ -77,8 +78,10 @@ export interface ItemCatalogoBase {
   referenciaPagina?: string | null;
   /** Acessório da tabela 3.8 (kit, utensílio ou vestimenta). */
   acessorio?: TipoAcessorio;
-  /** `true` quando a tabela marca os espaços com `*` (mochila militar). */
+  /** `true` quando a tabela marca os espaços com `*`. */
   espacosVariavel?: boolean;
+  /** Espaços extras de carga oferecidos pelo item (mochila militar: 2). */
+  capacidadeExtra?: number;
 }
 
 /** Características de proteção do catálogo (tabela 3.6). */
@@ -745,12 +748,15 @@ export const CATALOGO_EQUIPAMENTOS: readonly ItemCatalogoBase[] = EQUIPAMENTOS_G
       ? `Acessório que melhora uma perícia — categoria ${item.categoria}, ${item.espacos ?? "*"} espaço${item.espacos === 1 ? "" : "s"}.`
       : `${ROTULOS_GRUPO_EQUIPAMENTO[item.grupo]} da tabela 3.8 — categoria ${item.categoria}, ${item.espacos ?? "*"} espaço${item.espacos === 1 ? "" : "s"}.`,
     ...(item.acessorio ? { acessorio: item.acessorio } : {}),
-    ...(item.espacos === null ? { espacosVariavel: true } : {}),
+    ...(item.capacidadeExtra ? { capacidadeExtra: item.capacidadeExtra } : {}),
     ...(descricaoDoEquipamento(item.nome)
-      ? { descricaoOficial: descricaoDoEquipamento(item.nome) as string }
-      : item.nota
-        ? { descricaoOficial: item.nota }
-        : {}),
+      ? {
+          descricaoOficial:
+            item.grupo === "explosivos" && item.nome.startsWith("Granada")
+              ? `${GRANADA_INTRO} ${descricaoDoEquipamento(item.nome) as string}`
+              : (descricaoDoEquipamento(item.nome) as string),
+        }
+      : {}),
   })
 );
 

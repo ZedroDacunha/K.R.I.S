@@ -51,6 +51,8 @@ export interface EquipamentoGeral {
   grupo: GrupoEquipamentoGeral;
   /** Marca os três acessórios da tabela. */
   acessorio?: TipoAcessorio;
+  /** Espaços extras de carga que o item oferece (mochila militar: 2). */
+  capacidadeExtra?: number;
   /** Observação curta quando a tabela usa `*`. */
   nota?: string;
 }
@@ -83,9 +85,9 @@ export const EQUIPAMENTOS_GERAIS: readonly EquipamentoGeral[] = [
   {
     nome: "Mochila militar",
     categoria: "I",
-    espacos: null,
+    espacos: 0,
     grupo: "operacionais",
-    nota: "A tabela marca os espaços com *; informe os espaços na ficha.",
+    capacidadeExtra: 2,
   },
   { nome: "Óculos de visão térmica", categoria: "I", espacos: 1, grupo: "operacionais" },
   { nome: "Pé de cabra", categoria: "0", espacos: 1, grupo: "operacionais" },
