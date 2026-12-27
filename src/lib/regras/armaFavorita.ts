@@ -15,7 +15,7 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import type { ChaveClasse } from "@/lib/dados/classes";
-import { poderesDaTrilhaAte } from "@/lib/dados/habilidades/trilhasCombatente";
+import { poderesDaTrilhaAte } from "@/lib/dados/habilidades/trilhas";
 import type { ItemInventario } from "@/schemas/ficha";
 
 import { trilhaDaFicha } from "./trilhas";

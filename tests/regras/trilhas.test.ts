@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  TRILHAS_COMBATENTE,
   poderesDaTrilhaAte,
   trilhaPorChave,
   trilhasDaClasse,
-} from "@/lib/dados/habilidades/trilhasCombatente";
+} from "@/lib/dados/habilidades/trilhas";
+import { TRILHAS_COMBATENTE } from "@/lib/dados/habilidades/trilhasCombatente";
 import {
   PREFIXO_HABILIDADE_TRILHA,
   chaveDaTrilhaDoId,
@@ -211,7 +211,8 @@ describe("trilhas de Combatente", () => {
     );
     expect(rotuloDaTrilha({ ...ficha, trilhaId: null, subclasse: null })).toBeNull();
     expect(trilhasDaClasse("combatente")).toHaveLength(5);
-    expect(trilhasDaClasse("especialista")).toHaveLength(0);
+    expect(trilhasDaClasse("especialista")).toHaveLength(5);
+    expect(trilhasDaClasse("ocultista")).toHaveLength(0);
   });
 });
 

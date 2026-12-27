@@ -21,6 +21,7 @@ import { resolverEdicao } from "@/lib/edicoes/registro";
 import { CLASSES_POR_CHAVE, DESLOCAMENTO_PADRAO } from "@/lib/dados/classes";
 import { calcularDeslocamento, calcularDefesa, calcularDtRitual } from "@/lib/regras/defesa";
 import { calcularCargaMaxima } from "@/lib/regras/inventario";
+import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
 import { calcularProgressao } from "@/lib/regras/progressao";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
 import { EDICAO_PADRAO_ID } from "@/schemas/ficha";
@@ -96,7 +97,20 @@ export function EtapaRevisao({
     { rotulo: "PE / turno", valor: String(progressao.limitePePorTurno) },
     { rotulo: "DT Rituais", valor: String(calcularDtRitual(progressao.limitePePorTurno, rascunho.atributos.pre)) },
     { rotulo: "Deslocamento", valor: `${deslocamento.metros} m` },
-    { rotulo: "Carga máx.", valor: String(calcularCargaMaxima(rascunho.atributos.for)) },
+    {
+      rotulo: "Carga máx.",
+      valor: String(
+        calcularCargaMaxima(
+          rascunho.atributos.for +
+            bonusForcaCargaDaTrilha(
+              rascunho.classe,
+              rascunho.trilhaId,
+              rascunho.nex,
+              rascunho.atributos.int
+            )
+        )
+      ),
+    },
   ];
 
   const atributos = [

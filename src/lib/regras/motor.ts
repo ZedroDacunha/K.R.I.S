@@ -23,6 +23,7 @@ import { calcularBasesClasse } from "./classes";
 import { calcularDeslocamento } from "./defesa";
 import { espacosEfetivos, resumoProtecoes, type ResumoProtecoes } from "./protecoes";
 import { calcularEstadoCarga } from "./inventario";
+import { bonusForcaCargaDaTrilha } from "./trilhas";
 import {
   bonusDefesaOrigem,
   bonusLimitePePorTurnoOrigem,
@@ -130,7 +131,13 @@ export function calcularResumoDerivados(ficha: Ficha, opcionais?: Partial<Regras
   const carga = calcularEstadoCarga(
     // A proteção ocupa os espaços já com as modificações aplicadas.
     ficha.inventario.itens.map((item) => ({ espacos: espacosEfetivos(item) })),
-    ficha.atributos.for,
+    // Técnico (Inventário Otimizado) soma o Intelecto à Força na carga.
+    ficha.atributos.for + bonusForcaCargaDaTrilha(
+      ficha.classe,
+      ficha.trilhaId,
+      ficha.progressao.nex,
+      ficha.atributos.int
+    ),
     ficha.modificadores.cargaBonus,
     { ignorarAlertasSobrecarga: opcionais?.ignorarAlertasSobrecarga }
   );
