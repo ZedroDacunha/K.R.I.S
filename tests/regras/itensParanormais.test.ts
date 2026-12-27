@@ -33,9 +33,10 @@ describe("catálogo da tabela 3.10", () => {
       "Componentes ritualísticos de (elemento)",
       "Emissor de pulsos paranormais",
       "Escuta de ruídos paranormais",
+      "Medidor de estabilidade da membrana",
       "Scanner de manifestação paranormal de (elemento)",
     ]);
-    expect(CATALOGO_ITENS_PARANORMAIS).toHaveLength(6);
+    expect(CATALOGO_ITENS_PARANORMAIS).toHaveLength(7);
   });
 
   it("respeita categoria e espaços da tabela", () => {
@@ -48,6 +49,9 @@ describe("catálogo da tabela 3.10", () => {
     expect(
       porNome.get("Scanner de manifestação paranormal de (elemento)")
     ).toMatchObject({ categoria: "II", espacos: 1 });
+    const medidor = porNome.get("Medidor de estabilidade da membrana");
+    expect(medidor).toMatchObject({ categoria: "II", espacos: 1 });
+    expect(medidor?.descricaoOficial).toContain("estado da Membrana");
     expect(CATALOGO_ITENS_PARANORMAIS.every((item) => item.tipoItem === "paranormal")).toBe(true);
   });
 
@@ -59,6 +63,9 @@ describe("catálogo da tabela 3.10", () => {
       (item) => item.nome === "Amarras de (elemento)"
     );
     expect(amarras?.descricaoOficial).toContain("armadilha de 3x3m");
+    expect(descricaoOficialDoItemPorNome("Medidor de estabilidade da membrana")).toContain(
+      "não fornece respostas definitivas"
+    );
     const componentes = CATALOGO_ITENS_PARANORMAIS.find((item) =>
       item.nome.startsWith("Componentes")
     );

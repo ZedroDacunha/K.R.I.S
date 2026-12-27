@@ -280,7 +280,7 @@ describe("schema da ficha — retrocompatibilidade", () => {
 });
 
 describe("catálogo de itens — tabela 3.3", () => {
-  it("traz as 35 armas, as 6 munições, as 3 proteções, os 27 equipamentos e os 6 paranormais", () => {
+  it("traz as 35 armas, as 6 munições, as 3 proteções, os 27 equipamentos e os 7 paranormais", () => {
     expect(CATALOGO_ARMAS).toHaveLength(35);
     expect(CATALOGO_ARMAS_SIMPLES).toHaveLength(13);
     expect(CATALOGO_ARMAS_TATICAS).toHaveLength(19);
@@ -288,15 +288,15 @@ describe("catálogo de itens — tabela 3.3", () => {
     expect(CATALOGO_MUNICOES).toHaveLength(6);
     expect(CATALOGO_PROTECOES).toHaveLength(3);
     expect(CATALOGO_EQUIPAMENTOS).toHaveLength(27);
-    expect(CATALOGO_ITENS_PARANORMAIS).toHaveLength(6);
-    expect(CATALOGO_ITENS).toHaveLength(77);
+    expect(CATALOGO_ITENS_PARANORMAIS).toHaveLength(7);
+    expect(CATALOGO_ITENS).toHaveLength(78);
 
     expect(contarItensPorTipo()).toEqual({
       arma: 35,
       municao: 6,
       protecao: 3,
       comum: 0,
-      paranormal: 6,
+      paranormal: 7,
       equipamento: 27,
       geral: 0,
     });

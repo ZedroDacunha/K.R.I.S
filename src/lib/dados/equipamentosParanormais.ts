@@ -24,5 +24,6 @@ export const ITENS_PARANORMAIS: readonly ItemParanormal[] = [
   { nome: "Componentes ritualísticos de (elemento)", categoria: "0", espacos: 1 },
   { nome: "Emissor de pulsos paranormais", categoria: "II", espacos: 1 },
   { nome: "Escuta de ruídos paranormais", categoria: "II", espacos: 1 },
+  { nome: "Medidor de estabilidade da membrana", categoria: "II", espacos: 1 },
   { nome: "Scanner de manifestação paranormal de (elemento)", categoria: "II", espacos: 1 },
 ];
