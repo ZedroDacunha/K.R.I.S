@@ -13,10 +13,12 @@ import {
   PENALIDADE_SEM_KIT,
   avisoUsoAcessorio,
   bonusDeItensNaPericia,
+  penalidadeDeKit,
   periciaAceitaAcessorio,
   resumoAcessorios,
   temKitDaPericia,
 } from "@/lib/regras/itensGerais";
+import { PERICIAS } from "@/lib/dados/pericias";
 import { montarLinhasPericiasImpressao } from "@/lib/ficha/resumoImpressao";
 import { criarExemploFichaPadrao } from "@/schemas/ficha";
 import type { Ficha } from "@/schemas/ficha";
@@ -67,12 +69,31 @@ describe("catálogo da tabela 3.8", () => {
 });
 
 describe("acessórios", () => {
-  it("utensílio e vestimenta dão +2, sem acumular", () => {
-    const utensilio = { acessorio: { tipo: "utensilio" as const, pericia: "furtividade" as const } };
-    const vestimenta = { acessorio: { tipo: "vestimenta" as const, pericia: "furtividade" as const } };
+  it("utensílio e vestimenta em uso dão +2, sem acumular", () => {
+    const utensilio = {
+      acessorio: { tipo: "utensilio" as const, pericia: "furtividade" as const },
+      uso: "empunhado" as const,
+    };
+    const vestimenta = {
+      acessorio: { tipo: "vestimenta" as const, pericia: "furtividade" as const },
+      uso: "vestido" as const,
+    };
     expect(bonusDeItensNaPericia([utensilio], "furtividade")).toBe(BONUS_ACESSORIO);
     expect(bonusDeItensNaPericia([utensilio, vestimenta], "furtividade")).toBe(BONUS_ACESSORIO);
     expect(bonusDeItensNaPericia([utensilio], "atletismo")).toBe(0);
+  });
+
+  it("só conta o acessório em uso (utensílio na mão, vestimenta vestida)", () => {
+    const utensilio = { acessorio: { tipo: "utensilio" as const, pericia: "furtividade" as const } };
+    const vestimenta = {
+      acessorio: { tipo: "vestimenta" as const, pericia: "furtividade" as const },
+    };
+    expect(bonusDeItensNaPericia([utensilio], "furtividade")).toBe(0);
+    expect(bonusDeItensNaPericia([{ ...utensilio, uso: "vestido" }], "furtividade")).toBe(0);
+    expect(bonusDeItensNaPericia([vestimenta], "furtividade")).toBe(0);
+    expect(
+      bonusDeItensNaPericia([{ ...vestimenta, uso: "empunhado" }], "furtividade")
+    ).toBe(0);
   });
 
   it("Luta e Pontaria não aceitam acessório; kit não dá bônus", () => {
@@ -80,32 +101,51 @@ describe("acessórios", () => {
     expect(periciaAceitaAcessorio("pontaria")).toBe(false);
     expect(
       bonusDeItensNaPericia(
-        [{ acessorio: { tipo: "utensilio", pericia: "luta" } }],
+        [{ acessorio: { tipo: "utensilio", pericia: "luta" }, uso: "empunhado" }],
         "luta"
       )
     ).toBe(0);
     expect(
-      bonusDeItensNaPericia([{ acessorio: { tipo: "kit", pericia: "medicina" } }], "medicina")
+      bonusDeItensNaPericia(
+        [{ acessorio: { tipo: "kit", pericia: "medicina" }, uso: "empunhado" }],
+        "medicina"
+      )
     ).toBe(0);
     expect(temKitDaPericia([{ acessorio: { tipo: "kit", pericia: "medicina" } }], "medicina")).toBe(
       true
     );
   });
 
-  it("conta kits, utensílios e vestimentas e avisa acima de duas vestimentas", () => {
+  it("a tabela 2.1 marca kit em Crime, Enganação, Medicina e Tecnologia", () => {
+    const comKit = PERICIAS.filter((pericia) => pericia.usaKit).map((pericia) => pericia.chave);
+    expect(comKit.sort()).toEqual(["crime", "enganacao", "medicina", "tecnologia"]);
+    expect(penalidadeDeKit(true, false)).toBe(-PENALIDADE_SEM_KIT);
+    expect(penalidadeDeKit(true, true)).toBe(0);
+    expect(penalidadeDeKit(false, false)).toBe(0);
+  });
+
+  it("conta kits, utensílios e vestimentas e avisa acima de duas vestimentas em uso", () => {
     const itens = [
       { acessorio: { tipo: "kit" as const, pericia: "medicina" as const } },
       { acessorio: { tipo: "utensilio" as const, pericia: "furtividade" as const } },
-      { acessorio: { tipo: "vestimenta" as const, pericia: "diplomacia" as const } },
-      { acessorio: { tipo: "vestimenta" as const, pericia: "intimidacao" as const } },
-      { acessorio: { tipo: "vestimenta" as const, pericia: "enganacao" as const } },
+      { acessorio: { tipo: "vestimenta" as const, pericia: "diplomacia" as const }, uso: "vestido" as const },
+      { acessorio: { tipo: "vestimenta" as const, pericia: "intimidacao" as const }, uso: "vestido" as const },
+      { acessorio: { tipo: "vestimenta" as const, pericia: "enganacao" as const }, uso: "vestido" as const },
     ];
     expect(resumoAcessorios(itens)).toEqual({
       kits: 1,
       utensilios: 1,
       vestimentas: 3,
+      vestimentasEmUso: 3,
       vestimentasAcimaDoLimite: true,
     });
+    expect(
+      resumoAcessorios([
+        { acessorio: { tipo: "vestimenta" as const, pericia: "diplomacia" as const }, uso: "vestido" as const },
+        { acessorio: { tipo: "vestimenta" as const, pericia: "intimidacao" as const } },
+        { acessorio: { tipo: "vestimenta" as const, pericia: "enganacao" as const } },
+      ])
+    ).toMatchObject({ vestimentas: 3, vestimentasEmUso: 1, vestimentasAcimaDoLimite: false });
     expect(MAX_VESTIMENTAS).toBe(2);
     expect(PENALIDADE_SEM_KIT).toBe(5);
   });
@@ -140,6 +180,7 @@ describe("acessórios", () => {
           observacao: "",
           tipoItem: "equipamento",
           acessorio: { tipo: "utensilio", pericia: "furtividade" },
+          uso: "empunhado",
         },
       ],
     };
@@ -149,6 +190,12 @@ describe("acessórios", () => {
     // Bônus de grau + bônus digitado + os 2 do utensílio.
     expect(furtividade?.bonusTotal).toBe((furtividade?.bonusGrau ?? 0) + 2);
     expect(linhas.find((linha) => linha.chave === "medicina")?.bonusItens).toBe(0);
+    // Medicina exige kit; com o kit na mochila não há penalidade.
+    expect(linhas.find((linha) => linha.chave === "medicina")?.penalidadeKit).toBe(0);
+    // Furtividade não exige kit.
+    expect(furtividade?.penalidadeKit).toBe(0);
+    // Crime exige kit e não há kit de Crime na mochila: −5.
+    expect(linhas.find((linha) => linha.chave === "crime")?.penalidadeKit).toBe(-5);
     expect(PERICIAS_POR_CHAVE.furtividade.nome).toBe("Furtividade");
   });
 });

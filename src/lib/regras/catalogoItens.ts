@@ -42,7 +42,11 @@ import {
   TIPOS_ITEM,
 } from "@/lib/regras/armas";
 import { normalizarTexto } from "@/lib/utils/texto";
-import { descricaoDaArma, descricaoDaMunicao } from "@/lib/dados/descricoesItens";
+import {
+  descricaoDaArma,
+  descricaoDaMunicao,
+  descricaoDoEquipamento,
+} from "@/lib/dados/descricoesItens";
 import {
   PROTECOES_OFICIAIS,
   type ProtecaoOficial,
@@ -55,7 +59,6 @@ import {
   ROTULOS_GRUPO_EQUIPAMENTO,
   type TipoAcessorio,
 } from "@/lib/dados/equipamentosGerais";
-import { REGRAS_ACESSORIO } from "./itensGerais";
 
 /** Item genérico do catálogo (comum, paranormal, equipamento ou geral). */
 export interface ItemCatalogoBase {
@@ -739,11 +742,15 @@ export const CATALOGO_EQUIPAMENTOS: readonly ItemCatalogoBase[] = EQUIPAMENTOS_G
     categoria: item.categoria,
     espacos: item.espacos ?? 0,
     descricao: item.acessorio
-      ? REGRAS_ACESSORIO[item.acessorio]
+      ? `Acessório que melhora uma perícia — categoria ${item.categoria}, ${item.espacos ?? "*"} espaço${item.espacos === 1 ? "" : "s"}.`
       : `${ROTULOS_GRUPO_EQUIPAMENTO[item.grupo]} da tabela 3.8 — categoria ${item.categoria}, ${item.espacos ?? "*"} espaço${item.espacos === 1 ? "" : "s"}.`,
     ...(item.acessorio ? { acessorio: item.acessorio } : {}),
     ...(item.espacos === null ? { espacosVariavel: true } : {}),
-    ...(item.nota ? { descricaoOficial: item.nota } : {}),
+    ...(descricaoDoEquipamento(item.nome)
+      ? { descricaoOficial: descricaoDoEquipamento(item.nome) as string }
+      : item.nota
+        ? { descricaoOficial: item.nota }
+        : {}),
   })
 );
 

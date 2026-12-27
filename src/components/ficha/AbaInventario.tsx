@@ -562,7 +562,11 @@ export function AbaInventario({
             >
               Acessórios: {acessorios.kits} kit{acessorios.kits === 1 ? "" : "s"} ·{" "}
               {acessorios.utensilios} utensílio{acessorios.utensilios === 1 ? "" : "s"} ·{" "}
-              {acessorios.vestimentas} vestimenta{acessorios.vestimentas === 1 ? "" : "s"} (máx. 2)
+              {acessorios.vestimentasEmUso} vestimenta{acessorios.vestimentasEmUso === 1 ? "" : "s"}{" "}
+              em uso (máx. 2)
+              {acessorios.vestimentas > acessorios.vestimentasEmUso
+                ? ` · ${acessorios.vestimentas} na mochila`
+                : ""}
               {acessorios.vestimentasAcimaDoLimite ? " — acima do limite; aviso, não trava." : "."}
             </p>
           ) : null}

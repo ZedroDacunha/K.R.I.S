@@ -44,9 +44,15 @@ export const REGRAS_ACESSORIO: Readonly<Record<TipoAcessorio, string>> = {
   vestimenta: `+${BONUS_ACESSORIO} nos testes de uma perícia (exceto Luta e Pontaria). No máximo ${MAX_VESTIMENTAS}; vestir ou despir é uma ação completa.`,
 };
 
+/** Lembrete do material: bônus de itens não se somam. */
+export const TEXTO_BONUS_NAO_CUMULATIVO =
+  "Bônus fornecidos por itens não são cumulativos: dois acessórios na mesma perícia ainda dão +2.";
+
 /** Item mínimo para as contas de acessório. */
 interface ItemComAcessorio {
   acessorio?: { tipo: TipoAcessorio; pericia?: ChavePericia };
+  /** Utensílio só vale empunhado; vestimenta, vestida. */
+  uso?: "empunhado" | "vestido";
 }
 
 /** `true` quando a perícia aceita utensílio/vestimenta. */
@@ -69,18 +75,29 @@ export function acessoriosDaPericia(
 /**
  * Bônus de item na perícia: **+2 no máximo**, mesmo com vários acessórios.
  *
- * `kit` não dá bônus (a regra dele é a penalidade de −5 sem o kit), e Luta e
- * Pontaria ficam de fora.
+ * O material só considera o acessório **em uso**: utensílio precisa estar
+ * empunhado e vestimenta, vestida. `kit` não dá bônus (a regra dele é a
+ * penalidade de −5 sem o kit), e Luta e Pontaria ficam de fora.
  */
 export function bonusDeItensNaPericia(
   itens: readonly ItemComAcessorio[],
   pericia: ChavePericia
 ): number {
   if (!periciaAceitaAcessorio(pericia)) return 0;
-  const temBonus = acessoriosDaPericia(itens, pericia).some(
-    ({ tipo }) => tipo === "utensilio" || tipo === "vestimenta"
-  );
+  const temBonus = acessoriosDaPericia(itens, pericia).some(({ item, tipo }) => {
+    if (tipo === "utensilio") return item.uso === "empunhado";
+    if (tipo === "vestimenta") return item.uso === "vestido";
+    return false;
+  });
   return temBonus ? BONUS_ACESSORIO : 0;
+}
+
+/**
+ * Penalidade por fazer um teste que **exige kit** sem ter o kit daquela perícia.
+ * A tabela 2.1 marca a coluna Kit (Crime, Enganação, Medicina e Tecnologia).
+ */
+export function penalidadeDeKit(usaKit: boolean, temKit: boolean): number {
+  return usaKit && !temKit ? -PENALIDADE_SEM_KIT : 0;
 }
 
 /** `true` quando a perícia tem pelo menos um kit na mochila. */
@@ -95,8 +112,11 @@ export function temKitDaPericia(
 export interface ResumoAcessorios {
   kits: number;
   utensilios: number;
+  /** Vestimentas na mochila (vestidas ou não). */
   vestimentas: number;
-  /** Aviso quando passa de duas vestimentas (não trava). */
+  /** Vestimentas marcadas como vestidas — só elas contam para o limite. */
+  vestimentasEmUso: number;
+  /** Aviso quando passa de duas vestimentas em uso (não trava). */
   vestimentasAcimaDoLimite: boolean;
 }
 
@@ -105,11 +125,15 @@ export function resumoAcessorios(itens: readonly ItemComAcessorio[]): ResumoAces
   const contar = (tipo: TipoAcessorio) =>
     itens.filter((item) => item.acessorio?.tipo === tipo).length;
   const vestimentas = contar("vestimenta");
+  const vestimentasEmUso = itens.filter(
+    (item) => item.acessorio?.tipo === "vestimenta" && item.uso === "vestido"
+  ).length;
   return {
     kits: contar("kit"),
     utensilios: contar("utensilio"),
     vestimentas,
-    vestimentasAcimaDoLimite: vestimentas > MAX_VESTIMENTAS,
+    vestimentasEmUso,
+    vestimentasAcimaDoLimite: vestimentasEmUso > MAX_VESTIMENTAS,
   };
 }
 

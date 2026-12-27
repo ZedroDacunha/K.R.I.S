@@ -80,7 +80,7 @@ import {
   TIPOS_ACESSORIO,
   type TipoAcessorio,
 } from "@/lib/dados/equipamentosGerais";
-import { REGRAS_ACESSORIO } from "@/lib/regras/itensGerais";
+import { REGRAS_ACESSORIO, TEXTO_BONUS_NAO_CUMULATIVO } from "@/lib/regras/itensGerais";
 import {
   MODIFICACOES_PROTECAO,
   ROTULOS_TIPO_PROTECAO,
@@ -1358,7 +1358,8 @@ export function ModalNovoItem({
                 </div>
                 {formulario.acessorio.tipo ? (
                   <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
-                    {REGRAS_ACESSORIO[formulario.acessorio.tipo]}
+                    {REGRAS_ACESSORIO[formulario.acessorio.tipo]}{" "}
+                    {TEXTO_BONUS_NAO_CUMULATIVO}
                   </p>
                 ) : (
                   <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">

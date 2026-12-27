@@ -98,6 +98,21 @@ export const DESCRICOES_MUNICOES: Readonly<Record<string, string>> = {
     "Disparado por bazucas. Ao contrário de outras munições, cada foguete dura um único disparo, não uma cena. Para fazer vários ataques, você precisará carregar vários foguetes.",
 };
 
+/**
+ * Descrições oficiais dos acessórios da tabela 3.8 (transcritas do material).
+ *
+ * Só os três acessórios têm texto de leitura transcrito até agora; explosivos e
+ * itens operacionais continuam sem descrição no material recebido.
+ */
+export const DESCRICOES_EQUIPAMENTOS: Readonly<Record<string, string>> = {
+  "kit de pericia":
+    "Um conjunto de ferramentas necessárias para algumas perícias ou usos de perícias. Sem o kit, você sofre –5 no teste. Existe um kit de perícia para cada perícia que exige este item.",
+  utensilio:
+    "Um item comum que tenha uma utilidade específica, como um canivete, uma lupa, um smartphone ou um notebook. Um utensílio fornece +2 em uma perícia (exceto Luta e Pontaria). Por exemplo, um smartphone pode ser usado para acessar a internet e fornecer bônus em Ciências, enquanto um notebook pode ser preparado para invadir sistemas e fornecer bônus em Tecnologia. Você pode inventar itens menos realistas, como um “detector de mentiras portátil” que fornece +2 em Intuição, mas o mestre tem a palavra final se o utensílio é apropriado ou não. Utensílios sempre ocupam 1 espaço e precisam ser empunhados para que o bônus seja aplicado.",
+  vestimenta:
+    "Uma peça de vestuário que fornece +2 em uma perícia (exceto Luta ou Pontaria). Por exemplo, um par de botas militares pode fornecer +2 em Atletismo, um terno ou vestido elegante pode fornecer +2 em Diplomacia e um manto com glifos pode fornecer +2 em Ocultismo. Assim como utensílios, o benefício de cada vestimenta deve ser aprovado pelo mestre. Você pode receber os bônus de no máximo duas vestimentas ao mesmo tempo. Vestir ou despir uma vestimenta é uma ação completa.",
+};
+
 /** Chave de busca: minúscula, sem acento e com espaço simples. */
 function chaveDescricao(nome: string): string {
   return nome
@@ -110,6 +125,11 @@ function chaveDescricao(nome: string): string {
 /** Descrição oficial de uma arma pelo nome, ou `null` quando não há. */
 export function descricaoDaArma(nome: string): string | null {
   return DESCRICOES_ARMAS[chaveDescricao(nome)] ?? null;
+}
+
+/** Descrição oficial de um equipamento geral pelo nome, ou `null` quando não há. */
+export function descricaoDoEquipamento(nome: string): string | null {
+  return DESCRICOES_EQUIPAMENTOS[chaveDescricao(nome)] ?? null;
 }
 
 /** Descrição oficial de uma munição pelo nome, ou `null` quando não há. */

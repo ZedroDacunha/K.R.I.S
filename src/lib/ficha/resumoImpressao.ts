@@ -9,7 +9,11 @@ import type { Ficha } from "@/schemas/ficha";
 import "@/lib/edicoes/op-1e";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
 import { penalidadeDeCargaNaPericia } from "@/lib/regras/cargaPericias";
-import { bonusDeItensNaPericia } from "@/lib/regras/itensGerais";
+import {
+  bonusDeItensNaPericia,
+  penalidadeDeKit,
+  temKitDaPericia,
+} from "@/lib/regras/itensGerais";
 import { calcularResumoDerivados } from "@/lib/regras/motor";
 
 export interface LinhaPericiaImpressao {
@@ -28,6 +32,8 @@ export interface LinhaPericiaImpressao {
   penalidadeCarga: number;
   /** Bônus de acessório da tabela 3.8 (utensílio/vestimenta, `+2` no máximo). */
   bonusItens: number;
+  /** Penalidade por falta do kit da perícia (`-5` em Crime, Enganação, Medicina e Tecnologia). */
+  penalidadeKit: number;
   parada: string;
 }
 
@@ -78,6 +84,10 @@ export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpress
         bonusTotal: bonusGrau + bonusExtra + bonusItens,
         penalidadeCarga: penalidadeDeCargaNaPericia(definicao.chave, sobrecarregado),
         bonusItens,
+        penalidadeKit: penalidadeDeKit(
+          definicao.usaKit,
+          temKitDaPericia(ficha.inventario.itens, definicao.chave)
+        ),
         parada: formatarParadaAtributo(ficha.atributos[atributoEfetivo]),
       };
     });
