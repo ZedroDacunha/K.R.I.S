@@ -19,6 +19,7 @@ import {
 import { CATALOGO_PROTECOES, descricaoOficialDoItem } from "@/lib/regras/catalogoItens";
 import { criarExemploFichaPadrao } from "@/schemas/ficha";
 import { calcularResumoDerivados } from "@/lib/regras/motor";
+import { montarLinhasPericiasImpressao } from "@/lib/ficha/resumoImpressao";
 import type { ItemInventario } from "@/schemas/ficha";
 
 function protecao(
@@ -151,10 +152,26 @@ describe("proteções — tabelas 3.6 e 3.7", () => {
     expect(resumo.corpo?.id).toBe("p-pesada");
     expect(resumo.escudo?.id).toBe("p-escudo");
     expect(resumo.rd).toBe(2);
+    // Proteção pesada: −5 nas perícias que sofrem penalidade de carga.
+    expect(resumo.penalidadeCarga).toBe(-5);
 
     // Desequipar volta a zero.
     const semNada = alternarEquipada(comEscudo, "p-escudo");
     expect(resumoProtecoes(semNada).defesa).toBe(10);
+  });
+
+  it("a proteção pesada entra na penalidade de carga das perícias", () => {
+    const ficha = criarExemploFichaPadrao();
+    const pesada = protecao("p-pesada", "pesada");
+    ficha.inventario.itens = alternarEquipada([pesada], "p-pesada");
+
+    const linhas = montarLinhasPericiasImpressao(ficha);
+    const porChave = new Map(linhas.map((linha) => [linha.chave, linha]));
+    expect(porChave.get("furtividade")?.penalidadeCarga).toBe(-5);
+    expect(porChave.get("acrobacia")?.penalidadeCarga).toBe(-5);
+    expect(porChave.get("crime")?.penalidadeCarga).toBe(-5);
+    expect(porChave.get("luta")?.penalidadeCarga).toBe(0);
+    expect(porChave.get("pontaria")?.penalidadeCarga).toBe(0);
   });
 
   it("soma a Defesa da proteção equipada no resumo da ficha", () => {

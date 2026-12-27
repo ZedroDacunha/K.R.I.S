@@ -15,7 +15,12 @@ import {
   podeAplicarModificacaoAcessorio,
   rotuloModificacaoAplicada,
 } from "@/lib/regras/acessoriosModificacoes";
-import { bonusDeItensNaPericia, penalidadeDeKit, temKitDaPericia } from "@/lib/regras/itensGerais";
+import {
+  bonusDeItensNaPericia,
+  penalidadeDeKit,
+  periciasDoAcessorio,
+  temKitDaPericia,
+} from "@/lib/regras/itensGerais";
 import { montarLinhasPericiasImpressao } from "@/lib/ficha/resumoImpressao";
 import { criarExemploFichaPadrao, fichaSchema } from "@/schemas/ficha";
 import type { Ficha } from "@/schemas/ficha";
@@ -125,6 +130,34 @@ describe("modificações de acessório", () => {
     expect(rotuloModificacaoAplicada({ tipo: "aprimorado", pericia: "furtividade" })).toBe(
       "Aprimorado · Furtividade"
     );
+  });
+
+  it("Luta e Pontaria não recebem +2 de utensílio/vestimenta", () => {
+    const derivado = derivarAcessorio(
+      {
+        tipo: "utensilio",
+        pericia: "luta",
+        modificacoes: [{ tipo: "aprimorado", pericia: "luta" }],
+      },
+      { categoria: "I", espacos: 1 }
+    );
+    expect(derivado?.bonus).toEqual([]);
+    expect(derivado?.resumo).not.toContain("+5");
+
+    const adicional = derivarAcessorio(
+      {
+        tipo: "vestimenta",
+        pericia: "furtividade",
+        modificacoes: [{ tipo: "funcao-adicional", pericia: "pontaria" }],
+      },
+      { categoria: "I", espacos: 1 }
+    );
+    // A função adicional em Pontaria não gera bônus.
+    expect(adicional?.bonus).toEqual([{ pericia: "furtividade", valor: 2 }]);
+
+    expect(periciasDoAcessorio("utensilio")).not.toContain("luta");
+    expect(periciasDoAcessorio("utensilio")).not.toContain("pontaria");
+    expect(periciasDoAcessorio("kit")).toContain("luta");
   });
 
   it("kit não dá bônus, só evita a penalidade; Discreto sobe a categoria", () => {

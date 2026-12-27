@@ -19,6 +19,7 @@ import type { ChavePericia } from "@/lib/dados/pericias";
 import { PERICIAS_POR_CHAVE } from "@/lib/dados/pericias";
 import {
   MODIFICACOES_ACESSORIO,
+  PERICIAS_SEM_BONUS_ACESSORIO,
   modificacaoAcessorio,
   type ModificacaoAcessorioId,
 } from "@/lib/dados/acessoriosModificacoes";
@@ -138,11 +139,16 @@ export function derivarAcessorio(
   const bonus: Array<{ pericia: ChavePericia; valor: number }> = [];
   /** Perícia do bônus base e das funções adicionais, sem repetir. */
   const alvos: ChavePericia[] = [];
+  // Utensílio e vestimenta não melhoram Luta nem Pontaria (tabela 3.8).
+  const recebeBonus = (pericia: ChavePericia): boolean =>
+    !(PERICIAS_SEM_BONUS_ACESSORIO as readonly string[]).includes(pericia);
   // Kit não concede bônus: o papel dele é justamente evitar a penalidade de −5.
   if (dados.tipo !== "kit") {
-    if (basePericia) alvos.push(basePericia);
+    if (basePericia && recebeBonus(basePericia)) alvos.push(basePericia);
     for (const adicional of adicionais) {
-      if (adicional.pericia && !alvos.includes(adicional.pericia)) alvos.push(adicional.pericia);
+      if (adicional.pericia && recebeBonus(adicional.pericia) && !alvos.includes(adicional.pericia)) {
+        alvos.push(adicional.pericia);
+      }
     }
   }
 

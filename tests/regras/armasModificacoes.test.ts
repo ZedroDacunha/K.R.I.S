@@ -169,6 +169,18 @@ describe("conversão para a ficha", () => {
     expect(ataque?.margemCritico).toBe(18);
   });
 
+  it("preserva a marca de uso (empunhado/vestido) ao editar a arma", () => {
+    const { item } = converterArmaParaItemEAtaque({
+      nome: "Espada empunhada",
+      categoria: "I",
+      espacos: 1,
+      uso: "empunhado",
+      arma: espada,
+    });
+    expect(item.uso).toBe("empunhado");
+    expect(item.tipoItem).toBe("arma");
+  });
+
   it("arma do catálogo sem modificação não muda", () => {
     const armaDoCatalogo = CATALOGO_ITENS.find((entrada) => entrada.tipoItem === "arma");
     expect(armaDoCatalogo).toBeDefined();

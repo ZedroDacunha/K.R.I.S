@@ -21,6 +21,7 @@ import {
 } from "@/lib/dados/patentes";
 import type { ItemInventario } from "@/schemas/ficha";
 
+import { categoriaComFavorita } from "./armaFavorita";
 import { derivarItemProtecao } from "./protecoes";
 
 /** Normaliza nome de patente para comparar (`Agente Especial` = `agente especial`). */
@@ -86,9 +87,19 @@ export function rotuloCredito(nivel: NivelCredito): string {
  * que o inventário mostra. Categoria `0`, vazia ou fora da tabela não entra
  * no limite de patente.
  */
-export function categoriaDeItem(item: ItemInventario): CategoriaPatente | null {
+export function categoriaDeItem(
+  item: ItemInventario,
+  opcoes?: { reducaoFavorita?: number }
+): CategoriaPatente | null {
   const derivada = derivarItemProtecao(item.protecao);
-  const texto = (derivada ? derivada.categoria : item.categoria).trim().toUpperCase();
+  const base = derivada ? derivada.categoria : item.categoria;
+  // A Favorita reduz a categoria da arma na leitura da ficha; o limite da
+  // patente tem de ler a mesma categoria que o card mostra.
+  const comFavorita =
+    item.arma?.favorita && (opcoes?.reducaoFavorita ?? 0) > 0
+      ? categoriaComFavorita(base, opcoes?.reducaoFavorita ?? 0, true).efetiva
+      : base;
+  const texto = comFavorita.trim().toUpperCase();
   return (CATEGORIAS_PATENTE as readonly string[]).includes(texto)
     ? (texto as CategoriaPatente)
     : null;
@@ -114,11 +125,12 @@ export interface SituacaoCategoria {
 /** Limite por categoria × uso atual, na ordem I, II, III, IV. */
 export function resumoLimitesPorCategoria(
   itens: readonly ItemInventario[],
-  patente: Patente
+  patente: Patente,
+  opcoes?: { reducaoFavorita?: number }
 ): SituacaoCategoria[] {
   const contagem = new Map<CategoriaPatente, number>();
   for (const item of itens) {
-    const categoria = categoriaDeItem(item);
+    const categoria = categoriaDeItem(item, opcoes);
     if (categoria) contagem.set(categoria, (contagem.get(categoria) ?? 0) + 1);
   }
 

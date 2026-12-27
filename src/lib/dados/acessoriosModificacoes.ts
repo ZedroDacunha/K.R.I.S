@@ -22,6 +22,12 @@ export const TIPOS_MODIFICACAO_ACESSORIO = [
 /** Modificação de acessório. */
 export type ModificacaoAcessorioId = (typeof TIPOS_MODIFICACAO_ACESSORIO)[number];
 
+/**
+ * Perícias que **não** recebem o +2 de utensílio/vestimenta (tabela 3.8):
+ * Luta e Pontaria.
+ */
+export const PERICIAS_SEM_BONUS_ACESSORIO = ["luta", "pontaria"] as const;
+
 /** Uma linha da tabela 3.9. */
 export interface ModificacaoAcessorio {
   id: ModificacaoAcessorioId;

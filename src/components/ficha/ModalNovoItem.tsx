@@ -81,7 +81,11 @@ import {
   TIPOS_ACESSORIO,
   type TipoAcessorio,
 } from "@/lib/dados/equipamentosGerais";
-import { REGRAS_ACESSORIO, TEXTO_BONUS_NAO_CUMULATIVO } from "@/lib/regras/itensGerais";
+import {
+  REGRAS_ACESSORIO,
+  TEXTO_BONUS_NAO_CUMULATIVO,
+  periciasDoAcessorio,
+} from "@/lib/regras/itensGerais";
 import {
   MODIFICACOES_ACESSORIO,
   type ModificacaoAcessorioId,
@@ -593,6 +597,10 @@ export function ModalNovoItem({
     : null;
 
   const municaoDaArmaAtual = ehArma ? municaoDaArma(formulario.nome) : null;
+  // Luta e Pontaria não recebem +2 de utensílio/vestimenta (tabela 3.8).
+  const periciasAcessorio = formulario.acessorio.tipo
+    ? periciasDoAcessorio(formulario.acessorio.tipo)
+    : [];
 
   const espacosBaseArma = converterDecimal(formulario.espacos) ?? 0;
   const categoriaFinalArma = categoriaComModificacoes(
@@ -646,6 +654,8 @@ export function ModalNovoItem({
         categoria: categoriaComMunicao(formulario.categoria || "0", municaoDerivada),
         observacao: formulario.observacao,
         tipoItem: "municao",
+        // A marca de uso do card não se perde ao editar a munição.
+        ...(item?.uso ? { uso: item.uso } : {}),
         ...(formulario.municao.tipo || municaoDerivada.modificacoes.length > 0
           ? {
               municao: {
@@ -740,6 +750,8 @@ export function ModalNovoItem({
         categoria: formulario.categoria,
         espacos,
         observacao: formulario.observacao,
+        // A marca de empunhado/vestido do card não se perde ao editar a arma.
+        ...(item?.uso ? { uso: item.uso } : {}),
         arma: dados,
       },
       { incluirEmCombate: formulario.incluirEmCombate }
@@ -1435,13 +1447,23 @@ export function ModalNovoItem({
                     value={formulario.acessorio.tipo}
                     disabled={somenteLeitura}
                     onChange={(evento) =>
-                      setFormulario((atual) => ({
-                        ...atual,
-                        acessorio: {
-                          ...atual.acessorio,
-                          tipo: evento.target.value as TipoAcessorio | "",
-                        },
-                      }))
+                      setFormulario((atual) => {
+                        const tipo = evento.target.value as TipoAcessorio | "";
+                        // Utensílio/vestimenta não valem em Luta nem Pontaria:
+                        // trocar o tipo não pode deixar uma perícia impossível.
+                        const pericia = atual.acessorio.pericia;
+                        const periciaValida =
+                          tipo !== "" && pericia !== "" &&
+                          periciasDoAcessorio(tipo).includes(pericia);
+                        return {
+                          ...atual,
+                          acessorio: {
+                            ...atual.acessorio,
+                            tipo,
+                            ...(pericia !== "" && !periciaValida ? { pericia: "" } : {}),
+                          },
+                        };
+                      })
                     }
                     opcoes={[
                       { valor: "", rotulo: "Nenhum / item comum" },
@@ -1467,7 +1489,9 @@ export function ModalNovoItem({
                     }
                     opcoes={[
                       { valor: "", rotulo: "Escolha a perícia" },
-                      ...PERICIAS.map((pericia) => ({
+                      ...PERICIAS.filter((pericia) =>
+                        periciasAcessorio.includes(pericia.chave)
+                      ).map((pericia) => ({
                         valor: pericia.chave,
                         rotulo: pericia.nome,
                       })),
@@ -1581,7 +1605,9 @@ export function ModalNovoItem({
                                     className="h-8 rounded-md border border-border bg-background px-2 text-[11px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                   >
                                     <option value="">Escolha a perícia</option>
-                                    {PERICIAS.map((pericia) => (
+                                    {PERICIAS.filter((pericia) =>
+                                      periciasAcessorio.includes(pericia.chave)
+                                    ).map((pericia) => (
                                       <option key={pericia.chave} value={pericia.chave}>
                                         {pericia.nome}
                                       </option>

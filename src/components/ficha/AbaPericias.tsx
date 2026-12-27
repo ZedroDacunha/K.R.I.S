@@ -39,7 +39,7 @@ import type { GrauTreinamento } from "@/lib/dados/nex";
 import type { PericiaDef } from "@/lib/dados/pericias";
 import { resolverEdicao } from "@/lib/edicoes/registro";
 import { calcularPericiasIniciais } from "@/lib/regras/classes";
-import { penalidadeDeCargaNaPericia } from "@/lib/regras/cargaPericias";
+import { penalidadeDeCargaNaPericia, periciaSofreCarga } from "@/lib/regras/cargaPericias";
 import {
   bonusDeItensNaPericia,
   penalidadeDeKit,
@@ -138,11 +138,14 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
   const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
 
   const edicao = resolverEdicao(ficha.edicaoId);
-  // Sobrecarga (cap. 3): −5 só nas perícias marcadas com Carga na tabela 2.1.
-  const sobrecarregado = calcularResumoDerivados(ficha, regrasOpcionais).carga.penalidades
-    .sobrecarregado;
+  // Sobrecarga (cap. 3) e proteção pesada (tabela 3.6): −5 em cada fonte, só
+  // nas perícias marcadas com Carga na tabela 2.1.
+  const derivados = calcularResumoDerivados(ficha, regrasOpcionais);
+  const sobrecarregado = derivados.carga.penalidades.sobrecarregado;
+  const penalidadeDaProtecao = derivados.protecao.penalidadeCarga;
   const penalidadeDaPericia = (pericia: PericiaDef) =>
-    penalidadeDeCargaNaPericia(pericia.chave, sobrecarregado);
+    penalidadeDeCargaNaPericia(pericia.chave, sobrecarregado) +
+    (periciaSofreCarga(pericia.chave) ? penalidadeDaProtecao : 0);
   // Acessórios da tabela 3.8: +2 no máximo por perícia (não cumulativo).
   const bonusDaPericia = (pericia: PericiaDef) =>
     bonusDeItensNaPericia(ficha.inventario.itens, pericia.chave);
@@ -372,7 +375,7 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                       <Badge
                         variante="alerta"
                         className="shrink-0 px-1 py-0 text-[9px]"
-                        title={`Sobrecarregado: ${penalidade} nos testes desta perícia`}
+                        title={`Penalidade de carga: ${penalidade} nos testes desta perícia`}
                       >
                         Carga
                       </Badge>

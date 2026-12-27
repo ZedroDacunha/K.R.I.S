@@ -73,6 +73,7 @@ import {
   type DadosArma,
 } from "@/lib/regras/armas";
 import { parseExpressao, avaliarExpressao } from "@/lib/regras/expressoes";
+import { danoComModificacoes, derivarArma } from "@/lib/regras/armasModificacoes";
 import { descricaoOficialDoItem } from "@/lib/regras/catalogoItens";
 import { formatarCritico, resumoDaArma } from "@/components/ficha/resumoArma";
 import { useRolagemStore } from "@/store/rolagemStore";
@@ -517,14 +518,26 @@ export function AbaCombate({
                 // `danoDuasMaos` só existe na arma do inventário: usa quando o
                 // dano do ataque ainda é o da arma (`1d4 (1d6 com duas mãos)`).
                 const armaDoItem = itemDoAtaque?.arma;
+                // O ataque guarda o dano já com as modificações da tabela 3.5;
+                // o dano com duas mãos precisa da mesma derivação para exibir
+                // o par coerente (`1d8+2 (1d10+2 com duas mãos)`).
+                const derivadaDoItem = armaDoItem ? derivarArma(armaDoItem) : null;
+                const danoDerivadoDoItem =
+                  armaDoItem && derivadaDoItem
+                    ? danoComModificacoes(armaDoItem.dano, derivadaDoItem)
+                    : null;
 
                 /** Texto de leitura da arma, quando ela veio do catálogo. */
                 const descricaoOficial = itemDoAtaque
                   ? descricaoOficialDoItem(itemDoAtaque.id)
                   : null;
                 const danoDuasMaos =
-                  armaDoItem && armaDoItem.dano === ataque.dano
-                    ? (armaDoItem.danoDuasMaos ?? null)
+                  armaDoItem &&
+                  derivadaDoItem &&
+                  (armaDoItem.dano === ataque.dano || danoDerivadoDoItem === ataque.dano)
+                    ? armaDoItem.danoDuasMaos
+                      ? danoComModificacoes(armaDoItem.danoDuasMaos, derivadaDoItem)
+                      : null
                     : null;
 
                 const descricaoDaArma = resumoDaArma({

@@ -130,6 +130,40 @@ describe("limite de itens por categoria", () => {
     expect(resumo[2]).toMatchObject({ usados: 0, excedido: false });
   });
 
+  it("lê a categoria da arma favorita já reduzida (A Favorita)", () => {
+    const favorita: ItemInventario = {
+      ...item("favorita", "II"),
+      tipoItem: "arma",
+      arma: {
+        proficiencia: "taticas",
+        tipoAtaque: "corpo_a_corpo",
+        empunhadura: "uma_mao",
+        dano: "1d8",
+        margemCritico: 20,
+        multiplicadorCritico: 3,
+        favorita: true,
+      },
+    };
+    expect(categoriaDeItem(favorita)).toBe("II");
+    expect(categoriaDeItem(favorita, { reducaoFavorita: 1 })).toBe("I");
+
+    const semReducao = resumoLimitesPorCategoria([favorita], patentePorPrestigio(0));
+    expect(semReducao[0]).toMatchObject({ usados: 0, excedido: false });
+    expect(semReducao[1]).toMatchObject({ usados: 1, limite: 0, excedido: true });
+
+    const comReducao = resumoLimitesPorCategoria([favorita], patentePorPrestigio(0), {
+      reducaoFavorita: 1,
+    });
+    expect(comReducao[0]).toMatchObject({ usados: 1, limite: 2, excedido: false });
+    expect(comReducao[1]).toMatchObject({ usados: 0, excedido: false });
+
+    // Redução maior que a categoria zera o item; ele deixa de contar.
+    const reduzidaAZero = resumoLimitesPorCategoria([favorita], patentePorPrestigio(0), {
+      reducaoFavorita: 3,
+    });
+    expect(reduzidaAZero.every((situacao) => situacao.usados === 0)).toBe(true);
+  });
+
   it("marca categoria estourada e devolve zero fora da tabela", () => {
     const itens = [item("1", "I"), item("2", "I"), item("3", "I"), item("4", "I")];
     const resumo = resumoLimitesPorCategoria(itens, patentePorPrestigio(0));

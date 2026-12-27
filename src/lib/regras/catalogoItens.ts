@@ -155,6 +155,34 @@ function idDoCatalogo(prefixo: string, nome: string): string {
   return `${prefixo}:${normalizarTexto(nome).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 }
 
+/**
+ * `true` quando o id é do item do catálogo ou de uma **cópia numerada** dele
+ * (`arma:adaga-2`, `equipamento:kit-de-pericia-3`).
+ *
+ * Item de elemento pode se repetir; cada cópia recebe um sufixo numérico. O
+ * teste por prefixo sozinho confundiria `...-adaga` com `...-adaga-grande`,
+ * por isso o sufixo precisa ser só dígitos.
+ */
+export function idPertenceAoCatalogo(id: string, base: string): boolean {
+  if (id === base) return true;
+  if (!id.startsWith(`${base}-`)) return false;
+  return /^\d+$/.test(id.slice(base.length + 1));
+}
+
+/**
+ * Próximo id livre para um item do catálogo: usa o id de base quando ninguém
+ * está com ele e, senão, o menor sufixo numérico livre. Evita a colisão que
+ * acontecia ao excluir a primeira cópia de um item de elemento e adicionar
+ * outra (a conta antiga de "quantas cópias existem" repetia um id).
+ */
+export function proximoIdDoCatalogo(base: string, ids: Iterable<string>): string {
+  const ocupados = new Set(ids);
+  if (!ocupados.has(base)) return base;
+  let numero = 2;
+  while (ocupados.has(`${base}-${numero}`)) numero += 1;
+  return `${base}-${numero}`;
+}
+
 /** Monta a descrição mecânica de uma arma a partir das colunas da tabela. */
 function descreverArma(linha: LinhaTabelaArma): string {
   const cabecalho =
@@ -945,6 +973,11 @@ export interface EntradaArmaParaFicha {
   /** Vira `observacao` do item. */
   observacao?: string;
   referenciaPagina?: string | null;
+  /**
+   * Marca de uso que já existia no item (empunhado/vestido). Editar uma arma
+   * recria o item a partir daqui; sem isso a marca sumia no formulário.
+   */
+  uso?: "empunhado" | "vestido";
   arma: Omit<DadosArma, "ataqueId">;
 }
 
@@ -989,6 +1022,7 @@ export function converterArmaParaItemEAtaque(
     categoria: categoriaComModificacoes(entrada.categoria, derivada),
     observacao: entrada.observacao ?? "",
     tipoItem: "arma",
+    ...(entrada.uso ? { uso: entrada.uso } : {}),
     arma: {
       ...entrada.arma,
       ...(incluirEmCombate ? { ataqueId } : {}),

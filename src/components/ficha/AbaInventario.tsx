@@ -73,6 +73,8 @@ import {
   descricaoOficialDoItemPorNome,
   ehArmaCatalogo,
   ehProtecaoCatalogo,
+  idPertenceAoCatalogo,
+  proximoIdDoCatalogo,
   type ItemCatalogo,
   type ItemEAtaqueConvertidos,
 } from "@/lib/regras/catalogoItens";
@@ -97,7 +99,11 @@ import {
   tipoMunicaoDoItem,
 } from "@/lib/regras/municoes";
 import { alternarUso, resumoDeUso, rotuloUso, type UsoItem } from "@/lib/regras/usoItens";
-import { avisoUsoAcessorio, resumoAcessorios } from "@/lib/regras/itensGerais";
+import {
+  avisoUsoAcessorio,
+  periciasDoAcessorio,
+  resumoAcessorios,
+} from "@/lib/regras/itensGerais";
 import { ROTULOS_ACESSORIO } from "@/lib/dados/equipamentosGerais";
 import { derivarAcessorio } from "@/lib/regras/acessoriosModificacoes";
 import { ROTULOS_ELEMENTO, itemPedeElemento, nomeComElemento } from "@/lib/dados/elementos";
@@ -107,7 +113,7 @@ import {
   municaoDaArma,
   temMunicaoDaArma,
 } from "@/lib/regras/municaoArma";
-import { PERICIAS_POR_CHAVE } from "@/lib/dados/pericias";
+import { PERICIAS_POR_CHAVE, type ChavePericia } from "@/lib/dados/pericias";
 import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
 import {
   alternarArmaFavorita,
@@ -236,9 +242,17 @@ export function AbaInventario({
    * A patente é escolha do jogador: a tabela só reconhece o nome escrito para
    * mostrar crédito e limites. Nada é aplicado sozinho e nenhum limite bloqueia.
    */
+  // Arma favorita (trilha Aniquilador): a redução vem da trilha e do NEX.
+  const reducaoFavorita = reducaoDaArmaFavorita(
+    ficha.classe,
+    ficha.trilhaId,
+    ficha.progressao.nex
+  );
   const patenteDaFicha = patentePorNome(ficha.patente);
   const limitesPorCategoria = patenteDaFicha
-    ? resumoLimitesPorCategoria(ficha.inventario.itens, patenteDaFicha)
+    ? resumoLimitesPorCategoria(ficha.inventario.itens, patenteDaFicha, {
+        reducaoFavorita,
+      })
     : [];
   const proximaPatenteTexto = textoProximaPatente(ficha.prestigio);
   // Técnico: Inventário Otimizado soma o Intelecto à Força na carga.
@@ -257,13 +271,6 @@ export function AbaInventario({
     [ficha.classe, ficha.habilidades]
   );
 
-  // Arma favorita (trilha Aniquilador): a redução vem da trilha e do NEX.
-  const reducaoFavorita = reducaoDaArmaFavorita(
-    ficha.classe,
-    ficha.trilhaId,
-    ficha.progressao.nex
-  );
-
   /** Marca/desmarca a arma favorita (só uma por ficha). */
   const alternarFavorita = (item: ItemInventario) => {
     if (somenteLeitura || reducaoFavorita <= 0) return;
@@ -276,17 +283,25 @@ export function AbaInventario({
     }));
   };
 
+  /** Categoria como o card a mostra (arma favorita já reduzida). */
+  const categoriaEfetiva = (item: ItemInventario): string =>
+    categoriaComFavorita(
+      item.categoria,
+      reducaoFavorita,
+      ehArmaFavorita(item)
+    ).efetiva.trim();
+
   const categorias = Array.from(
     new Set(
       ficha.inventario.itens
-        .map((item) => item.categoria.trim())
+        .map((item) => categoriaEfetiva(item))
         .filter((categoria) => categoria.length > 0)
     )
   ).sort((a, b) => a.localeCompare(b, "pt-BR"));
 
   const termo = normalizarTexto(busca);
   const itens = ficha.inventario.itens.filter((item) => {
-    if (filtroCategoria !== "todas" && item.categoria.trim() !== filtroCategoria) return false;
+    if (filtroCategoria !== "todas" && categoriaEfetiva(item) !== filtroCategoria) return false;
     if (termo.length === 0) return true;
     return normalizarTexto(item.nome).includes(termo);
   });
@@ -360,13 +375,16 @@ export function AbaInventario({
     // Itens de elemento podem se repetir (uma amarra de Sangue e outra de
     // Morte): cada cópia ganha id próprio.
     const aceitaRepeticao = itemPedeElemento(item.nome);
-    if (!aceitaRepeticao && idsNaFicha.has(item.id)) {
+    const jaNaMochila = ficha.inventario.itens.some((registro) =>
+      idPertenceAoCatalogo(registro.id, item.id)
+    );
+    if (!aceitaRepeticao && jaNaMochila) {
       return `"${item.nome}" já está na mochila.`;
     }
-    const copias = ficha.inventario.itens.filter(
-      (registro) => registro.id === item.id || registro.id.startsWith(`${item.id}-`)
-    ).length;
-    const idDoItem = copias > 0 ? `${item.id}-${copias + 1}` : item.id;
+    const idDoItem = proximoIdDoCatalogo(
+      item.id,
+      ficha.inventario.itens.map((registro) => registro.id)
+    );
 
     if (ehProtecaoCatalogo(item)) {
       aplicarItem({
@@ -475,6 +493,24 @@ export function AbaInventario({
     onAtualizar((atual) => ({
       ...atual,
       inventario: { ...atual.inventario, itens: [...atual.inventario.itens, exemplo] },
+    }));
+  };
+
+  /** Escolhe (ou limpa) a perícia de um kit/utensílio/vestimenta direto no card. */
+  const definirPericiaDoAcessorio = (item: ItemInventario, pericia: ChavePericia | "") => {
+    onAtualizar((atual) => ({
+      ...atual,
+      inventario: {
+        ...atual.inventario,
+        itens: atual.inventario.itens.map((registro) => {
+          if (registro.id !== item.id || !registro.acessorio) return registro;
+          const { pericia: _anterior, ...resto } = registro.acessorio;
+          return {
+            ...registro,
+            acessorio: pericia ? { ...resto, pericia } : resto,
+          };
+        }),
+      },
     }));
   };
 
@@ -835,7 +871,9 @@ export function AbaInventario({
                       tipoAtaque: arma.tipoAtaque,
                       subtipoDistancia: arma.subtipoDistancia,
                       empunhadura: arma.empunhadura,
-                      danoDuasMaos: arma.danoDuasMaos ?? null,
+                      danoDuasMaos: arma.danoDuasMaos
+                        ? danoComModificacoes(arma.danoDuasMaos, armaDerivada)
+                        : null,
                       margemCritico: margemComModificacoes(arma.margemCritico, armaDerivada),
                       alcance: alcanceComModificacoes(arma.alcance, armaDerivada) || null,
                       tipoDano: arma.tipoDano ?? null,
@@ -992,6 +1030,28 @@ export function AbaInventario({
                             {aviso}
                           </span>
                         ) : null}
+                        <label className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[11px]">
+                          <span className="text-muted-foreground">Perícia</span>
+                          <select
+                            value={item.acessorio.pericia ?? ""}
+                            disabled={somenteLeitura}
+                            onChange={(evento) =>
+                              definirPericiaDoAcessorio(
+                                item,
+                                evento.target.value as ChavePericia | ""
+                              )
+                            }
+                            aria-label={`Perícia de ${item.nome}`}
+                            className="min-h-8 max-w-full rounded-md border border-border bg-background px-1.5 py-0.5 text-[11px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                          >
+                            <option value="">Escolha a perícia</option>
+                            {periciasDoAcessorio(item.acessorio.tipo).map((chave) => (
+                              <option key={chave} value={chave}>
+                                {PERICIAS_POR_CHAVE[chave]?.nome ?? chave}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
                       </span>
                     ),
                   });

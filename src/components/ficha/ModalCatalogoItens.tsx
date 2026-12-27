@@ -34,6 +34,7 @@ import {
   ehArmaCatalogo,
   ehProtecaoCatalogo,
   filtrarCatalogoItens,
+  idPertenceAoCatalogo,
   type ItemCatalogo,
 } from "@/lib/regras/catalogoItens";
 import { ROTULOS_TIPO_PROTECAO } from "@/lib/dados/protecoes";
@@ -447,7 +448,9 @@ export function ModalCatalogoItens({
               {itens.map((item) => {
                 // Itens de elemento podem se repetir (amarras de Sangue e de
                 // Morte, por exemplo), então continuam disponíveis para adicionar.
-                const naFicha = idsNaFicha.has(item.id) && !itemPedeElemento(item.nome);
+                const naFicha =
+                  !itemPedeElemento(item.nome) &&
+                  Array.from(idsNaFicha).some((id) => idPertenceAoCatalogo(id, item.id));
                 const arma = ehArmaCatalogo(item) ? item.arma : null;
                 const protecao = ehProtecaoCatalogo(item) ? item.protecao : null;
                 const semProficiencia =

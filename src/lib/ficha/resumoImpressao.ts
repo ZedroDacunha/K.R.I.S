@@ -8,7 +8,7 @@ import { resolverEdicao } from "@/lib/edicoes/registro";
 import type { Ficha } from "@/schemas/ficha";
 import "@/lib/edicoes/op-1e";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
-import { penalidadeDeCargaNaPericia } from "@/lib/regras/cargaPericias";
+import { penalidadeDeCargaNaPericia, periciaSofreCarga } from "@/lib/regras/cargaPericias";
 import {
   bonusDeItensNaPericia,
   penalidadeDeKit,
@@ -61,7 +61,9 @@ const ROTULOS_GRAU = {
 
 export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpressao[] {
   const edicao = resolverEdicao(ficha.edicaoId);
-  const sobrecarregado = calcularResumoDerivados(ficha).carga.penalidades.sobrecarregado;
+  const derivados = calcularResumoDerivados(ficha);
+  const sobrecarregado = derivados.carga.penalidades.sobrecarregado;
+  const penalidadeDaProtecao = derivados.protecao.penalidadeCarga;
   return [...edicao.pericias.listar()]
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
     .map((definicao) => {
@@ -82,7 +84,9 @@ export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpress
         bonusGrau,
         bonusExtra,
         bonusTotal: bonusGrau + bonusExtra + bonusItens,
-        penalidadeCarga: penalidadeDeCargaNaPericia(definicao.chave, sobrecarregado),
+        penalidadeCarga:
+          penalidadeDeCargaNaPericia(definicao.chave, sobrecarregado) +
+          (periciaSofreCarga(definicao.chave) ? penalidadeDaProtecao : 0),
         bonusItens,
         penalidadeKit: penalidadeDeKit(
           definicao.usaKit,

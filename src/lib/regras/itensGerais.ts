@@ -18,7 +18,8 @@
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import type { ChavePericia } from "@/lib/dados/pericias";
+import { PERICIAS, type ChavePericia } from "@/lib/dados/pericias";
+import { PERICIAS_SEM_BONUS_ACESSORIO } from "@/lib/dados/acessoriosModificacoes";
 import {
   ROTULOS_ACESSORIO,
   type TipoAcessorio,
@@ -39,8 +40,9 @@ export const PENALIDADE_SEM_KIT = 5;
 /** Máximo de vestimentas (o material pede no máximo duas). */
 export const MAX_VESTIMENTAS = 2;
 
-/** Perícias que não aceitam utensílio nem vestimenta. */
-export const PERICIAS_SEM_ACESSORIO: readonly ChavePericia[] = ["luta", "pontaria"];
+/** Perícias que não aceitam o bônus de utensílio nem de vestimenta. */
+export const PERICIAS_SEM_ACESSORIO: readonly ChavePericia[] =
+  PERICIAS_SEM_BONUS_ACESSORIO;
 
 /** Texto das regras de cada acessório (para a ficha e o formulário). */
 export const REGRAS_ACESSORIO: Readonly<Record<TipoAcessorio, string>> = {
@@ -63,6 +65,16 @@ interface ItemComAcessorio {
 /** `true` quando a perícia aceita utensílio/vestimenta. */
 export function periciaAceitaAcessorio(pericia: ChavePericia): boolean {
   return !PERICIAS_SEM_ACESSORIO.includes(pericia);
+}
+
+/**
+ * Perícias oferecidas para um acessório: o kit serve a qualquer perícia; o
+ * utensílio e a vestimenta ficam sem Luta e Pontaria (não dão bônus nelas).
+ */
+export function periciasDoAcessorio(tipo: TipoAcessorio): ChavePericia[] {
+  return PERICIAS.filter(
+    (pericia) => tipo === "kit" || periciaAceitaAcessorio(pericia.chave)
+  ).map((pericia) => pericia.chave);
 }
 
 /** Acessórios do inventário que dão bônus em uma perícia. */
