@@ -5,6 +5,11 @@ import type { ReactNode } from "react";
 
 import { TextoComDados } from "@/components/ficha/TextoComDados";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
+import {
+  categoriaComFavorita,
+  reducaoDaArmaFavorita,
+  rotuloReducao,
+} from "@/lib/regras/armaFavorita";
 import { rotuloDaTrilha } from "@/lib/regras/trilhas";
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
@@ -47,6 +52,13 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
     definirDataGeracao(new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date()));
   }, []);
   const transcender = fichaRecalculada.progressao.niveisTranscender;
+
+  // Arma favorita: a categoria impressa é a efetiva (reduzida pela trilha).
+  const reducaoFavorita = reducaoDaArmaFavorita(
+    fichaRecalculada.classe,
+    fichaRecalculada.trilhaId,
+    fichaRecalculada.progressao.nex
+  );
 
   return (
     <article className="area-impressao hidden print:block mx-auto w-full max-w-none space-y-3 text-[10px] leading-snug text-gray-900">
@@ -190,7 +202,18 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
               <tr key={item.id}>
                 <td className="border border-gray-300 p-1">{item.nome}</td>
                 <td className="border border-gray-300 p-1">{numero(item.espacos)}</td>
-                <td className="border border-gray-300 p-1">{item.categoria}</td>
+                <td className="border border-gray-300 p-1">
+                  {(() => {
+                    const favorita = item.arma?.favorita === true;
+                    const lida = categoriaComFavorita(item.categoria, reducaoFavorita, favorita);
+                    return (
+                      <>
+                        {lida.efetiva || "—"}
+                        {lida.mudou ? ` (${rotuloReducao(lida.reducao)} por A Favorita)` : ""}
+                      </>
+                    );
+                  })()}
+                </td>
                 <td className="border border-gray-300 p-1">{item.observacao}</td>
               </tr>
             ))}</tbody>

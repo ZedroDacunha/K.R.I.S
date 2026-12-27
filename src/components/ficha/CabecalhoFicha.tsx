@@ -145,9 +145,18 @@ export function CabecalhoFicha({
   ]
     .filter((linha): linha is string => Boolean(linha))
     .join(" · ");
-  const dicaVital = (valor: number | undefined): string | undefined => {
-    if (!origemNosVitais || !valor) return undefined;
-    return `${origemNosVitais.nome}: ${valor > 0 ? "+" : "−"}${Math.abs(valor)} no máximo`;
+  // Bônus de trilha nos vitais (hoje só Casca Grossa, em PV).
+  const trilhaNosVitais = vitaisCalculados.trilha;
+  const dicaVital = (valor: number | undefined, bonusTrilha?: number): string | undefined => {
+    const linhas = [
+      origemNosVitais && valor
+        ? `${origemNosVitais.nome}: ${valor > 0 ? "+" : "−"}${Math.abs(valor)} no máximo`
+        : null,
+      trilhaNosVitais && bonusTrilha
+        ? `${trilhaNosVitais.poder}: +${bonusTrilha} no máximo`
+        : null,
+    ].filter((linha): linha is string => Boolean(linha));
+    return linhas.length > 0 ? linhas.join(" · ") : undefined;
   };
 
   const [rascunho, setRascunho] = useState<RascunhoIdentidade | null>(null);
@@ -545,7 +554,7 @@ export function CabecalhoFicha({
           variante="pv"
           estado={ficha.vitais.pv}
           vital={vitaisCalculados.pv}
-          dicaOrigem={dicaVital(origemNosVitais?.pv)}
+          dicaOrigem={dicaVital(origemNosVitais?.pv, trilhaNosVitais?.pv)}
           onPatch={(parcial) => atualizarVital("pv", parcial)}
         />
         <BlocoVital

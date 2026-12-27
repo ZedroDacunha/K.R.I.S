@@ -320,6 +320,12 @@ export const dadosArmaSchema = z
     alcance: z.string().optional(),
     tipoDano: z.string().optional(),
     ataqueId: z.string().optional(),
+    /**
+     * Arma favorita do poder **A Favorita** (trilha Aniquilador). Opcional:
+     * arma sem a marca continua válida. A redução de categoria é derivada da
+     * trilha e do NEX, não fica gravada no item.
+     */
+    favorita: z.boolean().optional(),
   })
   .strict()
   .refine(

@@ -53,6 +53,8 @@ export interface ParamsVitais {
    * desconhecido não altera nada — o catálogo aplica bônus só quando conhece o id.
    */
   origemId?: string | null;
+  /** Trilha oficial da ficha (`ficha.trilhaId`); bônus de vital só quando existe. */
+  trilhaId?: string | null;
 }
 
 /** Vitais calculados (valores máximos). */

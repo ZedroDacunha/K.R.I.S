@@ -521,6 +521,9 @@ export function ModalNovoItem({
       multiplicadorCritico: arma.multiplicadorCritico,
       ...(arma.alcance && arma.alcance.trim().length > 0 ? { alcance: arma.alcance.trim() } : {}),
       ...(arma.tipoDano && arma.tipoDano.trim().length > 0 ? { tipoDano: arma.tipoDano.trim() } : {}),
+      // A marca de arma favorita não está neste formulário: ela vem da
+      // mochila (estrela do card) e é preservada ao editar o item.
+      ...(item?.arma?.favorita ? { favorita: true } : {}),
     };
 
     const convertido = converterArmaParaItemEAtaque(

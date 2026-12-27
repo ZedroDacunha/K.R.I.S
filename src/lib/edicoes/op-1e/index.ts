@@ -92,6 +92,7 @@ export const edicaoOp1e: Edicao = {
         overrides: params.sobrescrever,
         desabilitarDescontoTranscender: params.desabilitarDescontoTranscender,
         origemId: params.origemId,
+        trilhaId: params.trilhaId,
       });
       return {
         pv: resultado.pv.maxEfetivo,

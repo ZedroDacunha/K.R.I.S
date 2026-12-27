@@ -320,6 +320,7 @@ export function montarFicha(rascunho: RascunhoAgente): Ficha {
     nex: rascunho.nex,
     niveisTranscender: rascunho.niveisTranscender,
     origemId: rascunho.origemId,
+    trilhaId: rascunho.trilhaId,
   });
 
   const instante = criarInstanteAgora();

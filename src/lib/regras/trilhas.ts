@@ -124,6 +124,46 @@ export function sincronizarHabilidadesDaTrilha(
   return resultado;
 }
 
+/** Parcela que a trilha soma nos máximos vitais (hoje: Casca Grossa, PV). */
+export interface BonusVitaisTrilha {
+  /** Slug da trilha (`tropa-de-choque`). */
+  id: string;
+  /** Nome da trilha, para a dica na ficha. */
+  nome: string;
+  /** Poder que concede o bônus (`Casca Grossa`). */
+  poder: string;
+  /** Parcela somada ao PV máximo. */
+  pv: number;
+}
+
+/**
+ * Bônus automático de poderes de trilha nos vitais.
+ *
+ * Só **Casca Grossa** (Tropa de Choque, NEX 10%) mexe em número derivado:
+ * `+1 PV para cada 5% de NEX`. Os outros poderes são situacionais e ficam no
+ * texto da habilidade. Devolve `null` quando nada se aplica.
+ */
+export function bonusVitaisDaTrilha(
+  classe: ChaveClasse,
+  trilhaId: string | null | undefined,
+  nex: number
+): BonusVitaisTrilha | null {
+  const trilha = trilhaDaFicha(classe, trilhaId);
+  if (!trilha) return null;
+
+  const temCascaGrossa = poderesDaTrilhaAte(trilha, nex).some(
+    (poder) => poder.nome === "Casca Grossa"
+  );
+  if (!temCascaGrossa) return null;
+
+  return {
+    id: trilha.chave,
+    nome: trilha.nome,
+    poder: "Casca Grossa",
+    pv: Math.floor(Math.max(0, nex) / 5),
+  };
+}
+
 /**
  * Aplica `sincronizarHabilidadesDaTrilha` na ficha inteira, devolvendo a ficha
  * nova só quando algo mudou (`null` = nada a fazer). Usado ao abrir uma ficha:
