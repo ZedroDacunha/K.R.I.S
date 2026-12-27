@@ -72,6 +72,7 @@ import { itemCatalogoPorId } from "@/lib/regras/catalogoHabilidades";
 import type { HabilidadeCatalogo } from "@/lib/regras/catalogoHabilidades";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
 import { normalizarTexto } from "@/lib/utils/texto";
+import { ehHabilidadeDeTrilha, proximoPoderDaTrilha, trilhaDaFicha } from "@/lib/regras/trilhas";
 import { textoPlanoComDados } from "@/lib/utils/textoDados";
 import { useRolagemStore } from "@/store/rolagemStore";
 import type { Ficha, Habilidade } from "@/schemas/ficha";
@@ -406,6 +407,25 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
             className="max-w-sm"
           />
           <div className="flex flex-wrap items-center gap-1.5">
+            {trilhaDaFicha(ficha.classe, ficha.trilhaId) ? (
+              (() => {
+                const trilha = trilhaDaFicha(ficha.classe, ficha.trilhaId)!;
+                const liberados = trilha.poderes.filter(
+                  (poder) => poder.nex <= ficha.progressao.nex
+                ).length;
+                const proximo = proximoPoderDaTrilha(trilha, ficha.progressao.nex);
+                return (
+                  <Badge
+                    variante="neutro"
+                    title={`${trilha.descricao} Os poderes entram sozinhos em NEX 10%, 40%, 65% e 99%.${
+                      proximo ? ` Próximo em NEX ${proximo.nex}%: ${proximo.nome}.` : ""
+                    }`}
+                  >
+                    Trilha {trilha.nome} · {liberados}/{trilha.poderes.length}
+                  </Badge>
+                );
+              })()
+            ) : null}
             {ficha.classe === "combatente" ? (
               <Badge
                 variante={vagasPoder.usadas >= vagasPoder.total ? "destaque" : "neutro"}
@@ -570,24 +590,30 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                             />
                           </Botao>
                         ) : null}
-                        <Botao
-                          variante="fantasma"
-                          tamanho="sm"
-                          className="h-9 w-9 px-0!"
-                          onClick={() => abrirEdicao(habilidade)}
-                          aria-label={`Editar ${habilidade.nome}`}
-                        >
-                          <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
-                        </Botao>
-                        <Botao
-                          variante="fantasma"
-                          tamanho="sm"
-                          className="h-9 w-9 px-0!"
-                          onClick={() => setExcluindo(habilidade)}
-                          aria-label={`Excluir ${habilidade.nome}`}
-                        >
-                          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                        </Botao>
+                        {/* Poder de trilha é derivado: editar/excluir à mão seria
+                            desfeito na próxima sincronização. Troca-se pela trilha. */}
+                        {ehHabilidadeDeTrilha(habilidade.id) ? null : (
+                          <>
+                            <Botao
+                              variante="fantasma"
+                              tamanho="sm"
+                              className="h-9 w-9 px-0!"
+                              onClick={() => abrirEdicao(habilidade)}
+                              aria-label={`Editar ${habilidade.nome}`}
+                            >
+                              <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                            </Botao>
+                            <Botao
+                              variante="fantasma"
+                              tamanho="sm"
+                              className="h-9 w-9 px-0!"
+                              onClick={() => setExcluindo(habilidade)}
+                              aria-label={`Excluir ${habilidade.nome}`}
+                            >
+                              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                            </Botao>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -618,6 +644,11 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                           Poder
                         </Badge>
                       ) : null}
+                      {ehHabilidadeDeTrilha(habilidade.id) ? (
+                        <Badge variante="neutro" title="Poder da trilha, liberado pelo NEX">
+                          Trilha
+                        </Badge>
+                      ) : null}
                       {ehPoderEspecialista(habilidade.id) ? (
                         <Badge variante="neutro" title="Poder de especialista escolhido por NEX">
                           Poder
@@ -632,7 +663,8 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                       !ehPoderCombate(habilidade.id) &&
                       !ehPoderEspecialista(habilidade.id) &&
                       !ehPoderOcultista(habilidade.id) &&
-                      !ehHabilidadeDeClasse(habilidade.id) ? (
+                      !ehHabilidadeDeClasse(habilidade.id) &&
+                      !ehHabilidadeDeTrilha(habilidade.id) ? (
                         <Badge variante="neutro" title="Habilidade criada à mão (homebrew)">
                           Homebrew
                         </Badge>

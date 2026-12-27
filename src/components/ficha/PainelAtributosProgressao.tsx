@@ -35,6 +35,7 @@ import { ATRIBUTOS } from "@/lib/dados/atributos";
 import type { ChaveAtributo } from "@/lib/dados/atributos";
 import { CLASSES, CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import { sincronizarHabilidadesDeClasse } from "@/lib/regras/habilidadesClasse";
+import { sincronizarHabilidadesDaTrilha, trilhaDaFicha } from "@/lib/regras/trilhas";
 import type { ChaveClasse } from "@/lib/dados/classes";
 import { PASSOS_NEX } from "@/lib/dados/nex";
 import { resolverEdicao } from "@/lib/edicoes/registro";
@@ -278,17 +279,32 @@ export function PainelAtributosProgressao({
               value={ficha.classe}
               onChange={(evento) => {
                 const classe = evento.target.value as ChaveClasse;
-                onAtualizar((atual) => ({
-                  ...atual,
-                  classe,
-                  // Troca de classe troca as habilidades prontas: sai o que era
-                  // da classe antiga e entra o que a nova já libera no NEX.
-                  habilidades: sincronizarHabilidadesDeClasse(
-                    atual.habilidades,
+                onAtualizar((atual) => {
+                  // A trilha só vale para a classe dela: trocar de classe
+                  // descarta a escolha (e os poderes) quando não serve mais.
+                  const trilhaId =
+                    trilhaDaFicha(classe, atual.trilhaId) !== null
+                      ? (atual.trilhaId ?? null)
+                      : null;
+
+                  return {
+                    ...atual,
                     classe,
-                    atual.progressao.nex
-                  ),
-                }));
+                    trilhaId,
+                    // Troca de classe troca as habilidades prontas: sai o que
+                    // era da classe antiga e entra o que a nova já libera.
+                    habilidades: sincronizarHabilidadesDaTrilha(
+                      sincronizarHabilidadesDeClasse(
+                        atual.habilidades,
+                        classe,
+                        atual.progressao.nex
+                      ),
+                      classe,
+                      trilhaId,
+                      atual.progressao.nex
+                    ),
+                  };
+                });
               }}
               opcoes={CLASSES.map((item) => ({ valor: item.chave, rotulo: item.rotulo }))}
               title="Define as fórmulas de PV/PE/Sanidade aplicadas pelo motor"
@@ -303,6 +319,13 @@ export function PainelAtributosProgressao({
                 onAtualizar((atual) => ({
                   ...atual,
                   progressao: { ...atual.progressao, nex },
+                  // Subir de NEX libera o próximo poder da trilha; descer tira.
+                  habilidades: sincronizarHabilidadesDaTrilha(
+                    atual.habilidades,
+                    atual.classe,
+                    atual.trilhaId,
+                    nex
+                  ),
                 }));
               }}
               opcoes={PASSOS_NEX.map((passo) => ({

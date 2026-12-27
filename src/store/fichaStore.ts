@@ -15,6 +15,7 @@ import { create } from "zustand";
 
 import { obterFichaPorId, salvarFicha } from "@/lib/db/fichas";
 import { migrarHabilidadesDeClasse } from "@/lib/regras/habilidadesClasse";
+import { sincronizarTrilhaDaFicha } from "@/lib/regras/trilhas";
 import { recalcularFicha } from "@/lib/regras/motor";
 import type { Ficha } from "@/schemas/ficha";
 
@@ -109,6 +110,18 @@ export const useFichaStore = create<EstadoFicha>()((set, get) => ({
         } catch {
           // Sem banco (ou gravação recusada), segue com a versão migrada em
           // memória e deixa pendente para a próxima gravação.
+          salva = false;
+        }
+      }
+
+      // Trilha: garante os poderes que o NEX já libera (ficha importada ou
+      // gravada antes do catálogo de trilhas). Sem mudança, nada é gravado.
+      const comTrilha = sincronizarTrilhaDaFicha(base);
+      if (comTrilha) {
+        base = comTrilha;
+        try {
+          base = await salvarFicha(comTrilha);
+        } catch {
           salva = false;
         }
       }

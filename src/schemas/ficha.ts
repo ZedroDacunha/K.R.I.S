@@ -522,6 +522,11 @@ export const fichaSchema = z
       message: "classe deve ser combatente, especialista ou ocultista",
     }),
     subclasse: z.string().nullable(),
+    /**
+     * Slug da trilha oficial escolhida (`aniquilador`, `guerreiro`…). Opcional:
+     * ficha antiga, sem trilha, continua válida; `null`/ausente = sem trilha.
+     */
+    trilhaId: z.string().nullable().optional(),
     origem: z.string(),
     avatarUrl: z.string().nullable(),
     patente: z
@@ -599,6 +604,7 @@ export function criarExemploFichaPadrao(): Ficha {
     jogador: "Nome do Jogador",
     classe: "combatente",
     subclasse: null,
+    trilhaId: null,
     origem: "Exemplo Genérico",
     avatarUrl: null,
     patente: "Recruta",

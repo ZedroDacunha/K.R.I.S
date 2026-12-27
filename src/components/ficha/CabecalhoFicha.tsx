@@ -28,9 +28,18 @@ import { ArrowLeft, Upload } from "lucide-react";
 import { BarraVital } from "@/components/ficha/BarraVital";
 import type { VarianteVital } from "@/components/ficha/BarraVital";
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
-import { AvisoEstado, Badge, Botao, CampoTexto, cn } from "@/components/ui/controles";
+import {
+  AvisoEstado,
+  Badge,
+  Botao,
+  CampoTexto,
+  SelectCampo,
+  cn,
+} from "@/components/ui/controles";
 import type { VarianteBadge } from "@/components/ui/controles";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
+import { trilhasDaClasse } from "@/lib/dados/habilidades/trilhasCombatente";
+import { rotuloDaTrilha, sincronizarHabilidadesDaTrilha, trilhaDaFicha } from "@/lib/regras/trilhas";
 import type { ResumoDerivados } from "@/lib/regras/motor";
 import type { VitalMaximo, VitaisMaximos } from "@/lib/regras/vitais";
 import { ehDataUrlImagem, validarArquivoAvatar, validarAvatarUrl } from "@/lib/utils/avatar";
@@ -61,6 +70,8 @@ export interface PropsCabecalhoFicha {
 interface RascunhoIdentidade {
   nome: string;
   jogador: string;
+  /** Slug da trilha oficial (`autoral` = texto livre em `subclasse`). */
+  trilhaId: string;
   subclasse: string;
   origem: string;
   referenciaPagina: string;
@@ -91,6 +102,7 @@ function criarRascunho(ficha: Ficha): RascunhoIdentidade {
   return {
     nome: ficha.nome,
     jogador: ficha.jogador,
+    trilhaId: ficha.trilhaId ?? (ficha.subclasse ? "autoral" : ""),
     subclasse: ficha.subclasse ?? "",
     origem: ficha.origem,
     referenciaPagina: ficha.referenciaPagina ?? "",
@@ -223,16 +235,30 @@ export function CabecalhoFicha({
     const patente = rascunho.patente.trim();
     const avatarUrl = rascunho.avatarUrl.trim();
 
-    onAtualizar({
+    // Trilha oficial = slug; autoral = texto livre em `subclasse`; vazio = sem
+    // trilha. Os poderes acompanham a escolha e o NEX na hora de salvar.
+    const trilhaOficial = trilhaDaFicha(ficha.classe, rascunho.trilhaId);
+    const trilhaId = trilhaOficial?.chave ?? null;
+    const subclasseFinal = trilhaOficial ? null : subclasse.length > 0 ? subclasse : null;
+
+    onAtualizar((atual) => ({
+      ...atual,
       nome,
       jogador: rascunho.jogador,
-      subclasse: subclasse.length > 0 ? subclasse : null,
+      trilhaId,
+      subclasse: subclasseFinal,
       origem: rascunho.origem,
       referenciaPagina: referencia.length > 0 ? referencia : null,
-      patente: patente.length > 0 ? patente : ficha.patente,
+      patente: patente.length > 0 ? patente : atual.patente,
       prestigio,
       avatarUrl: avatarUrl.length > 0 ? avatarUrl : null,
-    });
+      habilidades: sincronizarHabilidadesDaTrilha(
+        atual.habilidades,
+        atual.classe,
+        trilhaId,
+        atual.progressao.nex
+      ),
+    }));
     fecharEdicao();
   };
 
@@ -303,7 +329,7 @@ export function CabecalhoFicha({
             </h1>
             <p className="text-sm text-muted-foreground">
               {classe.rotulo}
-              {ficha.subclasse ? ` · ${ficha.subclasse}` : ""}
+              {rotuloDaTrilha(ficha) ? ` · ${rotuloDaTrilha(ficha)}` : ""}
               {ficha.origem.trim().length > 0 ? ` · Origem: ${ficha.origem}` : ""}
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -350,13 +376,44 @@ export function CabecalhoFicha({
                 value={rascunho.jogador}
                 onChange={(evento) => alterarRascunho({ jogador: evento.target.value })}
               />
-              <CampoTexto
-                id={`${idBase}-subclasse`}
-                rotulo="Trilha / subclasse"
-                placeholder="Texto livre"
-                value={rascunho.subclasse}
-                onChange={(evento) => alterarRascunho({ subclasse: evento.target.value })}
-              />
+              {trilhasDaClasse(ficha.classe).length > 0 ? (
+                <SelectCampo
+                  id={`${idBase}-trilha`}
+                  rotulo="Trilha"
+                  value={
+                    trilhaDaFicha(ficha.classe, rascunho.trilhaId)?.chave ??
+                    (rascunho.trilhaId === "autoral" || rascunho.subclasse.length > 0
+                      ? "autoral"
+                      : "")
+                  }
+                  onChange={(evento) => {
+                    const valor = evento.target.value;
+                    alterarRascunho({
+                      trilhaId: valor,
+                      ...(valor === "" ? {} : { subclasse: "" }),
+                    });
+                  }}
+                  opcoes={[
+                    { valor: "", rotulo: "Sem trilha" },
+                    ...trilhasDaClasse(ficha.classe).map((trilha) => ({
+                      valor: trilha.chave,
+                      rotulo: trilha.nome,
+                    })),
+                    { valor: "autoral", rotulo: "De minha autoria" },
+                  ]}
+                />
+              ) : null}
+              {trilhasDaClasse(ficha.classe).length === 0 ||
+              rascunho.trilhaId === "autoral" ||
+              (rascunho.trilhaId !== "" && trilhaDaFicha(ficha.classe, rascunho.trilhaId) === null) ? (
+                <CampoTexto
+                  id={`${idBase}-subclasse`}
+                  rotulo="Nome da trilha"
+                  placeholder="Texto livre"
+                  value={rascunho.subclasse}
+                  onChange={(evento) => alterarRascunho({ subclasse: evento.target.value })}
+                />
+              ) : null}
               <CampoTexto
                 id={`${idBase}-origem`}
                 rotulo="Origem"

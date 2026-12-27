@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { TextoComDados } from "@/components/ficha/TextoComDados";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
+import { rotuloDaTrilha } from "@/lib/regras/trilhas";
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
 import { resumirVitaisImpressao, montarLinhasPericiasImpressao, formatarSinalNumero, formatarParadaAtributo } from "@/lib/ficha/resumoImpressao";
@@ -57,7 +58,8 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
           <h1 className="text-xl font-bold">{fichaRecalculada.nome}</h1>
           <p className="mt-1 text-xs">
             {fichaRecalculada.jogador ? `Jogador: ${fichaRecalculada.jogador} · ` : ""}
-            {classe.rotulo}{fichaRecalculada.subclasse ? ` · ${fichaRecalculada.subclasse}` : ""}
+            {classe.rotulo}
+            {rotuloDaTrilha(fichaRecalculada) ? ` · ${rotuloDaTrilha(fichaRecalculada)}` : ""}
             {fichaRecalculada.origem ? ` · Origem: ${fichaRecalculada.origem}` : ""}
           </p>
           <p className="mt-1">

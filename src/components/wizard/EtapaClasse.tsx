@@ -40,6 +40,7 @@ import type { ChaveClasse } from "@/lib/dados/classes";
 import { PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/nex";
 import { calcularBasesClasse } from "@/lib/regras/classes";
 import { calcularPenalidadeTranscender } from "@/lib/regras/transcender";
+import { trilhaPorChave, trilhasDaClasse } from "@/lib/dados/habilidades/trilhasCombatente";
 
 import { obterArteClasse } from "./artesClasse";
 import { posicaoComoCss } from "./artesOrigem";
@@ -199,6 +200,13 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
   );
 
   const revelarAvancado = rascunho.nex >= NEX_MINIMO_AVANCADO;
+
+  // Trilhas oficiais da classe (Combatente tem as cinco do material).
+  const trilhasDisponiveis = trilhasDaClasse(rascunho.classe);
+  const trilhaEscolhida = trilhaPorChave(rascunho.trilhaId);
+  const trilhaOficial =
+    trilhaEscolhida && trilhaEscolhida.classe === rascunho.classe ? trilhaEscolhida : null;
+  const trilhaAutoral = rascunho.trilhaId === "autoral";
   const passosDisponiveis = PASSOS_TRANSCENDER.filter(
     (passo) => passo >= NEX_MINIMO_AVANCADO && passo <= rascunho.nex
   );
@@ -206,7 +214,10 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
   /** Grava a classe e anuncia a troca (leitores de tela). */
   const escolherClasse = (chave: ChaveClasse, rotulo: string) => {
     if (rascunho.classe === chave) return;
-    atualizar({ classe: chave });
+    // Trilha só existe na classe dela: trocar de classe limpa a escolha.
+    const trilhaAtual = trilhaPorChave(rascunho.trilhaId);
+    const manterTrilha = trilhaAtual !== null && trilhaAtual.classe === chave;
+    atualizar({ classe: chave, ...(manterTrilha ? {} : { trilhaId: "" }) });
     setAnuncio(`Classe ${rotulo} selecionada.`);
   };
 
@@ -417,19 +428,82 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
 
       {revelarAvancado ? (
         <div className="space-y-6 rounded-xl border border-border bg-card/40 p-4">
-          <div className="max-w-md space-y-1.5">
-            <label htmlFor="classe-trilha" className={CLASSES_ROTULO}>
-              Trilha (opcional)
-            </label>
-            <input
-              id="classe-trilha"
-              type="text"
-              autoComplete="off"
-              placeholder="Um nome de sua autoria"
-              value={rascunho.subclasse}
-              onChange={(evento) => atualizar({ subclasse: evento.target.value })}
-              className="input-linha w-full px-0 py-2 text-base text-foreground placeholder:text-muted-foreground/60"
-            />
+          <div className="max-w-md space-y-2">
+            {trilhasDisponiveis.length > 0 ? (
+              <SelectCampo
+                id="classe-trilha"
+                rotulo="Trilha (escolhida em NEX 10%)"
+                value={trilhaOficial ? trilhaOficial.chave : trilhaAutoral ? "autoral" : ""}
+                onChange={(evento) => {
+                  const valor = evento.target.value;
+                  if (valor === "autoral") {
+                    atualizar({ trilhaId: "autoral" });
+                    return;
+                  }
+                  atualizar({ trilhaId: valor, ...(valor === "" ? {} : { subclasse: "" }) });
+                }}
+                opcoes={[
+                  { valor: "", rotulo: "Sem trilha" },
+                  ...trilhasDisponiveis.map((trilha) => ({
+                    valor: trilha.chave,
+                    rotulo: trilha.nome,
+                  })),
+                  { valor: "autoral", rotulo: "De minha autoria" },
+                ]}
+              />
+            ) : null}
+
+            {trilhasDisponiveis.length === 0 || trilhaAutoral ? (
+              <div className="space-y-1.5">
+                <label htmlFor="classe-trilha-livre" className={CLASSES_ROTULO}>
+                  {trilhasDisponiveis.length === 0 ? "Trilha (opcional)" : "Nome da trilha"}
+                </label>
+                <input
+                  id="classe-trilha-livre"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="Um nome de sua autoria"
+                  value={rascunho.subclasse}
+                  onChange={(evento) => atualizar({ subclasse: evento.target.value })}
+                  className="input-linha w-full px-0 py-2 text-base text-foreground placeholder:text-muted-foreground/60"
+                />
+              </div>
+            ) : null}
+
+            {trilhaOficial ? (
+              <div className="space-y-2 rounded-lg border border-border/60 bg-card/30 p-3">
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  {trilhaOficial.descricao}
+                </p>
+                <ul className="space-y-1">
+                  {trilhaOficial.poderes.map((poder) => {
+                    const liberado = poder.nex <= rascunho.nex;
+                    return (
+                      <li
+                        key={poder.nome}
+                        className={cn(
+                          "flex items-baseline gap-2 text-[11px] leading-snug",
+                          liberado ? "text-foreground" : "text-muted-foreground"
+                        )}
+                      >
+                        <span className="w-14 shrink-0 tabular-nums text-muted-foreground">
+                          NEX {poder.nex}%
+                        </span>
+                        <span className="min-w-0">
+                          {poder.nome}
+                          {liberado ? (
+                            <span className="ml-1 text-[10px] text-accent">· liberado</span>
+                          ) : null}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="text-[10px] leading-snug text-muted-foreground">
+                  Os poderes entram sozinhos em Habilidades conforme o NEX.
+                </p>
+              </div>
+            ) : null}
           </div>
 
           <div>

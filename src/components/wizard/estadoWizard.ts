@@ -19,6 +19,7 @@ import type { ChavePericia } from "@/lib/dados/pericias";
 import { criarInstanteAgora, gerarIdentificadorUnico } from "@/lib/db/fichas";
 import { calcularPericiasIniciais } from "@/lib/regras/classes";
 import { sincronizarHabilidadesDeClasse } from "@/lib/regras/habilidadesClasse";
+import { sincronizarHabilidadesDaTrilha } from "@/lib/regras/trilhas";
 import {
   bonusLimitePePorTurnoOrigem,
   buscarOrigemPorId,
@@ -80,7 +81,10 @@ export interface RascunhoAgente {
   // Etapa 3 — Classe, NEX, Transcender e perícias
   classe: ChaveClasse;
   nex: number;
+  /** Trilha de autoria própria (texto livre). */
   subclasse: string;
+  /** Slug da trilha oficial escolhida (vazio = sem trilha). */
+  trilhaId: string;
   niveisTranscender: number[];
   /** Uma escolha por grupo de escolha única da classe (ex.: luta OU pontaria). */
   escolhasGrupo: Array<ChavePericia | null>;
@@ -131,6 +135,7 @@ export function criarRascunhoInicial(): RascunhoAgente {
     classe: "combatente",
     nex: NEX_INICIAL,
     subclasse: "",
+    trilhaId: "",
     niveisTranscender: [],
     escolhasGrupo: [null, null],
     periciasClasse: [],
@@ -349,15 +354,22 @@ export function montarFicha(rascunho: RascunhoAgente): Ficha {
   // A classe escolhida já traz as habilidades dela (Combatente → Ataque
   // Especial; Especialista → Eclético + Perito; Ocultista → Escolhido pelo
   // Outro Lado). A sincronização é idempotente e não toca no poder da Origem.
-  const habilidades = sincronizarHabilidadesDeClasse(
-    habilidadesComOrigem(
-      habilidadesManuais,
-      rascunho.origemId,
-      ajustaPoderDoCatalogo
-        ? { descricao: rascunho.habilidadeOrigem.descricao, custo: custoValido }
-        : undefined
+  const trilhaId = rascunho.trilhaId.trim().length > 0 ? rascunho.trilhaId.trim() : null;
+
+  const habilidades = sincronizarHabilidadesDaTrilha(
+    sincronizarHabilidadesDeClasse(
+      habilidadesComOrigem(
+        habilidadesManuais,
+        rascunho.origemId,
+        ajustaPoderDoCatalogo
+          ? { descricao: rascunho.habilidadeOrigem.descricao, custo: custoValido }
+          : undefined
+      ),
+      rascunho.classe,
+      rascunho.nex
     ),
     rascunho.classe,
+    trilhaId,
     rascunho.nex
   );
 
@@ -376,6 +388,7 @@ export function montarFicha(rascunho: RascunhoAgente): Ficha {
     jogador: rascunho.jogador,
     classe: rascunho.classe,
     subclasse: rascunho.subclasse.trim().length > 0 ? rascunho.subclasse.trim() : null,
+    trilhaId,
     origem: rascunho.origem,
     avatarUrl: rascunho.avatarUrl.trim().length > 0 ? rascunho.avatarUrl.trim() : null,
     patente: rascunho.patente.trim().length > 0 ? rascunho.patente.trim() : PATENTE_PADRAO,
