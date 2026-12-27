@@ -10,6 +10,7 @@ import {
   reducaoDaArmaFavorita,
   rotuloReducao,
 } from "@/lib/regras/armaFavorita";
+import { creditoDaPatente, patentePorPrestigio } from "@/lib/regras/patentes";
 import { rotuloDaTrilha } from "@/lib/regras/trilhas";
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
@@ -76,6 +77,7 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
           </p>
           <p className="mt-1">
             Patente: {fichaRecalculada.patente} · Prestígio: {fichaRecalculada.prestigio} ·
+            Crédito: {creditoDaPatente(patentePorPrestigio(fichaRecalculada.prestigio)).rotulo} ·
             NEX {fichaRecalculada.progressao.nex}% · Passo {fichaRecalculada.progressao.passo} · G {fichaRecalculada.progressao.g}
           </p>
           {fichaRecalculada.referenciaPagina ? <p>Referência: {fichaRecalculada.referenciaPagina}</p> : null}

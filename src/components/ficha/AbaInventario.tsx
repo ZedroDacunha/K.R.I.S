@@ -74,6 +74,12 @@ import {
   type ItemCatalogo,
   type ItemEAtaqueConvertidos,
 } from "@/lib/regras/catalogoItens";
+import {
+  creditoDaPatente,
+  patentePorPrestigio,
+  resumoLimitesPorCategoria,
+  textoProximaPatente,
+} from "@/lib/regras/patentes";
 import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
 import {
   alternarArmaFavorita,
@@ -190,6 +196,14 @@ export function AbaInventario({
   const [itensExpandidos, setItensExpandidos] = useState<Record<string, boolean>>({});
 
   const { carga } = resumoDerivados;
+  // Patente da Tabela 3.1 derivada dos PP: crédito e limites por categoria.
+  const patenteDaTabela = patentePorPrestigio(ficha.prestigio);
+  const credito = creditoDaPatente(patenteDaTabela);
+  const limitesPorCategoria = resumoLimitesPorCategoria(ficha.inventario.itens, patenteDaTabela);
+  const patenteBate =
+    ficha.patente.trim().toLocaleLowerCase("pt-BR") ===
+    patenteDaTabela.nome.toLocaleLowerCase("pt-BR");
+  const proximaPatenteTexto = textoProximaPatente(ficha.prestigio);
   // Técnico: Inventário Otimizado soma o Intelecto à Força na carga.
   const bonusCargaTrilha = bonusForcaCargaDaTrilha(
     ficha.classe,
@@ -484,21 +498,87 @@ export function AbaInventario({
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <CampoTexto
-              id={`${idBase}-patente`}
-              rotulo="Patente"
-              value={ficha.patente}
-              disabled={somenteLeitura}
-              onChange={(evento) => onAtualizar({ patente: evento.target.value })}
-            />
+            <div className="space-y-1">
+              <CampoTexto
+                id={`${idBase}-patente`}
+                rotulo="Patente"
+                value={ficha.patente}
+                disabled={somenteLeitura}
+                onChange={(evento) => onAtualizar({ patente: evento.target.value })}
+              />
+              {!patenteBate && !somenteLeitura ? (
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  Pelos {ficha.prestigio} PP a tabela dá{" "}
+                  <strong className="font-semibold text-foreground">{patenteDaTabela.nome}</strong>.{" "}
+                  <button
+                    type="button"
+                    onClick={() => onAtualizar({ patente: patenteDaTabela.nome })}
+                    className="underline decoration-dotted underline-offset-2 text-accent hover:text-accent/80"
+                  >
+                    usar
+                  </button>
+                </p>
+              ) : null}
+            </div>
             <CampoNumeroFicha
               id={`${idBase}-prestigio`}
-              rotulo="Prestígio"
+              rotulo="Prestígio (PP)"
               valor={ficha.prestigio}
               minimo={0}
               maximo={9999}
               onValor={(valor) => onAtualizar({ prestigio: valor })}
             />
+          </div>
+
+          <div className="space-y-2 rounded-lg border border-border/70 bg-card/30 p-2.5">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Pela Tabela 3.1
+              </span>
+              <span className="text-xs font-semibold text-foreground">{patenteDaTabela.nome}</span>
+              <span className="text-[11px] text-muted-foreground" title={credito.descricao}>
+                · crédito {credito.rotulo}
+              </span>
+              {proximaPatenteTexto ? (
+                <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
+                  {proximaPatenteTexto}
+                </span>
+              ) : null}
+            </div>
+
+            <p className="text-[11px] leading-snug text-muted-foreground">{credito.descricao}</p>
+
+            <div
+              role="group"
+              aria-label={`Limite de itens por categoria na patente ${patenteDaTabela.nome}`}
+              className="grid grid-cols-4 gap-1.5"
+            >
+              {limitesPorCategoria.map((situacao) => (
+                <div
+                  key={situacao.categoria}
+                  title={
+                    situacao.indisponivel
+                      ? `${patenteDaTabela.nome} não libera itens de categoria ${situacao.categoria}.`
+                      : `${situacao.usados} de ${situacao.limite} itens de categoria ${situacao.categoria}.`
+                  }
+                  className={cn(
+                    "rounded-md border px-2 py-1 text-center",
+                    situacao.excedido
+                      ? "border-estado-sobrecarga/50 bg-estado-sobrecarga/10 text-estado-sobrecarga"
+                      : "border-border bg-background/60"
+                  )}
+                >
+                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    Cat. {situacao.categoria}
+                  </p>
+                  <p className="text-xs font-semibold tabular-nums">
+                    {situacao.indisponivel && situacao.usados === 0
+                      ? "—"
+                      : `${situacao.usados}/${situacao.limite}`}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
