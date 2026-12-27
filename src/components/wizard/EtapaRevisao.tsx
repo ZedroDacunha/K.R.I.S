@@ -21,7 +21,11 @@ import { resolverEdicao } from "@/lib/edicoes/registro";
 import { CLASSES_POR_CHAVE, DESLOCAMENTO_PADRAO } from "@/lib/dados/classes";
 import { calcularDeslocamento, calcularDefesa, calcularDtRitual } from "@/lib/regras/defesa";
 import { calcularCargaMaxima } from "@/lib/regras/inventario";
-import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
+import {
+  bonusDtRitualDaTrilha,
+  bonusForcaCargaDaTrilha,
+  bonusLimitePeDaTrilha,
+} from "@/lib/regras/trilhas";
 import { calcularProgressao } from "@/lib/regras/progressao";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
 import { EDICAO_PADRAO_ID } from "@/schemas/ficha";
@@ -94,8 +98,26 @@ export function EtapaRevisao({
     { rotulo: "PE", valor: String(vitais.pe.maxEfetivo) },
     { rotulo: "SAN", valor: String(vitais.sanidade.maxEfetivo) },
     { rotulo: "Defesa", valor: String(calcularDefesa(rascunho.atributos.agi)) },
-    { rotulo: "PE / turno", valor: String(progressao.limitePePorTurno) },
-    { rotulo: "DT Rituais", valor: String(calcularDtRitual(progressao.limitePePorTurno, rascunho.atributos.pre)) },
+    {
+      rotulo: "PE / turno",
+      valor: String(
+        progressao.limitePePorTurno +
+          bonusLimitePeDaTrilha(
+            rascunho.classe,
+            rascunho.trilhaId,
+            rascunho.nex,
+            rascunho.atributos.pre
+          )
+      ),
+    },
+    {
+      rotulo: "DT Rituais",
+      // A DT usa o limite base (Presença Poderosa não entra nela).
+      valor: String(
+        calcularDtRitual(progressao.limitePePorTurno, rascunho.atributos.pre) +
+          bonusDtRitualDaTrilha(rascunho.classe, rascunho.trilhaId, rascunho.nex)
+      ),
+    },
     { rotulo: "Deslocamento", valor: `${deslocamento.metros} m` },
     {
       rotulo: "Carga máx.",

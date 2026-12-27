@@ -212,7 +212,7 @@ describe("trilhas de Combatente", () => {
     expect(rotuloDaTrilha({ ...ficha, trilhaId: null, subclasse: null })).toBeNull();
     expect(trilhasDaClasse("combatente")).toHaveLength(5);
     expect(trilhasDaClasse("especialista")).toHaveLength(5);
-    expect(trilhasDaClasse("ocultista")).toHaveLength(0);
+    expect(trilhasDaClasse("ocultista")).toHaveLength(5);
   });
 });
 

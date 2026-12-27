@@ -23,7 +23,11 @@ import { calcularBasesClasse } from "./classes";
 import { calcularDeslocamento } from "./defesa";
 import { espacosEfetivos, resumoProtecoes, type ResumoProtecoes } from "./protecoes";
 import { calcularEstadoCarga } from "./inventario";
-import { bonusForcaCargaDaTrilha } from "./trilhas";
+import {
+  bonusDtRitualDaTrilha,
+  bonusForcaCargaDaTrilha,
+  bonusLimitePeDaTrilha,
+} from "./trilhas";
 import {
   bonusDefesaOrigem,
   bonusLimitePePorTurnoOrigem,
@@ -62,8 +66,12 @@ export function recalcularFicha(ficha: Ficha, opcionais?: Partial<RegrasOpcionai
       ...ficha.progressao,
       passo: progressao.passo,
       g: progressao.g,
-      // Limite exibido = base + bônus da origem (Universitário +1).
-      limitePePorTurno: progressao.limitePePorTurno + bonusLimitePePorTurnoOrigem(origemId),
+      // Limite exibido = base + bônus da origem (Universitário +1) + trilha
+      // (Presença Poderosa soma a Presença, só para conjurar rituais).
+      limitePePorTurno:
+        progressao.limitePePorTurno +
+        bonusLimitePePorTurnoOrigem(origemId) +
+        bonusLimitePeDaTrilha(ficha.classe, ficha.trilhaId, ficha.progressao.nex, ficha.atributos.pre),
     },
     vitais: {
       pv: { ...ficha.vitais.pv, max: vitais.pv },
@@ -146,7 +154,17 @@ export function calcularResumoDerivados(ficha: Ficha, opcionais?: Partial<Regras
   // Sanidade inicial da classe = base no NEX 5% (G = 0).
   const sanidadeInicialClasse = calcularBasesClasse(ficha.classe, ficha.atributos, 5).sanidadeBase;
 
-  const resumoBase: ResumoDerivados = { defesa, dtRitual, deslocamento, carga, protecao };
+  // Rituais Eficientes (Graduado) soma +5 na DT para resistir aos rituais.
+  const dtRitualComTrilha =
+    dtRitual + bonusDtRitualDaTrilha(ficha.classe, ficha.trilhaId, ficha.progressao.nex);
+
+  const resumoBase: ResumoDerivados = {
+    defesa,
+    dtRitual: dtRitualComTrilha,
+    deslocamento,
+    carga,
+    protecao,
+  };
 
   if (!origemDefinida) return resumoBase;
 

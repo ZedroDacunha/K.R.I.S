@@ -164,6 +164,39 @@ export function bonusVitaisDaTrilha(
   };
 }
 
+/** Ocultista — Presença Poderosa: soma a Presença ao limite de PE por turno. */
+export function bonusLimitePeDaTrilha(
+  classe: ChaveClasse,
+  trilhaId: string | null | undefined,
+  nex: number,
+  presenca: number
+): number {
+  const trilha = trilhaDaFicha(classe, trilhaId);
+  if (!trilha) return 0;
+
+  const temPresencaPoderosa = poderesDaTrilhaAte(trilha, nex).some(
+    (poder) => poder.nome === "Presença Poderosa"
+  );
+  if (!temPresencaPoderosa) return 0;
+
+  return Math.max(0, presenca);
+}
+
+/** Ocultista — Rituais Eficientes: +5 na DT para resistir aos rituais. */
+export function bonusDtRitualDaTrilha(
+  classe: ChaveClasse,
+  trilhaId: string | null | undefined,
+  nex: number
+): number {
+  const trilha = trilhaDaFicha(classe, trilhaId);
+  if (!trilha) return 0;
+
+  const temRituaisEficientes = poderesDaTrilhaAte(trilha, nex).some(
+    (poder) => poder.nome === "Rituais Eficientes"
+  );
+  return temRituaisEficientes ? 5 : 0;
+}
+
 /**
  * Força extra para a capacidade de carga.
  *

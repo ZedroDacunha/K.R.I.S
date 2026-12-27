@@ -2,8 +2,9 @@
  * Trilhas de classe — catálogo agregado por classe.
  *
  * Cada classe tem o seu módulo de dados (`trilhasCombatente`,
- * `trilhasEspecialista`…); aqui ficam os tipos comuns e as consultas. Os
- * poderes entram na ficha sozinhos, conforme o NEX (ver `regras/trilhas.ts`).
+ * `trilhasEspecialista`, `trilhasOcultista`); aqui ficam os tipos comuns e as
+ * consultas. Os poderes entram na ficha sozinhos, conforme o NEX (ver
+ * `regras/trilhas.ts`).
  *
  * Módulo puro de dados: sem DOM, sem store, sem rede.
  *
@@ -14,6 +15,7 @@ import type { ChaveClasse } from "../classes";
 
 import { TRILHAS_COMBATENTE } from "./trilhasCombatente";
 import { TRILHAS_ESPECIALISTA } from "./trilhasEspecialista";
+import { TRILHAS_OCULTISTA } from "./trilhasOcultista";
 
 /** NEX em que cada poder de trilha é recebido. */
 export const NEXS_DO_PODER_DE_TRILHA = [10, 40, 65, 99] as const;
@@ -54,11 +56,11 @@ export interface Trilha {
   referenciaPagina: string;
 }
 
-/** Trilhas por classe (Ocultista ainda não tem trilhas no catálogo). */
+/** Trilhas por classe. */
 export const TRILHAS_POR_CLASSE: Readonly<Record<ChaveClasse, readonly Trilha[]>> = {
   combatente: TRILHAS_COMBATENTE,
   especialista: TRILHAS_ESPECIALISTA,
-  ocultista: [],
+  ocultista: TRILHAS_OCULTISTA,
 };
 
 /** Todas as trilhas do catálogo. */
