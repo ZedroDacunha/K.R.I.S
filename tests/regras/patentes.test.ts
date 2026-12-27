@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { CREDITOS, PATENTES } from "@/lib/dados/patentes";
+import { CREDITOS, EVENTOS_PRESTIGIO, PATENTES } from "@/lib/dados/patentes";
 import {
   categoriaDeItem,
   creditoDaPatente,
   limiteDaCategoria,
+  patentePorNome,
   patentePorPrestigio,
   ppParaProximaPatente,
   proximaPatente,
@@ -77,6 +78,23 @@ describe("patente por pontos de prestígio", () => {
       { I: 3, II: 2, III: 1, IV: 0 },
       { I: 3, II: 3, III: 2, IV: 1 },
       { I: 3, II: 3, III: 3, IV: 2 },
+    ]);
+  });
+
+  it("reconhece o nome escrito na ficha, com acento e caixa livres", () => {
+    expect(patentePorNome("agente especial")?.chave).toBe("agente-especial");
+    expect(patentePorNome("  OFICIAL DE OPERAÇÕES  ")?.chave).toBe("oficial-de-operacoes");
+    expect(patentePorNome("Agente de elite")?.chave).toBe("agente-de-elite");
+    expect(patentePorNome("Agente de campo")).toBeNull();
+    expect(patentePorNome("")).toBeNull();
+  });
+
+  it("traz a Tabela 3.2 de pontos de prestígio por missão", () => {
+    expect(EVENTOS_PRESTIGIO).toEqual([
+      { evento: "Solução do caso", pontos: 10 },
+      { evento: "Pista adicional encontrada", pontos: 2 },
+      { evento: "Morte de inocente", pontos: -2 },
+      { evento: "Morte de membro do grupo", pontos: -5 },
     ]);
   });
 

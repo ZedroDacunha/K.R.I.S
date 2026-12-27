@@ -23,6 +23,28 @@ import type { ItemInventario } from "@/schemas/ficha";
 
 import { derivarItemProtecao } from "./protecoes";
 
+/** Normaliza nome de patente para comparar (`Agente Especial` = `agente especial`). */
+function normalizarNome(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLocaleLowerCase("pt-BR")
+    .replace(/\s+/g, " ");
+}
+
+/**
+ * Patente da tabela pelo **nome escrito na ficha** (`null` quando é livre).
+ *
+ * A patente da ficha é escolha do jogador: esta consulta só reconhece os nomes
+ * da Tabela 3.1 para mostrar crédito e limites, sem trocar o texto.
+ */
+export function patentePorNome(nome: string): Patente | null {
+  const alvo = normalizarNome(nome);
+  if (!alvo) return null;
+  return PATENTES.find((patente) => normalizarNome(patente.nome) === alvo) ?? null;
+}
+
 /** Patente da tabela para um total de PP (`Recruta` abaixo de 20). */
 export function patentePorPrestigio(prestigio: number): Patente {
   const pontos = Number.isFinite(prestigio) ? Math.max(0, prestigio) : 0;

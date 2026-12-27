@@ -54,6 +54,7 @@ import {
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import { ModalCatalogoItens } from "@/components/ficha/ModalCatalogoItens";
 import { ModalNovoItem } from "@/components/ficha/ModalNovoItem";
+import { ModalPatentes } from "@/components/ficha/ModalPatentes";
 import {
   AreaTexto,
   Badge,
@@ -76,7 +77,7 @@ import {
 } from "@/lib/regras/catalogoItens";
 import {
   creditoDaPatente,
-  patentePorPrestigio,
+  patentePorNome,
   resumoLimitesPorCategoria,
   textoProximaPatente,
 } from "@/lib/regras/patentes";
@@ -192,17 +193,20 @@ export function AbaInventario({
   const [formularioAberto, setFormularioAberto] = useState(false);
   const [tipoInicial, setTipoInicial] = useState<TipoItemFicha>("geral");
   const [excluindo, setExcluindo] = useState<ItemInventario | null>(null);
+  /** Modal de patentes (Tabela 3.1 e 3.2) aberto. */
+  const [patentesAberto, setPatentesAberto] = useState(false);
   /** Cards abertos, por chave do item. Começa vazio: tudo recolhido. */
   const [itensExpandidos, setItensExpandidos] = useState<Record<string, boolean>>({});
 
   const { carga } = resumoDerivados;
-  // Patente da Tabela 3.1 derivada dos PP: crédito e limites por categoria.
-  const patenteDaTabela = patentePorPrestigio(ficha.prestigio);
-  const credito = creditoDaPatente(patenteDaTabela);
-  const limitesPorCategoria = resumoLimitesPorCategoria(ficha.inventario.itens, patenteDaTabela);
-  const patenteBate =
-    ficha.patente.trim().toLocaleLowerCase("pt-BR") ===
-    patenteDaTabela.nome.toLocaleLowerCase("pt-BR");
+  /**
+   * A patente é escolha do jogador: a tabela só reconhece o nome escrito para
+   * mostrar crédito e limites. Nada é aplicado sozinho e nenhum limite bloqueia.
+   */
+  const patenteDaFicha = patentePorNome(ficha.patente);
+  const limitesPorCategoria = patenteDaFicha
+    ? resumoLimitesPorCategoria(ficha.inventario.itens, patenteDaFicha)
+    : [];
   const proximaPatenteTexto = textoProximaPatente(ficha.prestigio);
   // Técnico: Inventário Otimizado soma o Intelecto à Força na carga.
   const bonusCargaTrilha = bonusForcaCargaDaTrilha(
@@ -506,19 +510,18 @@ export function AbaInventario({
                 disabled={somenteLeitura}
                 onChange={(evento) => onAtualizar({ patente: evento.target.value })}
               />
-              {!patenteBate && !somenteLeitura ? (
-                <p className="text-[11px] leading-snug text-muted-foreground">
-                  Pelos {ficha.prestigio} PP a tabela dá{" "}
-                  <strong className="font-semibold text-foreground">{patenteDaTabela.nome}</strong>.{" "}
-                  <button
-                    type="button"
-                    onClick={() => onAtualizar({ patente: patenteDaTabela.nome })}
-                    className="underline decoration-dotted underline-offset-2 text-accent hover:text-accent/80"
-                  >
-                    usar
-                  </button>
-                </p>
-              ) : null}
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                Texto livre, do jogador.{" "}
+                <button
+                  type="button"
+                  onClick={() => setPatentesAberto(true)}
+                  aria-haspopup="dialog"
+                  className="underline decoration-dotted underline-offset-2 text-accent hover:text-accent/80"
+                >
+                  Ver patentes
+                </button>
+                {proximaPatenteTexto ? ` · ${ficha.prestigio} PP: ${proximaPatenteTexto}` : null}
+              </p>
             </div>
             <CampoNumeroFicha
               id={`${idBase}-prestigio`}
@@ -530,56 +533,78 @@ export function AbaInventario({
             />
           </div>
 
-          <div className="space-y-2 rounded-lg border border-border/70 bg-card/30 p-2.5">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Pela Tabela 3.1
-              </span>
-              <span className="text-xs font-semibold text-foreground">{patenteDaTabela.nome}</span>
-              <span className="text-[11px] text-muted-foreground" title={credito.descricao}>
-                · crédito {credito.rotulo}
-              </span>
-              {proximaPatenteTexto ? (
-                <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
-                  {proximaPatenteTexto}
+          {patenteDaFicha ? (
+            <div className="space-y-2 rounded-lg border border-border/70 bg-card/30 p-2.5">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {patenteDaFicha.nome}
                 </span>
-              ) : null}
-            </div>
-
-            <p className="text-[11px] leading-snug text-muted-foreground">{credito.descricao}</p>
-
-            <div
-              role="group"
-              aria-label={`Limite de itens por categoria na patente ${patenteDaTabela.nome}`}
-              className="grid grid-cols-4 gap-1.5"
-            >
-              {limitesPorCategoria.map((situacao) => (
-                <div
-                  key={situacao.categoria}
-                  title={
-                    situacao.indisponivel
-                      ? `${patenteDaTabela.nome} não libera itens de categoria ${situacao.categoria}.`
-                      : `${situacao.usados} de ${situacao.limite} itens de categoria ${situacao.categoria}.`
-                  }
-                  className={cn(
-                    "rounded-md border px-2 py-1 text-center",
-                    situacao.excedido
-                      ? "border-estado-sobrecarga/50 bg-estado-sobrecarga/10 text-estado-sobrecarga"
-                      : "border-border bg-background/60"
-                  )}
+                <span
+                  className="text-[11px] text-muted-foreground"
+                  title={creditoDaPatente(patenteDaFicha).descricao}
                 >
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                    Cat. {situacao.categoria}
-                  </p>
-                  <p className="text-xs font-semibold tabular-nums">
-                    {situacao.indisponivel && situacao.usados === 0
-                      ? "—"
-                      : `${situacao.usados}/${situacao.limite}`}
-                  </p>
-                </div>
-              ))}
+                  · crédito {creditoDaPatente(patenteDaFicha).rotulo}
+                </span>
+                <span className="ml-auto text-[10px] uppercase tracking-wide text-muted-foreground/70">
+                  {patenteDaFicha.ppMinimo} PP
+                </span>
+              </div>
+
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {creditoDaPatente(patenteDaFicha).descricao}
+              </p>
+
+              <div
+                role="group"
+                aria-label={`Limite de itens por categoria na patente ${patenteDaFicha.nome}`}
+                className="grid grid-cols-4 gap-1.5"
+              >
+                {limitesPorCategoria.map((situacao) => (
+                  <div
+                    key={situacao.categoria}
+                    title={
+                      situacao.indisponivel
+                        ? `${patenteDaFicha.nome} não libera itens de categoria ${situacao.categoria}.`
+                        : `${situacao.usados} de ${situacao.limite} itens de categoria ${situacao.categoria}.`
+                    }
+                    className={cn(
+                      "rounded-md border px-2 py-1 text-center",
+                      situacao.excedido
+                        ? "border-estado-sobrecarga/50 bg-estado-sobrecarga/10 text-estado-sobrecarga"
+                        : "border-border bg-background/60"
+                    )}
+                  >
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      Cat. {situacao.categoria}
+                    </p>
+                    <p className="text-xs font-semibold tabular-nums">
+                      {situacao.indisponivel && situacao.usados === 0
+                        ? "—"
+                        : `${situacao.usados}/${situacao.limite}`}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <p className="text-[10px] leading-snug text-muted-foreground/80">
+                Categoria 0: sem limite (só a carga) · item acima de IV desce para IV · nada bloqueia
+                a ficha.
+              </p>
             </div>
-          </div>
+          ) : (
+            <p className="rounded-lg border border-border/70 bg-card/30 p-2.5 text-[11px] leading-snug text-muted-foreground">
+              Patente fora da Tabela 3.1 — sem limite de crédito nem de itens definidos aqui.{" "}
+              <button
+                type="button"
+                onClick={() => setPatentesAberto(true)}
+                aria-haspopup="dialog"
+                className="underline decoration-dotted underline-offset-2 text-accent hover:text-accent/80"
+              >
+                Ver as patentes
+              </button>{" "}
+              para usar um nome da tabela (ou deixe o seu).
+            </p>
+          )}
         </section>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1104,6 +1129,17 @@ export function AbaInventario({
           />
         </>
       )}
+
+      <ModalPatentes
+        aberto={patentesAberto}
+        patente={ficha.patente}
+        prestigio={ficha.prestigio}
+        onFechar={() => setPatentesAberto(false)}
+        onEscolher={(nome) => {
+          if (somenteLeitura) return;
+          onAtualizar({ patente: nome });
+        }}
+      />
 
       <ModalConfirmacao
         idBase={`${idBase}-excluir-item`}

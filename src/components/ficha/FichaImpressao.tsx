@@ -10,7 +10,7 @@ import {
   reducaoDaArmaFavorita,
   rotuloReducao,
 } from "@/lib/regras/armaFavorita";
-import { creditoDaPatente, patentePorPrestigio } from "@/lib/regras/patentes";
+import { creditoDaPatente, patentePorNome } from "@/lib/regras/patentes";
 import { rotuloDaTrilha } from "@/lib/regras/trilhas";
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
@@ -54,6 +54,9 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
   }, []);
   const transcender = fichaRecalculada.progressao.niveisTranscender;
 
+  // Patente: crédito só existe quando o nome escrito é um dos da Tabela 3.1.
+  const patenteDaTabela = patentePorNome(fichaRecalculada.patente);
+
   // Arma favorita: a categoria impressa é a efetiva (reduzida pela trilha).
   const reducaoFavorita = reducaoDaArmaFavorita(
     fichaRecalculada.classe,
@@ -76,8 +79,11 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
             {fichaRecalculada.origem ? ` · Origem: ${fichaRecalculada.origem}` : ""}
           </p>
           <p className="mt-1">
-            Patente: {fichaRecalculada.patente} · Prestígio: {fichaRecalculada.prestigio} ·
-            Crédito: {creditoDaPatente(patentePorPrestigio(fichaRecalculada.prestigio)).rotulo} ·
+            Patente: {fichaRecalculada.patente} · Prestígio: {fichaRecalculada.prestigio}
+            {patenteDaTabela
+              ? ` · Crédito: ${creditoDaPatente(patenteDaTabela).rotulo}`
+              : ""}{" "}
+            ·
             NEX {fichaRecalculada.progressao.nex}% · Passo {fichaRecalculada.progressao.passo} · G {fichaRecalculada.progressao.g}
           </p>
           {fichaRecalculada.referenciaPagina ? <p>Referência: {fichaRecalculada.referenciaPagina}</p> : null}

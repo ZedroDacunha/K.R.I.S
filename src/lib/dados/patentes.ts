@@ -97,6 +97,31 @@ export const PATENTES: readonly Patente[] = [
   },
 ];
 
+/** Um evento que rende (ou custa) pontos de prestígio por missão. */
+export interface EventoPrestigio {
+  evento: string;
+  /** Pontos ganhos (positivo) ou perdidos (negativo). */
+  pontos: number;
+}
+
+/** A Tabela 3.2: pontos de prestígio por missão. */
+export const EVENTOS_PRESTIGIO: readonly EventoPrestigio[] = [
+  { evento: "Solução do caso", pontos: 10 },
+  { evento: "Pista adicional encontrada", pontos: 2 },
+  { evento: "Morte de inocente", pontos: -2 },
+  { evento: "Morte de membro do grupo", pontos: -5 },
+];
+
+/** Notas do material sobre o limite de itens (categoria 0 e acima de IV). */
+export const NOTAS_LIMITE_ITENS = {
+  categoriaZero:
+    "Itens de categoria 0 não têm limite pela patente — só a capacidade de carga.",
+  acimaDeIV:
+    "Item acima de IV: reduza a categoria para IV ou menos para poder escolhê-lo.",
+  porMissao:
+    "A patente diz quantos itens de cada categoria você escolhe em cada missão.",
+} as const;
+
 /** Descrição de cada nível de limite de crédito. */
 export const CREDITOS: Readonly<Record<NivelCredito, { rotulo: string; descricao: string }>> = {
   baixo: {
