@@ -18,6 +18,7 @@ import {
 } from "./origens";
 import { calcularProgressao } from "./progressao";
 import { calcularPenalidadeTranscender } from "./transcender";
+import { bonusVitaisDaTrilha, type BonusVitaisTrilha } from "./trilhas";
 
 /** Parâmetros do cálculo dos vitais máximos. */
 export interface ParamsVitaisMaximos {
@@ -37,6 +38,11 @@ export interface ParamsVitaisMaximos {
    * não aplica nenhum bônus e não lança erro.
    */
   origemId?: string | null;
+  /**
+   * Trilha oficial da ficha (`ficha.trilhaId`). Só **Casca Grossa**
+   * (Tropa de Choque) muda número derivado: +1 PV por 5% de NEX.
+   */
+  trilhaId?: string | null;
 }
 
 /** Um recurso vital com todos os valores para exibição na UI. */
@@ -70,6 +76,8 @@ export interface VitaisMaximos {
   sanidade: VitalMaximo;
   /** Presente só quando a ficha tem uma Origem pronta do catálogo. */
   origem?: BonusOrigemVitais;
+  /** Presente só quando a trilha concede bônus de vital (Casca Grossa). */
+  trilha?: BonusVitaisTrilha;
 }
 
 export function calcularVitaisMaximos(params: ParamsVitaisMaximos): VitaisMaximos {
@@ -81,6 +89,7 @@ export function calcularVitaisMaximos(params: ParamsVitaisMaximos): VitaisMaximo
     overrides,
     desabilitarDescontoTranscender = false,
     origemId,
+    trilhaId,
   } = params;
   const bases = calcularBasesClasse(classe, atributos, nex);
   const transcender = calcularPenalidadeTranscender(classe, nex, niveisTranscender, { desabilitarDesconto: desabilitarDescontoTranscender });
@@ -92,6 +101,7 @@ export function calcularVitaisMaximos(params: ParamsVitaisMaximos): VitaisMaximo
   const sanidadeInicialClasse = calcularBasesClasse(classe, atributos, 5).sanidadeBase;
 
   const bonusPv = origem && origemSomaPassoAoPv(origemId) ? passo : 0;
+  const bonusTrilha = bonusVitaisDaTrilha(classe, trilhaId, nex);
   const bonusPe = bonusPeOrigem(origemId, passo);
   const bonusSanidade =
     (origem && origemSomaPassoASanidade(origemId) ? passo : 0) -
@@ -117,11 +127,12 @@ export function calcularVitaisMaximos(params: ParamsVitaisMaximos): VitaisMaximo
   };
 
   return {
-    pv: montar(bases.pvBase + bonusPv, overrides?.pv),
+    pv: montar(bases.pvBase + bonusPv + (bonusTrilha?.pv ?? 0), overrides?.pv),
     pe: montar(bases.peBase + bonusPe, overrides?.pe),
     sanidade: montar(sanidadeCalculada, overrides?.sanidade),
     ...(origem
       ? { origem: { id: origem.id, nome: origem.nome, pv: bonusPv, pe: bonusPe, sanidade: bonusSanidade } }
       : {}),
+    ...(bonusTrilha ? { trilha: bonusTrilha } : {}),
   };
 }

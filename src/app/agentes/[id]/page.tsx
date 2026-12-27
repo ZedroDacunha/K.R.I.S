@@ -398,6 +398,7 @@ export default function PaginaAgentePorId() {
       niveisTranscender: fichaExibida.progressao.niveisTranscender,
       desabilitarDescontoTranscender: regrasEfetivas.desabilitarDescontoTranscender,
       origemId: fichaExibida.progressao.origemId,
+      trilhaId: fichaExibida.trilhaId,
       overrides: {
         pv: fichaExibida.vitais.pv.sobrescreverMax,
         pe: fichaExibida.vitais.pe.sobrescreverMax,

@@ -46,6 +46,7 @@ import {
   Plus,
   ShieldCheck,
   Sparkles,
+  Star,
   Trash2,
   TriangleAlert,
 } from "lucide-react";
@@ -73,6 +74,13 @@ import {
   type ItemCatalogo,
   type ItemEAtaqueConvertidos,
 } from "@/lib/regras/catalogoItens";
+import {
+  alternarArmaFavorita,
+  categoriaComFavorita,
+  ehArmaFavorita,
+  reducaoDaArmaFavorita,
+  rotuloReducao,
+} from "@/lib/regras/armaFavorita";
 import {
   alternarEquipada,
   derivarItemProtecao,
@@ -189,6 +197,25 @@ export function AbaInventario({
     () => obterProficienciasBase(ficha.classe, ficha.habilidades),
     [ficha.classe, ficha.habilidades]
   );
+
+  // Arma favorita (trilha Aniquilador): a redução vem da trilha e do NEX.
+  const reducaoFavorita = reducaoDaArmaFavorita(
+    ficha.classe,
+    ficha.trilhaId,
+    ficha.progressao.nex
+  );
+
+  /** Marca/desmarca a arma favorita (só uma por ficha). */
+  const alternarFavorita = (item: ItemInventario) => {
+    if (somenteLeitura || reducaoFavorita <= 0) return;
+    onAtualizar((atual) => ({
+      ...atual,
+      inventario: {
+        ...atual.inventario,
+        itens: alternarArmaFavorita(atual.inventario.itens, item.id),
+      },
+    }));
+  };
 
   const categorias = Array.from(
     new Set(
@@ -582,14 +609,33 @@ export function AbaInventario({
                 /** Ficha técnica do painel: uma linha `rótulo → valor` por dado real. */
                 // Na proteção, categoria e espaços vêm da derivação (as
                 // modificações mudam os dois); nos outros itens, do próprio item.
-                const categoriaDoItem = protecaoDerivada ? protecaoDerivada.categoria : categoria;
+                const favorita = arma ? ehArmaFavorita(item) : false;
+                const categoriaFavorita = arma
+                  ? categoriaComFavorita(categoria, reducaoFavorita, favorita)
+                  : null;
+                const categoriaDoItem = protecaoDerivada
+                  ? protecaoDerivada.categoria
+                  : categoriaFavorita?.efetiva ?? categoria;
                 const espacosDoItem = protecaoDerivada ? protecaoDerivada.espacos : item.espacos;
 
                 const linhas: Array<{ rotulo: string; valor: ReactNode }> = [
                   { rotulo: "Tipo", valor: tipoRotulo },
                   {
                     rotulo: "Categoria",
-                    valor: categoriaDoItem.length > 0 ? categoriaDoItem : "—",
+                    valor:
+                      categoriaDoItem.length === 0 ? (
+                        "—"
+                      ) : categoriaFavorita?.mudou ? (
+                        <span className="flex flex-wrap items-baseline gap-1">
+                          <span className="font-mono text-[13px]">{categoriaDoItem}</span>
+                          <span className="text-[11px] text-muted-foreground">
+                            ({categoriaFavorita.original} {rotuloReducao(categoriaFavorita.reducao)}{" "}
+                            por A Favorita)
+                          </span>
+                        </span>
+                      ) : (
+                        categoriaDoItem
+                      ),
                   },
                   { rotulo: "Espaços", valor: `${formatarEspacos(espacosDoItem)} esp.` },
                 ];
@@ -740,6 +786,17 @@ export function AbaInventario({
                             <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-accent/70" />
                           </span>
                         ) : null}
+                        {favorita && reducaoFavorita > 0 ? (
+                          <span
+                            title={`Arma favorita: categoria ${rotuloReducao(
+                              reducaoFavorita
+                            )} (A Favorita, trilha Aniquilador)`}
+                            className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-accent/50 bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent"
+                          >
+                            <Star aria-hidden="true" className="h-3 w-3" />
+                            favorita
+                          </span>
+                        ) : null}
                         {protecaoDerivada ? (
                           <span
                             title={equipada ? "Proteção equipada" : "Proteção na mochila"}
@@ -790,6 +847,30 @@ export function AbaInventario({
                             )}
                           />
                         </button>
+
+                        {arma && reducaoFavorita > 0 && !somenteLeitura ? (
+                          <Botao
+                            variante="fantasma"
+                            tamanho="sm"
+                            onClick={() => alternarFavorita(item)}
+                            aria-label={
+                              favorita
+                                ? `Desmarcar ${item.nome} como arma favorita`
+                                : `Marcar ${item.nome} como arma favorita`
+                            }
+                            title={
+                              favorita
+                                ? "Desmarcar como arma favorita"
+                                : `Marcar como arma favorita (categoria ${rotuloReducao(reducaoFavorita)})`
+                            }
+                            className={cn("opacity-70 hover:opacity-100", favorita && "text-accent")}
+                          >
+                            <Star
+                              aria-hidden="true"
+                              className={cn("h-3.5 w-3.5", favorita && "fill-current")}
+                            />
+                          </Botao>
+                        ) : null}
 
                         {protecaoDerivada && !somenteLeitura ? (
                           <Botao

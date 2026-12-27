@@ -47,6 +47,7 @@ export function recalcularFicha(ficha: Ficha, opcionais?: Partial<RegrasOpcionai
     niveisTranscender: ficha.progressao.niveisTranscender,
     desabilitarDescontoTranscender: opcionais?.desabilitarDescontoTranscender,
     origemId,
+    trilhaId: ficha.trilhaId,
     sobrescrever: {
       pv: ficha.vitais.pv.sobrescreverMax,
       pe: ficha.vitais.pe.sobrescreverMax,

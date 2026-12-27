@@ -320,6 +320,12 @@ export const dadosArmaSchema = z
     alcance: z.string().optional(),
     tipoDano: z.string().optional(),
     ataqueId: z.string().optional(),
+    /**
+     * Arma favorita do poder **A Favorita** (trilha Aniquilador). Opcional:
+     * arma sem a marca continua válida. A redução de categoria é derivada da
+     * trilha e do NEX, não fica gravada no item.
+     */
+    favorita: z.boolean().optional(),
   })
   .strict()
   .refine(
@@ -522,6 +528,11 @@ export const fichaSchema = z
       message: "classe deve ser combatente, especialista ou ocultista",
     }),
     subclasse: z.string().nullable(),
+    /**
+     * Slug da trilha oficial escolhida (`aniquilador`, `guerreiro`…). Opcional:
+     * ficha antiga, sem trilha, continua válida; `null`/ausente = sem trilha.
+     */
+    trilhaId: z.string().nullable().optional(),
     origem: z.string(),
     avatarUrl: z.string().nullable(),
     patente: z
@@ -599,6 +610,7 @@ export function criarExemploFichaPadrao(): Ficha {
     jogador: "Nome do Jogador",
     classe: "combatente",
     subclasse: null,
+    trilhaId: null,
     origem: "Exemplo Genérico",
     avatarUrl: null,
     patente: "Recruta",

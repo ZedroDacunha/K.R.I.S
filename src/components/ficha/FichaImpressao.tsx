@@ -5,6 +5,12 @@ import type { ReactNode } from "react";
 
 import { TextoComDados } from "@/components/ficha/TextoComDados";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
+import {
+  categoriaComFavorita,
+  reducaoDaArmaFavorita,
+  rotuloReducao,
+} from "@/lib/regras/armaFavorita";
+import { rotuloDaTrilha } from "@/lib/regras/trilhas";
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
 import { resumirVitaisImpressao, montarLinhasPericiasImpressao, formatarSinalNumero, formatarParadaAtributo } from "@/lib/ficha/resumoImpressao";
@@ -47,6 +53,13 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
   }, []);
   const transcender = fichaRecalculada.progressao.niveisTranscender;
 
+  // Arma favorita: a categoria impressa é a efetiva (reduzida pela trilha).
+  const reducaoFavorita = reducaoDaArmaFavorita(
+    fichaRecalculada.classe,
+    fichaRecalculada.trilhaId,
+    fichaRecalculada.progressao.nex
+  );
+
   return (
     <article className="area-impressao hidden print:block mx-auto w-full max-w-none space-y-3 text-[10px] leading-snug text-gray-900">
       <header className="area-impressao-cartao break-inside-avoid flex items-start gap-3 border-b-2 border-gray-800 pb-3">
@@ -57,7 +70,8 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
           <h1 className="text-xl font-bold">{fichaRecalculada.nome}</h1>
           <p className="mt-1 text-xs">
             {fichaRecalculada.jogador ? `Jogador: ${fichaRecalculada.jogador} · ` : ""}
-            {classe.rotulo}{fichaRecalculada.subclasse ? ` · ${fichaRecalculada.subclasse}` : ""}
+            {classe.rotulo}
+            {rotuloDaTrilha(fichaRecalculada) ? ` · ${rotuloDaTrilha(fichaRecalculada)}` : ""}
             {fichaRecalculada.origem ? ` · Origem: ${fichaRecalculada.origem}` : ""}
           </p>
           <p className="mt-1">
@@ -188,7 +202,18 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
               <tr key={item.id}>
                 <td className="border border-gray-300 p-1">{item.nome}</td>
                 <td className="border border-gray-300 p-1">{numero(item.espacos)}</td>
-                <td className="border border-gray-300 p-1">{item.categoria}</td>
+                <td className="border border-gray-300 p-1">
+                  {(() => {
+                    const favorita = item.arma?.favorita === true;
+                    const lida = categoriaComFavorita(item.categoria, reducaoFavorita, favorita);
+                    return (
+                      <>
+                        {lida.efetiva || "—"}
+                        {lida.mudou ? ` (${rotuloReducao(lida.reducao)} por A Favorita)` : ""}
+                      </>
+                    );
+                  })()}
+                </td>
                 <td className="border border-gray-300 p-1">{item.observacao}</td>
               </tr>
             ))}</tbody>

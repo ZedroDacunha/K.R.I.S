@@ -82,6 +82,7 @@ export function resumirVitaisImpressao(ficha: Ficha): {
     nex: ficha.progressao.nex,
     niveisTranscender: ficha.progressao.niveisTranscender,
     origemId: ficha.progressao.origemId,
+    trilhaId: ficha.trilhaId,
     overrides: {
       pv: ficha.vitais.pv.sobrescreverMax,
       pe: ficha.vitais.pe.sobrescreverMax,
