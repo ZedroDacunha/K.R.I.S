@@ -601,6 +601,28 @@ export function ModalNovoItem({
   const periciasAcessorio = formulario.acessorio.tipo
     ? periciasDoAcessorio(formulario.acessorio.tipo)
     : [];
+  /**
+   * Alvos possíveis do Aprimorado: a perícia base e a da Função Adicional.
+   * O segundo Aprimorado só pode mirar um alvo ainda livre — assim o botão
+   * não cria uma modificação que a derivação descartaria em silêncio.
+   */
+  const alvosDoAprimorado = [
+    ...(formulario.acessorio.pericia ? [formulario.acessorio.pericia] : []),
+    ...modificacoesAcessorio
+      .filter((modificacao) => modificacao.tipo === "funcao-adicional")
+      .map((modificacao) => modificacao.pericia)
+      .filter((pericia): pericia is ChavePericia => pericia !== ""),
+  ].filter(
+    (pericia, indice, lista) =>
+      lista.indexOf(pericia) === indice && periciasAcessorio.includes(pericia)
+  );
+  const aprimoradosUsados = modificacoesAcessorio
+    .filter((modificacao) => modificacao.tipo === "aprimorado")
+    .map((modificacao) => modificacao.pericia || formulario.acessorio.pericia)
+    .filter((pericia): pericia is ChavePericia => pericia !== "");
+  const alvoAprimoradoLivre = alvosDoAprimorado.find(
+    (pericia) => !aprimoradosUsados.includes(pericia)
+  );
 
   const espacosBaseArma = converterDecimal(formulario.espacos) ?? 0;
   const categoriaFinalArma = categoriaComModificacoes(
@@ -1519,16 +1541,19 @@ export function ModalNovoItem({
 
                       <div className="flex flex-wrap gap-1.5">
                         {modificacoesDoAcessorio(formulario.acessorio.tipo).map((modificacao) => {
-                          const pode = podeAplicarModificacaoAcessorio(
-                            {
-                              tipo: formulario.acessorio.tipo || "utensilio",
-                              modificacoes: modificacoesAcessorio.map((aplicada) => ({
-                                tipo: aplicada.tipo as ModificacaoAcessorioId,
-                                ...(aplicada.pericia ? { pericia: aplicada.pericia } : {}),
-                              })),
-                            },
-                            modificacao.id
-                          );
+                          const pode =
+                            podeAplicarModificacaoAcessorio(
+                              {
+                                tipo: formulario.acessorio.tipo || "utensilio",
+                                modificacoes: modificacoesAcessorio.map((aplicada) => ({
+                                  tipo: aplicada.tipo as ModificacaoAcessorioId,
+                                  ...(aplicada.pericia ? { pericia: aplicada.pericia } : {}),
+                                })),
+                              },
+                              modificacao.id,
+                              modificacao.id === "aprimorado" ? alvoAprimoradoLivre : undefined
+                            ) &&
+                            (modificacao.id !== "aprimorado" || alvoAprimoradoLivre !== undefined);
                           return (
                             <button
                               key={modificacao.id}
@@ -1546,7 +1571,7 @@ export function ModalNovoItem({
                                         tipo: modificacao.id,
                                         pericia:
                                           modificacao.id === "aprimorado"
-                                            ? atual.acessorio.pericia
+                                            ? alvoAprimoradoLivre ?? ""
                                             : "",
                                       },
                                     ],
