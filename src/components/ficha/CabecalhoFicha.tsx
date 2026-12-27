@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/controles";
 import type { VarianteBadge } from "@/components/ui/controles";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
-import { trilhasDaClasse } from "@/lib/dados/habilidades/trilhasCombatente";
+import { trilhasDaClasse } from "@/lib/dados/habilidades/trilhas";
 import { rotuloDaTrilha, sincronizarHabilidadesDaTrilha, trilhaDaFicha } from "@/lib/regras/trilhas";
 import type { ResumoDerivados } from "@/lib/regras/motor";
 import type { VitalMaximo, VitaisMaximos } from "@/lib/regras/vitais";

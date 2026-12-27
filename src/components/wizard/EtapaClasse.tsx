@@ -40,7 +40,7 @@ import type { ChaveClasse } from "@/lib/dados/classes";
 import { PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/nex";
 import { calcularBasesClasse } from "@/lib/regras/classes";
 import { calcularPenalidadeTranscender } from "@/lib/regras/transcender";
-import { trilhaPorChave, trilhasDaClasse } from "@/lib/dados/habilidades/trilhasCombatente";
+import { trilhaPorChave, trilhasDaClasse } from "@/lib/dados/habilidades/trilhas";
 
 import { obterArteClasse } from "./artesClasse";
 import { posicaoComoCss } from "./artesOrigem";
@@ -475,6 +475,11 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
                   {trilhaOficial.descricao}
                 </p>
+                {trilhaOficial.requisitos ? (
+                  <p className="rounded-md border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-2 py-1 text-[10px] leading-relaxed text-estado-sobrecarga">
+                    {trilhaOficial.requisitos}
+                  </p>
+                ) : null}
                 <ul className="space-y-1">
                   {trilhaOficial.poderes.map((poder) => {
                     const liberado = poder.nex <= rascunho.nex;

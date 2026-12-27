@@ -80,7 +80,7 @@ import { itemCatalogoPorId } from "@/lib/regras/catalogoHabilidades";
 import type { HabilidadeCatalogo } from "@/lib/regras/catalogoHabilidades";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
 import { normalizarTexto } from "@/lib/utils/texto";
-import { trilhasDaClasse } from "@/lib/dados/habilidades/trilhasCombatente";
+import { trilhasDaClasse } from "@/lib/dados/habilidades/trilhas";
 import {
   ehHabilidadeDeTrilha,
   proximoPoderDaTrilha,
@@ -456,6 +456,11 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                 ]}
               />
             </div>
+            {trilhaOficial?.requisitos ? (
+              <p className="w-full rounded-md border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-2 py-1 text-[11px] leading-relaxed text-estado-sobrecarga">
+                {trilhaOficial.requisitos}
+              </p>
+            ) : null}
             {valorTrilha === "autoral" ? (
               <div className="w-full max-w-[18rem]">
                 <CampoTexto

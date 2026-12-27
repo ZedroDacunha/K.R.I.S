@@ -74,6 +74,7 @@ import {
   type ItemCatalogo,
   type ItemEAtaqueConvertidos,
 } from "@/lib/regras/catalogoItens";
+import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
 import {
   alternarArmaFavorita,
   categoriaComFavorita,
@@ -189,6 +190,13 @@ export function AbaInventario({
   const [itensExpandidos, setItensExpandidos] = useState<Record<string, boolean>>({});
 
   const { carga } = resumoDerivados;
+  // Técnico: Inventário Otimizado soma o Intelecto à Força na carga.
+  const bonusCargaTrilha = bonusForcaCargaDaTrilha(
+    ficha.classe,
+    ficha.trilhaId,
+    ficha.progressao.nex,
+    ficha.atributos.int
+  );
   const estado = ROTULO_ESTADO[carga.estado];
   const percentual =
     carga.espacosMax > 0 ? Math.min(100, Math.max(0, (carga.usado / carga.espacosMax) * 100)) : 0;
@@ -446,7 +454,14 @@ export function AbaInventario({
               <Backpack aria-hidden="true" className="h-3.5 w-3.5" />
               Carga
             </p>
-            <p className="text-xs tabular-nums text-muted-foreground">
+            <p
+              className="text-xs tabular-nums text-muted-foreground"
+              title={
+                bonusCargaTrilha > 0
+                  ? `Inventário Otimizado: Força ${ficha.atributos.for} + Intelecto ${bonusCargaTrilha} na capacidade de carga.`
+                  : undefined
+              }
+            >
               {carga.usado} / {carga.espacosMax} espaços
               <Badge variante={estado.variante} className="ml-2">
                 {estado.texto}

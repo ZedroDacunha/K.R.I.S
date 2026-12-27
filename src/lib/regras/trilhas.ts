@@ -26,7 +26,7 @@ import {
   trilhasDaClasse,
   type PoderTrilha,
   type Trilha,
-} from "@/lib/dados/habilidades/trilhasCombatente";
+} from "@/lib/dados/habilidades/trilhas";
 import type { Ficha, Habilidade } from "@/schemas/ficha";
 
 /** Prefixo dos ids das habilidades criadas a partir da trilha. */
@@ -162,6 +162,62 @@ export function bonusVitaisDaTrilha(
     poder: "Casca Grossa",
     pv: Math.floor(Math.max(0, nex) / 5),
   };
+}
+
+/** Ocultista — Presença Poderosa: soma a Presença ao limite de PE por turno. */
+export function bonusLimitePeDaTrilha(
+  classe: ChaveClasse,
+  trilhaId: string | null | undefined,
+  nex: number,
+  presenca: number
+): number {
+  const trilha = trilhaDaFicha(classe, trilhaId);
+  if (!trilha) return 0;
+
+  const temPresencaPoderosa = poderesDaTrilhaAte(trilha, nex).some(
+    (poder) => poder.nome === "Presença Poderosa"
+  );
+  if (!temPresencaPoderosa) return 0;
+
+  return Math.max(0, presenca);
+}
+
+/** Ocultista — Rituais Eficientes: +5 na DT para resistir aos rituais. */
+export function bonusDtRitualDaTrilha(
+  classe: ChaveClasse,
+  trilhaId: string | null | undefined,
+  nex: number
+): number {
+  const trilha = trilhaDaFicha(classe, trilhaId);
+  if (!trilha) return 0;
+
+  const temRituaisEficientes = poderesDaTrilhaAte(trilha, nex).some(
+    (poder) => poder.nome === "Rituais Eficientes"
+  );
+  return temRituaisEficientes ? 5 : 0;
+}
+
+/**
+ * Força extra para a capacidade de carga.
+ *
+ * **Inventário Otimizado** (Técnico, NEX 10%) soma o Intelecto à Força —
+ * `5 × (Força + Intelecto)` espaços. Fora dessa trilha, soma zero.
+ */
+export function bonusForcaCargaDaTrilha(
+  classe: ChaveClasse,
+  trilhaId: string | null | undefined,
+  nex: number,
+  intelecto: number
+): number {
+  const trilha = trilhaDaFicha(classe, trilhaId);
+  if (!trilha) return 0;
+
+  const temInventarioOtimizado = poderesDaTrilhaAte(trilha, nex).some(
+    (poder) => poder.nome === "Inventário Otimizado"
+  );
+  if (!temInventarioOtimizado) return 0;
+
+  return Math.max(0, intelecto);
 }
 
 /**
