@@ -26,6 +26,15 @@ import type {
   TipoItemFicha,
 } from "@/lib/regras/armas";
 import {
+  alcanceComModificacoes,
+  categoriaComModificacoes,
+  danoComModificacoes,
+  derivarArma,
+  espacosComModificacoes,
+  margemComModificacoes,
+  multiplicadorComModificacoes,
+} from "./armasModificacoes";
+import {
   formatarCriticoArma,
   formatarMargemCritico,
   obterPericiaAtaqueArma,
@@ -890,12 +899,14 @@ export function converterArmaParaItemEAtaque(
   const id = entrada.id ?? novoId("item");
   const ataqueId = entrada.idAtaque ?? novoId("ataque");
   const incluirEmCombate = opcoes.incluirEmCombate === true;
+  // Tabela 3.5: cada modificação sobe I na categoria e pode mudar os espaços.
+  const derivada = derivarArma(entrada.arma);
 
   const item: ItemInventario = {
     id,
     nome: entrada.nome,
-    espacos: entrada.espacos,
-    categoria: entrada.categoria,
+    espacos: espacosComModificacoes(entrada.espacos, derivada),
+    categoria: categoriaComModificacoes(entrada.categoria, derivada),
     observacao: entrada.observacao ?? "",
     tipoItem: "arma",
     arma: {
@@ -906,20 +917,21 @@ export function converterArmaParaItemEAtaque(
 
   if (!incluirEmCombate) return { item, ataque: null };
 
+  const margemEfetiva = margemComModificacoes(entrada.arma.margemCritico, derivada);
   const ataque: Ataque = {
     id: ataqueId,
     nome: entrada.nome,
-    dano: entrada.arma.dano,
-    critico: formatarMargemCritico(entrada.arma.margemCritico),
-    multiplicadorCritico: entrada.arma.multiplicadorCritico,
-    alcance: entrada.arma.alcance ?? "",
+    dano: danoComModificacoes(entrada.arma.dano, derivada),
+    critico: formatarMargemCritico(margemEfetiva),
+    multiplicadorCritico: multiplicadorComModificacoes(entrada.arma.multiplicadorCritico, derivada),
+    alcance: alcanceComModificacoes(entrada.arma.alcance, derivada),
     observacao: `Arma da mochila · teste de ${obterPericiaAtaqueArma(entrada.arma) === "luta" ? "Luta" : "Pontaria"}.`,
     itemId: id,
     proficiencia: entrada.arma.proficiencia,
     tipoAtaque: entrada.arma.tipoAtaque,
     ...(entrada.arma.subtipoDistancia ? { subtipoDistancia: entrada.arma.subtipoDistancia } : {}),
     empunhadura: entrada.arma.empunhadura,
-    margemCritico: entrada.arma.margemCritico,
+    margemCritico: margemEfetiva,
     ...(entrada.arma.tipoDano ? { tipoDano: entrada.arma.tipoDano } : {}),
   };
 

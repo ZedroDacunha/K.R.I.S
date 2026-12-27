@@ -90,6 +90,20 @@ import {
   podeAplicarModificacao,
   resumoProtecao,
 } from "@/lib/regras/protecoes";
+import {
+  alcanceComModificacoes,
+  alternarModificacaoArma,
+  baseDaArma,
+  categoriaComModificacoes,
+  danoComModificacoes,
+  derivarArma,
+  espacosComModificacoes,
+  margemComModificacoes,
+  modificacoesDaArma,
+  multiplicadorComModificacoes,
+} from "@/lib/regras/armasModificacoes";
+import { modificacaoArma } from "@/lib/dados/armasModificacoes";
+import type { ModificacaoArmaId } from "@/lib/dados/armasModificacoes";
 import type { Ficha, ItemInventario } from "@/schemas/ficha";
 
 export interface PropsModalNovoItem {
@@ -196,14 +210,19 @@ function formularioInicial(
         multiplicadorCritico: item.arma.multiplicadorCritico,
         ...(item.arma.alcance !== undefined ? { alcance: item.arma.alcance } : {}),
         ...(item.arma.tipoDano !== undefined ? { tipoDano: item.arma.tipoDano } : {}),
+        ...(item.arma.modificacoes ? { modificacoes: [...item.arma.modificacoes] } : {}),
       })
     : dadosArmaPadrao();
+
+  // A categoria/espaços do item já vêm com a derivação: o formulário trabalha
+  // com a base para não somar as modificações duas vezes.
+  const base = item.arma ? baseDaArma(item) : { categoria: item.categoria, espacos: item.espacos };
 
   return {
     tipoItem: item.tipoItem ?? tipoInicial,
     nome: item.nome,
-    categoria: item.categoria,
-    espacos: String(item.espacos),
+    categoria: base.categoria,
+    espacos: String(base.espacos),
     observacao: item.observacao,
     arma,
     incluirEmCombate: Boolean(item.arma?.ataqueId),
@@ -435,6 +454,8 @@ export function ModalNovoItem({
     ? derivarProtecao(formulario.protecao.tipo, formulario.protecao.modificacoes)
     : null;
   const arma = formulario.arma;
+  const armaDerivada = derivarArma(arma);
+  const categoriasDaArma = modificacoesDaArma(arma);
   const erroDano = arma.dano.trim().length > 0 ? validarDano(arma.dano) : null;
   const erroDanoDuasMaos =
     arma.danoDuasMaos && arma.danoDuasMaos.trim().length > 0
@@ -451,6 +472,13 @@ export function ModalNovoItem({
   )
     ? CATEGORIAS_PADRAO
     : [...CATEGORIAS_PADRAO, formulario.categoria];
+
+  const espacosBaseArma = converterDecimal(formulario.espacos) ?? 0;
+  const categoriaFinalArma = categoriaComModificacoes(
+    formulario.categoria || "0",
+    armaDerivada
+  );
+  const espacosFinalArma = espacosComModificacoes(espacosBaseArma, armaDerivada);
 
   const salvar = () => {
     const nome = formulario.nome.trim();
@@ -529,6 +557,9 @@ export function ModalNovoItem({
       // A marca de arma favorita não está neste formulário: ela vem da
       // mochila (estrela do card) e é preservada ao editar o item.
       ...(item?.arma?.favorita ? { favorita: true } : {}),
+      ...(armaDerivada.modificacoes.length > 0
+        ? { modificacoes: [...armaDerivada.modificacoes] }
+        : {}),
     };
 
     const convertido = converterArmaParaItemEAtaque(
@@ -975,6 +1006,91 @@ export function ModalNovoItem({
                   ))}
                 </div>
               </div>
+
+              <section aria-label="Modificações da arma" className="space-y-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Modificações (tabela 3.5)
+                  </h3>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                    Cat. {categoriaFinalArma} · {espacosFinalArma.toString().replace(".", ",")} esp.
+                  </span>
+                </div>
+
+                {categoriasDaArma.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
+                    A tabela 3.5 não traz modificações para armas de arremesso. Troque o subtipo
+                    para disparo ou fogo.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {categoriasDaArma.map((modificacao) => {
+                      const ativa = armaDerivada.modificacoes.includes(modificacao.id);
+                      return (
+                        <button
+                          key={modificacao.id}
+                          type="button"
+                          aria-pressed={ativa}
+                          disabled={somenteLeitura}
+                          onClick={() =>
+                            alterarArma({
+                              modificacoes: alternarModificacaoArma(
+                                arma,
+                                armaDerivada.modificacoes,
+                                modificacao.id
+                              ),
+                            })
+                          }
+                          title={`${modificacao.resumo} ${modificacao.descricao}`}
+                          className={cn(
+                            "min-h-9 rounded-md border px-2.5 py-1 text-[11px] font-medium",
+                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "disabled:cursor-not-allowed disabled:opacity-60",
+                            ativa
+                              ? "border-accent/70 bg-accent/15 text-foreground"
+                              : "border-border text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          {modificacao.nome}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {armaDerivada.modificacoes.length > 0 ? (
+                  <div className="space-y-1 rounded-lg border border-border/70 bg-muted/20 px-3 py-2">
+                    {armaDerivada.modificacoes.map((id: ModificacaoArmaId) => {
+                      const modificacao = modificacaoArma(id);
+                      if (!modificacao) return null;
+                      return (
+                        <p key={id} className="text-[11px] leading-snug text-muted-foreground">
+                          <span className="font-medium text-foreground">{modificacao.nome}.</span>{" "}
+                          {modificacao.resumo}
+                        </p>
+                      );
+                    })}
+                    <p className="text-[10px] leading-snug text-muted-foreground/80">
+                      Cada modificação sobe I na categoria e iguais não se acumulam. Na ficha: dano{" "}
+                      <span className="font-mono">{danoComModificacoes(arma.dano, armaDerivada)}</span>
+                      {" · crítico "}
+                      <span className="font-mono">
+                        {formatarCriticoArma(
+                          margemComModificacoes(arma.margemCritico, armaDerivada),
+                          multiplicadorComModificacoes(
+                            arma.multiplicadorCritico,
+                            armaDerivada
+                          )
+                        )}
+                      </span>
+                      {alcanceComModificacoes(arma.alcance, armaDerivada)
+                        ? ` · alcance ${alcanceComModificacoes(arma.alcance, armaDerivada)}`
+                        : ""}
+                      .
+                    </p>
+                  </div>
+                ) : null}
+              </section>
 
               <label className="flex min-h-11 items-start gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs text-foreground">
                 <input

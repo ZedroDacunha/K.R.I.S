@@ -326,6 +326,34 @@ export const dadosArmaSchema = z
      * trilha e do NEX, não fica gravada no item.
      */
     favorita: z.boolean().optional(),
+    /**
+     * Modificações aplicadas (tabela 3.5). Opcional: arma sem modificação
+     * continua válida e a categoria/espaços são derivados delas.
+     */
+    modificacoes: z
+      .array(
+        z.enum(
+          [
+            "certeira",
+            "cruel",
+            "discreta",
+            "perigosa",
+            "tatica",
+            "alongada",
+            "calibre-grosso",
+            "compensador",
+            "ferrolho-automatico",
+            "mira-laser",
+            "mira-telescopica",
+            "silenciador",
+            "visao-de-calor",
+            "dum-dum",
+            "explosiva",
+          ],
+          { message: "arma.modificacoes aceita as modificações da tabela 3.5" }
+        )
+      )
+      .optional(),
   })
   .strict()
   .refine(

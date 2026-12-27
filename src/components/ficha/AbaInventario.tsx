@@ -81,6 +81,15 @@ import {
   resumoLimitesPorCategoria,
   textoProximaPatente,
 } from "@/lib/regras/patentes";
+import {
+  alcanceComModificacoes,
+  danoComModificacoes,
+  derivarArma,
+  efeitosDasModificacoes,
+  margemComModificacoes,
+  multiplicadorComModificacoes,
+} from "@/lib/regras/armasModificacoes";
+import { modificacaoArma } from "@/lib/dados/armasModificacoes";
 import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
 import {
   alternarArmaFavorita,
@@ -691,6 +700,7 @@ export function AbaInventario({
                 const painelId = `${idBase}-detalhes-${indice}`;
                 const aberto = Boolean(itensExpandidos[chave]);
                 const arma = item.arma;
+                const armaDerivada = derivarArma(arma);
                 const protecaoDerivada = derivarItemProtecao(item.protecao);
                 const equipada = item.protecao?.equipada === true;
                 const semProficiencia =
@@ -723,14 +733,17 @@ export function AbaInventario({
                   ? resumoProtecao(protecaoDerivada)
                   : arma
                   ? resumoDaArma({
-                      dano: arma.dano,
-                      multiplicadorCritico: arma.multiplicadorCritico,
+                      dano: danoComModificacoes(arma.dano, armaDerivada),
+                      multiplicadorCritico: multiplicadorComModificacoes(
+                        arma.multiplicadorCritico,
+                        armaDerivada
+                      ),
                       tipoAtaque: arma.tipoAtaque,
                       subtipoDistancia: arma.subtipoDistancia,
                       empunhadura: arma.empunhadura,
                       danoDuasMaos: arma.danoDuasMaos ?? null,
-                      margemCritico: arma.margemCritico,
-                      alcance: arma.alcance ?? null,
+                      margemCritico: margemComModificacoes(arma.margemCritico, armaDerivada),
+                      alcance: alcanceComModificacoes(arma.alcance, armaDerivada) || null,
                       tipoDano: arma.tipoDano ?? null,
                     })
                   : [
@@ -776,10 +789,20 @@ export function AbaInventario({
                 ];
 
                 if (arma) {
+                  // Tabela 3.5: dano/crítico mostrados já com as modificações.
+                  const danoEfetivo = danoComModificacoes(arma.dano, armaDerivada);
+                  const danoDuasMaosEfetivo = arma.danoDuasMaos
+                    ? danoComModificacoes(arma.danoDuasMaos, armaDerivada)
+                    : null;
                   linhas.push({
                     rotulo: "Dano",
                     valor: (
-                      <span className="font-mono text-[13px]">{formatarDanoArma(arma)}</span>
+                      <span className="font-mono text-[13px]">
+                        {formatarDanoArma({
+                          dano: danoEfetivo,
+                          danoDuasMaos: danoDuasMaosEfetivo,
+                        })}
+                      </span>
                     ),
                   });
                   linhas.push({
@@ -787,9 +810,15 @@ export function AbaInventario({
                     valor: (
                       <span className="font-mono text-[13px]">
                         {formatarCritico({
-                          dano: arma.dano,
-                          multiplicadorCritico: arma.multiplicadorCritico,
-                          margemCritico: arma.margemCritico,
+                          dano: danoEfetivo,
+                          multiplicadorCritico: multiplicadorComModificacoes(
+                            arma.multiplicadorCritico,
+                            armaDerivada
+                          ),
+                          margemCritico: margemComModificacoes(
+                            arma.margemCritico,
+                            armaDerivada
+                          ),
                         })}
                       </span>
                     ),
@@ -804,6 +833,25 @@ export function AbaInventario({
                     rotulo: "Empunhadura",
                     valor: ROTULOS_EMPUNHADURA[arma.empunhadura],
                   });
+                  if (armaDerivada.modificacoes.length > 0) {
+                    const nomes = armaDerivada.modificacoes
+                      .map((id) => modificacaoArma(id)?.nome)
+                      .filter((nome): nome is string => Boolean(nome));
+                    const efeitos = efeitosDasModificacoes(arma);
+                    linhas.push({
+                      rotulo: "Modificações",
+                      valor: (
+                        <span className="space-y-0.5">
+                          <span className="block">{nomes.join(", ")}</span>
+                          {efeitos.length > 0 ? (
+                            <span className="block text-[11px] leading-snug text-muted-foreground">
+                              {efeitos.join(" · ")}
+                            </span>
+                          ) : null}
+                        </span>
+                      ),
+                    });
+                  }
                   if (palavrasRegra.length > 0) {
                     linhas.push({
                       rotulo: "Regras",
