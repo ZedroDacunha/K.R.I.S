@@ -3,19 +3,33 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { AbaHabilidades } from "@/components/ficha/AbaHabilidades";
+import { ModalTrilhas } from "@/components/ficha/ModalTrilhas";
+import { SeletorTrilha } from "@/components/ficha/SeletorTrilha";
 import { sincronizarHabilidadesDaTrilha } from "@/lib/regras/trilhas";
 import { criarExemploFichaPadrao } from "@/schemas/ficha";
 import type { Ficha } from "@/schemas/ficha";
 
 /**
- * A aba de Habilidades também escolhe a trilha (além do wizard e da
- * identidade). O teste garante que o seletor aparece com as cinco trilhas de
- * Combatente, que a escolha atual vem marcada e que o campo de nome livre
- * aparece para trilha de autoria própria.
+ * A escolha da trilha é um botão que abre o modal de trilhas (wizard, aba de
+ * Habilidades e identidade usam o mesmo componente). O teste cobre o rótulo do
+ * botão em cada estado, o modal fechado no servidor e a sincronização dos
+ * poderes na aba.
  */
-function montar(ficha: Ficha): string {
+function montarAba(ficha: Ficha): string {
   return renderToStaticMarkup(
     createElement(AbaHabilidades, { ficha, onAtualizar: () => undefined })
+  );
+}
+
+function montarSeletor(valor: string, nomeAutoral: string | null = null): string {
+  return renderToStaticMarkup(
+    createElement(SeletorTrilha, {
+      classe: "combatente",
+      nex: 40,
+      valor,
+      nomeAutoral,
+      onChange: () => undefined,
+    })
   );
 }
 
@@ -28,36 +42,59 @@ function fichaCom(trilhaId: string | null, subclasse: string | null = null): Fic
   return ficha;
 }
 
-describe("aba de habilidades — seletor de trilha", () => {
-  it("lista as cinco trilhas de Combatente e a opção autoral", () => {
-    const html = montar(fichaCom("guerreiro"));
-
-    for (const nome of [
-      "Sem trilha",
-      "Aniquilador",
-      "Comandante de Campo",
-      "Guerreiro",
-      "Operações Especiais",
-      "Tropa de Choque",
-      "De minha autoria",
-    ]) {
-      expect(html).toContain(`>${nome}</option>`);
-    }
+describe("botão de trilha", () => {
+  it("mostra a trilha escolhida", () => {
+    const html = montarSeletor("guerreiro");
+    expect(html).toContain("Guerreiro");
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toContain("Trilha");
   });
 
-  it("marca a trilha atual e mostra o progresso dos poderes", () => {
-    const html = montar(fichaCom("guerreiro"));
+  it("convida a escolher quando não há trilha", () => {
+    const html = montarSeletor("");
+    expect(html).toContain("Escolher trilha");
+  });
 
-    expect(html).toMatch(/<option value="guerreiro" selected="">Guerreiro<\/option>/);
+  it("usa o nome livre da trilha de autoria própria", () => {
+    const comNome = montarSeletor("autoral", "Trilha da casa");
+    expect(comNome).toContain("Trilha da casa");
+
+    const semNome = montarSeletor("autoral", "  ");
+    expect(semNome).toContain("De minha autoria");
+  });
+
+  it("não renderiza o modal fechado no servidor", () => {
+    expect(montarSeletor("guerreiro")).not.toContain('role="dialog"');
+    expect(
+      renderToStaticMarkup(
+        createElement(ModalTrilhas, {
+          aberto: false,
+          classe: "combatente",
+          nex: 40,
+          valor: "",
+          onFechar: () => undefined,
+          onEscolher: () => undefined,
+        })
+      )
+    ).toBe("");
+  });
+});
+
+describe("aba de habilidades — trilha", () => {
+  it("mostra o botão com a trilha atual e o progresso dos poderes", () => {
+    const html = montarAba(fichaCom("guerreiro"));
+
     expect(html).toContain("Trilha Guerreiro · 2/4");
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toContain("Guerreiro");
   });
 
   it("trilha de autoria própria abre o campo de nome", () => {
-    const comAutoral = montar(fichaCom("autoral", "Trilha da casa"));
+    const comAutoral = montarAba(fichaCom("autoral", "Trilha da casa"));
     expect(comAutoral).toContain("Nome da trilha");
     expect(comAutoral).toContain('value="Trilha da casa"');
 
-    const oficial = montar(fichaCom("guerreiro"));
+    const oficial = montarAba(fichaCom("guerreiro"));
     expect(oficial).not.toContain("Nome da trilha");
   });
 
@@ -74,7 +111,7 @@ describe("aba de habilidades — seletor de trilha", () => {
       ),
     };
 
-    const html = montar(trocada);
+    const html = montarAba(trocada);
     expect(html).toContain("Iniciativa Aprimorada");
     expect(html).toContain("Ataque Extra");
     expect(html).not.toContain("Técnica Letal");

@@ -37,7 +37,6 @@ import {
   Botao,
   CampoTexto,
   Cartao,
-  SelectCampo,
   cn,
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
@@ -76,6 +75,7 @@ import {
   vagaDaVersatilidadeOcultista,
   PREFIXO_PODER_OCULTISTA,
 } from "@/lib/regras/poderesOcultista";
+import { SeletorTrilha } from "@/components/ficha/SeletorTrilha";
 import { itemCatalogoPorId } from "@/lib/regras/catalogoHabilidades";
 import type { HabilidadeCatalogo } from "@/lib/regras/catalogoHabilidades";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
@@ -440,20 +440,14 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
         {trilhasDisponiveis.length > 0 || valorTrilha === "autoral" ? (
           <div className="flex flex-wrap items-start gap-2">
             <div className="w-full max-w-[15rem]">
-              <SelectCampo
-                id={`${idBase}-trilha`}
+              <SeletorTrilha
+                classe={ficha.classe}
+                nex={ficha.progressao.nex}
+                valor={valorTrilha}
+                nomeAutoral={ficha.subclasse}
+                onChange={escolherTrilha}
                 rotulo="Trilha"
-                value={valorTrilha}
-                onChange={(evento) => escolherTrilha(evento.target.value)}
-                dica="Escolhida em NEX 10%; os poderes entram sozinhos conforme o NEX."
-                opcoes={[
-                  { valor: "", rotulo: "Sem trilha" },
-                  ...trilhasDisponiveis.map((trilha) => ({
-                    valor: trilha.chave,
-                    rotulo: trilha.nome,
-                  })),
-                  { valor: "autoral", rotulo: "De minha autoria" },
-                ]}
+                ajuda="Escolhida em NEX 10%; os poderes entram sozinhos conforme o NEX."
               />
             </div>
             {trilhaOficial?.requisitos ? (

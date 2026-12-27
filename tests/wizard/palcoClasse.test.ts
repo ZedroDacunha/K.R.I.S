@@ -156,7 +156,9 @@ describe("palco de classe — renderização", () => {
   it("libera trilha e Transcender a partir de NEX 10%", () => {
     const html = montar({ ...criarRascunhoInicial(), nex: 15 });
 
-    expect(html).toContain("classe-trilha");
+    // A escolha da trilha é um botão que abre o modal (não é mais um `select`).
+    expect(html).toContain("Trilha (escolhida em NEX 10%)");
+    expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain("Marcar níveis com Transcender");
     expect(html).toContain("−3 SAN");
     expect(html).toContain("Aplicado agora: −0 SAN");

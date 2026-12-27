@@ -34,6 +34,7 @@ import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 
+import { SeletorTrilha } from "@/components/ficha/SeletorTrilha";
 import { SelectCampo, cn } from "@/components/ui/controles";
 import { CLASSES } from "@/lib/dados/classes";
 import type { ChaveClasse } from "@/lib/dados/classes";
@@ -430,26 +431,20 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
         <div className="space-y-6 rounded-xl border border-border bg-card/40 p-4">
           <div className="max-w-md space-y-2">
             {trilhasDisponiveis.length > 0 ? (
-              <SelectCampo
-                id="classe-trilha"
-                rotulo="Trilha (escolhida em NEX 10%)"
-                value={trilhaOficial ? trilhaOficial.chave : trilhaAutoral ? "autoral" : ""}
-                onChange={(evento) => {
-                  const valor = evento.target.value;
+              <SeletorTrilha
+                classe={rascunho.classe}
+                nex={rascunho.nex}
+                valor={trilhaOficial ? trilhaOficial.chave : trilhaAutoral ? "autoral" : ""}
+                nomeAutoral={rascunho.subclasse}
+                onChange={(valor) => {
                   if (valor === "autoral") {
                     atualizar({ trilhaId: "autoral" });
                     return;
                   }
-                  atualizar({ trilhaId: valor, ...(valor === "autoral" ? {} : { subclasse: "" }) });
+                  atualizar({ trilhaId: valor, subclasse: "" });
                 }}
-                opcoes={[
-                  { valor: "", rotulo: "Sem trilha" },
-                  ...trilhasDisponiveis.map((trilha) => ({
-                    valor: trilha.chave,
-                    rotulo: trilha.nome,
-                  })),
-                  { valor: "autoral", rotulo: "De minha autoria" },
-                ]}
+                rotulo="Trilha (escolhida em NEX 10%)"
+                ajuda="Abra para ver as trilhas, os poderes e o que o NEX já liberou."
               />
             ) : null}
 
