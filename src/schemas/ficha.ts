@@ -19,6 +19,7 @@ import type { GrauTreinamento } from "@/lib/dados/nex";
 import { PERICIAS } from "@/lib/dados/pericias";
 import { TIPOS_ACESSORIO } from "@/lib/dados/equipamentosGerais";
 import { TIPOS_MODIFICACAO_ACESSORIO } from "@/lib/dados/acessoriosModificacoes";
+import { ELEMENTOS } from "@/lib/dados/elementos";
 import type { ChavePericia } from "@/lib/dados/pericias";
 import { TAMANHO_MAXIMO_IMAGEM_HABILIDADE_DATA_URL } from "@/lib/utils/imagemHabilidade";
 
@@ -579,6 +580,8 @@ export const itemInventarioSchema = z
     uso: z.enum(["empunhado", "vestido"]).optional(),
     /** Acessório da tabela 3.8 (quando o item é kit, utensílio ou vestimenta). */
     acessorio: acessorioSchema.optional(),
+    /** Elemento do Outro Lado dos itens paranormais (tabela 3.10). */
+    elemento: z.enum(ELEMENTOS, { message: "elemento deve ser do Outro Lado" }).optional(),
     /** Espaços extras de carga (mochila militar: +2). */
     capacidadeExtra: z.number().min(0).optional(),
   })

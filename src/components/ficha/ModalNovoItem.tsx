@@ -86,6 +86,13 @@ import {
   type ModificacaoAcessorioId,
 } from "@/lib/dados/acessoriosModificacoes";
 import {
+  ROTULOS_ELEMENTO,
+  elementosDoItem,
+  itemPedeElemento,
+  nomeComElemento,
+  type Elemento,
+} from "@/lib/dados/elementos";
+import {
   baseDoAcessorio,
   derivarAcessorio,
   modificacoesDoAcessorio,
@@ -187,6 +194,8 @@ interface FormularioItem {
   protecao: { tipo: TipoProtecao; modificacoes: ModificacaoProtecaoId[] };
   /** Tipo e modificações da munição (tabela 3.5). */
   municao: { tipo: TipoMunicao | ""; modificacoes: ModificacaoMunicaoId[] };
+  /** Elemento do Outro Lado dos itens paranormais (tabela 3.10). */
+  elemento: Elemento | "";
   /** Acessório da tabela 3.8 (kit, utensílio ou vestimenta), a perícia e as modificações da 3.9. */
   acessorio: {
     tipo: TipoAcessorio | "";
@@ -232,6 +241,7 @@ function formularioInicial(
         modificacoes: [],
       },
       municao: { tipo: "", modificacoes: [] },
+      elemento: "",
       acessorio: { tipo: "", pericia: "", modificacoes: [] },
     };
   }
@@ -280,6 +290,7 @@ function formularioInicial(
       tipo: item.municao?.tipo ?? tipoMunicaoDoItem(item) ?? "",
       modificacoes: [...(item.municao?.modificacoes ?? [])],
     },
+    elemento: item.elemento ?? "",
     acessorio: {
       tipo: item.acessorio?.tipo ?? "",
       pericia: item.acessorio?.pericia ?? "",
@@ -676,6 +687,7 @@ export function ModalNovoItem({
             }
           : {}),
         // Itens com capacidade extra (mochila militar) mantêm o valor ao editar.
+        ...(formulario.elemento ? { elemento: formulario.elemento } : {}),
         ...(item?.capacidadeExtra ? { capacidadeExtra: item.capacidadeExtra } : {}),
         // Uso e munição salvos antes continuam valendo ao editar o item.
         ...(item?.uso ? { uso: item.uso } : {}),
@@ -1359,6 +1371,42 @@ export function ModalNovoItem({
             </section>
           ) : (
             <>
+              {formulario.tipoItem === "paranormal" || itemPedeElemento(formulario.nome) ? (
+                <section aria-label="Elemento" className="space-y-2">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Elemento (tabela 3.10)
+                  </h3>
+                  <SelectCampo
+                    id={`${idBase}-elemento`}
+                    rotulo="Elemento do Outro Lado"
+                    value={formulario.elemento}
+                    disabled={somenteLeitura}
+                    onChange={(evento) =>
+                      setFormulario((atual) => ({
+                        ...atual,
+                        elemento: evento.target.value as Elemento | "",
+                      }))
+                    }
+                    opcoes={[
+                      { valor: "", rotulo: "Não definido" },
+                      ...elementosDoItem(formulario.nome).map((elemento) => ({
+                        valor: elemento,
+                        rotulo: ROTULOS_ELEMENTO[elemento],
+                      })),
+                    ]}
+                  />
+                  {formulario.elemento && itemPedeElemento(formulario.nome) ? (
+                    <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
+                      O item aparece como{" "}
+                      <span className="font-medium text-foreground">
+                        {nomeComElemento(formulario.nome, formulario.elemento)}
+                      </span>
+                      .
+                    </p>
+                  ) : null}
+                </section>
+              ) : null}
+
               <section aria-label="Acessório" className="space-y-2">
                 <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Acessório (tabela 3.8)

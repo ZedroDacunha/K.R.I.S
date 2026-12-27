@@ -6,7 +6,20 @@ import {
   CATALOGO_ITENS_PARANORMAIS,
   filtrarCatalogoItens,
 } from "@/lib/regras/catalogoItens";
+import { calcularResumoDerivados } from "@/lib/regras/motor";
 import { criarExemploFichaPadrao, fichaSchema } from "@/schemas/ficha";
+import type { Ficha } from "@/schemas/ficha";
+import {
+  ELEMENTOS,
+  ELEMENTOS_COM_COMPONENTES,
+  elementosDoItem,
+  itemPedeElemento,
+  nomeComElemento,
+} from "@/lib/dados/elementos";
+import { descricaoOficialDoItemPorNome } from "@/lib/regras/catalogoItens";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AbaInventario } from "@/components/ficha/AbaInventario";
 
 /**
  * Tabela 3.10: seis itens paranormais, com categoria e espaços do material e a
@@ -65,6 +78,52 @@ describe("catálogo da tabela 3.10", () => {
       "Componentes ritualísticos de (elemento)",
       "Scanner de manifestação paranormal de (elemento)",
     ]);
+  });
+
+  it("o elemento completa o nome e os componentes não têm Medo", () => {
+    expect(ELEMENTOS).toEqual(["sangue", "morte", "conhecimento", "energia", "medo"]);
+    expect(ELEMENTOS_COM_COMPONENTES).toEqual(["sangue", "morte", "conhecimento", "energia"]);
+    expect(itemPedeElemento("Amarras de (elemento)")).toBe(true);
+    expect(itemPedeElemento("Câmera de aura paranormal")).toBe(false);
+    expect(nomeComElemento("Amarras de (elemento)", "sangue")).toBe("Amarras de Sangue");
+    expect(nomeComElemento("Amarras de (elemento)", "")).toBe("Amarras de (elemento)");
+    expect(nomeComElemento("Câmera de aura paranormal", "energia")).toBe(
+      "Câmera de aura paranormal"
+    );
+    expect(elementosDoItem("Componentes ritualísticos de (elemento)")).not.toContain("medo");
+    expect(elementosDoItem("Amarras de (elemento)")).toContain("medo");
+  });
+
+  it("o card mostra o elemento escolhido", () => {
+    const ficha: Ficha = criarExemploFichaPadrao();
+    ficha.inventario = {
+      ...ficha.inventario,
+      itens: [
+        {
+          id: "paranormal:amarras-de-elemento",
+          nome: "Amarras de (elemento)",
+          espacos: 1,
+          categoria: "II",
+          observacao: "",
+          tipoItem: "paranormal",
+          elemento: "sangue",
+        },
+      ],
+    };
+    expect(fichaSchema.safeParse(ficha).success).toBe(true);
+
+    const html = renderToStaticMarkup(
+      createElement(AbaInventario, {
+        ficha,
+        onAtualizar: () => undefined,
+        resumoDerivados: calcularResumoDerivados(ficha),
+      })
+    );
+    expect(html).toContain("Amarras de Sangue");
+    expect(html).toContain("Elemento");
+    expect(html).toContain("Sangue");
+    expect(descricaoOficialDoItemPorNome("Amarras de Sangue")).toBeNull();
+    expect(descricaoOficialDoItemPorNome("Amarras de (elemento)")).toContain("armadilha de 3x3m");
   });
 
   it("a ficha aceita o item paranormal no inventário", () => {

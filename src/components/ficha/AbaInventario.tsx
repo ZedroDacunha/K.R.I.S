@@ -70,6 +70,7 @@ import {
   CATALOGO_ITENS,
   converterArmaParaItemEAtaque,
   descricaoOficialDoItem,
+  descricaoOficialDoItemPorNome,
   ehArmaCatalogo,
   ehProtecaoCatalogo,
   type ItemCatalogo,
@@ -99,6 +100,7 @@ import { alternarUso, resumoDeUso, rotuloUso, type UsoItem } from "@/lib/regras/
 import { avisoUsoAcessorio, resumoAcessorios } from "@/lib/regras/itensGerais";
 import { ROTULOS_ACESSORIO } from "@/lib/dados/equipamentosGerais";
 import { derivarAcessorio } from "@/lib/regras/acessoriosModificacoes";
+import { ROTULOS_ELEMENTO, itemPedeElemento, nomeComElemento } from "@/lib/dados/elementos";
 import { PERICIAS_POR_CHAVE } from "@/lib/dados/pericias";
 import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
 import {
@@ -349,12 +351,21 @@ export function AbaInventario({
     item: ItemCatalogo,
     { incluirEmCombate }: { incluirEmCombate: boolean }
   ): string | null => {
-    if (idsNaFicha.has(item.id)) return `"${item.nome}" já está na mochila.`;
+    // Itens de elemento podem se repetir (uma amarra de Sangue e outra de
+    // Morte): cada cópia ganha id próprio.
+    const aceitaRepeticao = itemPedeElemento(item.nome);
+    if (!aceitaRepeticao && idsNaFicha.has(item.id)) {
+      return `"${item.nome}" já está na mochila.`;
+    }
+    const copias = ficha.inventario.itens.filter(
+      (registro) => registro.id === item.id || registro.id.startsWith(`${item.id}-`)
+    ).length;
+    const idDoItem = copias > 0 ? `${item.id}-${copias + 1}` : item.id;
 
     if (ehProtecaoCatalogo(item)) {
       aplicarItem({
         item: {
-          id: item.id,
+          id: idDoItem,
           nome: item.nome,
           espacos: item.espacos,
           categoria: item.categoria,
@@ -374,7 +385,7 @@ export function AbaInventario({
       aplicarItem(
         converterArmaParaItemEAtaque(
           {
-            id: item.id,
+            id: idDoItem,
             nome: item.nome,
             categoria: item.categoria,
             espacos: item.espacos,
@@ -389,7 +400,7 @@ export function AbaInventario({
 
     aplicarItem({
       item: {
-        id: item.id,
+        id: idDoItem,
         nome: item.nome,
         espacos: item.espacos,
         categoria: item.categoria,
@@ -773,6 +784,7 @@ export function AbaInventario({
             <ul className="divide-y divide-border rounded-lg border border-border">
               {itens.map((item, indice) => {
                 const chave = chaveDoItem(item, indice);
+                const nomeExibido = nomeComElemento(item.nome, item.elemento);
                 const painelId = `${idBase}-detalhes-${indice}`;
                 const aberto = Boolean(itensExpandidos[chave]);
                 const arma = item.arma;
@@ -828,7 +840,8 @@ export function AbaInventario({
                       categoria.length > 0 ? `Cat. ${categoria}` : "Sem cat.",
                     ].join(" · ");
 
-                const descricaoOficial = descricaoOficialDoItem(item.id);
+                const descricaoOficial =
+                  descricaoOficialDoItem(item.id) ?? descricaoOficialDoItemPorNome(item.nome);
 
                 /** Ficha técnica do painel: uma linha `rótulo → valor` por dado real. */
                 // Na proteção, categoria e espaços vêm da derivação (as
@@ -1009,6 +1022,13 @@ export function AbaInventario({
                   }
                 }
 
+                if (item.elemento) {
+                  linhas.push({
+                    rotulo: "Elemento",
+                    valor: ROTULOS_ELEMENTO[item.elemento],
+                  });
+                }
+
                 if (!protecaoDerivada) {
                   linhas.push({
                     rotulo: "Uso",
@@ -1137,7 +1157,7 @@ export function AbaInventario({
                         )}
                       >
                         <span className="min-w-0 truncate text-sm font-medium text-foreground">
-                          {item.nome}
+                          {nomeExibido}
                         </span>
                         {arma?.ataqueId ? (
                           <span
@@ -1191,8 +1211,8 @@ export function AbaInventario({
                           aria-controls={painelId}
                           aria-label={
                             aberto
-                              ? `Ocultar detalhes de ${item.nome}`
-                              : `Mostrar detalhes de ${item.nome}`
+                              ? `Ocultar detalhes de ${nomeExibido}`
+                              : `Mostrar detalhes de ${nomeExibido}`
                           }
                           title={aberto ? "Ocultar detalhes" : "Mostrar detalhes"}
                           className={cn(
@@ -1256,7 +1276,7 @@ export function AbaInventario({
                               variante="fantasma"
                               tamanho="sm"
                               onClick={() => abrirEdicao(item)}
-                              aria-label={`Editar ${item.nome}`}
+                              aria-label={`Editar ${nomeExibido}`}
                               className="opacity-70 hover:opacity-100"
                             >
                               <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
@@ -1265,7 +1285,7 @@ export function AbaInventario({
                               variante="fantasma"
                               tamanho="sm"
                               onClick={() => setExcluindo(item)}
-                              aria-label={`Excluir ${item.nome}`}
+                              aria-label={`Excluir ${nomeExibido}`}
                               className="opacity-70 hover:opacity-100"
                             >
                               <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
@@ -1284,7 +1304,7 @@ export function AbaInventario({
                     <div
                       id={painelId}
                       role="region"
-                      aria-label={`Detalhes de ${item.nome}`}
+                      aria-label={`Detalhes de ${nomeExibido}`}
                       aria-hidden={!aberto}
                       inert={!aberto}
                       className={cn(

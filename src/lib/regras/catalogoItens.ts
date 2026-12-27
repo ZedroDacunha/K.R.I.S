@@ -814,6 +814,16 @@ export function descricaoOficialDoItem(id: string): string | null {
   return item?.descricaoOficial ?? null;
 }
 
+/**
+ * Mesma descrição, buscada pelo nome — usada quando o item ganhou id próprio
+ * (cópias de itens de elemento, por exemplo).
+ */
+export function descricaoOficialDoItemPorNome(nome: string): string | null {
+  const alvo = normalizarTexto(nome);
+  const item = CATALOGO_ITENS.find((registro) => normalizarTexto(registro.nome) === alvo);
+  return item?.descricaoOficial ?? null;
+}
+
 /** `true` quando o item do catálogo traz características de proteção. */
 export function ehProtecaoCatalogo(item: ItemCatalogo): item is ProtecaoCatalogo {
   return item.tipoItem === "protecao" && "protecao" in item;
