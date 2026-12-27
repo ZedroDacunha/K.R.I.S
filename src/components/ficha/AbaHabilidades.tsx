@@ -31,7 +31,15 @@ import { ImagemDaHabilidade } from "@/components/ficha/ImagemDaHabilidade";
 import { ModalCatalogoHabilidades } from "@/components/ficha/ModalCatalogoHabilidades";
 import { TextoComDados } from "@/components/ficha/TextoComDados";
 import { resolverArteHabilidade } from "@/components/ficha/artesHabilidade";
-import { AvisoEstado, Badge, Botao, CampoTexto, Cartao, cn } from "@/components/ui/controles";
+import {
+  AvisoEstado,
+  Badge,
+  Botao,
+  CampoTexto,
+  Cartao,
+  SelectCampo,
+  cn,
+} from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { degrausAte, definicaoPorChave } from "@/lib/dados/habilidades";
 import { poderCombatePorChave } from "@/lib/dados/habilidades/poderesCombate";
@@ -72,7 +80,13 @@ import { itemCatalogoPorId } from "@/lib/regras/catalogoHabilidades";
 import type { HabilidadeCatalogo } from "@/lib/regras/catalogoHabilidades";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
 import { normalizarTexto } from "@/lib/utils/texto";
-import { ehHabilidadeDeTrilha, proximoPoderDaTrilha, trilhaDaFicha } from "@/lib/regras/trilhas";
+import { trilhasDaClasse } from "@/lib/dados/habilidades/trilhasCombatente";
+import {
+  ehHabilidadeDeTrilha,
+  proximoPoderDaTrilha,
+  sincronizarHabilidadesDaTrilha,
+  trilhaDaFicha,
+} from "@/lib/regras/trilhas";
 import { textoPlanoComDados } from "@/lib/utils/textoDados";
 import { useRolagemStore } from "@/store/rolagemStore";
 import type { Ficha, Habilidade } from "@/schemas/ficha";
@@ -116,6 +130,33 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
   const poderesEspecialistaNaFicha = poderesEspecialistaEscolhidos(ficha);
   const vagasPoderOcultista = resumoVagasDePoderOcultista(ficha);
   const poderesOcultistaNaFicha = poderesOcultistaEscolhidos(ficha);
+
+  // Trilha da classe: escolhida aqui também (wizard e identidade têm o mesmo
+  // seletor). Os poderes acompanham a escolha e o NEX na hora de trocar.
+  const trilhasDisponiveis = trilhasDaClasse(ficha.classe);
+  const trilhaOficial = trilhaDaFicha(ficha.classe, ficha.trilhaId);
+  const trilhaAutoral =
+    !trilhaOficial &&
+    (ficha.trilhaId === "autoral" || (ficha.subclasse ?? "").trim().length > 0);
+  const valorTrilha = trilhaOficial?.chave ?? (trilhaAutoral ? "autoral" : "");
+
+  /** Troca a trilha (ou tira a escolha) e sincroniza os poderes na hora. */
+  const escolherTrilha = (valor: string) => {
+    const trilhaId = valor === "" ? null : valor;
+    onAtualizar((atual) => ({
+      ...atual,
+      trilhaId,
+      // Só a trilha de autoria própria usa o nome livre: oficial e "sem
+      // trilha" limpam o texto (senão o seletor voltaria para "autoral").
+      subclasse: valor === "autoral" ? atual.subclasse : null,
+      habilidades: sincronizarHabilidadesDaTrilha(
+        atual.habilidades,
+        atual.classe,
+        trilhaId,
+        atual.progressao.nex
+      ),
+    }));
+  };
 
   const termo = normalizarTexto(busca);
   const habilidades = ficha.habilidades.filter((habilidade) => {
@@ -396,6 +437,39 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
       }
     >
       <div className="space-y-3">
+        {trilhasDisponiveis.length > 0 || valorTrilha === "autoral" ? (
+          <div className="flex flex-wrap items-start gap-2">
+            <div className="w-full max-w-[15rem]">
+              <SelectCampo
+                id={`${idBase}-trilha`}
+                rotulo="Trilha"
+                value={valorTrilha}
+                onChange={(evento) => escolherTrilha(evento.target.value)}
+                dica="Escolhida em NEX 10%; os poderes entram sozinhos conforme o NEX."
+                opcoes={[
+                  { valor: "", rotulo: "Sem trilha" },
+                  ...trilhasDisponiveis.map((trilha) => ({
+                    valor: trilha.chave,
+                    rotulo: trilha.nome,
+                  })),
+                  { valor: "autoral", rotulo: "De minha autoria" },
+                ]}
+              />
+            </div>
+            {valorTrilha === "autoral" ? (
+              <div className="w-full max-w-[18rem]">
+                <CampoTexto
+                  id={`${idBase}-trilha-livre`}
+                  rotulo="Nome da trilha"
+                  placeholder="De minha autoria"
+                  value={ficha.subclasse ?? ""}
+                  onChange={(evento) => onAtualizar({ subclasse: evento.target.value })}
+                />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="flex flex-wrap items-end justify-between gap-2">
           <CampoTexto
             id={`${idBase}-busca`}

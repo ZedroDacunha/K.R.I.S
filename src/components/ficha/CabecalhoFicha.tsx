@@ -397,9 +397,10 @@ export function CabecalhoFicha({
                   }
                   onChange={(evento) => {
                     const valor = evento.target.value;
+                    // Autoral mantém o nome já digitado; as demais limpam.
                     alterarRascunho({
                       trilhaId: valor,
-                      ...(valor === "" ? {} : { subclasse: "" }),
+                      ...(valor === "autoral" ? {} : { subclasse: "" }),
                     });
                   }}
                   opcoes={[
