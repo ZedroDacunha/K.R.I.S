@@ -393,7 +393,9 @@ export function AbaInventario({
         nome: item.nome,
         espacos: item.espacos,
         categoria: item.categoria,
-        observacao: [item.descricao, item.descricaoOficial].filter(Boolean).join(" "),
+        // A descrição de leitura fica no catálogo e aparece no card; a
+        // observação guarda só o resumo mecânico para não duplicar o texto.
+        observacao: item.descricao,
         tipoItem: item.tipoItem,
         // Acessórios da tabela 3.8 entram marcados; a perícia é escolhida na ficha.
         ...(item.acessorio ? { acessorio: { tipo: item.acessorio } } : {}),

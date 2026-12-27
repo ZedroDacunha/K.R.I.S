@@ -46,8 +46,10 @@ import {
   descricaoDaArma,
   descricaoDaMunicao,
   descricaoDoEquipamento,
+  descricaoDoParanormal,
   GRANADA_INTRO,
 } from "@/lib/dados/descricoesItens";
+import { ITENS_PARANORMAIS } from "@/lib/dados/equipamentosParanormais";
 import {
   PROTECOES_OFICIAIS,
   type ProtecaoOficial,
@@ -726,8 +728,26 @@ export const CATALOGO_PROTECOES: readonly ProtecaoCatalogo[] = PROTECOES_OFICIAI
  */
 export const CATALOGO_ITENS_COMUNS: readonly ItemCatalogoBase[] = [];
 
-/** Itens paranormais — TODO(Parte 4): preencher. */
-export const CATALOGO_ITENS_PARANORMAIS: readonly ItemCatalogoBase[] = [];
+/**
+ * **Itens paranormais** — tabela 3.10.
+ *
+ * A tabela traz nome, categoria e espaços; os itens que dependem de elemento
+ * ficam com `(elemento)` no nome, como no material, e o texto de leitura vem
+ * transcrito.
+ */
+export const CATALOGO_ITENS_PARANORMAIS: readonly ItemCatalogoBase[] = ITENS_PARANORMAIS.map(
+  (item) => ({
+    id: idDoCatalogo("paranormal", item.nome),
+    tipoItem: "paranormal",
+    nome: item.nome,
+    categoria: item.categoria,
+    espacos: item.espacos,
+    descricao: `Item paranormal da tabela 3.10 — categoria ${item.categoria}, ${item.espacos} espaço${item.espacos === 1 ? "" : "s"}.`,
+    ...(descricaoDoParanormal(item.nome)
+      ? { descricaoOficial: descricaoDoParanormal(item.nome) as string }
+      : {}),
+  })
+);
 
 /**
  * **Equipamentos gerais** — tabela 3.8.
