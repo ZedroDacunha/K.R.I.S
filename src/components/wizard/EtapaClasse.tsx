@@ -440,7 +440,7 @@ export function EtapaClasse({ rascunho, atualizar }: PropsEtapaWizard) {
                     atualizar({ trilhaId: "autoral" });
                     return;
                   }
-                  atualizar({ trilhaId: valor, ...(valor === "" ? {} : { subclasse: "" }) });
+                  atualizar({ trilhaId: valor, ...(valor === "autoral" ? {} : { subclasse: "" }) });
                 }}
                 opcoes={[
                   { valor: "", rotulo: "Sem trilha" },
