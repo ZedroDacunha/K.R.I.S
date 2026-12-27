@@ -74,6 +74,13 @@ import {
   type TipoItemFicha,
 } from "@/lib/regras/armas";
 import { parseExpressao } from "@/lib/regras/expressoes";
+import { PERICIAS, type ChavePericia } from "@/lib/dados/pericias";
+import {
+  ROTULOS_ACESSORIO,
+  TIPOS_ACESSORIO,
+  type TipoAcessorio,
+} from "@/lib/dados/equipamentosGerais";
+import { REGRAS_ACESSORIO } from "@/lib/regras/itensGerais";
 import {
   MODIFICACOES_PROTECAO,
   ROTULOS_TIPO_PROTECAO,
@@ -169,6 +176,8 @@ interface FormularioItem {
   protecao: { tipo: TipoProtecao; modificacoes: ModificacaoProtecaoId[] };
   /** Tipo e modificações da munição (tabela 3.5). */
   municao: { tipo: TipoMunicao | ""; modificacoes: ModificacaoMunicaoId[] };
+  /** Acessório da tabela 3.8 (kit, utensílio ou vestimenta) e a perícia. */
+  acessorio: { tipo: TipoAcessorio | ""; pericia: ChavePericia | "" };
 }
 
 /** Converte texto decimal (aceita vírgula) em número `>= 0`. */
@@ -208,6 +217,7 @@ function formularioInicial(
         modificacoes: [],
       },
       municao: { tipo: "", modificacoes: [] },
+      acessorio: { tipo: "", pericia: "" },
     };
   }
 
@@ -252,6 +262,10 @@ function formularioInicial(
     municao: {
       tipo: item.municao?.tipo ?? tipoMunicaoDoItem(item) ?? "",
       modificacoes: [...(item.municao?.modificacoes ?? [])],
+    },
+    acessorio: {
+      tipo: item.acessorio?.tipo ?? "",
+      pericia: item.acessorio?.pericia ?? "",
     },
   };
 }
@@ -592,6 +606,7 @@ export function ModalNovoItem({
     }
 
     if (!ehArma) {
+      const tipoAcessorio = formulario.acessorio.tipo;
       const salvo: ItemInventario = {
         id: item?.id ?? gerarIdentificadorUnico(),
         nome,
@@ -599,6 +614,18 @@ export function ModalNovoItem({
         categoria: formulario.categoria,
         observacao: formulario.observacao,
         tipoItem: formulario.tipoItem,
+        ...(tipoAcessorio
+          ? {
+              acessorio: {
+                tipo: tipoAcessorio,
+                ...(formulario.acessorio.pericia
+                  ? { pericia: formulario.acessorio.pericia }
+                  : {}),
+              },
+            }
+          : {}),
+        // Uso e munição salvos antes continuam valendo ao editar o item.
+        ...(item?.uso ? { uso: item.uso } : {}),
       };
       onSalvar({ item: salvo, ataque: null });
       return;
@@ -1279,10 +1306,68 @@ export function ModalNovoItem({
             </section>
           ) : (
             <>
-              {/* TODO(Parte 2+): campos específicos de "item comum". */}
-              {/* TODO(Parte 2+): campos específicos de "item paranormal". */}
-              {/* TODO(Parte 2+): campos específicos de "equipamento". */}
-              {/* TODO(Parte 2+): campos específicos de "geral". */}
+              <section aria-label="Acessório" className="space-y-2">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Acessório (tabela 3.8)
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <SelectCampo
+                    id={`${idBase}-acessorio`}
+                    rotulo="Tipo de acessório"
+                    value={formulario.acessorio.tipo}
+                    disabled={somenteLeitura}
+                    onChange={(evento) =>
+                      setFormulario((atual) => ({
+                        ...atual,
+                        acessorio: {
+                          ...atual.acessorio,
+                          tipo: evento.target.value as TipoAcessorio | "",
+                        },
+                      }))
+                    }
+                    opcoes={[
+                      { valor: "", rotulo: "Nenhum / item comum" },
+                      ...TIPOS_ACESSORIO.map((tipo) => ({
+                        valor: tipo,
+                        rotulo: ROTULOS_ACESSORIO[tipo],
+                      })),
+                    ]}
+                  />
+                  <SelectCampo
+                    id={`${idBase}-acessorio-pericia`}
+                    rotulo="Perícia do acessório"
+                    value={formulario.acessorio.pericia}
+                    disabled={somenteLeitura || formulario.acessorio.tipo === ""}
+                    onChange={(evento) =>
+                      setFormulario((atual) => ({
+                        ...atual,
+                        acessorio: {
+                          ...atual.acessorio,
+                          pericia: evento.target.value as ChavePericia | "",
+                        },
+                      }))
+                    }
+                    opcoes={[
+                      { valor: "", rotulo: "Escolha a perícia" },
+                      ...PERICIAS.map((pericia) => ({
+                        valor: pericia.chave,
+                        rotulo: pericia.nome,
+                      })),
+                    ]}
+                  />
+                </div>
+                {formulario.acessorio.tipo ? (
+                  <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
+                    {REGRAS_ACESSORIO[formulario.acessorio.tipo]}
+                  </p>
+                ) : (
+                  <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
+                    Kit, utensílio e vestimenta da tabela 3.8 dão bônus ou impõem penalidade
+                    em uma perícia. Sem escolha, é um item comum.
+                  </p>
+                )}
+              </section>
+
               <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
                 Especificações adicionais deste tipo poderão ser adicionadas nas próximas
                 atualizações.

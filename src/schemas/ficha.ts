@@ -17,6 +17,7 @@ import type { ChaveClasse } from "@/lib/dados/classes";
 import { GRAUS_TREINAMENTO, PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/nex";
 import type { GrauTreinamento } from "@/lib/dados/nex";
 import { PERICIAS } from "@/lib/dados/pericias";
+import { TIPOS_ACESSORIO } from "@/lib/dados/equipamentosGerais";
 import type { ChavePericia } from "@/lib/dados/pericias";
 import { TAMANHO_MAXIMO_IMAGEM_HABILIDADE_DATA_URL } from "@/lib/utils/imagemHabilidade";
 
@@ -513,6 +514,21 @@ export const dadosMunicaoSchema = z
   })
   .strict();
 
+/**
+ * Acessório da tabela 3.8 (kit de perícia, utensílio ou vestimenta) e a perícia
+ * que ele melhora. Opcional para não invalidar fichas antigas.
+ */
+export const acessorioSchema = z
+  .object({
+    tipo: z.enum(TIPOS_ACESSORIO, {
+      message: "acessorio.tipo deve ser kit, utensilio ou vestimenta",
+    }),
+    pericia: z
+      .enum(CHAVES_PERICIA, { message: "acessorio.pericia deve ser uma perícia da tabela 2.1" })
+      .optional(),
+  })
+  .strict();
+
 export const itemInventarioSchema = z
   .object({
     id: z.string().min(1, { message: "item de inventário: id é obrigatório" }),
@@ -545,6 +561,8 @@ export const itemInventarioSchema = z
      * vestido. Opcional: item guardado não tem marca.
      */
     uso: z.enum(["empunhado", "vestido"]).optional(),
+    /** Acessório da tabela 3.8 (quando o item é kit, utensílio ou vestimenta). */
+    acessorio: acessorioSchema.optional(),
   })
   .strict();
 

@@ -49,6 +49,13 @@ import {
   type TipoProtecao,
 } from "@/lib/dados/protecoes";
 import { derivarProtecao, resumoProtecao } from "@/lib/regras/protecoes";
+import {
+  EQUIPAMENTOS_GERAIS,
+  ROTULOS_ACESSORIO,
+  ROTULOS_GRUPO_EQUIPAMENTO,
+  type TipoAcessorio,
+} from "@/lib/dados/equipamentosGerais";
+import { REGRAS_ACESSORIO } from "./itensGerais";
 
 /** Item genérico do catálogo (comum, paranormal, equipamento ou geral). */
 export interface ItemCatalogoBase {
@@ -65,6 +72,10 @@ export interface ItemCatalogoBase {
   /** Descrição oficial da arma/munição, transcrita do material de referência. */
   descricaoOficial?: string;
   referenciaPagina?: string | null;
+  /** Acessório da tabela 3.8 (kit, utensílio ou vestimenta). */
+  acessorio?: TipoAcessorio;
+  /** `true` quando a tabela marca os espaços com `*` (mochila militar). */
+  espacosVariavel?: boolean;
 }
 
 /** Características de proteção do catálogo (tabela 3.6). */
@@ -712,8 +723,34 @@ export const CATALOGO_ITENS_COMUNS: readonly ItemCatalogoBase[] = [];
 /** Itens paranormais — TODO(Parte 4): preencher. */
 export const CATALOGO_ITENS_PARANORMAIS: readonly ItemCatalogoBase[] = [];
 
-/** Equipamentos — TODO(Parte 5): preencher. */
-export const CATALOGO_EQUIPAMENTOS: readonly ItemCatalogoBase[] = [];
+/**
+ * **Equipamentos gerais** — tabela 3.8.
+ *
+ * A tabela só traz nome, categoria e espaços; as descrições de leitura ainda
+ * não foram transcritas, então a `descricao` é mecânica. Os três acessórios
+ * (kit de perícia, utensílio e vestimenta) levam `acessorio` e o texto da regra
+ * correspondente.
+ */
+export const CATALOGO_EQUIPAMENTOS: readonly ItemCatalogoBase[] = EQUIPAMENTOS_GERAIS.map(
+  (item) => ({
+    id: idDoCatalogo("equipamento", item.nome),
+    tipoItem: "equipamento",
+    nome: item.nome,
+    categoria: item.categoria,
+    espacos: item.espacos ?? 0,
+    descricao: item.acessorio
+      ? REGRAS_ACESSORIO[item.acessorio]
+      : `${ROTULOS_GRUPO_EQUIPAMENTO[item.grupo]} da tabela 3.8 — categoria ${item.categoria}, ${item.espacos ?? "*"} espaço${item.espacos === 1 ? "" : "s"}.`,
+    ...(item.acessorio ? { acessorio: item.acessorio } : {}),
+    ...(item.espacos === null ? { espacosVariavel: true } : {}),
+    ...(item.nota ? { descricaoOficial: item.nota } : {}),
+  })
+);
+
+/** Nome legível do acessório (`Kit de perícia`), ou `null`. */
+export function rotuloDoAcessorio(item: ItemCatalogoBase): string | null {
+  return item.acessorio ? ROTULOS_ACESSORIO[item.acessorio] : null;
+}
 
 /** Itens gerais — TODO(Parte 6): preencher. */
 export const CATALOGO_GERAL: readonly ItemCatalogoBase[] = [];

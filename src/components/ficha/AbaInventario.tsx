@@ -96,6 +96,9 @@ import {
   tipoMunicaoDoItem,
 } from "@/lib/regras/municoes";
 import { alternarUso, resumoDeUso, rotuloUso, type UsoItem } from "@/lib/regras/usoItens";
+import { avisoUsoAcessorio, resumoAcessorios } from "@/lib/regras/itensGerais";
+import { ROTULOS_ACESSORIO } from "@/lib/dados/equipamentosGerais";
+import { PERICIAS_POR_CHAVE } from "@/lib/dados/pericias";
 import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
 import {
   alternarArmaFavorita,
@@ -215,6 +218,7 @@ export function AbaInventario({
 
   const { carga } = resumoDerivados;
   const uso = resumoDeUso(ficha.inventario.itens);
+  const acessorios = resumoAcessorios(ficha.inventario.itens);
   /**
    * A patente é escolha do jogador: a tabela só reconhece o nome escrito para
    * mostrar crédito e limites. Nada é aplicado sozinho e nenhum limite bloqueia.
@@ -384,8 +388,10 @@ export function AbaInventario({
         nome: item.nome,
         espacos: item.espacos,
         categoria: item.categoria,
-        observacao: item.descricao,
+        observacao: [item.descricao, item.descricaoOficial].filter(Boolean).join(" "),
         tipoItem: item.tipoItem,
+        // Acessórios da tabela 3.8 entram marcados; a perícia é escolhida na ficha.
+        ...(item.acessorio ? { acessorio: { tipo: item.acessorio } } : {}),
       },
       ataque: null,
     });
@@ -544,6 +550,22 @@ export function AbaInventario({
             {uso.vestidos} (sem limite)
             {uso.excedeEmpunhados ? " — acima das mãos disponíveis; aviso, não trava." : "."}
           </p>
+
+          {acessorios.kits + acessorios.utensilios + acessorios.vestimentas > 0 ? (
+            <p
+              className={cn(
+                "text-[10px] leading-snug",
+                acessorios.vestimentasAcimaDoLimite
+                  ? "text-estado-sobrecarga"
+                  : "text-muted-foreground"
+              )}
+            >
+              Acessórios: {acessorios.kits} kit{acessorios.kits === 1 ? "" : "s"} ·{" "}
+              {acessorios.utensilios} utensílio{acessorios.utensilios === 1 ? "" : "s"} ·{" "}
+              {acessorios.vestimentas} vestimenta{acessorios.vestimentas === 1 ? "" : "s"} (máx. 2)
+              {acessorios.vestimentasAcimaDoLimite ? " — acima do limite; aviso, não trava." : "."}
+            </p>
+          ) : null}
 
           {carga.penalidades.sobrecarregado ? (
             <p className="rounded-md border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-2 py-1.5 text-[11px] leading-snug text-estado-sobrecarga">
@@ -905,6 +927,29 @@ export function AbaInventario({
                     });
                   }
                 }
+                if (item.acessorio?.tipo) {
+                  const nomePericia = item.acessorio.pericia
+                    ? PERICIAS_POR_CHAVE[item.acessorio.pericia]?.nome
+                    : null;
+                  const aviso = avisoUsoAcessorio(item);
+                  linhas.push({
+                    rotulo: "Acessório",
+                    valor: (
+                      <span className="space-y-0.5">
+                        <span className="block">
+                          {ROTULOS_ACESSORIO[item.acessorio.tipo]}
+                          {nomePericia ? ` · ${nomePericia}` : " · escolha a perícia"}
+                        </span>
+                        {aviso ? (
+                          <span className="block text-[11px] leading-snug text-estado-alerta">
+                            {aviso}
+                          </span>
+                        ) : null}
+                      </span>
+                    ),
+                  });
+                }
+
                 if (item.tipoItem === "municao") {
                   const municao = derivarMunicao(item);
                   if (municao.tipo) {

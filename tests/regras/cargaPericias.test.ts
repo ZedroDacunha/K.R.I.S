@@ -24,6 +24,11 @@ describe("perícias afetadas por carga", () => {
     expect(periciaSofreCarga("pontaria")).toBe(false);
   });
 
+  it("Fortitude não é somente treinada, não usa kit e não sofre carga", () => {
+    const fortitude = PERICIAS.find((pericia) => pericia.chave === "fortitude");
+    expect(fortitude).toMatchObject({ somenteTreinada: false, afetadaPorCarga: false });
+  });
+
   it("aplica -5 só nas afetadas e só sobrecarregado", () => {
     expect(penalidadeDeCargaNaPericia("furtividade", true)).toBe(PENALIDADE_CARGA_PERICIA);
     expect(penalidadeDeCargaNaPericia("furtividade", false)).toBe(0);

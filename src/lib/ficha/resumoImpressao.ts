@@ -9,6 +9,7 @@ import type { Ficha } from "@/schemas/ficha";
 import "@/lib/edicoes/op-1e";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
 import { penalidadeDeCargaNaPericia } from "@/lib/regras/cargaPericias";
+import { bonusDeItensNaPericia } from "@/lib/regras/itensGerais";
 import { calcularResumoDerivados } from "@/lib/regras/motor";
 
 export interface LinhaPericiaImpressao {
@@ -21,10 +22,12 @@ export interface LinhaPericiaImpressao {
   rotuloGrau: string;
   bonusGrau: number;
   bonusExtra: number;
-  /** Bônus de grau + bônus digitado, sem a carga. */
+  /** Bônus de grau + bônus digitado + acessórios, sem a carga. */
   bonusTotal: number;
   /** Penalidade de sobrecarga (`-5` em Acrobacia, Crime e Furtividade). */
   penalidadeCarga: number;
+  /** Bônus de acessório da tabela 3.8 (utensílio/vestimenta, `+2` no máximo). */
+  bonusItens: number;
   parada: string;
 }
 
@@ -61,6 +64,7 @@ export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpress
       const grau = dados?.grau ?? "destreinado";
       const bonusGrau = edicao.teste.bonusGrau(grau);
       const bonusExtra = dados?.bonus ?? 0;
+      const bonusItens = bonusDeItensNaPericia(ficha.inventario.itens, definicao.chave);
       return {
         chave: definicao.chave,
         nome: definicao.nome,
@@ -71,8 +75,9 @@ export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpress
         rotuloGrau: ROTULOS_GRAU[grau],
         bonusGrau,
         bonusExtra,
-        bonusTotal: bonusGrau + bonusExtra,
+        bonusTotal: bonusGrau + bonusExtra + bonusItens,
         penalidadeCarga: penalidadeDeCargaNaPericia(definicao.chave, sobrecarregado),
+        bonusItens,
         parada: formatarParadaAtributo(ficha.atributos[atributoEfetivo]),
       };
     });

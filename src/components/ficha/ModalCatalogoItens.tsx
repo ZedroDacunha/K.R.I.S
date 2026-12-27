@@ -459,7 +459,7 @@ export function ModalCatalogoItens({
                           <Badge variante="destaque">{item.categoria}</Badge>
                         ) : null}
                         <Badge variante="neutro" className="whitespace-nowrap">
-                          {item.espacos} esp.
+                          {item.espacosVariavel ? "*" : item.espacos} esp.
                         </Badge>
                         {naFicha ? <Badge variante="sucesso">na ficha</Badge> : null}
                       </p>
