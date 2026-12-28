@@ -51,8 +51,11 @@ export function BarraVital({
   const percentual = maximoSeguro > 0 ? Math.min(100, Math.max(0, (atual / maximoSeguro) * 100)) : 0;
   const editavel = Boolean(onAlterarAtual);
   const critico = atual <= 0;
-  const machucado = variante === "pv" && estaMachucado(atual, maximoSeguro);
-  const perturbado = variante === "sanidade" && estaPerturbado(atual, maximoSeguro);
+  // Em 0, os estados críticos (Morrendo/Enlouquecendo) já resumem a condição;
+  // os badges de limiar evitam duplicar a informação na HUD.
+  const machucado = variante === "pv" && atual > 0 && estaMachucado(atual, maximoSeguro);
+  const perturbado =
+    variante === "sanidade" && atual > 0 && estaPerturbado(atual, maximoSeguro);
   const efeito = critico
     ? variante === "pv" ? "fx-morrendo" : variante === "sanidade" ? "fx-enlouquecendo" : ""
     : machucado ? "fx-machucado" : perturbado ? "fx-enlouquecendo" : "";
