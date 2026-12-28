@@ -316,7 +316,7 @@ export function RollDrawer({ className, agenteId }: PropsRollDrawer) {
           </section>
 
           {historico[0] ? (
-            <section aria-label="Último resultado" className={cn("anim-valor-pop rounded-2xl border border-accent/30 bg-background/80 p-4", historico[0].tipo === "teste" && (historico[0].mantido === 20 || historico[0].mantido === 1) && "sangue-faixa-brush morte-faixa-lodo conhecimento-faixa-sigilo energia-faixa-glitch medo-faixa-censura medo-censura-critico") }>
+            <section aria-label="Último resultado" className={cn("anim-valor-pop rounded-2xl border border-accent/30 bg-background/80 p-4", historico[0].tipo === "teste" && (historico[0].mantido === 20 || historico[0].mantido === 1) && "sangue-faixa-brush sangue-furia-critico morte-faixa-lodo conhecimento-faixa-sigilo energia-faixa-glitch medo-faixa-censura medo-censura-critico") }>
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Último resultado</p>
               <div className="mt-1 flex items-end justify-between gap-3">
                 <div className="min-w-0">

@@ -55,7 +55,7 @@ export function SeletorTema({ className }: { className?: string }) {
             <p className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-muted-foreground">
               Afinidade paranormal
             </p>
-            <Badge variante="destaque" className={cn("shrink-0", temaAtual.id === "morte" && "morte-faixa-lodo", temaAtual.id === "conhecimento" && "conhecimento-badge", temaAtual.id === "energia" && "energia-badge", temaAtual.id === "medo" && "medo-badge")}>{temaAtual.nome}</Badge>
+            <Badge variante="destaque" className={cn("shrink-0", temaAtual.id === "sangue" && "sangue-badge", temaAtual.id === "morte" && "morte-faixa-lodo", temaAtual.id === "conhecimento" && "conhecimento-badge", temaAtual.id === "energia" && "energia-badge", temaAtual.id === "medo" && "medo-badge")}>{temaAtual.nome}</Badge>
           </div>
           <div className="grid grid-cols-2 items-stretch gap-1.5">
             {TEMAS_ELEMENTAIS.map((opcao) => {
@@ -66,12 +66,13 @@ export function SeletorTema({ className }: { className?: string }) {
                   type="button"
                   data-tema-opcao={opcao.id}
                   aria-pressed={ativo}
-                  title={opcao.id === "medo" ? "O Medo é impossível" : undefined}
+                  title={opcao.id === "medo" ? "O Medo é impossível" : opcao.id === "sangue" ? "Tudo começa pelo Sangue" : undefined}
                   onClick={() => { void selecionarTema(opcao.id); setAberto(false); }}
                   className={cn(
                     "group relative flex h-full min-h-[4.5rem] items-start gap-1.5 rounded-lg border px-2.5 py-2 text-left",
                     "transition-[background-color,border-color,color] duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] active:scale-[.985]",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    opcao.id === "sangue" && "sangue-opcao-tema",
                     opcao.id === "morte" && "morte-opcao-tema",
                     opcao.id === "conhecimento" && "conhecimento-opcao-tema",
                     opcao.id === "energia" && "energia-opcao-tema",
@@ -86,6 +87,7 @@ export function SeletorTema({ className }: { className?: string }) {
                     className={cn(
                       "mt-0.5 h-4 w-4 shrink-0 transicao-ui",
                       ativo ? "text-accent" : "text-muted-foreground group-hover:text-accent",
+                      opcao.id === "sangue" && ativo && "sangue-emblema-ativo",
                       opcao.id === "morte" && ativo && "morte-emblema-ativo",
                       opcao.id === "conhecimento" && ativo && "conhecimento-emblema-ativo",
                       opcao.id === "energia" && ativo && "energia-emblema-ativo",
@@ -111,6 +113,11 @@ export function SeletorTema({ className }: { className?: string }) {
               );
             })}
           </div>
+          {temaAtual.id === "sangue" ? (
+            <p className="sangue-placa-papel mt-2 px-4 py-2 text-center text-[11px] leading-snug">
+              “Tudo começa pelo Sangue.”
+            </p>
+          ) : null}
           {temaAtual.id === "morte" ? (
             <p className="morte-placa-nota mt-2 px-3 py-2 text-center text-[10px] leading-snug">
               “Todas as coisas precisam de um fim.”

@@ -1,12 +1,9 @@
 Fundos de tema — K.R.I.S
 ========================
 
-`sangue-fundo.webp` é a arte fornecida pelo autor para o fundo do tema
-Sangue. Otimizada para a web (1344x756, WebP, ~145 KB); o original fica fora
-do repositório.
-
-Uso: camada de fundo do site quando o tema Sangue está ativo, com véu escuro
-por cima para preservar a legibilidade.
+sangue-fundo.jpg — arte de Sangue (maré carmesim em ondas, ferro oxidado e
+respingos ao redor de um centro de obsidiana), 1344×756, otimizada em JPEG;
+fundo do tema Sangue, com véu escuro no centro e fallback procedural.
 
 Projeto de fã não oficial, gratuito e sem monetização; arte gerada/assistida
 por inteligência artificial e fornecida pelo autor, sem material de terceiros.
