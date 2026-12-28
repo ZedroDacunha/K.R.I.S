@@ -10,7 +10,7 @@ export type ElementoKris = "padrao" | "sangue" | "morte" | "conhecimento" | "ene
 export const METADADOS_ELEMENTOS: Record<ElementoKris, { rotulo: string; cor: string; descricao: string }> = {
   padrao: { rotulo: "Espectral", cor: "var(--accent)", descricao: "Convergência dos cinco elementos." },
   sangue: { rotulo: "Sangue", cor: "hsl(var(--elemento-sangue))", descricao: "Instinto, intensidade e emoção extrema." },
-  morte: { rotulo: "Morte", cor: "hsl(var(--elemento-morte))", descricao: "Silêncio, ciclos e entropia." },
+  morte: { rotulo: "Morte", cor: "hsl(var(--elemento-morte))", descricao: "Fim, entropia e tempo distorcido." },
   conhecimento: { rotulo: "Conhecimento", cor: "hsl(var(--elemento-conhecimento))", descricao: "Símbolos, lógica e descoberta." },
   energia: { rotulo: "Energia", cor: "hsl(var(--elemento-energia))", descricao: "Caos, movimento e transformação." },
   medo: { rotulo: "Medo", cor: "hsl(var(--elemento-medo))", descricao: "O desconhecido além da realidade." },
@@ -39,6 +39,24 @@ const CAMINHOS: Record<ElementoKris, ReactNode> = {
  */
 export function EmblemaElemento({ elemento, className, ...props }: { elemento: ElementoKris; className?: string } & Omit<SVGProps<SVGSVGElement>, "children">) {
   const arte = arteDoElemento(elemento);
+
+  if (elemento === "morte") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={cn("morte-emblema", className)} {...props}>
+        <g className="morte-poeira" fill="currentColor" stroke="none">
+          <circle cx="5.2" cy="4.4" r=".42" />
+          <circle cx="18.6" cy="5.4" r=".32" />
+          <circle cx="3.2" cy="19.1" r=".38" />
+          <circle cx="20.2" cy="19.7" r=".3" />
+          <circle cx="15.3" cy="22.1" r=".24" />
+        </g>
+        <path className="morte-aro" d="M12 2.7c4.8 0 8.8 3.5 9.2 8.1M20.7 13.8c-.8 4.1-4.4 7-8.5 7M9.1 20.3C5.7 19.1 3.4 16 3.1 12.2M3.5 10.2C4.4 6.1 7.9 3 12 2.7" />
+        <path className="morte-espiral" d="M12 6.8c2.7 0 4.8 2.1 4.8 4.8s-2.1 4.8-4.8 4.8-4.8-2.1-4.8-4.8 2.1-4.8 4.8-4.8 3.4 1.5 3.4 3.4-1.5 3.4-3.4 3.4-2.4-1-2.4-2.4 1-2.4 2.4-2.4 1.7.7 1.7 1.7-.7 1.7-1.7 1.7" />
+        <path className="morte-haste" d="M12 1.7v20.6" />
+        <path className="morte-agulhas" d="m12 2.2-2.5 3.4M12 2.2l2.5 3.4M3.6 16.9l4.2-2.4M20.4 16.9l-4.2-2.4M5.1 7.4l3 1.9M18.9 7.4l-3 1.9" />
+      </svg>
+    );
+  }
 
   if (arte && elemento !== "sangue") {
     return (
