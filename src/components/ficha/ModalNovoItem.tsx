@@ -25,6 +25,7 @@ import { createPortal } from "react-dom";
 import {
   Backpack,
   Boxes,
+  Info,
   Package,
   Shield,
   ShieldCheck,
@@ -471,6 +472,8 @@ export function ModalNovoItem({
     formularioInicial(item, tipoInicial)
   );
   const [erro, setErro] = useState<string | null>(null);
+  /** Modificação de arma cuja descrição está aberta na edição. */
+  const [modificacaoDescrita, setModificacaoDescrita] = useState<ModificacaoArmaId | null>(null);
 
   /**
    * Descrição de leitura da arma/munição do catálogo: só aparece ao editar um
@@ -494,6 +497,11 @@ export function ModalNovoItem({
   };
 
   const alterarArma = (parcial: Partial<Omit<DadosArma, "ataqueId">>) => {
+    // Trocar o tipo de ataque troca o grupo da tabela 3.5: a descrição aberta
+    // de uma modificação que não vale mais para esta arma deixa de fazer sentido.
+    if ("tipoAtaque" in parcial || "subtipoDistancia" in parcial) {
+      setModificacaoDescrita(null);
+    }
     setFormulario((atual) => ({ ...atual, arma: { ...atual.arma, ...parcial } }));
   };
 
@@ -551,6 +559,10 @@ export function ModalNovoItem({
   });
   const armaDerivada = derivarArma(arma);
   const categoriasDaArma = modificacoesDaArma(arma);
+  const dadosDaModificacaoDescrita =
+    modificacaoDescrita && categoriasDaArma.some((modificacao) => modificacao.id === modificacaoDescrita)
+      ? modificacaoArma(modificacaoDescrita)
+      : null;
   const erroDano = arma.dano.trim().length > 0 ? validarDano(arma.dano) : null;
   const erroDanoDuasMaos =
     arma.danoDuasMaos && arma.danoDuasMaos.trim().length > 0
@@ -1244,37 +1256,99 @@ export function ModalNovoItem({
                   <div className="flex flex-wrap gap-1.5">
                     {categoriasDaArma.map((modificacao) => {
                       const ativa = armaDerivada.modificacoes.includes(modificacao.id);
+                      const descrita = modificacaoDescrita === modificacao.id;
                       return (
-                        <button
+                        <span
                           key={modificacao.id}
-                          type="button"
-                          aria-pressed={ativa}
-                          disabled={somenteLeitura}
-                          onClick={() =>
-                            alterarArma({
-                              modificacoes: alternarModificacaoArma(
-                                arma,
-                                armaDerivada.modificacoes,
-                                modificacao.id
-                              ),
-                            })
-                          }
-                          title={`${modificacao.resumo} ${modificacao.descricao}`}
-                          className={cn(
-                            "min-h-9 rounded-md border px-2.5 py-1 text-[11px] font-medium",
-                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                            "disabled:cursor-not-allowed disabled:opacity-60",
-                            ativa
-                              ? "border-accent/70 bg-accent/15 text-foreground"
-                              : "border-border text-muted-foreground hover:text-foreground"
-                          )}
+                          className="inline-flex min-h-9 items-stretch rounded-md border border-border"
                         >
-                          {modificacao.nome}
-                        </button>
+                          <button
+                            type="button"
+                            aria-pressed={ativa}
+                            disabled={somenteLeitura}
+                            onClick={() =>
+                              alterarArma({
+                                modificacoes: alternarModificacaoArma(
+                                  arma,
+                                  armaDerivada.modificacoes,
+                                  modificacao.id
+                                ),
+                              })
+                            }
+                            title={`${modificacao.resumo} ${modificacao.descricao}`}
+                            className={cn(
+                              "rounded-l-md border-0 px-2.5 py-1 text-[11px] font-medium",
+                              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                              "disabled:cursor-not-allowed disabled:opacity-60",
+                              ativa
+                                ? "bg-accent/15 text-foreground"
+                                : "text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            {modificacao.nome}
+                          </button>
+                          <button
+                            type="button"
+                            aria-expanded={descrita}
+                            aria-controls={`${idBase}-descricao-${modificacao.id}`}
+                            aria-label={
+                              descrita
+                                ? `Ocultar descrição de ${modificacao.nome}`
+                                : `Ver descrição de ${modificacao.nome}`
+                            }
+                            title={descrita ? "Ocultar descrição" : "Ver descrição"}
+                            onClick={() =>
+                              setModificacaoDescrita(descrita ? null : modificacao.id)
+                            }
+                            className={cn(
+                              "inline-flex w-8 items-center justify-center rounded-r-md border-0 border-l border-border/70",
+                              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                              descrita
+                                ? "bg-accent/15 text-accent"
+                                : "text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            <Info aria-hidden="true" className="h-3.5 w-3.5" />
+                          </button>
+                        </span>
                       );
                     })}
                   </div>
                 )}
+
+                {dadosDaModificacaoDescrita ? (
+                  <div
+                    id={`${idBase}-descricao-${dadosDaModificacaoDescrita.id}`}
+                    role="region"
+                    aria-label={`Descrição de ${dadosDaModificacaoDescrita.nome}`}
+                    className="rounded-lg border border-accent/40 bg-accent/5 px-3 py-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold text-foreground">
+                          {dadosDaModificacaoDescrita.nome}
+                        </p>
+                        <p className="text-[11px] leading-snug text-muted-foreground">
+                          {dadosDaModificacaoDescrita.resumo}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setModificacaoDescrita(null)}
+                        aria-label="Fechar descrição"
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <X aria-hidden="true" className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+                      {dadosDaModificacaoDescrita.descricao}
+                    </p>
+                    <p className="mt-1 text-[10px] leading-snug text-muted-foreground/80">
+                      Cada modificação sobe I na categoria; a mesma não se acumula.
+                    </p>
+                  </div>
+                ) : null}
 
                 {armaDerivada.modificacoes.length > 0 ? (
                   <div className="space-y-1 rounded-lg border border-border/70 bg-muted/20 px-3 py-2">

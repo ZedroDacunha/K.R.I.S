@@ -760,7 +760,7 @@ export default function PaginaAgentePorId() {
         onCancelar={() => setConfirmandoExclusao(false)}
       />
     </div>
-    <FichaImpressao ficha={ficha} />
+    <FichaImpressao ficha={ficha} regrasOpcionais={regrasEfetivas} />
     </>
   );
 }

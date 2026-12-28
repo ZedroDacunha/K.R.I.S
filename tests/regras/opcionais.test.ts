@@ -21,6 +21,8 @@ describe("regras opcionais", () => {
       liberarGrausTreinamentoSemNex: false,
       permitirPericiaSomenteTreinadaSemTreino: false,
       ignorarAlertasSobrecarga: false,
+      ignorarPenalidadeDeCarga: false,
+      ignorarPenalidadeDeKit: false,
       exibirModoReservaAlternativa: false,
     });
     expect(contarRegrasOpcionaisAtivas(REGRAS_OPCIONAIS_PADRAO)).toBe(0);

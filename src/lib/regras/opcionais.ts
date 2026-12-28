@@ -7,6 +7,8 @@ export const regrasOpcionaisSchema = z.object({
   liberarGrausTreinamentoSemNex: z.boolean().default(false),
   permitirPericiaSomenteTreinadaSemTreino: z.boolean().default(false),
   ignorarAlertasSobrecarga: z.boolean().default(false),
+  ignorarPenalidadeDeCarga: z.boolean().default(false),
+  ignorarPenalidadeDeKit: z.boolean().default(false),
   exibirModoReservaAlternativa: z.boolean().default(false),
 }).strict();
 
@@ -18,6 +20,8 @@ export const REGRAS_OPCIONAIS_PADRAO: RegrasOpcionais = Object.freeze({
   liberarGrausTreinamentoSemNex: false,
   permitirPericiaSomenteTreinadaSemTreino: false,
   ignorarAlertasSobrecarga: false,
+  ignorarPenalidadeDeCarga: false,
+  ignorarPenalidadeDeKit: false,
   exibirModoReservaAlternativa: false,
 });
 
@@ -32,6 +36,8 @@ export const DESCRICOES_REGRAS_OPCIONAIS: readonly {
   { chave: "liberarGrausTreinamentoSemNex", titulo: "Liberar graus sem requisito de NEX", descricao: "Permite selecionar Veterano e Expert independentemente do NEX atual." },
   { chave: "permitirPericiaSomenteTreinadaSemTreino", titulo: "Permitir perícias restritas sem treinamento", descricao: "Permite rolar uma perícia marcada como somente treinada mesmo no grau Destreinado.", aviso: "A interface informa quando essa exceção for usada." },
   { chave: "ignorarAlertasSobrecarga", titulo: "Ocultar alertas de sobrecarga", descricao: "Mantém os espaços usados e máximos reais, mas apresenta o estado como normal." },
+  { chave: "ignorarPenalidadeDeCarga", titulo: "Ignorar penalidade de carga nas perícias", descricao: "Não aplica o −5 de sobrecarga ou de proteção pesada em Acrobacia, Crime e Furtividade (tabela 2.1). Carga, Defesa e deslocamento continuam calculados." },
+  { chave: "ignorarPenalidadeDeKit", titulo: "Ignorar penalidade por falta de kit", descricao: "Não aplica o −5 das perícias que pedem kit (tabela 2.1). O inventário e os acessórios continuam iguais." },
   { chave: "exibirModoReservaAlternativa", titulo: "Exibir orientação de reserva alternativa", descricao: "Mostra uma orientação discreta para ajustar manualmente os máximos dos recursos, sem aplicar fórmulas adicionais." },
 ];
 
