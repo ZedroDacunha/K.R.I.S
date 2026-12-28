@@ -789,12 +789,34 @@ html[data-tema="sangue"] .sangue-emblema[class~="h-5"] .sangue-respingo { opacit
 html[data-tema="sangue"] span[data-elemento="sangue"] {
   filter: none;
 }
-/* A arte compartilhada da mandala tem uma placa branca central; no Sangue ela
-   vira um bloco claro sobre o vinho. A máscara remove só esse disco, sem
-   desligar o mix-blend-screen nem tocar nos outros temas. */
-html[data-tema="sangue"] .mandala-atributos-imagem {
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 20.5%, #000 22.5%);
-  mask-image: radial-gradient(circle at 50% 50%, transparent 0 20.5%, #000 22.5%);
+/* A arte compartilhada da mandala tem uma placa branca central. Em vez de
+   recortar a imagem e abrir um buraco, o Sangue cobre esse disco com um
+   medalhão arterial opaco, mantendo o mix-blend-screen do restante. */
+html[data-tema="sangue"] div:has(> .mandala-atributos-imagem)::after {
+  content: "ATRIBUTOS";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  width: 42%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  place-items: center;
+  border: 1px solid rgb(148 42 38 / .46);
+  border-radius: 50%;
+  color: #C2B0A9;
+  background:
+    radial-gradient(circle at 38% 28%, rgb(224 36 43 / .18), transparent 58%),
+    radial-gradient(circle at 50% 50%, #1A080C 0 58%, #0D0406 100%);
+  box-shadow: inset 0 0 22px rgb(6 4 5 / .88), 0 0 20px rgb(224 36 43 / .16);
+  font-family: var(--font-mono);
+  font-size: clamp(6px, 2.1cqi, 10px);
+  letter-spacing: .18em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 #060405;
+  pointer-events: none;
 }
 html[data-tema="sangue"] .sangue-emblema-ativo {
   animation: sangue-batimento 2.8s ease-in-out infinite;
@@ -860,9 +882,8 @@ html[data-tema="sangue"] { scrollbar-color: #4B1C19 #0D0406; }
     box-shadow: none !important;
     animation: none !important;
   }
-  html[data-tema="sangue"] .mandala-atributos-imagem {
-    -webkit-mask-image: none !important;
-    mask-image: none !important;
+  html[data-tema="sangue"] div:has(> .mandala-atributos-imagem)::after {
+    content: none !important;
   }
   html[data-tema="sangue"] .sangue-faixa-brush,
   html[data-tema="sangue"] .sangue-placa-papel,
