@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 
 import { cn } from "@/components/ui/controles";
+import { estaMachucado } from "@/lib/regras/ferimentos";
 
 export type VarianteVital = "pv" | "pe" | "sanidade";
 
@@ -49,7 +50,7 @@ export function BarraVital({
   const percentual = maximoSeguro > 0 ? Math.min(100, Math.max(0, (atual / maximoSeguro) * 100)) : 0;
   const editavel = Boolean(onAlterarAtual);
   const critico = atual <= 0;
-  const machucado = variante === "pv" && maximoSeguro > 0 && atual > 0 && atual <= maximoSeguro / 2;
+  const machucado = variante === "pv" && estaMachucado(atual, maximoSeguro);
   const enlouquecendo = variante === "sanidade" && maximoSeguro > 0 && atual > 0 && atual <= maximoSeguro / 2;
   const efeito = critico
     ? variante === "pv" ? "fx-morrendo" : variante === "sanidade" ? "fx-enlouquecendo" : ""

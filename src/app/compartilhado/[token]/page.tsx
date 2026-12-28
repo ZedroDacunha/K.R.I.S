@@ -8,6 +8,11 @@ import { BotaoImprimir } from "@/components/ficha/BotaoImprimir";
 import { FichaImpressao } from "@/components/ficha/FichaImpressao";
 import { LogoKris } from "@/components/layout/LogoKris";
 import { montarLinhasPericiasImpressao, resumirVitaisImpressao } from "@/lib/ficha/resumoImpressao";
+import {
+  lerEstadoFerimentos,
+  LIMITE_TURNOS_MORRENDO,
+  limiarMachucado,
+} from "@/lib/regras/ferimentos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
 import { obterFichaCompartilhadaPorToken } from "@/lib/supabase/compartilhamento";
 import { fichaSchema, type Ficha } from "@/schemas/ficha";
@@ -68,6 +73,12 @@ export default function PaginaFichaCompartilhada() {
   const pericias = montarLinhasPericiasImpressao(fichaRecalculada);
   const fortitude = pericias.find((item) => item.chave === "fortitude");
   const reflexos = pericias.find((item) => item.chave === "reflexos");
+  const estadoFerimentos = lerEstadoFerimentos(
+    fichaRecalculada.condicoes,
+    fichaRecalculada.vitais.pv.atual,
+    vitais.pv.maxEfetivo
+  );
+  const limiarFerimentos = limiarMachucado(vitais.pv.maxEfetivo);
 
   return (
     <>
@@ -107,6 +118,24 @@ export default function PaginaFichaCompartilhada() {
                 const percentual = item.maxEfetivo > 0 ? Math.max(0, Math.min(100, item.atual / item.maxEfetivo * 100)) : 0;
                 return <div key={chave} className="space-y-1"><div className="flex justify-between text-xs"><span>{nome}</span><span className="font-[var(--font-mono)] tabular-nums">{item.atual} / {item.maxEfetivo}{item.temporario > 0 ? " +" + item.temporario : ""}</span></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className={"vital-barra-fill h-full rounded-full " + cor} style={{ width: percentual + "%" }} /></div></div>;
               })}
+            </section>
+
+            <section className="rounded-xl border border-border/70 bg-card/70 p-3" aria-label="Ferimentos e morte">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Ferimentos &amp; Morte</h2>
+                <span className="text-[10px] tabular-nums text-muted-foreground">Turnos {estadoFerimentos.turnosMorrendo}/{LIMITE_TURNOS_MORRENDO}</span>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {estadoFerimentos.machucado ? <span className="rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/15 px-2 py-0.5 text-[10px] text-estado-sobrecarga" title={`PV atual menor ou igual a ${limiarFerimentos} (metade do PV máximo, arredondada para baixo). Sem penalidades automáticas.`}>Machucado</span> : null}
+                {estadoFerimentos.inconsciente ? <span className="rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/15 px-2 py-0.5 text-[10px] text-estado-sobrecarga" title="Fica inconsciente ao chegar a 0 PV. Qualquer cura de pelo menos 1 PV encerra apenas este estado.">Inconsciente</span> : null}
+                {estadoFerimentos.morrendo ? <span className="rounded-full border border-vital-pv/40 bg-vital-pv/15 px-2 py-0.5 text-[10px] text-vital-pv" title={`Está morrendo: ${estadoFerimentos.turnosMorrendo}/${LIMITE_TURNOS_MORRENDO} turnos nesta cena. Estabilizar encerra o estado, mas não zera o contador.`}>Morrendo {estadoFerimentos.turnosMorrendo}/{LIMITE_TURNOS_MORRENDO}</span> : estadoFerimentos.turnosMorrendo > 0 && !estadoFerimentos.morto ? <span className="rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/15 px-2 py-0.5 text-[10px] text-estado-sobrecarga" title={`Risco de morte: ${estadoFerimentos.turnosMorrendo}/${LIMITE_TURNOS_MORRENDO} turnos morrendo nesta cena.`}>Risco de morte {estadoFerimentos.turnosMorrendo}/{LIMITE_TURNOS_MORRENDO}</span> : null}
+                {estadoFerimentos.morto ? <span className="rounded-full border border-vital-pv/40 bg-vital-pv/15 px-2 py-0.5 text-[10px] text-vital-pv" title="Personagem morto. Reverta a morte apenas para corrigir um engano.">Morto</span> : null}
+              </div>
+              <p className="mt-2 font-[var(--font-mono)] text-[11px] tabular-nums text-muted-foreground">Vida {fichaRecalculada.vitais.pv.atual}/{vitais.pv.maxEfetivo}{fichaRecalculada.vitais.pv.temporario > 0 ? ` · +${fichaRecalculada.vitais.pv.temporario} temporário` : ""}</p>
+              <div className="mt-1 flex items-center gap-1.5" aria-label={`Turnos morrendo: ${estadoFerimentos.turnosMorrendo} de ${LIMITE_TURNOS_MORRENDO}`}>
+                <span aria-hidden="true" className="text-base leading-none tracking-[0.22em] text-vital-pv">{Array.from({ length: LIMITE_TURNOS_MORRENDO }, (_, indice) => indice < estadoFerimentos.turnosMorrendo ? "●" : "○").join("")}</span>
+                <span className="text-[10px] text-muted-foreground">Somente leitura</span>
+              </div>
             </section>
 
             <section className="rounded-xl border border-border/70 bg-card/70 p-3">

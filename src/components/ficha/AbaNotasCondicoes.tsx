@@ -11,7 +11,7 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useId, useState } from "react";
-import { Pencil, Plus, StickyNote, Trash2, X } from "lucide-react";
+import { Clock, HeartPulse, Pencil, Plus, ShieldAlert, Skull, StickyNote, Trash2, X } from "lucide-react";
 
 import {
   AreaTexto,
@@ -23,11 +23,35 @@ import {
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
+import {
+  DT_MEDICINA_ESTABILIZAR,
+  ehCondicaoSistemaFerimentos,
+  encerrarMorrendo,
+  lerEstadoFerimentos,
+  LIMITE_TURNOS_MORRENDO,
+  limiarMachucado,
+  registrarInicioTurnoMorrendo,
+  resetarTurnosMorrendoCena,
+  reverterMorte,
+  sincronizarCondicoesFerimentos,
+  type TipoAlteracaoPv,
+} from "@/lib/regras/ferimentos";
 import type { Condicao, Ficha } from "@/schemas/ficha";
 
 export interface PropsAbaNotasCondicoes {
   ficha: Ficha;
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
+  /** PV máximo efetivo (calculado ou sobrescrito). */
+  pvMaxEfetivo?: number;
+  /** Ficha compartilhada: mostra o estado, mas esconde toda ação. */
+  somenteLeitura?: boolean;
+  /** Abre o modal de Dano/Perda de Vida/Cura. */
+  aoAbrirModalPv?: (tipo?: TipoAlteracaoPv) => void;
+  /** Handlers opcionais da página; sem eles, a aba aplica a regra pura local. */
+  aoRegistrarTurnoMorrendo?: () => void;
+  aoEstabilizarMorrendo?: () => void;
+  aoNovaCena?: () => void;
+  aoReverterMorte?: () => void;
 }
 
 interface RascunhoCondicao {
@@ -43,12 +67,77 @@ function rascunhoVazio(): RascunhoCondicao {
 }
 
 /** Condições ativas e o caderno da ficha. */
-export function AbaNotasCondicoes({ ficha, onAtualizar }: PropsAbaNotasCondicoes) {
+export function AbaNotasCondicoes({
+  ficha,
+  onAtualizar,
+  pvMaxEfetivo,
+  somenteLeitura = false,
+  aoAbrirModalPv,
+  aoRegistrarTurnoMorrendo,
+  aoEstabilizarMorrendo,
+  aoNovaCena,
+  aoReverterMorte,
+}: PropsAbaNotasCondicoes) {
   const idBase = useId();
 
   const [rascunho, setRascunho] = useState<RascunhoCondicao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [excluindo, setExcluindo] = useState<Condicao | null>(null);
+  const [confirmandoNovaCena, setConfirmandoNovaCena] = useState(false);
+  const [confirmandoReverterMorte, setConfirmandoReverterMorte] = useState(false);
+
+  const pvMax = Math.max(0, pvMaxEfetivo ?? ficha.vitais.pv.sobrescreverMax ?? ficha.vitais.pv.max);
+  const estadoFerimentos = lerEstadoFerimentos(ficha.condicoes, ficha.vitais.pv.atual, pvMax);
+  const limiar = limiarMachucado(pvMax);
+  const condicoesLivres = ficha.condicoes.filter(
+    (condicao) => !ehCondicaoSistemaFerimentos(condicao.id)
+  );
+
+  /** Fallback local: a mesma regra pura, sem depender da página. */
+  const alterarFerimentos = (
+    transformar: (estado: typeof estadoFerimentos) => typeof estadoFerimentos
+  ) => {
+    onAtualizar((atual) => {
+      const maximo = Math.max(
+        0,
+        pvMaxEfetivo ?? atual.vitais.pv.sobrescreverMax ?? atual.vitais.pv.max
+      );
+      const atualEstado = lerEstadoFerimentos(atual.condicoes, atual.vitais.pv.atual, maximo);
+      const proximo = transformar(atualEstado);
+      return {
+        ...atual,
+        condicoes: sincronizarCondicoesFerimentos(atual.condicoes, proximo),
+      };
+    });
+  };
+
+  const registrarTurno = () => {
+    if (aoRegistrarTurnoMorrendo) {
+      aoRegistrarTurnoMorrendo();
+      return;
+    }
+    alterarFerimentos(registrarInicioTurnoMorrendo);
+  };
+
+  const estabilizar = () => {
+    if (aoEstabilizarMorrendo) {
+      aoEstabilizarMorrendo();
+      return;
+    }
+    alterarFerimentos(encerrarMorrendo);
+  };
+
+  const confirmarNovaCena = () => {
+    if (aoNovaCena) aoNovaCena();
+    else alterarFerimentos(resetarTurnosMorrendoCena);
+    setConfirmandoNovaCena(false);
+  };
+
+  const confirmarReverterMorte = () => {
+    if (aoReverterMorte) aoReverterMorte();
+    else alterarFerimentos(reverterMorte);
+    setConfirmandoReverterMorte(false);
+  };
 
   const abrirNovo = () => {
     setRascunho(rascunhoVazio());
@@ -84,11 +173,26 @@ export function AbaNotasCondicoes({ ficha, onAtualizar }: PropsAbaNotasCondicoes
 
     onAtualizar((atual) => {
       const existe = atual.condicoes.some((item) => item.id === condicao.id);
+      if (existe) {
+        return {
+          ...atual,
+          condicoes: atual.condicoes.map((item) => (item.id === condicao.id ? condicao : item)),
+        };
+      }
+
+      // Condições do sistema ficam sempre no fim, para a lista livre continuar
+      // na ordem em que a pessoa criou.
+      const primeiroSistema = atual.condicoes.findIndex((item) =>
+        ehCondicaoSistemaFerimentos(item.id)
+      );
+      const posicao = primeiroSistema < 0 ? atual.condicoes.length : primeiroSistema;
       return {
         ...atual,
-        condicoes: existe
-          ? atual.condicoes.map((item) => (item.id === condicao.id ? condicao : item))
-          : [...atual.condicoes, condicao],
+        condicoes: [
+          ...atual.condicoes.slice(0, posicao),
+          condicao,
+          ...atual.condicoes.slice(posicao),
+        ],
       };
     });
 
@@ -106,7 +210,7 @@ export function AbaNotasCondicoes({ ficha, onAtualizar }: PropsAbaNotasCondicoes
   return (
     <div className="space-y-3">
       <Cartao
-        titulo={`Condições ativas (${ficha.condicoes.length})`}
+        titulo={`Condições ativas (${condicoesLivres.length})`}
         espacamento="compacto"
         acoes={
           rascunho ? (
@@ -192,7 +296,7 @@ export function AbaNotasCondicoes({ ficha, onAtualizar }: PropsAbaNotasCondicoes
             </form>
           ) : null}
 
-          {ficha.condicoes.length === 0 ? (
+          {condicoesLivres.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-4 text-center">
               <p className="text-sm text-muted-foreground">Nenhuma condição ativa.</p>
               <Botao tamanho="sm" className="mt-3" onClick={abrirNovo}>
@@ -202,7 +306,7 @@ export function AbaNotasCondicoes({ ficha, onAtualizar }: PropsAbaNotasCondicoes
             </div>
           ) : (
             <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-              {ficha.condicoes.map((condicao) => (
+              {condicoesLivres.map((condicao) => (
                 <li
                   key={condicao.id}
                   className="space-y-1 rounded-lg border border-border bg-background p-3"
@@ -250,6 +354,185 @@ export function AbaNotasCondicoes({ ficha, onAtualizar }: PropsAbaNotasCondicoes
       <Cartao
         titulo={
           <span className="inline-flex items-center gap-1.5">
+            <HeartPulse aria-hidden="true" className="h-4 w-4 text-vital-pv" />
+            Ferimentos &amp; Morte
+          </span>
+        }
+        descricao="O estado clínico é derivado do PV e das condições automáticas. Nenhuma penalidade é aplicada sem a sua decisão."
+        espacamento="compacto"
+        acoes={
+          !somenteLeitura && aoAbrirModalPv ? (
+            <Botao
+              variante="contorno"
+              tamanho="sm"
+              className="min-h-11 print:hidden"
+              disabled={estadoFerimentos.morto}
+              title={
+                estadoFerimentos.morto
+                  ? "Reverta a morte antes de alterar o PV"
+                  : "Dano, Perda de Vida ou Cura"
+              }
+              onClick={() => aoAbrirModalPv("dano")}
+            >
+              Dano / Cura
+            </Botao>
+          ) : null
+        }
+      >
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Vida atual</p>
+              <p className="font-[var(--font-mono)] text-2xl font-semibold tabular-nums text-foreground">
+                {ficha.vitais.pv.atual}
+                <span className="ml-1 text-sm font-normal text-muted-foreground">/ {pvMax}</span>
+              </p>
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {pvMax > 0
+                  ? `Machucado em ${limiar} PV ou menos (metade do máximo, arredondada para baixo).`
+                  : "Sem PV máximo definido: Machucado fica desativado."}
+                {ficha.vitais.pv.temporario > 0
+                  ? ` · +${ficha.vitais.pv.temporario} PV temporários`
+                  : ""}
+              </p>
+            </div>
+
+            <div
+              className="rounded-lg border border-border bg-background/70 px-3 py-2"
+              aria-label={`Turnos morrendo: ${estadoFerimentos.turnosMorrendo} de ${LIMITE_TURNOS_MORRENDO}`}
+              title="Contador de turnos morrendo nesta cena. Não zera ao estabilizar."
+            >
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                Turnos morrendo
+              </p>
+              <div className="mt-0.5 flex items-center gap-1.5">
+                <span aria-hidden="true" className="text-lg leading-none tracking-[0.22em] text-vital-pv">
+                  {Array.from({ length: LIMITE_TURNOS_MORRENDO }, (_, indice) =>
+                    indice < estadoFerimentos.turnosMorrendo ? "●" : "○"
+                  ).join("")}
+                </span>
+                <span className="font-[var(--font-mono)] text-xs tabular-nums text-foreground">
+                  {estadoFerimentos.turnosMorrendo}/{LIMITE_TURNOS_MORRENDO}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="Estados ativos">
+            {estadoFerimentos.machucado ? (
+              <Badge
+                variante="alerta"
+                title={`PV atual menor ou igual a ${limiar} (metade do PV máximo, arredondada para baixo). Sem penalidades automáticas.`}
+              >
+                Machucado
+              </Badge>
+            ) : null}
+            {estadoFerimentos.inconsciente ? (
+              <Badge
+                variante="alerta"
+                title="Fica inconsciente ao chegar a 0 PV. Qualquer cura de pelo menos 1 PV encerra apenas este estado."
+              >
+                Inconsciente
+              </Badge>
+            ) : null}
+            {estadoFerimentos.morrendo ? (
+              <Badge
+                variante="erro"
+                title={`Está morrendo: ${estadoFerimentos.turnosMorrendo}/${LIMITE_TURNOS_MORRENDO} turnos nesta cena. Estabilizar encerra o estado, mas não zera o contador.`}
+              >
+                <Clock aria-hidden="true" className="h-3 w-3" />
+                Morrendo {estadoFerimentos.turnosMorrendo}/{LIMITE_TURNOS_MORRENDO}
+              </Badge>
+            ) : estadoFerimentos.turnosMorrendo > 0 && !estadoFerimentos.morto ? (
+              <Badge
+                variante="alerta"
+                title={`Risco de morte: ${estadoFerimentos.turnosMorrendo}/${LIMITE_TURNOS_MORRENDO} turnos morrendo nesta cena. O contador só zera em Nova cena ou ao reverter a morte.`}
+              >
+                Risco de morte {estadoFerimentos.turnosMorrendo}/{LIMITE_TURNOS_MORRENDO}
+              </Badge>
+            ) : null}
+            {estadoFerimentos.morto ? (
+              <Badge
+                variante="erro"
+                title="Personagem morto. Reverta a morte apenas para corrigir um engano."
+              >
+                <Skull aria-hidden="true" className="h-3 w-3" />
+                Morto
+              </Badge>
+            ) : null}
+            {!estadoFerimentos.machucado &&
+            !estadoFerimentos.inconsciente &&
+            !estadoFerimentos.morrendo &&
+            !estadoFerimentos.morto &&
+            estadoFerimentos.turnosMorrendo === 0 ? (
+              <span className="text-[11px] text-muted-foreground">Sem ferimentos ativos.</span>
+            ) : null}
+          </div>
+
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            Estabilizar exige um teste de Medicina DT {DT_MEDICINA_ESTABILIZAR} na mesa. O botão
+            encerra apenas o estado Morrendo: não cura e não zera o contador. A morte ocorre no
+            terceiro turno morrendo da mesma cena.
+          </p>
+
+          {!somenteLeitura ? (
+            <div className="flex flex-wrap gap-1.5 print:hidden">
+              {estadoFerimentos.morrendo && !estadoFerimentos.morto ? (
+                <>
+                  <Botao
+                    variante="contorno"
+                    tamanho="sm"
+                    className="min-h-11"
+                    title="Avança a contagem de turnos morrendo nesta cena. No terceiro turno, o personagem morre."
+                    onClick={registrarTurno}
+                  >
+                    <Clock aria-hidden="true" className="h-3.5 w-3.5" />
+                    +1 Turno morrendo
+                  </Botao>
+                  <Botao
+                    variante="contorno"
+                    tamanho="sm"
+                    className="min-h-11"
+                    title={`Encerra o estado Morrendo (Medicina DT ${DT_MEDICINA_ESTABILIZAR} na mesa). Não cura e não zera o contador.`}
+                    onClick={estabilizar}
+                  >
+                    <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5" />
+                    Estabilizar (Med. DT {DT_MEDICINA_ESTABILIZAR})
+                  </Botao>
+                </>
+              ) : null}
+
+              {estadoFerimentos.turnosMorrendo > 0 ? (
+                <Botao
+                  variante="fantasma"
+                  tamanho="sm"
+                  className="min-h-11"
+                  title="Zera o contador de turnos morrendo desta cena. O PV e os estados ativos não mudam."
+                  onClick={() => setConfirmandoNovaCena(true)}
+                >
+                  Nova cena
+                </Botao>
+              ) : null}
+
+              {estadoFerimentos.morto ? (
+                <Botao
+                  variante="perigo"
+                  tamanho="sm"
+                  className="min-h-11"
+                  title="Remove o estado Morto e zera o contador. O PV atual é mantido."
+                  onClick={() => setConfirmandoReverterMorte(true)}
+                >
+                  Reverter morte
+                </Botao>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </Cartao>
+
+      <Cartao
+        titulo={
+          <span className="inline-flex items-center gap-1.5">
             <StickyNote aria-hidden="true" className="h-4 w-4 text-accent" />
             Notas do agente
           </span>
@@ -283,6 +566,29 @@ export function AbaNotasCondicoes({ ficha, onAtualizar }: PropsAbaNotasCondicoes
           setExcluindo(null);
         }}
         onCancelar={() => setExcluindo(null)}
+      />
+
+      <ModalConfirmacao
+        idBase={`${idBase}-nova-cena`}
+        aberto={confirmandoNovaCena}
+        titulo="Iniciar nova cena"
+        descricao="Zerar o contador de turnos morrendo desta cena? O PV atual e os estados ativos não mudam."
+        rotuloConfirmar="Zerar contador"
+        rotuloCancelar="Manter contador"
+        onConfirmar={confirmarNovaCena}
+        onCancelar={() => setConfirmandoNovaCena(false)}
+      />
+
+      <ModalConfirmacao
+        idBase={`${idBase}-reverter-morte`}
+        aberto={confirmandoReverterMorte}
+        titulo="Reverter a morte"
+        descricao="Remover o estado Morto e zerar o contador? O PV atual e a inconsciência são mantidos."
+        rotuloConfirmar="Reverter morte"
+        rotuloCancelar="Manter morto"
+        varianteConfirmar="perigo"
+        onConfirmar={confirmarReverterMorte}
+        onCancelar={() => setConfirmandoReverterMorte(false)}
       />
     </div>
   );
