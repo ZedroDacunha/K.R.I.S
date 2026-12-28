@@ -56,8 +56,8 @@ export default function PaginaInicial() {
       <header className="anim-entrada relative overflow-hidden rounded-3xl border border-border bg-card px-6 py-10 sm:px-10 md:py-14">
         <div className="pointer-events-none absolute -right-10 -top-16"><LogoKris marcaDagua className="h-80 w-80" /></div>
         <div className="relative max-w-3xl space-y-5">
-          <div className="flex items-center gap-3"><span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-[var(--font-mono)] text-[10px] tracking-widest text-accent">v1.0.0</span><span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Arquivo paranormal</span></div>
-          <h1 className="font-[var(--font-titulo)] text-5xl font-bold tracking-tight sm:text-6xl">K.R.I.S<span className="text-accent">.</span></h1>
+          <div className="flex items-center gap-3"><span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-[var(--font-mono)] text-[10px] tracking-widest text-accent">v1.0.0</span><span className={`text-[10px] uppercase tracking-[0.2em] text-muted-foreground ${tema === "sangue" ? "sangue-subtitulo" : ""}`}>Arquivo paranormal</span></div>
+          <h1 className={`font-[var(--font-titulo)] text-5xl font-bold tracking-tight sm:text-6xl ${tema === "sangue" ? "sangue-titulo-destaque" : ""}`}>K.R.I.S<span className="text-accent">.</span></h1>
           <p className="max-w-xl text-base leading-relaxed text-muted-foreground">Fichas digitais e ferramentas de mesa para organizar suas investigações paranormais.</p>
           <div className="flex flex-wrap gap-2 pt-2">
             <Link href="/agentes" className="btn-tatil inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-foreground"><Users className="h-4 w-4" />Acessar Agentes</Link>

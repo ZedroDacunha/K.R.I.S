@@ -40,7 +40,7 @@ const CAMINHOS: Record<ElementoKris, ReactNode> = {
 export function EmblemaElemento({ elemento, className, ...props }: { elemento: ElementoKris; className?: string } & Omit<SVGProps<SVGSVGElement>, "children">) {
   const arte = arteDoElemento(elemento);
 
-  if (arte) {
+  if (arte && elemento !== "sangue") {
     return (
       <span
         aria-hidden="true"
@@ -54,5 +54,13 @@ export function EmblemaElemento({ elemento, className, ...props }: { elemento: E
     );
   }
 
+  if (elemento === "sangue") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={cn("sangue-emblema", className)} {...props}>
+        <path className="sangue-respingo" d="M5.1 7.4 5.8 3.1l.9 4.2-.8 2.1ZM18.2 8.2l.7-3.5.6 3.4-.7 1.8ZM9.2 5.4l.5-2.2.5 2.8-.6 1.1ZM14.1 7.2l.7-3.1.5 3.7-.8 1.2Z" />
+        <path className="sangue-sigilo" d="M10.85 2.8h2.3v13.1h-2.3zM3.1 8.1h17.8v2.05H3.1zM1.8 17.2h20.4v2.2H1.8z" />
+      </svg>
+    );
+  }
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} {...props}>{CAMINHOS[elemento]}</svg>;
 }
