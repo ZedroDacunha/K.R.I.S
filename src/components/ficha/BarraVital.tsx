@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
 
 import { cn } from "@/components/ui/controles";
@@ -26,6 +27,8 @@ export interface PropsBarraVital {
   onAlterarAtual?: (valor: number) => void;
   onAlterarTemporario?: (valor: number) => void;
   onAlterarMaximo?: (valor: number | null) => void;
+  /** Ação compacta no cabeçalho, alinhada ao rótulo do vital. */
+  acaoCabecalho?: ReactNode;
 }
 
 export function BarraVital({
@@ -39,6 +42,7 @@ export function BarraVital({
   onAlterarAtual,
   onAlterarTemporario,
   onAlterarMaximo,
+  acaoCabecalho,
 }: PropsBarraVital) {
   const id = useId();
   const [ajustesAbertos, setAjustesAbertos] = useState(false);
@@ -79,9 +83,10 @@ export function BarraVital({
 
   return (
     <section className={cn("min-w-0 space-y-1.5", compacta && "space-y-1")} aria-label={rotulo}>
-      <div className="flex min-h-5 items-center justify-between gap-2">
+      <div className="flex min-h-9 items-center justify-between gap-2">
         <span className={cn("text-[10px] font-semibold uppercase tracking-[0.16em]", classes.texto)}>{classes.rotulo}</span>
         <div className="flex flex-wrap items-center justify-end gap-1">
+          {acaoCabecalho}
           {critico && variante === "pv" ? <span className="rounded-full border border-vital-pv/30 px-1.5 py-0.5 text-[9px] text-vital-pv">0 PV — Crítico</span> : null}
           {critico && variante === "sanidade" ? <span className="rounded-full border border-vital-sanidade/30 px-1.5 py-0.5 text-[9px] text-vital-sanidade">0 SAN — Crítico</span> : null}
           {machucado ? <span className="rounded-full border border-vital-pv/25 px-1.5 py-0.5 text-[9px] text-vital-pv">Machucado</span> : null}

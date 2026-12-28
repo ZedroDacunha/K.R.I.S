@@ -210,7 +210,7 @@ sanidadeMax = max(0, (fórmula da classe §8) - Σ (penalidade da classe para ca
 - **Enlouquecendo:** chegar a 0 SAN inicia o estado e o contador de rodadas da cena (0 a 3). Estabilizar encerra o estado, **não cura** e **não zera** o contador. Na terceira rodada sem estabilização, o personagem fica **Insano**.
 - **Insano:** estado terminal para a mesa — personagem injogável, ficha entregue ao mestre. Alterações de SAN são bloqueadas. A UI oferece reversão apenas como correção de engano; com SAN 0, a reversão deixa o personagem estabilizado.
 - **Persistência:** os estados usam condições automáticas em `ficha.condicoes` com ids `sistema-sanidade-*`, sem campo novo e sem migração SQL. Os motores de Ferimentos e Sanidade substituem apenas o próprio prefixo, preservando as condições livres e as do outro sistema.
-- **HUD:** PV e SAN mostram, no próprio vital, três bolinhas do contador (Morrendo/Enlouquecendo) e o botão de cura/estabilização. Com **Insano**, a SAN exibe “Insanidade — opções” para abrir a Tabela 5.1. O dano é ajustado pelo jogador na barra, sem botões extras de combate no cabeçalho.
+- **HUD:** PV e SAN mostram, no próprio vital, três bolinhas do contador (Morrendo/Enlouquecendo) e o botão de cura/estabilização. Com **Insano**, o cabeçalho da SAN exibe “Insanidade (N) · opções” para abrir a Tabela 5.1 sem deslocar as barras. O dano é ajustado pelo jogador na barra, sem botões extras de combate no cabeçalho.
 - **Efeitos de Insanidade:** a Tabela 5.1 é aplicada em um catálogo próprio (`src/lib/regras/insanidade.ts`) e em condições automáticas; ver §9.3.
 
 ### 9.2 Afinidade Paranormal
