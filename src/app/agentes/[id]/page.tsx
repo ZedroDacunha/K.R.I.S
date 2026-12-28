@@ -1014,9 +1014,7 @@ export default function PaginaAgentePorId() {
           aoAlternarIdentidade={() => setIdentidadeAberta((valor) => !valor)}
           modoReservaAlternativa={regrasEfetivas.exibirModoReservaAlternativa}
           onAlterarPvAtual={ajustarPvNaFicha}
-          aoAbrirModalPv={abrirModalPv}
           onAlterarSanidadeAtual={ajustarSanidadeNaFicha}
-          aoAbrirModalSanidade={abrirModalSanidade}
           aoAbrirModalInsanidade={abrirModalInsanidade}
           aoRegistrarTurnoMorrendo={registrarTurnoMorrendo}
           aoEstabilizarMorrendo={estabilizarMorrendo}

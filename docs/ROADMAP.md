@@ -155,6 +155,7 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 - [x] **Múltiplos efeitos**: acúmulo com escopos `Fim da cena` / `Fim da missão`, promoção ao enlouquecer, encerramento de cena/missão e alternância manual
 - [x] **Efeitos na ficha**: card na aba Descrição, chip no cabeçalho, ações de promover/encerrar/remover e modo somente leitura na ficha compartilhada
 - [x] **Portrait/Escudo**: condições `Insanidade #N — Título` continuam visíveis, com duração e quebra de linha no Portrait
+- [x] **HUD enxuta**: Morrendo e Enlouquecendo como bolinhas no PV/SAN, cura inline e opções de Insanidade acima da SAN; o dano é alterado pelo jogador na própria barra
 
 **Critérios de aceite (Fase 6):**
 
