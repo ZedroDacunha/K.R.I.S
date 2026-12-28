@@ -443,14 +443,14 @@ html[data-tema="sangue"] body {
   color-scheme: dark;
   background-color: #0D0406;
   background-image:
-    radial-gradient(78rem 48rem at 0% 2%, rgb(158 17 24 / .32), transparent 63%),
-    radial-gradient(58rem 42rem at 8% 34%, rgb(125 13 20 / .24), transparent 68%),
-    radial-gradient(52rem 40rem at 82% 4%, rgb(61 7 12 / .30), transparent 72%),
-    radial-gradient(80rem 62rem at 100% 72%, rgb(6 4 5 / .98), transparent 68%),
-    linear-gradient(112deg, #16070A 0%, #0D0406 46%, #060405 100%),
+    linear-gradient(180deg, rgb(13 4 6 / .55) 0%, rgb(13 4 6 / .72) 55%, rgb(13 4 6 / .86) 100%),
+    radial-gradient(78rem 48rem at 0% 2%, rgb(158 17 24 / .20), transparent 63%),
+    radial-gradient(80rem 62rem at 100% 72%, rgb(6 4 5 / .82), transparent 68%),
+    url("/temas/sangue-fundo.webp"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
-  background-size: auto, auto, auto, auto, auto, 180px 180px;
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: auto, auto, auto, cover, 180px 180px;
+  background-position: center, center, center, center 38%, top left;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
   background-attachment: fixed;
 }
 html[data-tema="sangue"] body::before,
@@ -462,7 +462,7 @@ html[data-tema="sangue"] body::after {
   pointer-events: none;
 }
 html[data-tema="sangue"] body::before {
-  opacity: .34;
+  opacity: .18;
   background:
     radial-gradient(ellipse at 8% 16%, rgb(224 36 43 / .25), transparent 34%),
     radial-gradient(ellipse at 28% 58%, rgb(125 13 20 / .25), transparent 42%),
@@ -470,7 +470,7 @@ html[data-tema="sangue"] body::before {
   animation: sangue-mare 26s ease-in-out infinite alternate;
 }
 html[data-tema="sangue"] body::after {
-  opacity: .10;
+  opacity: .06;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180' viewBox='0 0 320 180'%3E%3Cpath d='M-8 35 Q30 4 76 31 T160 25 T250 32 T335 12 M-12 112 Q42 80 90 106 T182 102 T270 118 T335 94' fill='none' stroke='%23060405' stroke-width='18' stroke-linecap='square'/%3E%3C/svg%3E");
   background-size: 320px 180px;
   mix-blend-mode: multiply;
