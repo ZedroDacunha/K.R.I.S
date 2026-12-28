@@ -62,6 +62,7 @@ import { AbaRituais } from "@/components/ficha/AbaRituais";
 import { CabecalhoFicha } from "@/components/ficha/CabecalhoFicha";
 import { FichaImpressao } from "@/components/ficha/FichaImpressao";
 import { MenuOpcoesFicha } from "@/components/ficha/MenuOpcoesFicha";
+import { ModalAlterarPv, type SolicitacaoAlteracaoPv } from "@/components/ficha/ModalAlterarPv";
 import type { StatusNuvem, StatusSalvamento } from "@/components/ficha/MenuOpcoesFicha";
 import { PainelAtributosProgressao } from "@/components/ficha/PainelAtributosProgressao";
 import { RollDrawer } from "@/components/roll/RollDrawer";
@@ -69,6 +70,19 @@ import { AvisoEstado, Cartao, cn } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { baixarFichaJson } from "@/lib/db/exportar";
 import { excluirFicha, gravarFichaDaNuvem } from "@/lib/db/fichas";
+import {
+  ajustarPvDireto,
+  aplicarAlteracaoPv,
+  encerrarMorrendo,
+  lerEstadoFerimentos,
+  registrarInicioTurnoMorrendo,
+  resetarTurnosMorrendoCena,
+  reverterMorte,
+  sincronizarCondicoesFerimentos,
+  type EstadoFerimentos,
+  type ResultadoAlteracaoPv,
+  type TipoAlteracaoPv,
+} from "@/lib/regras/ferimentos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
 import {
   contarRegrasOpcionaisAtivas,
@@ -81,6 +95,7 @@ import { notificarRolagemPortraitLocal } from "@/lib/portrait/config";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
 import { criarClienteSupabaseNavegador, supabaseEstaConfigurado } from "@/lib/supabase/client";
 import { buscarFichaNaNuvem, enviarFichaParaNuvem } from "@/lib/supabase/sincronizacao";
+import type { Ficha } from "@/schemas/ficha";
 import { useFichaStore } from "@/store/fichaStore";
 import { useRolagemStore } from "@/store/rolagemStore";
 
@@ -123,6 +138,11 @@ function chaveAutoSync(idFicha: string): string {
   return `kris:auto-sync:${idFicha}`;
 }
 
+/** PV máximo efetivo da ficha (o motor guarda o calculado; o override vence). */
+function pvMaximoDaFicha(ficha: Ficha): number {
+  return Math.max(0, ficha.vitais.pv.sobrescreverMax ?? ficha.vitais.pv.max);
+}
+
 /** Ficha interativa completa. */
 export default function PaginaAgentePorId() {
   const parametros = useParams<{ id: string | string[] }>();
@@ -152,6 +172,7 @@ export default function PaginaAgentePorId() {
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [painelRegrasAberto, setPainelRegrasAberto] = useState(false);
   const [identidadeAberta, setIdentidadeAberta] = useState(false);
+  const [modalPv, setModalPv] = useState<TipoAlteracaoPv | null>(null);
   const [regrasGlobais, setRegrasGlobais] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
   const [overrideRegrasFicha, setOverrideRegrasFicha] = useState<RegrasOpcionais | null>(null);
   const [regrasEfetivas, setRegrasEfetivas] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
@@ -407,6 +428,102 @@ export default function PaginaAgentePorId() {
     });
   }, [fichaExibida, regrasEfetivas]);
 
+  const pvMaxEfetivo = vitaisCalculados?.pv.maxEfetivo ?? 0;
+
+  const estadoFerimentos = useMemo<EstadoFerimentos | null>(() => {
+    if (!fichaExibida) return null;
+    return lerEstadoFerimentos(
+      fichaExibida.condicoes,
+      fichaExibida.vitais.pv.atual,
+      pvMaxEfetivo || pvMaximoDaFicha(fichaExibida)
+    );
+  }, [fichaExibida, pvMaxEfetivo]);
+
+  /** Aplica uma transformação do motor de ferimentos nas condições da ficha. */
+  const alterarEstadoFerimentos = useCallback(
+    (transformar: (estado: EstadoFerimentos) => EstadoFerimentos) => {
+      const base = useFichaStore.getState().ficha;
+      if (!base) return;
+      const maximo = pvMaximoDaFicha(base);
+      const atual = lerEstadoFerimentos(base.condicoes, base.vitais.pv.atual, maximo);
+      const proximo = transformar(atual);
+      atualizarFicha({
+        condicoes: sincronizarCondicoesFerimentos(base.condicoes, proximo),
+      });
+    },
+    [atualizarFicha]
+  );
+
+  const registrarTurnoMorrendo = useCallback(() => {
+    alterarEstadoFerimentos(registrarInicioTurnoMorrendo);
+  }, [alterarEstadoFerimentos]);
+
+  const estabilizarMorrendo = useCallback(() => {
+    alterarEstadoFerimentos(encerrarMorrendo);
+  }, [alterarEstadoFerimentos]);
+
+  const iniciarNovaCena = useCallback(() => {
+    alterarEstadoFerimentos(resetarTurnosMorrendoCena);
+  }, [alterarEstadoFerimentos]);
+
+  const reverterMorteDaFicha = useCallback(() => {
+    alterarEstadoFerimentos(reverterMorte);
+  }, [alterarEstadoFerimentos]);
+
+  /** Ajuste direto vindo das setas/campo do PV: passa pela regra de ferimentos. */
+  const ajustarPvNaFicha = useCallback(
+    (novoPvAtual: number) => {
+      const base = useFichaStore.getState().ficha;
+      if (!base) return;
+      const resultado = ajustarPvDireto(
+        base.vitais.pv.atual,
+        novoPvAtual,
+        pvMaximoDaFicha(base),
+        base.condicoes
+      );
+      atualizarFicha({
+        vitais: {
+          ...base.vitais,
+          pv: { ...base.vitais.pv, atual: resultado.pvAtual },
+        },
+        condicoes: resultado.condicoes,
+      });
+    },
+    [atualizarFicha]
+  );
+
+  /** Dano/Perda de Vida/Cura aplicados de uma vez, com o motor puro. */
+  const aplicarAlteracaoPvNaFicha = useCallback(
+    (solicitacao: SolicitacaoAlteracaoPv): ResultadoAlteracaoPv => {
+      const base = useFichaStore.getState().ficha;
+      if (!base) throw new Error("Nenhuma ficha aberta para alterar o PV.");
+      const resultado = aplicarAlteracaoPv({
+        ...solicitacao,
+        pvAtual: base.vitais.pv.atual,
+        pvMax: pvMaximoDaFicha(base),
+        pvTemporario: base.vitais.pv.temporario,
+        condicoes: base.condicoes,
+      });
+      atualizarFicha({
+        vitais: {
+          ...base.vitais,
+          pv: {
+            ...base.vitais.pv,
+            atual: resultado.pvAtual,
+            temporario: resultado.pvTemporario,
+          },
+        },
+        condicoes: resultado.condicoes,
+      });
+      return resultado;
+    },
+    [atualizarFicha]
+  );
+
+  const abrirModalPv = useCallback((tipo: TipoAlteracaoPv = "dano") => {
+    setModalPv(tipo);
+  }, []);
+
   const statusSalvamento: StatusSalvamento = salvando
     ? "salvando"
     : erro
@@ -502,7 +619,18 @@ export default function PaginaAgentePorId() {
         />
       );
     }
-    return <AbaNotasCondicoes ficha={ficha} onAtualizar={atualizarFicha} />;
+    return (
+      <AbaNotasCondicoes
+        ficha={ficha}
+        onAtualizar={atualizarFicha}
+        pvMaxEfetivo={pvMaxEfetivo}
+        aoAbrirModalPv={abrirModalPv}
+        aoRegistrarTurnoMorrendo={registrarTurnoMorrendo}
+        aoEstabilizarMorrendo={estabilizarMorrendo}
+        aoNovaCena={iniciarNovaCena}
+        aoReverterMorte={reverterMorteDaFicha}
+      />
+    );
   };
 
   /** Faixa de abas; cada chamada tem o seu próprio conjunto de refs. */
@@ -641,6 +769,10 @@ export default function PaginaAgentePorId() {
           identidadeAberta={identidadeAberta}
           aoAlternarIdentidade={() => setIdentidadeAberta((valor) => !valor)}
           modoReservaAlternativa={regrasEfetivas.exibirModoReservaAlternativa}
+          onAlterarPvAtual={ajustarPvNaFicha}
+          aoAbrirModalPv={abrirModalPv}
+          aoRegistrarTurnoMorrendo={registrarTurnoMorrendo}
+          aoEstabilizarMorrendo={estabilizarMorrendo}
           menuOpcoes={
             <MenuOpcoesFicha
               ficha={fichaExibida}
@@ -746,6 +878,21 @@ export default function PaginaAgentePorId() {
       />
 
       <RollDrawer agenteId={ficha.id} />
+
+      {estadoFerimentos ? (
+        <ModalAlterarPv
+          aberto={modalPv !== null}
+          abaInicial={modalPv ?? "dano"}
+          nomeAgente={fichaExibida.nome}
+          pvAtual={fichaExibida.vitais.pv.atual}
+          pvMax={pvMaxEfetivo}
+          pvTemporario={fichaExibida.vitais.pv.temporario}
+          condicoes={fichaExibida.condicoes}
+          estado={estadoFerimentos}
+          onFechar={() => setModalPv(null)}
+          onAplicar={aplicarAlteracaoPvNaFicha}
+        />
+      ) : null}
 
       <ModalConfirmacao
         idBase={`${idBase}-excluir-ficha`}

@@ -23,7 +23,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, Upload } from "lucide-react";
+import { ArrowLeft, Clock, HeartPulse, ShieldAlert, Skull, Upload } from "lucide-react";
 
 import { BarraVital } from "@/components/ficha/BarraVital";
 import { SeletorTrilha } from "@/components/ficha/SeletorTrilha";
@@ -40,6 +40,18 @@ import type { VarianteBadge } from "@/components/ui/controles";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import { trilhasDaClasse } from "@/lib/dados/habilidades/trilhas";
 import { rotuloDaTrilha, sincronizarHabilidadesDaTrilha, trilhaDaFicha } from "@/lib/regras/trilhas";
+import {
+  ajustarPvDireto,
+  DT_MEDICINA_ESTABILIZAR,
+  ehCondicaoSistemaFerimentos,
+  encerrarMorrendo,
+  lerEstadoFerimentos,
+  LIMITE_TURNOS_MORRENDO,
+  limiarMachucado,
+  registrarInicioTurnoMorrendo,
+  sincronizarCondicoesFerimentos,
+  type TipoAlteracaoPv,
+} from "@/lib/regras/ferimentos";
 import type { ResumoDerivados } from "@/lib/regras/motor";
 import type { VitalMaximo, VitaisMaximos } from "@/lib/regras/vitais";
 import { ehDataUrlImagem, validarArquivoAvatar, validarAvatarUrl } from "@/lib/utils/avatar";
@@ -65,6 +77,16 @@ export interface PropsCabecalhoFicha {
   /** Abre/fecha o formulário de identidade (vem do menu `Opções`). */
   aoAlternarIdentidade: () => void;
   modoReservaAlternativa?: boolean;
+  /** Ajusta o PV atual passando pelo motor de ferimentos (botões rápidos). */
+  onAlterarPvAtual?: (novoPvAtual: number) => void;
+  /** Abre o modal de Dano/Perda de Vida/Cura na aba pedida. */
+  aoAbrirModalPv?: (tipo?: TipoAlteracaoPv) => void;
+  /** Avança um turno morrendo na cena (fornecido pela página). */
+  aoRegistrarTurnoMorrendo?: () => void;
+  /** Estabiliza o estado Morrendo sem curar nem zerar o contador. */
+  aoEstabilizarMorrendo?: () => void;
+  /** Ficha somente leitura: mostra badges, mas esconde as ações. */
+  somenteLeitura?: boolean;
 }
 
 interface RascunhoIdentidade {
@@ -129,6 +151,11 @@ export function CabecalhoFicha({
   identidadeAberta,
   aoAlternarIdentidade,
   modoReservaAlternativa = false,
+  onAlterarPvAtual,
+  aoAbrirModalPv,
+  aoRegistrarTurnoMorrendo,
+  aoEstabilizarMorrendo,
+  somenteLeitura = false,
 }: PropsCabecalhoFicha) {
   const idBase = useId();
   const idPainelIdentidade = `${idBase}-identidade`;
@@ -157,6 +184,64 @@ export function CabecalhoFicha({
         : null,
     ].filter((linha): linha is string => Boolean(linha));
     return linhas.length > 0 ? linhas.join(" · ") : undefined;
+  };
+
+  // Ferimentos & Morte: o estado vem do motor puro, nunca é recalculado aqui.
+  const pvMaxEfetivo = Math.max(0, vitaisCalculados.pv.maxEfetivo);
+  const estadoFerimentos = lerEstadoFerimentos(
+    ficha.condicoes,
+    ficha.vitais.pv.atual,
+    pvMaxEfetivo
+  );
+  const limiar = limiarMachucado(pvMaxEfetivo);
+  const condicoesLivres = ficha.condicoes.filter(
+    (condicao) => !ehCondicaoSistemaFerimentos(condicao.id)
+  );
+  const temEstadoFerimentos =
+    estadoFerimentos.machucado ||
+    estadoFerimentos.inconsciente ||
+    estadoFerimentos.morrendo ||
+    estadoFerimentos.morto ||
+    estadoFerimentos.turnosMorrendo > 0;
+
+  const ajustarPvAtual = (novoPvAtual: number) => {
+    if (onAlterarPvAtual) {
+      onAlterarPvAtual(novoPvAtual);
+      return;
+    }
+    // Fallback para usos isolados do cabeçalho: mantém a mesma matemática.
+    const resultado = ajustarPvDireto(
+      ficha.vitais.pv.atual,
+      novoPvAtual,
+      pvMaxEfetivo,
+      ficha.condicoes
+    );
+    onAtualizar({
+      vitais: alterarVital(ficha.vitais, "pv", { atual: resultado.pvAtual }),
+      condicoes: resultado.condicoes,
+    });
+  };
+
+  const registrarTurnoMorrendo = () => {
+    if (aoRegistrarTurnoMorrendo) {
+      aoRegistrarTurnoMorrendo();
+      return;
+    }
+    const proximo = registrarInicioTurnoMorrendo(estadoFerimentos);
+    onAtualizar({
+      condicoes: sincronizarCondicoesFerimentos(ficha.condicoes, proximo),
+    });
+  };
+
+  const estabilizarMorrendo = () => {
+    if (aoEstabilizarMorrendo) {
+      aoEstabilizarMorrendo();
+      return;
+    }
+    const proximo = encerrarMorrendo(estadoFerimentos);
+    onAtualizar({
+      condicoes: sincronizarCondicoesFerimentos(ficha.condicoes, proximo),
+    });
   };
 
   const [rascunho, setRascunho] = useState<RascunhoIdentidade | null>(null);
@@ -550,6 +635,8 @@ export function CabecalhoFicha({
           vital={vitaisCalculados.pv}
           dicaOrigem={dicaVital(origemNosVitais?.pv, trilhaNosVitais?.pv)}
           onPatch={(parcial) => atualizarVital("pv", parcial)}
+          onAlterarAtual={ajustarPvAtual}
+          desabilitarEdicaoAtual={estadoFerimentos.morto}
         />
         <BlocoVital
           chave="pe"
@@ -570,6 +657,108 @@ export function CabecalhoFicha({
           onPatch={(parcial) => atualizarVital("sanidade", parcial)}
         />
       </section>
+
+      {/* Ferimentos & Morte: badges e micro-ações sempre à mão. */}
+      <section
+        aria-label="Ferimentos e morte"
+        className="flex flex-wrap items-center gap-1.5 rounded-md border border-border/60 bg-card/40 px-3 py-2 print:border-0 print:bg-transparent print:px-0"
+      >
+        <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          Ferimentos &amp; Morte
+        </h2>
+
+        {estadoFerimentos.machucado ? (
+          <Badge
+            variante="alerta"
+            title={`PV atual menor ou igual a ${limiar} (metade do PV máximo, arredondada para baixo). Sem penalidades automáticas.`}
+          >
+            Machucado
+          </Badge>
+        ) : null}
+        {estadoFerimentos.inconsciente ? (
+          <Badge
+            variante="alerta"
+            title="Fica inconsciente ao chegar a 0 PV. Qualquer cura de pelo menos 1 PV encerra apenas este estado."
+          >
+            Inconsciente
+          </Badge>
+        ) : null}
+        {estadoFerimentos.morrendo ? (
+          <Badge
+            variante="erro"
+            title={`Está morrendo: ${estadoFerimentos.turnosMorrendo}/${LIMITE_TURNOS_MORRENDO} turnos nesta cena. Estabilizar encerra o estado, mas não zera o contador.`}
+          >
+            <Clock aria-hidden="true" className="h-3 w-3" />
+            Morrendo {estadoFerimentos.turnosMorrendo}/{LIMITE_TURNOS_MORRENDO}
+          </Badge>
+        ) : estadoFerimentos.turnosMorrendo > 0 && !estadoFerimentos.morto ? (
+          <Badge
+            variante="alerta"
+            title={`Risco de morte: ${estadoFerimentos.turnosMorrendo}/${LIMITE_TURNOS_MORRENDO} turnos morrendo nesta cena. O contador só zera em Nova cena ou ao reverter a morte.`}
+          >
+            Risco de morte {estadoFerimentos.turnosMorrendo}/{LIMITE_TURNOS_MORRENDO}
+          </Badge>
+        ) : null}
+        {estadoFerimentos.morto ? (
+          <Badge
+            variante="erro"
+            title="Personagem morto. Reverta a morte apenas para corrigir um engano."
+          >
+            <Skull aria-hidden="true" className="h-3 w-3" />
+            Morto
+          </Badge>
+        ) : null}
+
+        {!temEstadoFerimentos ? (
+          <span className="text-[11px] text-muted-foreground">Sem ferimentos ativos.</span>
+        ) : null}
+
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 print:hidden">
+          {!somenteLeitura && aoAbrirModalPv ? (
+            <Botao
+              variante="contorno"
+              tamanho="sm"
+              className="min-h-11"
+              disabled={estadoFerimentos.morto}
+              title={
+                estadoFerimentos.morto
+                  ? "Reverta a morte na aba Descrição antes de alterar o PV"
+                  : "Dano, Perda de Vida ou Cura"
+              }
+              onClick={() => aoAbrirModalPv("dano")}
+            >
+              <HeartPulse aria-hidden="true" className="h-3.5 w-3.5" />
+              Dano / Cura
+            </Botao>
+          ) : null}
+
+          {!somenteLeitura && estadoFerimentos.morrendo && !estadoFerimentos.morto ? (
+            <>
+              <Botao
+                variante="contorno"
+                tamanho="sm"
+                className="min-h-11"
+                title="Avança a contagem de turnos morrendo nesta cena. No terceiro turno, o personagem morre."
+                onClick={registrarTurnoMorrendo}
+              >
+                <Clock aria-hidden="true" className="h-3.5 w-3.5" />
+                +1 Turno morrendo
+              </Botao>
+              <Botao
+                variante="contorno"
+                tamanho="sm"
+                className="min-h-11"
+                title={`Encerra o estado Morrendo (teste de Medicina DT ${DT_MEDICINA_ESTABILIZAR} na mesa). Não cura e não zera o contador da cena.`}
+                onClick={estabilizarMorrendo}
+              >
+                <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5" />
+                Estabilizar (Med. DT {DT_MEDICINA_ESTABILIZAR})
+              </Botao>
+            </>
+          ) : null}
+        </div>
+      </section>
+
       {modoReservaAlternativa ? (
         <p className="text-[10px] text-muted-foreground" title="Regra opcional ativa nesta ficha">
           Reserva alternativa ativa
@@ -620,12 +809,12 @@ export function CabecalhoFicha({
       </section>
 
       {/* Condições ativas */}
-      {ficha.condicoes.length > 0 ? (
+      {condicoesLivres.length > 0 ? (
         <section aria-label="Condições ativas" className="flex flex-wrap items-center gap-1.5">
           <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             Condições ativas
           </h2>
-          {ficha.condicoes.map((condicao) => (
+          {condicoesLivres.map((condicao) => (
             <Badge key={condicao.id} variante="alerta" title={condicao.descricao || undefined}>
               {condicao.nome}
               {condicao.duracao ? ` · ${condicao.duracao}` : ""}
@@ -650,10 +839,23 @@ interface PropsBlocoVital {
   /** Impacto automático da Origem neste recurso (tooltip). */
   dicaOrigem?: string;
   onPatch: (parcial: Partial<EstadoVital>) => void;
+  /** Ajuste do valor atual com a regra própria do recurso (PV). */
+  onAlterarAtual?: (valor: number) => void;
+  /** Esconde os controles de atual (ex.: personagem morto). */
+  desabilitarEdicaoAtual?: boolean;
 }
 
 /** Barra vital com controles rápidos, temporário e override de máximo. */
-function BlocoVital({ rotulo, variante, estado, vital, dicaOrigem, onPatch }: PropsBlocoVital) {
+function BlocoVital({
+  rotulo,
+  variante,
+  estado,
+  vital,
+  dicaOrigem,
+  onPatch,
+  onAlterarAtual,
+  desabilitarEdicaoAtual = false,
+}: PropsBlocoVital) {
   const maximoCalculado = vital.calculado;
   const detalhe = [
     vital.sobrescrito
@@ -676,7 +878,11 @@ function BlocoVital({ rotulo, variante, estado, vital, dicaOrigem, onPatch }: Pr
         temporario={estado.temporario}
         variante={variante}
         sobrescreverMax={estado.sobrescreverMax}
-        onAlterarAtual={(valor) => onPatch({ atual: valor })}
+        onAlterarAtual={
+          desabilitarEdicaoAtual
+            ? undefined
+            : (valor) => (onAlterarAtual ? onAlterarAtual(valor) : onPatch({ atual: valor }))
+        }
         onAlterarTemporario={(valor) => onPatch({ temporario: valor })}
         onAlterarMaximo={(valor) => onPatch({ sobrescreverMax: valor })}
       />
