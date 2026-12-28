@@ -360,6 +360,7 @@ Listadas apenas como planejamento — **não implementar** sem nova especificaç
 - Recursos contados.
 - Regras, fórmulas, textos ou conteúdo de suplementos oficiais pagos.
 - Qualquer edição diferente de `op-1e` (o motor já deve suportar, o conteúdo não).
+- Interlúdio (refeição, dormir, relaxar, exercitar-se, ler, manutenção e revisar caso): especificação própria em [`docs/INTERLUDIO.md`](INTERLUDIO.md); **não implementado** no motor nem no schema atual.
 
 ## 16. Variantes opcionais genéricas de mesa
 

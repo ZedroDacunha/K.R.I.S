@@ -128,6 +128,19 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 5. `npm run lint`, `npm test` e `npm run build` passam no commit final.
 6. A auditoria estática de segurança registra os achados e as limitações ainda abertas.
 
+## Fase 5 — Interlúdio (especificação)
+
+> **Status:** somente documentação. Nenhuma alteração de schema, UI, persistência ou SQL foi feita nesta fase. A especificação completa está em [`docs/INTERLUDIO.md`](INTERLUDIO.md).
+
+- [x] Registrar a mecânica de refeição, dormir, relaxar, exercitar-se, ler, manutenção e revisar caso
+- [x] Definir a matemática de recuperação por condição de descanso e os limites de bônus
+- [x] Definir o contrato opcional proposto para `Ficha.interludio`, sem mexer em `versaoSchema: "1.0.0"`
+- [ ] Implementar o motor puro em `src/lib/regras/interludio.ts`
+- [ ] Cobrir os casos de borda em `tests/regras/interludio.test.ts`
+- [ ] Adicionar o painel/aba de Interlúdio na ficha, mobile-first e com modo somente leitura
+- [ ] Integrar o resumo ao Portrait e à impressão
+- [ ] Validar o campo opcional em IndexedDB, JSON, Supabase e fichas antigas
+
 ## Pós-v1.0.0 — ideias futuras
 
 - ~~Publicar a interface de gerenciamento de pacotes Homebrew em `/homebrew`.~~ **Concluído**: `/homebrew` lista, cria, edita, duplica, exclui, exporta e importa pacotes JSON com validação completa (`src/lib/homebrew/pacotes.ts`, `src/lib/db/homebrew.ts`, `src/components/homebrew/`, `tests/homebrew/pacotes.test.ts`).
