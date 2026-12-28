@@ -11,7 +11,7 @@ por cima para preservar a legibilidade.
 Projeto de fã não oficial, gratuito e sem monetização; arte gerada/assistida
 por inteligência artificial e fornecida pelo autor, sem material de terceiros.
 
-morte-fundo.jpg — arte de Morte (espiral de Lodo, poeira e sigilo), 1344×756, otimizada em JPEG; fundo opcional do tema Morte, com fallback procedural de anéis espirais.
+morte-fundo.jpg — arte de Morte (volutas de Lodo negro e poeira ao redor de um vazio circular), 1344×756, otimizada em JPEG; fundo opcional do tema Morte, com fallback procedural de anéis espirais.
 
 conhecimento-fundo.jpg — arte de Conhecimento (biblioteca de sigilos, ouro antigo e poeira), 1344×756, otimizada em JPEG; fundo opcional do tema Conhecimento, com fallback procedural de halo, anéis e grão.
 
