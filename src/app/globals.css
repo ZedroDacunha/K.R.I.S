@@ -242,8 +242,36 @@ html[data-tema="energia"] {
   --ease-energia-descarga: cubic-bezier(.22, 1.35, .36, 1);
 }
 html[data-tema="medo"] {
-  --accent: 210 38% 88%; --accent-hover: 210 50% 96%; --ring: 210 38% 90%; --glow-tema: 210 38% 88%;
-  --linha-topo: linear-gradient(90deg, #647b91, #e4f2ff, #9fb6ca, #647b91);
+  /* Medo: névoa prateada sobre um abismo neutro, com refrações prismáticas
+     quase apagadas. O corpo é branco-gelo legível; o "impossível" mora nas
+     bordas, nos fios de 1px e no halo do emblema. */
+  --background: 220 23% 3%;
+  --surface: 225 17% 5%;
+  --card: 223 17% 8%;
+  --card-elevated: 224 21% 10%;
+  --input: 222 20% 13%;
+  --foreground: 214 28% 95%;
+  --muted: 223 17% 10%;
+  --muted-foreground: 213 18% 76%;
+  --border: 217 16% 24%;
+  --border-forte: 217 20% 40%;
+  --popover: 224 21% 10%;
+  --popover-foreground: 214 28% 95%;
+  --accent: 218 26% 92%;
+  --accent-hover: 0 0% 100%;
+  --accent-press: 215 15% 66%;
+  --accent-foreground: 216 22% 5%;
+  --ring: 218 30% 94%;
+  --glow-tema: 214 28% 95%;
+  --vital-pv: 351 51% 70%;
+  --vital-sanidade: 257 71% 82%;
+  --vital-pe: 43 60% 77%;
+  --pericia-treinada: 171 60% 73%;
+  --estado-sobrecarga: 35 54% 66%;
+  --elemento-medo: 217 23% 89%;
+  --linha-topo: linear-gradient(90deg, #050608 0%, #4b5360 18%, #a9e0f5 36%, #e4e8ef 50%, #c4b2f2 64%, #e8d4a2 76%, #da808c 88%, #050608 100%);
+  --ease-medo-nevoa: cubic-bezier(.22, .61, .36, 1);
+  --ease-medo-impossivel: cubic-bezier(.16, 1, .3, 1);
 }
 
 @theme inline {
@@ -1690,6 +1718,435 @@ html[data-portrait-transparente="true"][data-tema="morte"] body::after {
 html[data-portrait-transparente="true"] body::before,
 html[data-portrait-transparente="true"] body::after,
 html[data-portrait-transparente="true"] body {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  animation: none !important;
+}
+
+/* Identidade editorial do Medo — isolada dos demais temas.
+   Névoa prateada, abismo neutro, anéis quase apagados e fios prismáticos
+   de baixíssima opacidade. O texto nunca recebe glow nem aberração. */
+html[data-tema="medo"] {
+  color-scheme: dark;
+  scrollbar-color: #303642 #0a0b0e;
+}
+html[data-tema="medo"] body {
+  color-scheme: dark;
+  background-color: #0a0b0e;
+  background-image:
+    radial-gradient(80rem 58rem at 50% -12%, rgb(228 232 239 / .055), transparent 64%),
+    radial-gradient(62rem 48rem at 4% 18%, rgb(228 232 239 / .065), transparent 66%),
+    radial-gradient(54rem 44rem at 96% 74%, rgb(170 224 245 / .030), transparent 68%),
+    radial-gradient(44rem 36rem at 78% 6%, rgb(232 212 162 / .018), transparent 66%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");
+  background-size: auto, auto, auto, auto, 180px 180px;
+  background-position: center, center, center, center, top left;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-attachment: fixed;
+  font-feature-settings: "ss01" on, "tnum" on;
+}
+html[data-tema="medo"] body::before,
+html[data-tema="medo"] body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+}
+html[data-tema="medo"] body::before {
+  inset: -6%;
+  opacity: .38;
+  background:
+    linear-gradient(180deg, rgb(10 11 14 / .34) 0%, rgb(8 9 12 / .52) 54%, rgb(5 6 8 / .74) 100%),
+    radial-gradient(44rem 34rem at 10% 14%, rgb(170 224 245 / .10), transparent 64%),
+    radial-gradient(42rem 34rem at 90% 80%, rgb(196 178 242 / .08), transparent 66%),
+    radial-gradient(30rem 26rem at 90% 12%, rgb(232 212 162 / .045), transparent 64%),
+    radial-gradient(30rem 26rem at 6% 90%, rgb(218 128 140 / .040), transparent 64%),
+    url("/temas/medo-fundo.jpg") center / cover no-repeat;
+  animation: medo-nevoa 34s var(--ease-medo-nevoa) infinite alternate;
+  will-change: transform, opacity;
+}
+html[data-tema="medo"] body::after {
+  inset: -2%;
+  background:
+    radial-gradient(ellipse at 50% 38%, transparent 26%, rgb(5 6 8 / .36) 76%, rgb(5 6 8 / .54) 100%),
+    repeating-radial-gradient(circle at 50% 38%, transparent 0 46px, rgb(228 232 239 / .035) 47px 48px),
+    repeating-radial-gradient(circle at 50% 38%, transparent 0 104px, rgb(228 232 239 / .022) 105px 106px),
+    linear-gradient(90deg, rgb(170 224 245 / .022), transparent 18% 82%, rgb(218 128 140 / .018));
+}
+html[data-tema="medo"] body > div.bg-background { background-color: transparent; }
+html[data-tema="medo"] body > div.bg-background > header {
+  background: rgb(10 11 14 / .92);
+  border-color: rgb(210 220 234 / .16);
+  box-shadow: 0 1px 0 rgb(239 242 246 / .10), 0 14px 34px rgb(5 6 8 / .68);
+}
+html[data-tema="medo"] [role="dialog"][aria-label="Escolher tema elemental"] {
+  background-color: #151820;
+  border-color: rgb(228 232 239 / .24);
+  box-shadow: 0 24px 60px rgb(5 6 8 / .88), inset 0 1px 0 rgb(239 242 246 / .12);
+}
+html[data-tema="medo"] [class~="bg-input/70"] { background-color: #1a1e27; }
+html[data-tema="medo"] ::placeholder { color: #8793a2; opacity: 1; }
+html[data-tema="medo"] ::selection { color: #090b0e; background: #c4b2f2; }
+html[data-tema="medo"] img[src="/logo/kris-logo.png"] {
+  filter: grayscale(1) contrast(1.08) brightness(1.02) drop-shadow(0 0 7px rgb(228 232 239 / .18));
+}
+
+/* Selo, badge e títulos: prata fria, sem neon. */
+html[data-tema="medo"] .medo-selo {
+  border-color: rgb(228 232 239 / .32);
+  background-color: rgb(228 232 239 / .065);
+  color: #eff2f6;
+  letter-spacing: .16em;
+  box-shadow: 0 0 16px -8px #e4e8ef;
+}
+html[data-tema="medo"] .medo-badge {
+  border-color: rgb(239 242 246 / .55);
+  background-color: #dde1e8;
+  color: #0d1016;
+  font-size: 10px;
+  letter-spacing: .08em;
+  padding-inline: .45rem;
+  box-shadow: 0 2px 0 #050608;
+}
+html[data-tema="medo"] :where(h1, h2, h3, h4).medo-titulo-destaque {
+  color: #eff2f6;
+  letter-spacing: .04em;
+  text-shadow:
+    -.75px 0 0 rgb(170 224 245 / .45),
+    .75px 0 0 rgb(218 128 140 / .40),
+    0 0 18px rgb(228 232 239 / .22);
+}
+html[data-tema="medo"] .medo-subtitulo {
+  color: #c4cdd8;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px rgb(5 6 8 / .95);
+}
+html[data-tema="medo"] .medo-meta { color: #8793a2; }
+
+/* Fio de luz do header: prata com vestígios prismáticos. */
+html[data-tema="medo"] .linha-espectral {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #050608 0%, #4b5360 18%, #a9e0f5 35%, #e4e8ef 50%, #c4b2f2 64%, #e8d4a2 76%, #da808c 88%, #050608 100%);
+  box-shadow: 0 0 9px rgb(228 232 239 / .16);
+}
+html[data-tema="medo"] .linha-espectral::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 18%;
+  background: linear-gradient(90deg, transparent, rgb(239 242 246 / .62), rgb(170 224 245 / .34), rgb(196 178 242 / .26), transparent);
+  transform: translateX(-150%);
+  animation: medo-prisma-corrente 21s var(--ease-medo-nevoa) infinite;
+}
+
+/* Superfícies frias, com fio superior que revela a refração só no hover. */
+html[data-tema="medo"] .bg-card {
+  background-color: #111318;
+  background-image:
+    linear-gradient(180deg, rgb(239 242 246 / .028), transparent 28%),
+    linear-gradient(145deg, rgb(196 178 242 / .025), transparent 58%);
+}
+html[data-tema="medo"] .card-interativo {
+  border-color: rgb(210 220 234 / .16);
+  border-top-color: rgb(236 242 250 / .30);
+  border-radius: .55rem;
+  box-shadow: inset 0 1px 0 rgb(239 242 246 / .08);
+}
+html[data-tema="medo"] .card-interativo:hover {
+  border-color: rgb(236 242 250 / .46);
+  box-shadow:
+    0 10px 28px rgb(5 6 8 / .62),
+    inset 0 1px 0 rgb(239 242 246 / .22),
+    0 0 20px -14px rgb(196 178 242 / .55);
+}
+html[data-tema="medo"] .medo-opcao-tema {
+  color: #eff2f6;
+  background-color: #0a0b0e;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgb(228 232 239 / .08), transparent 58%),
+    radial-gradient(circle at 88% 80%, rgb(196 178 242 / .055), transparent 60%),
+    linear-gradient(145deg, rgb(170 224 245 / .025), transparent 62%);
+  border-color: rgb(228 232 239 / .26);
+}
+html[data-tema="medo"] .medo-opcao-tema:hover {
+  border-color: rgb(236 242 250 / .52);
+}
+html[data-tema="medo"] .medo-opcao-tema[aria-pressed="true"] {
+  background-color: #0a0b0e;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgb(228 232 239 / .11), transparent 58%),
+    radial-gradient(circle at 88% 80%, rgb(196 178 242 / .07), transparent 60%),
+    linear-gradient(145deg, rgb(170 224 245 / .035), transparent 62%);
+  border-color: #e4e8ef;
+  box-shadow: inset 0 0 0 1px rgb(239 242 246 / .20), 0 0 22px -12px #e4e8ef;
+}
+html[data-tema="medo"] button[data-tema-opcao="medo"] .text-muted-foreground,
+html[data-tema="medo"] .medo-opcao-tema .text-muted-foreground { color: #b6c0cc; }
+
+/* Botão primário: luz fria, tinta escura e varredura prismática curta. */
+html[data-tema="medo"] a.bg-accent,
+html[data-tema="medo"] button.bg-accent,
+html[data-tema="medo"] .btn-tatil.bg-accent {
+  background-color: #e4e8ef;
+  background-image: linear-gradient(180deg, #edf1f7, #cbd3df);
+  border-top: 1px solid rgb(255 255 255 / .85);
+  color: #090b0e;
+  box-shadow: 0 2px 0 #050608, 0 10px 24px rgb(5 6 8 / .55), inset 0 1px 0 rgb(255 255 255 / .40);
+  transition: transform 180ms var(--ease-medo-impossivel), background-image 180ms var(--ease-medo-impossivel), box-shadow 180ms var(--ease-medo-impossivel);
+}
+html[data-tema="medo"] a.bg-accent:hover,
+html[data-tema="medo"] button.bg-accent:hover,
+html[data-tema="medo"] .btn-tatil.bg-accent:hover {
+  background-image: linear-gradient(180deg, #ffffff, #d7dee8);
+  box-shadow: 0 2px 0 #050608, 0 12px 28px rgb(5 6 8 / .60), 0 0 22px -12px rgb(196 178 242 / .70), inset 0 1px 0 #ffffff;
+}
+html[data-tema="medo"] a.bg-accent:active,
+html[data-tema="medo"] button.bg-accent:active,
+html[data-tema="medo"] .btn-tatil.bg-accent:active {
+  background-image: linear-gradient(180deg, #cbd3df, #b9c2cf);
+  box-shadow: 0 1px 0 #050608, inset 0 0 0 1px rgb(9 11 14 / .20);
+}
+html[data-tema="medo"] .btn-tatil::after {
+  background: linear-gradient(90deg, transparent, rgb(170 224 245 / .38), rgb(239 242 246 / .50), rgb(196 178 242 / .34), transparent);
+}
+html[data-tema="medo"] .btn-tatil:hover::after {
+  animation: medo-refracao-sweep 320ms var(--ease-medo-nevoa) both;
+}
+html[data-tema="medo"] .tab-link::after {
+  background: linear-gradient(90deg, transparent, #e4e8ef 30%, #c4b2f2 64%, transparent);
+  box-shadow: 0 0 8px rgb(228 232 239 / .24);
+}
+html[data-tema="medo"] .input-linha:focus,
+html[data-tema="medo"] .input-linha:focus-visible {
+  border-bottom-color: #e4e8ef;
+  box-shadow: 0 1px 0 #e4e8ef, 0 0 12px rgb(196 178 242 / .18);
+}
+
+/* Barra vital: névoa contida e cores ainda distinguíveis. */
+html[data-tema="medo"] .vital-barra-fill {
+  transition: width 680ms var(--ease-medo-nevoa), background-color 240ms linear;
+  box-shadow: inset -1px 0 0 rgb(239 242 246 / .50);
+}
+html[data-tema="medo"] .vital-barra-fill.opacity-35 { opacity: .18; }
+html[data-tema="medo"] .anim-check { animation: medo-selo-assenta 220ms var(--ease-medo-impossivel) both; }
+html[data-tema="medo"] .anim-valor-pop { animation: medo-valor-assenta 240ms var(--ease-medo-impossivel) both; }
+html[data-tema="medo"] .fx-machucado,
+html[data-tema="medo"] .fx-morrendo,
+html[data-tema="medo"] .fx-enlouquecendo {
+  animation: medo-membrana 6.2s var(--ease-medo-nevoa) infinite;
+  box-shadow: 0 0 0 1px rgb(239 242 246 / .30), 0 0 14px rgb(196 178 242 / .16);
+  filter: none;
+}
+html[data-tema="medo"] .fx-d20-critico,
+html[data-tema="medo"] .fx-d20-desastre {
+  color: #eff2f6;
+  filter: none;
+  text-shadow: 0 0 10px rgb(228 232 239 / .44), 0 0 22px rgb(196 178 242 / .20);
+  animation: medo-censura-critico 420ms var(--ease-medo-impossivel) both;
+}
+
+/* Faixa de censura e nota de arquivo: as duas assinaturas editoriais. */
+html[data-tema="medo"] .medo-faixa-censura {
+  position: relative;
+  overflow: hidden;
+  color: #eff2f6;
+  background-color: #050608;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 24px, rgb(228 232 239 / .035) 25px 26px, transparent 27px 50px),
+    linear-gradient(180deg, rgb(239 242 246 / .045), transparent 54%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgb(236 242 250 / .46), 0 8px 20px rgb(5 6 8 / .55);
+  letter-spacing: .26em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px #050608;
+}
+html[data-tema="medo"] .medo-faixa-censura::before,
+html[data-tema="medo"] .medo-faixa-censura::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  pointer-events: none;
+}
+html[data-tema="medo"] .medo-faixa-censura::before {
+  left: 0;
+  background: linear-gradient(180deg, transparent, rgb(170 224 245 / .62), transparent);
+}
+html[data-tema="medo"] .medo-faixa-censura::after {
+  right: 0;
+  background: linear-gradient(180deg, transparent, rgb(218 128 140 / .48), transparent);
+}
+html[data-tema="medo"] .medo-censura-critico {
+  animation: medo-censura-critico 420ms var(--ease-medo-impossivel) both;
+}
+html[data-tema="medo"] .medo-nota-lacrada {
+  position: relative;
+  color: #0d1016;
+  background: linear-gradient(102deg, #dde1e8, #bfc6d1);
+  border: 1px solid #9aa3af;
+  box-shadow: 3px 4px 0 #050608, inset 0 0 12px rgb(13 16 22 / .10);
+  font-style: italic;
+  text-shadow: none;
+}
+html[data-tema="medo"] .medo-nota-lacrada::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 6px;
+  width: 2px;
+  background: #050608;
+  opacity: .55;
+  pointer-events: none;
+}
+html[data-tema="medo"] .medo-nota-lacrada::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: 18%;
+  width: 34px;
+  height: 6px;
+  background: #050608;
+  opacity: .90;
+  transform: rotate(-2deg);
+  box-shadow: 0 1px 0 rgb(255 255 255 / .16);
+  pointer-events: none;
+}
+
+/* Emblema: sigilo de névoa, anéis e halo prismático (só em tamanhos maiores). */
+html[data-tema="medo"] .medo-emblema {
+  overflow: visible;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+html[data-tema="medo"] .medo-emblema .medo-halo-oculto { display: none; }
+html[data-tema="medo"] .medo-emblema .medo-halo-ciano { stroke: #a9e0f5; }
+html[data-tema="medo"] .medo-emblema .medo-halo-violeta { stroke: #c4b2f2; }
+html[data-tema="medo"] .medo-emblema .medo-halo-ouro { stroke: #e8d4a2; }
+html[data-tema="medo"] .medo-emblema:hover {
+  animation: medo-emblema-sussurro 620ms var(--ease-medo-impossivel) 1;
+}
+html[data-tema="medo"] .medo-emblema-ativo {
+  animation: medo-emblema-flutua 7.2s var(--ease-medo-nevoa) infinite;
+}
+
+@keyframes medo-nevoa {
+  from { transform: translate3d(-1.1%, -.8%, 0) scale(1.012); opacity: .32; }
+  to { transform: translate3d(1.1%, 1%, 0) scale(1.028); opacity: .40; }
+}
+@keyframes medo-prisma-corrente {
+  from { transform: translateX(-150%); }
+  to { transform: translateX(760%); }
+}
+@keyframes medo-membrana {
+  0%, 100% { opacity: 1; }
+  48% { opacity: .78; }
+  54% { opacity: .96; }
+  64% { opacity: .84; }
+}
+@keyframes medo-refracao-sweep {
+  from { transform: translateX(-180%) skewX(-18deg); opacity: 0; }
+  30% { opacity: .88; }
+  to { transform: translateX(650%) skewX(-18deg); opacity: 0; }
+}
+@keyframes medo-censura-critico {
+  0% { transform: scale(.992); opacity: .55; }
+  42% { transform: scale(1.006); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes medo-selo-assenta {
+  from { opacity: 0; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes medo-valor-assenta {
+  from { opacity: .62; transform: scale(.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes medo-emblema-flutua {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50% { transform: translateY(-.6px); opacity: .86; }
+}
+@keyframes medo-emblema-sussurro {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  45% { transform: translateY(-1px); opacity: .88; }
+}
+
+html[data-tema="medo"] ::-webkit-scrollbar { width: 9px; height: 9px; }
+html[data-tema="medo"] ::-webkit-scrollbar-track { background: #0a0b0e; }
+html[data-tema="medo"] ::-webkit-scrollbar-thumb { background: #303642; border: 2px solid #0a0b0e; border-radius: 999px; }
+html[data-tema="medo"] ::-webkit-scrollbar-thumb:hover { background: #cbd3df; }
+html[data-tema="medo"] .menu-opcoes-rolagem { scrollbar-color: #303642 transparent; }
+html[data-tema="medo"] .menu-opcoes-rolagem::-webkit-scrollbar-thumb { background: #303642; }
+html[data-tema="medo"] .menu-opcoes-rolagem::-webkit-scrollbar-thumb:hover { background: #cbd3df; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-tema="medo"] body::before,
+  html[data-tema="medo"] body::after,
+  html[data-tema="medo"] .linha-espectral::after,
+  html[data-tema="medo"] .btn-tatil:hover::after,
+  html[data-tema="medo"] .fx-machucado,
+  html[data-tema="medo"] .fx-morrendo,
+  html[data-tema="medo"] .fx-enlouquecendo,
+  html[data-tema="medo"] .fx-d20-critico,
+  html[data-tema="medo"] .fx-d20-desastre,
+  html[data-tema="medo"] .medo-emblema,
+  html[data-tema="medo"] .medo-emblema-ativo,
+  html[data-tema="medo"] .medo-faixa-censura,
+  html[data-tema="medo"] .medo-censura-critico,
+  html[data-tema="medo"] .anim-check,
+  html[data-tema="medo"] .anim-valor-pop {
+    animation: none !important;
+  }
+}
+
+@media print {
+  html[data-tema="medo"] body,
+  html[data-tema="medo"] body::before,
+  html[data-tema="medo"] body::after,
+  html[data-tema="medo"] body > div.bg-background {
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+  html[data-tema="medo"] img[src="/logo/kris-logo.png"] { filter: none !important; }
+  html[data-tema="medo"] .medo-faixa-censura,
+  html[data-tema="medo"] .medo-nota-lacrada,
+  html[data-tema="medo"] .medo-emblema,
+  html[data-tema="medo"] .medo-selo,
+  html[data-tema="medo"] .medo-badge {
+    clip-path: none !important;
+    filter: none !important;
+    background: #fff !important;
+    background-image: none !important;
+    color: #111 !important;
+    border-color: #999 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    animation: none !important;
+  }
+  html[data-tema="medo"] .medo-faixa-censura::before,
+  html[data-tema="medo"] .medo-faixa-censura::after,
+  html[data-tema="medo"] .medo-nota-lacrada::before,
+  html[data-tema="medo"] .medo-nota-lacrada::after {
+    display: none !important;
+  }
+  html[data-tema="medo"] :where(h1, h2, h3, h4).medo-titulo-destaque {
+    color: #111 !important;
+    text-shadow: none !important;
+  }
+}
+
+html[data-portrait-transparente="true"][data-tema="medo"] body,
+html[data-portrait-transparente="true"][data-tema="medo"] body::before,
+html[data-portrait-transparente="true"][data-tema="medo"] body::after {
   background: transparent !important;
   background-color: transparent !important;
   background-image: none !important;
