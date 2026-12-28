@@ -146,8 +146,35 @@ html[data-tema="sangue"] li[data-elemento="sangue"] {
   box-shadow: inset 0 0 32px hsl(var(--elemento-sangue) / .05);
 }
 html[data-tema="morte"] {
-  --accent: 240 5% 78%; --accent-hover: 240 8% 90%; --ring: 240 5% 82%; --glow-tema: 240 5% 78%;
-  --linha-topo: linear-gradient(90deg, #555762, #d9d9df, #858795, #555762);
+  /* Morte: monocromia fria, Lodo preto e osso desbotado. Os recursos
+     vitais e as perícias treinadas mantêm matizes dessaturados próprios
+     para continuarem distinguíveis sem quebrar a paleta. */
+  --background: 240 9% 2%;
+  --surface: 240 5% 4%;
+  --card: 240 3% 7%;
+  --card-elevated: 240 4% 9%;
+  --input: 240 5% 12%;
+  --foreground: 38 19% 89%;
+  --muted: 40 6% 16%;
+  --muted-foreground: 40 7% 66%;
+  --border: 40 6% 19%;
+  --border-forte: 40 8% 38%;
+  --popover: 240 4% 9%;
+  --popover-foreground: 38 19% 89%;
+  --accent: 40 12% 81%;
+  --accent-hover: 42 25% 92%;
+  --accent-foreground: 240 9% 2%;
+  --ring: 40 12% 84%;
+  --glow-tema: 40 6% 64%;
+  --vital-pv: 356 28% 60%;
+  --vital-sanidade: 264 20% 68%;
+  --vital-pe: 38 26% 62%;
+  --pericia-treinada: 80 14% 62%;
+  --estado-sobrecarga: 30 18% 62%;
+  --elemento-morte: 40 8% 74%;
+  --linha-topo: linear-gradient(90deg, #050506, #2b2a26, #d4d0c8, #9c9991, #2b2a26, #050506);
+  --ease-morte-lenta: cubic-bezier(.19, 1, .22, 1);
+  --ease-morte-corte: cubic-bezier(.2, 0, 0, 1);
 }
 html[data-tema="conhecimento"] {
   --accent: 42 96% 56%; --accent-hover: 44 100% 66%; --ring: 42 96% 60%; --glow-tema: 42 96% 56%;
@@ -635,6 +662,273 @@ html[data-tema="sangue"] { scrollbar-color: #4B1C19 #0D0406; }
   html[data-tema="sangue"] .sangue-placa-papel,
   html[data-tema="sangue"] .sangue-emblema { filter: none !important; animation: none !important; }
 }
+
+/* Identidade editorial da Morte — isolada dos demais temas.
+   Monocromia fria, Lodo preto, espirais lentas e respostas secas. */
+html[data-tema="morte"] button[data-tema-opcao="morte"],
+html[data-tema="morte"] .morte-opcao-tema {
+  color: #e8e4dd;
+  background-color: #050506;
+  background-image: radial-gradient(circle at 18% 30%, rgb(212 208 200 / .12), transparent 58%);
+  border-color: rgb(212 208 200 / .26);
+}
+html[data-tema="morte"] button[data-tema-opcao="morte"]:hover,
+html[data-tema="morte"] .morte-opcao-tema:hover {
+  border-color: rgb(232 228 221 / .50);
+}
+html[data-tema="morte"] button[data-tema-opcao="morte"][aria-pressed="true"],
+html[data-tema="morte"] .morte-opcao-tema[aria-pressed="true"] {
+  background-color: #0a0a0b;
+  border-color: #d4d0c8;
+  box-shadow: inset 0 0 0 1px rgb(212 208 200 / .28), 0 0 22px -12px #d4d0c8;
+}
+html[data-tema="morte"] body {
+  color-scheme: dark;
+  background-color: #050506;
+  background-image:
+    linear-gradient(180deg, rgb(8 8 9 / .62) 0%, rgb(5 5 6 / .82) 55%, rgb(5 5 6 / .92) 100%),
+    radial-gradient(70rem 50rem at 24% 16%, rgb(212 208 200 / .055), transparent 62%),
+    radial-gradient(90rem 70rem at 52% 108%, rgb(5 5 6 / .92), transparent 70%),
+    url("/temas/morte-fundo.jpg"),
+    repeating-radial-gradient(circle at 28% 38%, rgb(212 208 200 / .035) 0 1px, transparent 1px 24px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.11'/%3E%3C/svg%3E");
+  background-size: auto, auto, auto, cover, auto, 180px 180px;
+  background-position: center, center, center, center 42%, center, top left;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+}
+html[data-tema="morte"] body::before,
+html[data-tema="morte"] body::after {
+  content: "";
+  position: fixed;
+  inset: -8%;
+  z-index: -1;
+  pointer-events: none;
+}
+html[data-tema="morte"] body::before {
+  opacity: .42;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900' viewBox='0 0 900 900'%3E%3Cg fill='none' stroke='%23d4d0c8' stroke-opacity='.14' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M450 90c198 0 360 162 360 360S648 810 450 810 90 648 90 450 252 90 450 90'/%3E%3Cpath d='M458 142c172 0 312 140 312 312S630 766 458 766 146 626 146 454 286 142 458 142'/%3E%3Cpath d='M444 198c148 0 268 120 268 268S592 734 444 734 176 614 176 466 296 198 444 198'/%3E%3Cpath d='M454 254c124 0 224 100 224 224S578 702 454 702 230 602 230 478 330 254 454 254'/%3E%3Cpath d='M446 312c100 0 182 82 182 182S546 676 446 676 264 594 264 494 346 312 446 312'/%3E%3Cpath d='M452 372c76 0 138 62 138 138S528 648 452 648 314 586 314 510 376 372 452 372'/%3E%3Cpath d='M448 432c52 0 94 42 94 94S500 620 448 620 354 578 354 526 396 432 448 432'/%3E%3C/g%3E%3Cg fill='%23d4d0c8' fill-opacity='.22'%3E%3Ccircle cx='178' cy='204' r='1.6'/%3E%3Ccircle cx='726' cy='238' r='1.2'/%3E%3Ccircle cx='642' cy='700' r='1.8'/%3E%3Ccircle cx='292' cy='732' r='1.1'/%3E%3Ccircle cx='688' cy='456' r='1'/%3E%3C/g%3E%3C/svg%3E") center / 72% auto no-repeat;
+  animation: morte-espiral 180s linear infinite;
+  transform-origin: 42% 46%;
+  will-change: transform;
+}
+html[data-tema="morte"] body::after {
+  inset: -2%;
+  background: radial-gradient(ellipse at center, transparent 38%, rgb(5 5 6 / .72) 100%);
+}
+html[data-tema="morte"] body > div.bg-background { background-color: transparent; }
+html[data-tema="morte"] [role="dialog"][aria-label="Escolher tema elemental"] {
+  background-color: #171719;
+  border-color: rgb(212 208 200 / .22);
+  box-shadow: 0 24px 60px rgb(5 5 6 / .82);
+}
+html[data-tema="morte"] [class~="bg-input/70"] { background-color: #1c1c1f; }
+html[data-tema="morte"] img[src="/logo/kris-logo.png"] {
+  filter: grayscale(1) contrast(1.08) brightness(.96);
+}
+html[data-tema="morte"] body > div.bg-background > header {
+  background: rgb(5 5 6 / .94);
+  border-color: rgb(212 208 200 / .14);
+  box-shadow: 0 1px 0 rgb(232 228 221 / .10), 0 14px 34px rgb(5 5 6 / .62);
+}
+html[data-tema="morte"] .linha-espectral {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #050506 0%, #2b2a26 30%, #d4d0c8 50%, #9c9991 68%, #050506 100%);
+  box-shadow: 0 0 8px rgb(212 208 200 / .14);
+}
+html[data-tema="morte"] .linha-espectral::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 16%;
+  background: linear-gradient(90deg, transparent, rgb(232 228 221 / .55), transparent);
+  transform: translateX(-140%);
+  animation: morte-corrente 22s var(--ease-morte-lenta) infinite;
+}
+html[data-tema="morte"] .bg-card {
+  background-color: #121213;
+  background-image: linear-gradient(145deg, rgb(212 208 200 / .035), transparent 58%);
+}
+html[data-tema="morte"] .card-interativo {
+  border-color: rgb(212 208 200 / .14);
+  box-shadow: inset 0 1px 0 rgb(232 228 221 / .16);
+}
+html[data-tema="morte"] .card-interativo:hover {
+  border-color: rgb(232 228 221 / .42);
+  box-shadow: 0 12px 32px rgb(5 5 6 / .72), inset 0 1px 0 rgb(232 228 221 / .22);
+}
+html[data-tema="morte"] a.bg-accent,
+html[data-tema="morte"] button.bg-accent,
+html[data-tema="morte"] .btn-tatil.bg-accent {
+  background-image: linear-gradient(180deg, #e2ded6, #bdb8ae);
+  border-top: 1px solid rgb(255 255 255 / .35);
+  color: #0a0a0b;
+}
+html[data-tema="morte"] a.bg-accent:hover,
+html[data-tema="morte"] button.bg-accent:hover,
+html[data-tema="morte"] .btn-tatil.bg-accent:hover {
+  background-image: linear-gradient(180deg, #f0ede6, #c9c4ba);
+}
+html[data-tema="morte"] .btn-tatil::after {
+  background: linear-gradient(90deg, transparent, rgb(232 228 221 / .22), transparent);
+}
+html[data-tema="morte"] .btn-tatil:hover::after {
+  animation: morte-cinza-sweep 140ms var(--ease-morte-corte) both;
+}
+html[data-tema="morte"] .morte-meta {
+  color: #827f78;
+}
+html[data-tema="morte"] .morte-opcao-tema .text-muted-foreground {
+  color: #9c9991;
+}
+html[data-tema="morte"] .tab-link::after {
+  background: #d4d0c8;
+  box-shadow: none;
+}
+html[data-tema="morte"] .input-linha:focus,
+html[data-tema="morte"] .input-linha:focus-visible {
+  border-bottom-color: #e8e4dd;
+  box-shadow: 0 1px 0 rgb(232 228 221 / .55);
+}
+html[data-tema="morte"] .vital-barra-fill {
+  transition: width 900ms var(--ease-morte-lenta), background-color 240ms linear;
+  box-shadow: inset -1px 0 0 rgb(232 228 221 / .42);
+}
+/* O valor "/ máximo" usa text-muted-foreground; o véu do preenchimento
+   precisa ficar mais fundo para esse texto pequeno manter AA (4.5:1). */
+html[data-tema="morte"] .vital-barra-fill.opacity-35 {
+  opacity: .18;
+}
+html[data-tema="morte"] .fx-machucado,
+html[data-tema="morte"] .fx-morrendo,
+html[data-tema="morte"] .fx-enlouquecendo {
+  animation: morte-anacronia 5.4s var(--ease-morte-lenta) infinite;
+  filter: none;
+}
+html[data-tema="morte"] .fx-d20-critico,
+html[data-tema="morte"] .fx-d20-desastre {
+  color: #e8e4dd;
+  filter: none;
+  text-shadow: 0 0 10px rgb(232 228 221 / .35);
+  animation: morte-entropia-critico 150ms var(--ease-morte-corte) both;
+}
+html[data-tema="morte"] :where(h1, h2, h3, h4).morte-titulo-destaque {
+  color: #e8e4dd;
+  -webkit-text-stroke: .35px #050506;
+  text-shadow: 1px 2px 0 #050506, 0 4px 14px rgb(5 5 6 / .9);
+}
+html[data-tema="morte"] .morte-subtitulo {
+  color: #d4d0c8;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px rgb(5 5 6 / .95);
+}
+html[data-tema="morte"] .morte-faixa-lodo {
+  color: #f0ede6;
+  background-color: #080809;
+  background-image:
+    repeating-linear-gradient(177deg, transparent 0 8px, rgb(212 208 200 / .14) 9px 10px, transparent 12px 18px),
+    linear-gradient(#080809, #080809);
+  border: 1px solid rgb(212 208 200 / .50);
+  box-shadow: 0 0 0 1px rgb(5 5 6 / .8), 0 10px 22px rgb(5 5 6 / .7), inset 0 -1px 0 rgb(232 228 221 / .35);
+  clip-path: polygon(0 9%, 3% 4%, 7% 7%, 11% 2%, 16% 6%, 22% 1%, 28% 5%, 35% 2%, 42% 7%, 50% 1%, 57% 6%, 65% 2%, 73% 7%, 81% 1%, 88% 6%, 95% 2%, 100% 7%, 98% 92%, 94% 96%, 88% 92%, 81% 100%, 73% 95%, 66% 99%, 58% 93%, 50% 100%, 42% 94%, 35% 98%, 28% 93%, 20% 99%, 13% 94%, 7% 98%, 2% 93%);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+html[data-tema="morte"] .morte-placa-nota {
+  color: #121213;
+  background: linear-gradient(105deg, #dcd8d0, #b9b5ac);
+  border: 1px solid #8a857a;
+  box-shadow: 2px 5px 0 #050506, inset 0 0 16px rgb(18 18 19 / .14);
+  clip-path: polygon(0 6%, 4% 2%, 8% 5%, 13% 1%, 18% 4%, 25% 0, 31% 4%, 39% 1%, 46% 5%, 53% 1%, 61% 4%, 69% 0, 76% 4%, 84% 1%, 92% 5%, 100% 2%, 98% 96%, 93% 93%, 87% 99%, 80% 94%, 73% 100%, 65% 95%, 57% 99%, 49% 94%, 41% 100%, 33% 95%, 25% 99%, 17% 94%, 9% 99%, 3% 94%);
+  font-style: italic;
+  text-shadow: none;
+}
+html[data-tema="morte"] .morte-emblema {
+  overflow: visible;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+html[data-tema="morte"] .morte-emblema .morte-aro { opacity: .72; }
+html[data-tema="morte"] .morte-emblema .morte-espiral { opacity: .92; }
+html[data-tema="morte"] .morte-emblema .morte-haste { stroke-width: 1.7; }
+html[data-tema="morte"] .morte-emblema .morte-agulhas { opacity: .82; }
+html[data-tema="morte"] .morte-emblema .morte-poeira { opacity: .58; }
+html[data-tema="morte"] .morte-emblema-ativo {
+  animation: morte-emblema-giro 120s linear infinite;
+}
+@keyframes morte-espiral { to { transform: rotate(360deg); } }
+@keyframes morte-corrente {
+  from { transform: translateX(-140%); }
+  to { transform: translateX(760%); }
+}
+@keyframes morte-anacronia {
+  0%, 64%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgb(232 228 221 / 0); }
+  68% { opacity: .82; box-shadow: 0 0 0 2px rgb(232 228 221 / .18); }
+  70% { opacity: 1; }
+  73% { opacity: .90; box-shadow: 0 0 0 1px rgb(232 228 221 / .22); }
+  76%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgb(232 228 221 / 0); }
+}
+@keyframes morte-cinza-sweep {
+  from { transform: translateX(-180%) skewX(-20deg); opacity: 0; }
+  20% { opacity: .85; }
+  to { transform: translateX(650%) skewX(-20deg); opacity: 0; }
+}
+@keyframes morte-entropia-critico {
+  0% { transform: scale(.92); opacity: .45; }
+  42% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes morte-emblema-giro { to { transform: rotate(360deg); } }
+html[data-tema="morte"] ::-webkit-scrollbar { width: 9px; height: 9px; }
+html[data-tema="morte"] ::-webkit-scrollbar-track { background: #0a0a0b; }
+html[data-tema="morte"] ::-webkit-scrollbar-thumb { background: #2d2c2a; border: 2px solid #0a0a0b; border-radius: 999px; }
+html[data-tema="morte"] ::-webkit-scrollbar-thumb:hover { background: #9c9991; }
+html[data-tema="morte"] { scrollbar-color: #2d2c2a #0a0a0b; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-tema="morte"] body::before,
+  html[data-tema="morte"] .linha-espectral::after,
+  html[data-tema="morte"] .btn-tatil:hover::after,
+  html[data-tema="morte"] .fx-machucado,
+  html[data-tema="morte"] .fx-morrendo,
+  html[data-tema="morte"] .fx-enlouquecendo,
+  html[data-tema="morte"] .fx-d20-critico,
+  html[data-tema="morte"] .fx-d20-desastre,
+  html[data-tema="morte"] .morte-emblema-ativo {
+    animation: none !important;
+  }
+}
+@media print {
+  html[data-tema="morte"] body,
+  html[data-tema="morte"] body::before,
+  html[data-tema="morte"] body::after,
+  html[data-tema="morte"] body > div.bg-background {
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+  html[data-tema="morte"] .morte-faixa-lodo,
+  html[data-tema="morte"] .morte-placa-nota,
+  html[data-tema="morte"] .morte-emblema {
+    clip-path: none !important;
+    filter: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+}
+html[data-portrait-transparente="true"][data-tema="morte"] body,
+html[data-portrait-transparente="true"][data-tema="morte"] body::before,
+html[data-portrait-transparente="true"][data-tema="morte"] body::after {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  animation: none !important;
+}
+
 html[data-portrait-transparente="true"] body::before,
 html[data-portrait-transparente="true"] body::after,
 html[data-portrait-transparente="true"] body {

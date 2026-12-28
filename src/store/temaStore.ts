@@ -74,7 +74,7 @@ export interface OpcaoTemaElemento { id: TemaElemento; nome: string; descricao: 
 export const TEMAS_ELEMENTAIS: readonly OpcaoTemaElemento[] = [
   { id: "padrao", nome: "Espectral", descricao: "Violeta espectral e linha multicolorida", hsl: "268 88% 62%" },
   { id: "sangue", nome: "Sangue", descricao: "Instinto e emoção extrema", hsl: "354 82% 56%" },
-  { id: "morte", nome: "Morte", descricao: "Silêncio e entropia", hsl: "240 5% 78%" },
+  { id: "morte", nome: "Morte", descricao: "Fim, entropia e tempo", hsl: "40 12% 81%" },
   { id: "conhecimento", nome: "Conhecimento", descricao: "Símbolos e descoberta", hsl: "42 96% 56%" },
   { id: "energia", nome: "Energia", descricao: "Caos e transformação", hsl: "280 92% 64%" },
   { id: "medo", nome: "Medo", descricao: "O desconhecido", hsl: "210 38% 88%" },
