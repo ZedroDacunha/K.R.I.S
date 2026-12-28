@@ -58,8 +58,10 @@ import {
   Botao,
   CampoTexto,
   Cartao,
+  SelectCampo,
   cn,
 } from "@/components/ui/controles";
+import { IconeD20 } from "@/components/ui/IconeD20";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import {
@@ -74,6 +76,18 @@ import {
 } from "@/lib/regras/armas";
 import { parseExpressao, avaliarExpressao } from "@/lib/regras/expressoes";
 import { danoComModificacoes, derivarArma } from "@/lib/regras/armasModificacoes";
+import {
+  acertaODefesa,
+  ameacaDeCritico,
+  bonusDeAtaqueNaPericia,
+  danoEfetivoDoAtaque,
+  margemDeCriticoDoAtaque,
+  margemDoTextoCritico,
+  periciaDoAtaque,
+  TIPOS_DE_DANO,
+} from "@/lib/regras/combate";
+import { resolverEdicao } from "@/lib/edicoes/registro";
+import { calcularResultadoTeste } from "@/lib/regras/teste";
 import { descricaoOficialDoItem } from "@/lib/regras/catalogoItens";
 import { formatarCritico, resumoDaArma } from "@/components/ficha/resumoArma";
 import { useRolagemStore } from "@/store/rolagemStore";
@@ -98,8 +112,20 @@ interface RascunhoAtaque {
   critico: string;
   multiplicadorCritico: number;
   alcance: string;
+  tipoDano: string;
   observacao: string;
 }
+
+/** Resultado do último teste de ataque feito no card (não vai para o JSON). */
+interface TesteDeAtaque {
+  total: number;
+  defesa: number | null;
+  acertou: boolean | null;
+  ameaca: boolean;
+  pericia: "Luta" | "Pontaria";
+}
+
+const OPCOES_TIPO_DANO = TIPOS_DE_DANO.map((tipo) => ({ valor: tipo, rotulo: tipo }));
 
 function rascunhoVazio(): RascunhoAtaque {
   return {
@@ -109,6 +135,7 @@ function rascunhoVazio(): RascunhoAtaque {
     critico: "",
     multiplicadorCritico: 2,
     alcance: "",
+    tipoDano: "",
     observacao: "",
   };
 }
@@ -142,6 +169,10 @@ export function AbaCombate({
   const [erroDano, setErroDano] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [excluindo, setExcluindo] = useState<Ataque | null>(null);
+  /** Defesa do alvo usada no teste de ataque; vazio = só rola o total. */
+  const [defesaAlvo, setDefesaAlvo] = useState("");
+  /** Último teste de ataque de cada card, para a leitura rápida. */
+  const [testesDeAtaque, setTestesDeAtaque] = useState<Record<string, TesteDeAtaque>>({});
   /** Cards abertos, por chave do ataque. Começa vazio: tudo recolhido. */
   const [ataquesExpandidos, setAtaquesExpandidos] = useState<Record<string, boolean>>({});
 
@@ -194,6 +225,7 @@ export function AbaCombate({
       critico: ataque.critico,
       multiplicadorCritico: ataque.multiplicadorCritico,
       alcance: ataque.alcance,
+      tipoDano: ataque.tipoDano ?? "",
       observacao: ataque.observacao,
     });
     setErroDano(null);
@@ -223,15 +255,27 @@ export function AbaCombate({
       return;
     }
 
+    // Editar um ataque vindo do inventário não pode perder o vínculo nem os
+    // campos da arma (tipo de ataque, perícia, empunhadura, margem etc.).
+    const existente = rascunho.id
+      ? ficha.ataques.find((item) => item.id === rascunho.id)
+      : undefined;
+    const tipoDano = rascunho.tipoDano.trim();
+    const margemTextual = margemDoTextoCritico(rascunho.critico);
     const ataque: Ataque = {
+      ...existente,
       id: rascunho.id ?? gerarIdentificadorUnico(),
       nome,
       dano: rascunho.dano.trim(),
-      critico: rascunho.critico,
+      critico: rascunho.critico.trim(),
       multiplicadorCritico: rascunho.multiplicadorCritico,
       alcance: rascunho.alcance,
       observacao: rascunho.observacao,
+      ...(tipoDano ? { tipoDano } : {}),
+      ...(margemTextual !== null ? { margemCritico: margemTextual } : {}),
     };
+    // Limpar o tipo de dano no formulário também limpa o campo no JSON.
+    if (!tipoDano) delete ataque.tipoDano;
 
     onAtualizar((atual) => {
       const existe = atual.ataques.some((item) => item.id === ataque.id);
@@ -271,9 +315,11 @@ export function AbaCombate({
   const rolar = (ataque: Ataque, multiplicador: number) => {
     const rotulo = multiplicador > 1 ? `crítico x${multiplicador}` : "dano";
     const titulo = `${ataque.nome} — ${rotulo}`;
+    // Corpo a corpo/arremesso somam Força; disparo/fogo usam só o dano da arma.
+    const dano = danoEfetivoDoAtaque(ataque, ficha.atributos.for).expressao;
 
     try {
-      const resultado = avaliarExpressao(ataque.dano, {
+      const resultado = avaliarExpressao(dano, {
         multiplicadorCritico: multiplicador,
         multiplicarBonusFixo: regrasOpcionais?.criticoMultiplicaBonusFixo,
       });
@@ -293,10 +339,110 @@ export function AbaCombate({
         total: resultado.total,
         parametrosRepeticao: {
           titulo,
-          expressao: ataque.dano,
+          expressao: dano,
           multiplicadorCritico: multiplicador,
         },
       });
+      setErro(null);
+    } catch (causa) {
+      setErro(causa instanceof Error ? causa.message : String(causa));
+    }
+  };
+
+  /**
+   * Teste de ataque: rola Luta/Pontaria com os bônus da ficha + arma e compara
+   * com a Defesa do alvo (quando informada). A ameaça de crítico usa o d20
+   * mantido e a margem da arma.
+   */
+  const rolarAtaque = (ataque: Ataque) => {
+    const chavePericia = periciaDoAtaque(ataque);
+    const definicao = resolverEdicao(ficha.edicaoId)
+      .pericias.listar()
+      .find((pericia) => pericia.chave === chavePericia);
+
+    if (!definicao) {
+      setErro("A perícia de ataque não está disponível nesta edição.");
+      return;
+    }
+
+    const dados = ficha.pericias[chavePericia] ?? {
+      grau: "destreinado" as const,
+      atributo: definicao.atributoPadrao,
+      bonus: 0,
+    };
+    const itemDoAtaque = ataque.itemId
+      ? ficha.inventario.itens.find((item) => item.id === ataque.itemId)
+      : undefined;
+    const bonusArma = itemDoAtaque?.arma ? derivarArma(itemDoAtaque.arma).bonusAtaque : 0;
+    const bonusExtras = bonusDeAtaqueNaPericia(
+      ficha,
+      chavePericia,
+      regrasOpcionais,
+      bonusArma
+    );
+    const defesaTexto = defesaAlvo.trim();
+    const defesaNumero = defesaTexto.length > 0 ? Number(defesaTexto) : null;
+    const defesa =
+      defesaNumero !== null && Number.isFinite(defesaNumero)
+        ? Math.max(0, Math.floor(defesaNumero))
+        : null;
+
+    try {
+      const resultado = calcularResultadoTeste({
+        chavePericia,
+        somenteTreinada: definicao.somenteTreinada,
+        atributo: ficha.atributos[dados.atributo],
+        grau: dados.grau,
+        nex: ficha.progressao.nex,
+        bonusExtras,
+        liberarGrausSemNex: regrasOpcionais?.liberarGrausTreinamentoSemNex,
+        permitirSomenteTreinadaSemTreino:
+          regrasOpcionais?.permitirPericiaSomenteTreinadaSemTreino,
+      });
+      const acertou = defesa === null ? null : acertaODefesa(resultado.total, defesa);
+      const ameaca = ameacaDeCritico(
+        resultado.mantido,
+        margemDeCriticoDoAtaque(ataque)
+      );
+      const partes = [`Ataque: ${ataque.nome} — ${resultado.total}`];
+      if (defesa !== null) {
+        partes.push(`vs Defesa ${defesa} · ${acertou ? "acerta" : "erra"}`);
+      }
+      if (ameaca) partes.push("ameaça de crítico");
+      const titulo = partes.join(" ");
+
+      registrarRolagem({
+        tipo: "teste",
+        titulo,
+        notacao: resultado.notacao,
+        atributoValor: resultado.atributo,
+        rolados: [...resultado.rolados],
+        mantido: resultado.mantido,
+        descartados: [...resultado.descartados],
+        grau: resultado.grau,
+        bonusGrau: resultado.bonusGrau,
+        bonusExtras: resultado.bonusExtras,
+        total: resultado.total,
+        parametrosRepeticao: {
+          titulo: `Ataque: ${ataque.nome}`,
+          atributo: resultado.atributo,
+          grau: resultado.grau,
+          nex: resultado.nex,
+          bonusExtras: resultado.bonusExtras,
+          somenteTreinada: definicao.somenteTreinada,
+          chavePericia,
+        },
+      });
+      setTestesDeAtaque((atual) => ({
+        ...atual,
+        [ataque.id]: {
+          total: resultado.total,
+          defesa,
+          acertou,
+          ameaca,
+          pericia: chavePericia === "luta" ? "Luta" : "Pontaria",
+        },
+      }));
       setErro(null);
     } catch (causa) {
       setErro(causa instanceof Error ? causa.message : String(causa));
@@ -375,7 +521,7 @@ export function AbaCombate({
                 placeholder="1d8+2"
                 value={rascunho.dano}
                 erro={erroDano}
-                dica='Aceita termos como "2d6+4" ou "3d6+1d4+2".'
+                dica='Dano da arma. A Força entra automaticamente em corpo a corpo/arremesso; não a repita aqui. Aceita "2d6+4" ou "3d6+1d4+2".'
                 onChange={(evento) => {
                   const valor = evento.target.value;
                   alterarRascunho({ dano: valor });
@@ -408,6 +554,22 @@ export function AbaCombate({
                 placeholder="Corpo a corpo, curto…"
                 value={rascunho.alcance}
                 onChange={(evento) => alterarRascunho({ alcance: evento.target.value })}
+              />
+              <SelectCampo
+                id={`${idBase}-tipo-dano`}
+                rotulo="Tipo de dano (opcional)"
+                placeholder="Sem tipo definido"
+                opcoes={
+                  rascunho.tipoDano &&
+                  !(TIPOS_DE_DANO as readonly string[]).includes(rascunho.tipoDano)
+                    ? [
+                        ...OPCOES_TIPO_DANO,
+                        { valor: rascunho.tipoDano, rotulo: rascunho.tipoDano },
+                      ]
+                    : OPCOES_TIPO_DANO
+                }
+                value={rascunho.tipoDano}
+                onChange={(evento) => alterarRascunho({ tipoDano: evento.target.value })}
               />
               <CampoTexto
                 id={`${idBase}-observacao`}
@@ -446,9 +608,28 @@ export function AbaCombate({
           </div>
         ) : (
           <div className="space-y-1.5">
-            {/* Ação discreta da lista: só aparece com dois ataques ou mais. */}
-            {ficha.ataques.length >= 2 ? (
-              <div className="flex justify-end">
+            {/* Defesa do alvo + ação discreta da lista (com 2+ ataques). */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                Defesa do alvo
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  inputMode="numeric"
+                  value={defesaAlvo}
+                  onChange={(evento) => setDefesaAlvo(evento.target.value)}
+                  placeholder="—"
+                  aria-label="Defesa do alvo para o teste de ataque"
+                  className={cn(
+                    "h-9 w-20 rounded-md border border-border bg-background px-2 text-center",
+                    "font-mono text-xs tabular-nums text-foreground",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  )}
+                />
+              </label>
+              {ficha.ataques.length >= 2 ? (
                 <button
                   type="button"
                   onClick={alternarTodos}
@@ -460,14 +641,15 @@ export function AbaCombate({
                 >
                   {todosExpandidos ? "Recolher todos" : "Expandir todos"}
                 </button>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
 
             <ul className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               {ficha.ataques.map((ataque, indice) => {
                 const chave = chaveDoAtaque(ataque, indice);
                 const painelId = `${idBase}-detalhes-${indice}`;
                 const aberto = Boolean(ataquesExpandidos[chave]);
+                const testeDoAtaque = testesDeAtaque[ataque.id];
                 const proficienciaDoAtaque = ataque.proficiencia;
                 const semProficiencia = proficienciaDoAtaque
                   ? !proficiencias.temProficiencia(proficienciaDoAtaque)
@@ -482,6 +664,10 @@ export function AbaCombate({
                 });
 
                 const arma = dadosDaArma(ataque);
+                // Dano já com a Força que a arma soma (ou só o dano da arma
+                // em disparo/fogo). É essa expressão que as rolagens usam.
+                const danoEfetivo = danoEfetivoDoAtaque(ataque, ficha.atributos.for);
+                const danoCalculado = danoEfetivo.expressao;
                 const tagsDeRegra = arma
                   ? obterTagsRegrasArma(arma).filter((tag) => {
                       // O que já virou linha da ficha técnica acima não se repete.
@@ -497,7 +683,7 @@ export function AbaCombate({
                   : [];
 
                 const exemploCritico = simularExemploCritico(
-                  ataque.dano,
+                  danoCalculado,
                   ataque.multiplicadorCritico
                 );
 
@@ -531,7 +717,7 @@ export function AbaCombate({
                 const descricaoOficial = itemDoAtaque
                   ? descricaoOficialDoItem(itemDoAtaque.id)
                   : null;
-                const danoDuasMaos =
+                const danoDuasMaosBruto =
                   armaDoItem &&
                   derivadaDoItem &&
                   (armaDoItem.dano === ataque.dano || danoDerivadoDoItem === ataque.dano)
@@ -539,9 +725,13 @@ export function AbaCombate({
                       ? danoComModificacoes(armaDoItem.danoDuasMaos, derivadaDoItem)
                       : null
                     : null;
+                const danoDuasMaos = danoDuasMaosBruto
+                  ? danoEfetivoDoAtaque({ ...ataque, dano: danoDuasMaosBruto }, ficha.atributos.for)
+                      .expressao
+                  : null;
 
                 const descricaoDaArma = resumoDaArma({
-                  dano: ataque.dano,
+                  dano: danoCalculado,
                   multiplicadorCritico: ataque.multiplicadorCritico,
                   empunhadura: ataque.empunhadura,
                   danoDuasMaos,
@@ -553,18 +743,16 @@ export function AbaCombate({
                   subtipoDistancia: ataque.subtipoDistancia,
                 });
 
-                const periciaDoAtaque = ataque.tipoAtaque
-                  ? obterPericiaAtaqueArma({ tipoAtaque: ataque.tipoAtaque }) === "luta"
-                    ? "Luta"
-                    : "Pontaria"
-                  : null;
+                const rotuloPericiaDoTeste = periciaDoAtaque(ataque) === "luta" ? "Luta" : "Pontaria";
 
                 const atributoNoDano = ataque.tipoAtaque
                   ? armaSomaForcaNoDano({
                       tipoAtaque: ataque.tipoAtaque,
                       subtipoDistancia: ataque.subtipoDistancia,
                     })
-                    ? "Soma FOR no dano"
+                    ? danoEfetivo.somaForca !== 0
+                      ? `Soma FOR no dano (${danoEfetivo.somaForca > 0 ? "+" : "−"}${Math.abs(danoEfetivo.somaForca)})`
+                      : "Soma FOR no dano"
                     : "Não soma atributo"
                   : null;
 
@@ -572,7 +760,7 @@ export function AbaCombate({
                 const linhas: Array<{ rotulo: string; valor: ReactNode }> = [
                   {
                     rotulo: "Dano",
-                    valor: <span className="font-mono text-[13px]">{ataque.dano}</span>,
+                    valor: <span className="font-mono text-[13px]">{danoCalculado}</span>,
                   },
                   {
                     rotulo: "Crítico",
@@ -587,7 +775,7 @@ export function AbaCombate({
                     rotulo: "Rolagem crítica",
                     valor: (
                       <span className="flex flex-wrap items-baseline gap-1">
-                        <span className="font-mono">{ataque.dano}</span>
+                        <span className="font-mono">{danoCalculado}</span>
                         <span aria-hidden="true" className="text-muted-foreground">
                           →
                         </span>
@@ -619,8 +807,8 @@ export function AbaCombate({
                   linhas.push({ rotulo: "Alcance", valor: alcanceDoAtaque });
                 }
 
-                if (periciaDoAtaque) {
-                  linhas.push({ rotulo: "Perícia", valor: periciaDoAtaque });
+                if (ataque.tipoAtaque) {
+                  linhas.push({ rotulo: "Perícia", valor: rotuloPericiaDoTeste });
                 }
 
                 if (ataque.empunhadura) {
@@ -760,8 +948,44 @@ export function AbaCombate({
                       {descricaoDaArma}
                     </p>
 
+                    {testeDoAtaque ? (
+                      <p
+                        role="status"
+                        aria-live="polite"
+                        className={cn(
+                          "mt-1 text-[11px] font-medium leading-snug",
+                          testeDoAtaque.acertou === false
+                            ? "text-estado-sobrecarga"
+                            : "text-accent"
+                        )}
+                      >
+                        Teste: {testeDoAtaque.total}
+                        {testeDoAtaque.defesa !== null
+                          ? ` vs Defesa ${testeDoAtaque.defesa}`
+                          : ""}{" "}
+                        ·{" "}
+                        {testeDoAtaque.acertou === null
+                          ? "sem Defesa informada"
+                          : testeDoAtaque.acertou
+                            ? "acerta"
+                            : "erra"}
+                        {testeDoAtaque.ameaca ? " · ameaça de crítico" : ""} ·{" "}
+                        {testeDoAtaque.pericia}
+                      </p>
+                    ) : null}
+
                     {/* Faixa 2 — rolagem sempre a um clique */}
                     <div className="mt-2 flex flex-wrap gap-2">
+                      <Botao
+                        variante="contorno"
+                        tamanho="sm"
+                        onClick={() => rolarAtaque(ataque)}
+                        aria-label={`Rolar ataque de ${ataque.nome}`}
+                        title={`Teste de ataque (${rotuloPericiaDoTeste})`}
+                        className="min-h-11 w-11 shrink-0 justify-center px-0 sm:min-h-9 sm:w-9"
+                      >
+                        <IconeD20 className="h-5 w-5 sm:h-4 sm:w-4" />
+                      </Botao>
                       <Botao
                         variante="contorno"
                         tamanho="sm"
