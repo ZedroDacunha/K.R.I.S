@@ -50,7 +50,7 @@ export function SeletorTema({ className }: { className?: string }) {
         <EmblemaElemento elemento={EMBLEMAS[tema]} className="h-4 w-4 text-accent" />
       </Botao>
       {aberto ? (
-        <div id={idPainel} role="dialog" aria-label="Escolher tema elemental" className="anim-popover-in absolute right-0 z-50 mt-2 w-[18rem] max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-card p-3 shadow-2xl shadow-black/40 [--popover-origem:top_right]">
+        <div id={idPainel} role="dialog" aria-label="Escolher tema elemental" className="anim-popover-in absolute right-0 z-50 mt-2 w-[18rem] max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-card p-3 shadow-2xl shadow-black/40 [--popover-origem:top_right] max-sm:fixed max-sm:right-3 max-sm:top-16 max-sm:mt-1">
           <div className="mb-2 flex items-start justify-between gap-2 px-1">
             <p className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-muted-foreground">
               Afinidade paranormal
@@ -83,8 +83,8 @@ export function SeletorTema({ className }: { className?: string }) {
                     )}
                   />
                   {/* pr constante: o check é absoluto e nunca rouba largura do texto. */}
-                  <span className="min-w-0 flex-1 pr-3">
-                    <span className="block break-words text-xs font-medium leading-tight text-foreground">
+                  <span className={cn("min-w-0 flex-1", ativo && "pr-3")}>
+                    <span className="block break-words text-[11px] font-medium leading-tight text-foreground">
                       {opcao.nome}
                     </span>
                     <span className="mt-1 block text-[10px] leading-snug text-muted-foreground">

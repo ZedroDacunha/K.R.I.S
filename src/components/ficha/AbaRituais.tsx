@@ -402,6 +402,7 @@ export function AbaRituais({ ficha, onAtualizar, resumoDerivados }: PropsAbaRitu
                 return (
                   <li
                     key={ritual.id}
+                    data-elemento={ritual.elemento}
                     className={cn(
                       "space-y-2 rounded-xl border bg-background p-3",
                       estilo.borda
