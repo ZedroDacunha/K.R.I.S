@@ -14,3 +14,5 @@ por inteligência artificial e fornecida pelo autor, sem material de terceiros.
 morte-fundo.jpg — arte de Morte (espiral de Lodo, poeira e sigilo), 1344×756, otimizada em JPEG; fundo opcional do tema Morte, com fallback procedural de anéis espirais.
 
 conhecimento-fundo.jpg — arte de Conhecimento (biblioteca de sigilos, ouro antigo e poeira), 1344×756, otimizada em JPEG; fundo opcional do tema Conhecimento, com fallback procedural de halo, anéis e grão.
+
+energia-fundo.jpg — arte de Energia (plasma magenta, violeta e ciano sobre vazio índigo), 1344×756, otimizada em JPEG; fundo opcional do tema Energia, com fallback procedural de nebulosas, scanlines e grão.

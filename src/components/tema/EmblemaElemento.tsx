@@ -59,6 +59,25 @@ export function EmblemaElemento({ elemento, className, ...props }: { elemento: E
     );
   }
 
+  if (elemento === "energia") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.05" strokeLinecap="round" strokeLinejoin="miter" aria-hidden="true" className={cn("energia-emblema", className)} {...props}>
+        <g className="energia-halo" strokeWidth=".7" opacity=".38">
+          <path d="M12 1.4 15.5 5 14.1 8.3 18.2 6.4 21.3 12 18 15.3 20.5 18.6 15.9 20.1 12 22.6 8.1 20.1 3.5 18.6 6 15.3 2.7 12 5.8 6.4 9.9 8.3 8.5 5Z" />
+        </g>
+        <g className="energia-descargas" strokeWidth="1.05">
+          <path d="M12 1.6 10.2 6.2 12.9 8.8 11 12.1 13.6 15 12 22.4" />
+          <path d="M12 2.4 15.4 5.6 14.1 8.9 19.7 7.8 17.1 12.2 20.9 15.8 16 17.4 12.8 20.7" />
+          <path d="M11.8 2.3 8.7 5.8 10 9.1 4.3 7.9 6.8 12.2 3 15.8 8 17.3 11.1 20.6" />
+        </g>
+        <path className="energia-nucleo" d="M12 8.2 15.2 12 12 15.8 8.8 12Z" fill="currentColor" fillOpacity=".10" strokeWidth="1.1" />
+        <path className="energia-faisca" d="M12 10.2v3.6M10.2 12h3.6" strokeWidth=".9" />
+        <circle className="energia-centelha" cx="12" cy="12" r="1.05" fill="currentColor" stroke="none" />
+        <circle className="energia-micro" cx="15.9" cy="16.3" r=".62" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+
   if (elemento === "morte") {
     return (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={cn("morte-emblema", className)} {...props}>

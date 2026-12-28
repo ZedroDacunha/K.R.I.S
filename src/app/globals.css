@@ -209,8 +209,37 @@ html[data-tema="conhecimento"] {
   --ease-conhecimento-revelar: cubic-bezier(.25, .1, .25, 1);
 }
 html[data-tema="energia"] {
-  --accent: 280 92% 64%; --accent-hover: 286 100% 72%; --ring: 280 92% 68%; --glow-tema: 280 92% 64%;
-  --linha-topo: linear-gradient(90deg, #8b2cff, #ed4dff, #00e5ff, #8b2cff);
+  /* Energia: obsidiana índigo varrida por plasma magenta, violeta e ciano.
+     O neon fica nas bordas, títulos e focos; o corpo permanece lavanda claro
+     para leitura longa, e PV/SAN/PE/treinadas guardam matizes próprios. */
+  --background: 261 54% 5%;
+  --surface: 261 50% 7%;
+  --card: 263 49% 8%;
+  --card-elevated: 262 49% 11%;
+  --input: 264 48% 14%;
+  --foreground: 258 45% 96%;
+  --muted: 263 39% 12%;
+  --muted-foreground: 262 29% 77%;
+  --border: 268 45% 19%;
+  --border-forte: 269 55% 28%;
+  --popover: 262 49% 11%;
+  --popover-foreground: 258 45% 96%;
+  --accent: 334 100% 58%;
+  --accent-hover: 334 100% 66%;
+  --accent-press: 334 80% 44%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 193 100% 50%;
+  --glow-tema: 334 100% 58%;
+  --vital-pv: 350 100% 68%;
+  --vital-sanidade: 268 91% 70%;
+  --vital-pe: 193 100% 65%;
+  --pericia-treinada: 153 88% 56%;
+  --estado-sobrecarga: 21 47% 55%;
+  --elemento-energia: 334 100% 58%;
+  --elemento-energia-alt: 193 100% 50%;
+  --linha-topo: linear-gradient(90deg, #05030a, #8b2cf5, #ff2a85, #00c8ff, #2ef29b, #8b2cf5, #05030a);
+  --ease-energia-pulso: cubic-bezier(.16, 1, .3, 1);
+  --ease-energia-descarga: cubic-bezier(.22, 1.35, .36, 1);
 }
 html[data-tema="medo"] {
   --accent: 210 38% 88%; --accent-hover: 210 50% 96%; --ring: 210 38% 90%; --glow-tema: 210 38% 88%;
@@ -1278,6 +1307,368 @@ html[data-tema="conhecimento"] { scrollbar-color: #3d311e #090704; }
     display: none !important;
   }
 }
+
+/* Identidade editorial da Energia — isolada dos demais temas.
+   Plasma neon nas bordas, vazio índigo no centro e leitura sempre lavanda. */
+html[data-tema="energia"] button[data-tema-opcao="energia"],
+html[data-tema="energia"] .energia-opcao-tema {
+  color: #f2eff9;
+  background-color: #0b0614;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgb(255 42 133 / .15), transparent 55%),
+    radial-gradient(circle at 88% 82%, rgb(0 200 255 / .09), transparent 58%),
+    linear-gradient(145deg, rgb(168 85 247 / .06), transparent 62%);
+  border-color: rgb(168 85 247 / .36);
+}
+html[data-tema="energia"] button[data-tema-opcao="energia"]:hover,
+html[data-tema="energia"] .energia-opcao-tema:hover {
+  border-color: rgb(255 42 133 / .62);
+}
+html[data-tema="energia"] button[data-tema-opcao="energia"][aria-pressed="true"],
+html[data-tema="energia"] .energia-opcao-tema[aria-pressed="true"] {
+  background-color: #0b0614;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgb(255 42 133 / .18), transparent 55%),
+    radial-gradient(circle at 88% 82%, rgb(0 200 255 / .10), transparent 58%),
+    linear-gradient(145deg, rgb(168 85 247 / .07), transparent 62%);
+  border-color: #ff2a85;
+  box-shadow: inset 0 0 0 1px rgb(0 200 255 / .18), 0 0 22px -12px #ff2a85;
+}
+html[data-tema="energia"] [class~="text-estado-sobrecarga"][class*="bg-estado-sobrecarga/"] {
+  color: #e0a078;
+}
+html[data-tema="energia"] [class~="text-accent"][class*="bg-accent/"]:not(.energia-badge):not(.energia-selo) {
+  /* Sobre o véu magenta do painel, o accent puro fica no limite do AA;
+     o tom de hover mantém a leitura sem trocar a identidade do tema. */
+  color: #ff529e;
+}
+html[data-tema="energia"] .energia-opcao-tema .text-muted-foreground {
+  color: #c1b5d6;
+}
+
+html[data-tema="energia"] body {
+  color-scheme: dark;
+  background-color: #0b0614;
+  background-image:
+    radial-gradient(78rem 54rem at 4% 0%, rgb(255 42 133 / .15), transparent 62%),
+    radial-gradient(66rem 56rem at 98% 5%, rgb(139 44 245 / .19), transparent 60%),
+    radial-gradient(58rem 46rem at 94% 94%, rgb(0 200 255 / .08), transparent 66%),
+    radial-gradient(40rem 34rem at 3% 96%, rgb(46 242 155 / .035), transparent 64%),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgb(255 255 255 / .016) 3px 4px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
+  background-size: auto, auto, auto, auto, auto, 180px 180px;
+  background-position: center, center, center, center, center, top left;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+  background-attachment: fixed;
+}
+html[data-tema="energia"] body::before,
+html[data-tema="energia"] body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+}
+html[data-tema="energia"] body::before {
+  inset: -7%;
+  opacity: .34;
+  background:
+    linear-gradient(180deg, rgb(11 6 20 / .30), rgb(5 3 10 / .58) 58%, rgb(5 3 10 / .78)),
+    radial-gradient(42rem 32rem at 10% 18%, rgb(255 42 133 / .16), transparent 64%),
+    radial-gradient(38rem 30rem at 88% 76%, rgb(0 200 255 / .07), transparent 66%),
+    url("/temas/energia-fundo.jpg") center / cover no-repeat;
+  animation: energia-plasma 28s var(--ease-energia-pulso) infinite alternate;
+  will-change: transform, opacity;
+}
+html[data-tema="energia"] body::after {
+  inset: -2%;
+  background:
+    radial-gradient(ellipse at center, transparent 30%, rgb(5 3 10 / .66) 100%),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgb(255 255 255 / .018) 3px 4px);
+}
+html[data-tema="energia"] body > div.bg-background { background-color: transparent; }
+html[data-tema="energia"] body > div.bg-background > header {
+  background: rgb(11 6 20 / .90);
+  border-color: rgb(168 85 247 / .22);
+  box-shadow: 0 1px 0 rgb(242 239 249 / .12), 0 14px 34px rgb(5 3 10 / .68);
+}
+html[data-tema="energia"] [role="dialog"][aria-label="Escolher tema elemental"] {
+  background-color: #180e29;
+  border-color: rgb(168 85 247 / .38);
+  box-shadow: 0 24px 60px rgb(5 3 10 / .88), inset 0 1px 0 rgb(255 42 133 / .18);
+}
+html[data-tema="energia"] [class~="bg-input/70"] { background-color: #1f1233; }
+html[data-tema="energia"] img[src="/logo/kris-logo.png"] {
+  filter: saturate(1.12) drop-shadow(0 0 7px rgb(255 42 133 / .32));
+}
+html[data-tema="energia"] .energia-selo {
+  border-color: rgb(255 42 133 / .55);
+  background-color: rgb(255 42 133 / .12);
+  color: #ffb3d4;
+  box-shadow: 0 0 16px -8px #ff2a85;
+}
+html[data-tema="energia"] .energia-badge {
+  border-color: rgb(255 42 133 / .58);
+  background-color: rgb(255 42 133 / .12);
+  color: #ffb3d4;
+  font-size: 10px;
+  letter-spacing: .05em;
+  padding-inline: .42rem;
+  box-shadow: 0 0 14px -7px #ff2a85;
+}
+html[data-tema="energia"] .linha-espectral {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #05030a 0%, #8b2cf5 20%, #ff2a85 45%, #00c8ff 66%, #2ef29b 82%, #8b2cf5 94%, #05030a 100%);
+  box-shadow: 0 0 9px rgb(255 42 133 / .22), 0 0 14px rgb(0 200 255 / .10);
+}
+html[data-tema="energia"] .linha-espectral::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 18%;
+  background: linear-gradient(90deg, transparent, rgb(242 239 249 / .82), rgb(0 200 255 / .55), transparent);
+  transform: translateX(-140%);
+  animation: energia-corrente 16s var(--ease-energia-pulso) infinite;
+}
+html[data-tema="energia"] .bg-card {
+  background-color: #130b20;
+  background-image: linear-gradient(145deg, rgb(168 85 247 / .06), transparent 58%);
+}
+html[data-tema="energia"] .card-interativo {
+  border-color: rgb(168 85 247 / .24);
+  border-top-color: rgb(255 42 133 / .48);
+  border-radius: .6rem;
+  box-shadow: inset 0 1px 0 rgb(242 239 249 / .11);
+}
+html[data-tema="energia"] .card-interativo:hover {
+  border-color: rgb(255 42 133 / .55);
+  box-shadow: 0 8px 26px -12px rgb(255 42 133 / .42), inset 0 1px 0 rgb(242 239 249 / .20);
+}
+html[data-tema="energia"] a.bg-accent,
+html[data-tema="energia"] button.bg-accent,
+html[data-tema="energia"] .btn-tatil.bg-accent {
+  background-image:
+    linear-gradient(180deg, rgb(5 3 10 / .17), rgb(5 3 10 / .09)),
+    linear-gradient(180deg, #ff2a85, #9d1fd6);
+  border-top: 1px solid #ff9ac8;
+  color: #ffffff;
+  box-shadow: 0 2px 0 #05030a, 0 0 20px -10px #ff2a85, inset 0 1px 0 rgb(255 255 255 / .22);
+  transition: transform 120ms var(--ease-energia-pulso), background-image 140ms var(--ease-energia-pulso), box-shadow 140ms var(--ease-energia-pulso);
+}
+html[data-tema="energia"] a.bg-accent:hover,
+html[data-tema="energia"] button.bg-accent:hover,
+html[data-tema="energia"] .btn-tatil.bg-accent:hover {
+  background-image:
+    linear-gradient(180deg, rgb(5 3 10 / .25), rgb(5 3 10 / .14)),
+    linear-gradient(180deg, #ff529e, #a855f7);
+  box-shadow: 0 2px 0 #05030a, 0 0 24px -8px #ff2a85, inset 0 1px 0 rgb(255 255 255 / .28);
+}
+html[data-tema="energia"] a.bg-accent:active,
+html[data-tema="energia"] button.bg-accent:active,
+html[data-tema="energia"] .btn-tatil.bg-accent:active {
+  background-image: linear-gradient(180deg, #c91664, #8b2cf5);
+  box-shadow: 0 1px 0 #05030a, inset 0 0 0 1px rgb(0 200 255 / .35);
+  transform: scale(.96);
+}
+html[data-tema="energia"] .btn-tatil::after {
+  background: linear-gradient(90deg, transparent, rgb(0 200 255 / .42), rgb(255 42 133 / .38), transparent);
+}
+html[data-tema="energia"] .btn-tatil:hover::after {
+  animation: energia-arco-sweep 240ms var(--ease-energia-pulso) both;
+}
+html[data-tema="energia"] .tab-link::after {
+  background: linear-gradient(90deg, #ff2a85 0 50%, #00c8ff 50% 100%);
+  box-shadow: 0 0 8px rgb(255 42 133 / .30);
+}
+html[data-tema="energia"] .input-linha:focus,
+html[data-tema="energia"] .input-linha:focus-visible {
+  border-bottom-color: #ff2a85;
+  box-shadow: 0 1px 0 #ff2a85, 0 0 12px rgb(0 200 255 / .22);
+}
+html[data-tema="energia"] .vital-barra-fill {
+  transition: width 180ms var(--ease-energia-pulso), background-color 140ms linear;
+  box-shadow: inset -1px 0 0 rgb(242 239 249 / .50);
+}
+html[data-tema="energia"] .vital-barra-fill.opacity-35 { opacity: .18; }
+html[data-tema="energia"] .anim-check { animation: energia-snap 180ms var(--ease-energia-descarga) both; }
+html[data-tema="energia"] .fx-machucado,
+html[data-tema="energia"] .fx-morrendo,
+html[data-tema="energia"] .fx-enlouquecendo {
+  animation: energia-interferencia 7.2s steps(1, end) infinite;
+  filter: none;
+}
+html[data-tema="energia"] .fx-d20-critico,
+html[data-tema="energia"] .fx-d20-desastre {
+  color: #f2eff9;
+  filter: none;
+  text-shadow: 0 0 10px rgb(255 42 133 / .55), 0 0 22px rgb(0 200 255 / .24);
+  animation: energia-supernova-critico 420ms var(--ease-energia-pulso) both;
+}
+html[data-tema="energia"] :where(h1, h2, h3, h4).energia-titulo-destaque {
+  color: #f2eff9;
+  letter-spacing: -.015em;
+  text-shadow: -1.5px 0 rgb(0 200 255 / .72), 1.5px 0 rgb(255 42 133 / .78), 0 0 14px rgb(139 44 245 / .35);
+}
+html[data-tema="energia"] .energia-subtitulo {
+  color: #9fe9ff;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px rgb(5 3 10 / .95);
+}
+html[data-tema="energia"] .energia-meta { color: #9385ae; }
+html[data-tema="energia"] .energia-faixa-glitch {
+  color: #f2eff9;
+  background-color: #05030a;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 18px, rgb(255 42 133 / .055) 19px 20px, transparent 21px 42px),
+    linear-gradient(180deg, rgb(255 42 133 / .10), transparent 52%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgb(255 42 133 / .42), inset 0 0 0 2px rgb(0 200 255 / .08);
+  clip-path: polygon(0 6px, 10px 6px, 10px 0, calc(100% - 24px) 0, calc(100% - 24px) 5px, 100% 5px, 100% calc(100% - 10px), calc(100% - 12px) calc(100% - 10px), calc(100% - 12px) 100%, 18px 100%, 18px calc(100% - 6px), 0 calc(100% - 6px));
+  animation: energia-supernova-critico 420ms var(--ease-energia-pulso) both;
+  filter: drop-shadow(0 0 8px rgb(255 42 133 / .20));
+}
+html[data-tema="energia"] .energia-caixa-corte {
+  position: relative;
+  color: #120c21;
+  background: linear-gradient(105deg, #cfd0d6, #b7b7c0);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgb(18 12 33 / .24);
+  clip-path: polygon(0 10px, 12px 10px, 12px 0, calc(100% - 26px) 0, calc(100% - 26px) 6px, 100% 6px, 100% calc(100% - 12px), calc(100% - 10px) calc(100% - 12px), calc(100% - 10px) 100%, 16px 100%, 16px calc(100% - 7px), 0 calc(100% - 7px));
+  font-style: italic;
+  text-shadow: none;
+  filter: drop-shadow(4px 6px 0 #05030a) drop-shadow(-1px 0 0 rgb(0 200 255 / .45)) drop-shadow(1px 0 0 rgb(255 42 133 / .38));
+}
+html[data-tema="energia"] .energia-emblema {
+  overflow: visible;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+html[data-tema="energia"] .energia-emblema .energia-halo { opacity: .38; }
+html[data-tema="energia"] .energia-emblema .energia-descargas { opacity: .92; }
+html[data-tema="energia"] .energia-emblema .energia-nucleo { opacity: .95; }
+html[data-tema="energia"] .energia-emblema:hover { animation: energia-glitch-sutil 220ms steps(2, end) 1; }
+html[data-tema="energia"] .energia-emblema-ativo { animation: energia-emblema-faisca 4.2s ease-in-out infinite; }
+html[data-tema="energia"] .energia-opcao-tema .energia-halo,
+html[data-tema="energia"] .energia-emblema-ativo .energia-halo { stroke: #ff2a85; }
+html[data-tema="energia"] .energia-opcao-tema .energia-descargas,
+html[data-tema="energia"] .energia-emblema-ativo .energia-descargas { stroke: #ff2a85; }
+html[data-tema="energia"] .energia-opcao-tema .energia-nucleo,
+html[data-tema="energia"] .energia-emblema-ativo .energia-nucleo { stroke: #a855f7; }
+html[data-tema="energia"] .energia-opcao-tema .energia-centelha,
+html[data-tema="energia"] .energia-emblema-ativo .energia-centelha { fill: #f2eff9; }
+html[data-tema="energia"] .energia-opcao-tema .energia-micro,
+html[data-tema="energia"] .energia-emblema-ativo .energia-micro { fill: #2ef29b; }
+html[data-tema="energia"] .energia-opcao-tema .energia-faisca,
+html[data-tema="energia"] .energia-emblema-ativo .energia-faisca { stroke: #00c8ff; }
+@keyframes energia-plasma {
+  from { transform: translate3d(-1.2%, -1%, 0) scale(1.015); opacity: .32; }
+  to { transform: translate3d(1.2%, 1.1%, 0) scale(1.03); opacity: .40; }
+}
+@keyframes energia-corrente {
+  from { transform: translateX(-140%); }
+  to { transform: translateX(760%); }
+}
+@keyframes energia-glitch-sutil {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  18% { transform: translate3d(-1px, 0, 0); }
+  36% { transform: translate3d(1px, 0, 0); }
+  54% { transform: translate3d(-.5px, 0, 0); }
+  72% { transform: translate3d(.5px, 0, 0); }
+}
+@keyframes energia-arco-sweep {
+  from { transform: translateX(-180%) skewX(-20deg); opacity: 0; }
+  22% { opacity: .9; }
+  to { transform: translateX(650%) skewX(-20deg); opacity: 0; }
+}
+@keyframes energia-supernova-critico {
+  0% { transform: scale(.97); opacity: .58; }
+  38% { transform: scale(1.012); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes energia-snap {
+  0% { opacity: 0; transform: scale(.72); }
+  62% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes energia-emblema-faisca {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .82; }
+}
+@keyframes energia-interferencia {
+  0%, 70%, 100% { opacity: 1; }
+  72% { opacity: .86; }
+  74% { opacity: 1; }
+  77% { opacity: .92; }
+  79%, 100% { opacity: 1; }
+}
+html[data-tema="energia"] ::-webkit-scrollbar { width: 9px; height: 9px; }
+html[data-tema="energia"] ::-webkit-scrollbar-track { background: #0b0614; }
+html[data-tema="energia"] ::-webkit-scrollbar-thumb { background: #3a1b5c; border: 2px solid #0b0614; border-radius: 999px; }
+html[data-tema="energia"] ::-webkit-scrollbar-thumb:hover { background: #ff2a85; }
+html[data-tema="energia"] { scrollbar-color: #3a1b5c #0b0614; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-tema="energia"] body::before,
+  html[data-tema="energia"] body::after,
+  html[data-tema="energia"] .linha-espectral::after,
+  html[data-tema="energia"] .btn-tatil:hover::after,
+  html[data-tema="energia"] .fx-machucado,
+  html[data-tema="energia"] .fx-morrendo,
+  html[data-tema="energia"] .fx-enlouquecendo,
+  html[data-tema="energia"] .fx-d20-critico,
+  html[data-tema="energia"] .fx-d20-desastre,
+  html[data-tema="energia"] .energia-emblema,
+  html[data-tema="energia"] .energia-emblema-ativo,
+  html[data-tema="energia"] .energia-faixa-glitch,
+  html[data-tema="energia"] .energia-badge,
+  html[data-tema="energia"] .anim-check {
+    animation: none !important;
+  }
+}
+@media print {
+  html[data-tema="energia"] body,
+  html[data-tema="energia"] body::before,
+  html[data-tema="energia"] body::after,
+  html[data-tema="energia"] body > div.bg-background {
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+  html[data-tema="energia"] .energia-faixa-glitch,
+  html[data-tema="energia"] .energia-caixa-corte,
+  html[data-tema="energia"] .energia-emblema,
+  html[data-tema="energia"] .energia-selo,
+  html[data-tema="energia"] .energia-badge {
+    clip-path: none !important;
+    filter: none !important;
+    background: #fff !important;
+    background-image: none !important;
+    color: #111 !important;
+    border-color: #999 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    animation: none !important;
+  }
+  html[data-tema="energia"] .energia-caixa-corte::before,
+  html[data-tema="energia"] .energia-caixa-corte::after,
+  html[data-tema="energia"] .energia-faixa-glitch::before,
+  html[data-tema="energia"] .energia-faixa-glitch::after {
+    display: none !important;
+  }
+}
+html[data-portrait-transparente="true"][data-tema="energia"] body,
+html[data-portrait-transparente="true"][data-tema="energia"] body::before,
+html[data-portrait-transparente="true"][data-tema="energia"] body::after {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  animation: none !important;
+}
+
 html[data-portrait-transparente="true"][data-tema="conhecimento"] body,
 html[data-portrait-transparente="true"][data-tema="conhecimento"] body::before,
 html[data-portrait-transparente="true"][data-tema="conhecimento"] body::after {
