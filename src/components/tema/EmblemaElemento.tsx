@@ -11,7 +11,7 @@ export const METADADOS_ELEMENTOS: Record<ElementoKris, { rotulo: string; cor: st
   padrao: { rotulo: "Espectral", cor: "var(--accent)", descricao: "Convergência dos cinco elementos." },
   sangue: { rotulo: "Sangue", cor: "hsl(var(--elemento-sangue))", descricao: "Instinto, intensidade e emoção extrema." },
   morte: { rotulo: "Morte", cor: "hsl(var(--elemento-morte))", descricao: "Fim, entropia e tempo distorcido." },
-  conhecimento: { rotulo: "Conhecimento", cor: "hsl(var(--elemento-conhecimento))", descricao: "Símbolos, lógica e descoberta." },
+  conhecimento: { rotulo: "Conhecimento", cor: "hsl(var(--elemento-conhecimento))", descricao: "Ordem, sigilos e o preço de saber." },
   energia: { rotulo: "Energia", cor: "hsl(var(--elemento-energia))", descricao: "Caos, movimento e transformação." },
   medo: { rotulo: "Medo", cor: "hsl(var(--elemento-medo))", descricao: "O desconhecido além da realidade." },
   realidade: { rotulo: "Realidade", cor: "hsl(var(--elemento-generico))", descricao: "O limite entre o normal e o paranormal." },
@@ -39,6 +39,25 @@ const CAMINHOS: Record<ElementoKris, ReactNode> = {
  */
 export function EmblemaElemento({ elemento, className, ...props }: { elemento: ElementoKris; className?: string } & Omit<SVGProps<SVGSVGElement>, "children">) {
   const arte = arteDoElemento(elemento);
+
+  if (elemento === "conhecimento") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={cn("conhecimento-emblema", className)} {...props}>
+        <g className="conhecimento-raios" strokeWidth=".95">
+          <path d="M12 2.8 12 .9M15.69 3.08 16 2.35M18.51 5.49 19.85 4.15M20.92 8.31 21.65 8M21.2 12h1.9M20.92 15.69 21.65 16M18.51 18.51 19.85 19.85M15.69 20.92 16 21.65M12 21.2v1.9M8.31 20.92 8 21.65M5.49 18.51 4.15 19.85M3.08 15.69 2.35 16M2.8 12H.9M3.08 8.31 2.35 8M5.49 5.49 4.15 4.15M8.31 3.08 8 2.35" />
+        </g>
+        <circle className="conhecimento-aro" cx="12" cy="12" r="9.15" />
+        <circle className="conhecimento-sigilos" cx="12" cy="12" r="7.55" strokeWidth=".95" strokeDasharray=".8 2.1" />
+        <path className="conhecimento-sigilos" d="M17.8 5.65 18.35 6.2 17.8 6.75 17.25 6.2ZM17.8 17.25 18.35 17.8 17.8 18.35 17.25 17.8ZM6.2 17.25 6.75 17.8 6.2 18.35 5.65 17.8ZM6.2 5.65 6.75 6.2 6.2 6.75 5.65 6.2Z" />
+        <g className="conhecimento-nucleo">
+          <circle cx="12" cy="12" r="5.25" />
+          <path d="M12 7.6 16.4 12 12 16.4 7.6 12Z" />
+          <circle cx="12" cy="12" r="1.9" />
+          <circle cx="12" cy="12" r=".72" fill="currentColor" stroke="none" />
+        </g>
+      </svg>
+    );
+  }
 
   if (elemento === "morte") {
     return (

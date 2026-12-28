@@ -177,8 +177,36 @@ html[data-tema="morte"] {
   --ease-morte-corte: cubic-bezier(.2, 0, 0, 1);
 }
 html[data-tema="conhecimento"] {
-  --accent: 42 96% 56%; --accent-hover: 44 100% 66%; --ring: 42 96% 60%; --glow-tema: 42 96% 56%;
-  --linha-topo: linear-gradient(90deg, #8b5b00, #ffd43b, #fff0a6, #8b5b00);
+  /* Conhecimento: obsidiana sépia, ouro antigo e marfim-pergaminho.
+     Ouro vivo e branco-ouro ficam reservados para foco, títulos e selos;
+     texto corrido permanece em marfim para não cansar a leitura. */
+  --background: 36 38% 3%;
+  --surface: 36 38% 4%;
+  --card: 33 33% 5%;
+  --card-elevated: 35 35% 7%;
+  --input: 34 33% 8%;
+  --foreground: 42 48% 92%;
+  --muted: 36 29% 13%;
+  --muted-foreground: 42 26% 69%;
+  --border: 37 29% 18%;
+  --border-forte: 40 36% 31%;
+  --popover: 35 35% 7%;
+  --popover-foreground: 42 48% 92%;
+  --accent: 40 44% 51%;
+  --accent-hover: 44 84% 73%;
+  --accent-press: 40 49% 37%;
+  --accent-foreground: 36 38% 3%;
+  --ring: 48 100% 88%;
+  --glow-tema: 43 73% 63%;
+  --vital-pv: 38 32% 78%;
+  --vital-sanidade: 68 20% 60%;
+  --vital-pe: 44 69% 69%;
+  --pericia-treinada: 43 73% 63%;
+  --estado-sobrecarga: 37 65% 57%;
+  --elemento-conhecimento: 43 73% 63%;
+  --linha-topo: linear-gradient(90deg, #090704, #4b463b, #b8934a, #fff3c4, #b8934a, #4b463b, #090704);
+  --ease-conhecimento-logica: cubic-bezier(.2, .8, .2, 1);
+  --ease-conhecimento-revelar: cubic-bezier(.25, .1, .25, 1);
 }
 html[data-tema="energia"] {
   --accent: 280 92% 64%; --accent-hover: 286 100% 72%; --ring: 280 92% 68%; --glow-tema: 280 92% 64%;
@@ -920,6 +948,345 @@ html[data-tema="morte"] { scrollbar-color: #2d2c2a #0a0a0b; }
     animation: none !important;
   }
 }
+
+/* Identidade editorial do Conhecimento — isolada dos demais temas.
+   Obsidiana sépia, ouro antigo, geometria exata e poeira suspensa. */
+html[data-tema="conhecimento"] button[data-tema-opcao="conhecimento"],
+html[data-tema="conhecimento"] .conhecimento-opcao-tema {
+  color: #f4eee0;
+  background-color: #090704;
+  background-image:
+    radial-gradient(circle at 20% 24%, rgb(230 190 92 / .14), transparent 56%),
+    linear-gradient(145deg, rgb(255 243 196 / .035), transparent 62%);
+  border-color: rgb(184 147 74 / .36);
+}
+html[data-tema="conhecimento"] button[data-tema-opcao="conhecimento"]:hover,
+html[data-tema="conhecimento"] .conhecimento-opcao-tema:hover {
+  border-color: rgb(230 190 92 / .62);
+}
+html[data-tema="conhecimento"] button[data-tema-opcao="conhecimento"][aria-pressed="true"],
+html[data-tema="conhecimento"] .conhecimento-opcao-tema[aria-pressed="true"] {
+  background-color: #060503;
+  border-color: #e6be5c;
+  box-shadow: inset 0 0 0 1px rgb(255 243 196 / .20), 0 0 24px -14px #e6be5c;
+}
+html[data-tema="conhecimento"] body {
+  color-scheme: dark;
+  background-color: #090704;
+  background-image:
+    linear-gradient(180deg, rgb(9 7 4 / .68) 0%, rgb(7 5 3 / .82) 55%, rgb(6 5 3 / .90) 100%),
+    radial-gradient(70rem 50rem at 18% 10%, rgb(255 243 196 / .10), transparent 62%),
+    radial-gradient(80rem 60rem at 84% 94%, rgb(184 147 74 / .07), transparent 66%),
+    url("/temas/conhecimento-fundo.jpg"),
+    repeating-radial-gradient(circle at 16% 18%, rgb(230 190 92 / .05) 0 1px, transparent 1px 34px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.11'/%3E%3C/svg%3E");
+  background-size: auto, auto, auto, cover, auto, 180px 180px;
+  background-position: center, center, center, center 45%, center, top left;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+}
+html[data-tema="conhecimento"] body::before,
+html[data-tema="conhecimento"] body::after {
+  content: "";
+  position: fixed;
+  inset: -8%;
+  z-index: -1;
+  pointer-events: none;
+}
+html[data-tema="conhecimento"] body::before {
+  opacity: .55;
+  background-image:
+    radial-gradient(circle at 12% 22%, rgb(255 243 196 / .50) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 24% 68%, rgb(230 190 92 / .42) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 37% 36%, rgb(255 243 196 / .34) 0 .8px, transparent 1.4px),
+    radial-gradient(circle at 46% 82%, rgb(230 190 92 / .40) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 58% 18%, rgb(255 243 196 / .36) 0 .8px, transparent 1.3px),
+    radial-gradient(circle at 67% 58%, rgb(230 190 92 / .42) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 78% 30%, rgb(255 243 196 / .38) 0 .8px, transparent 1.4px),
+    radial-gradient(circle at 88% 74%, rgb(230 190 92 / .44) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 94% 14%, rgb(255 243 196 / .32) 0 .8px, transparent 1.3px);
+  background-size: 100% 100%;
+  animation: conhecimento-poeira 42s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+html[data-tema="conhecimento"] body::after {
+  inset: -2%;
+  background:
+    radial-gradient(ellipse at center, transparent 36%, rgb(6 5 3 / .78) 100%),
+    repeating-radial-gradient(circle at 8% 12%, transparent 0 42px, rgb(230 190 92 / .055) 43px 44px),
+    repeating-radial-gradient(circle at 94% 88%, transparent 0 52px, rgb(184 147 74 / .045) 53px 54px);
+}
+html[data-tema="conhecimento"] body > div.bg-background { background-color: transparent; }
+html[data-tema="conhecimento"] body > div.bg-background > header {
+  background: rgb(9 7 4 / .94);
+  border-color: rgb(184 147 74 / .22);
+  box-shadow: 0 1px 0 rgb(255 243 196 / .12), 0 14px 34px rgb(6 5 3 / .70);
+}
+html[data-tema="conhecimento"] [role="dialog"][aria-label="Escolher tema elemental"] {
+  width: 20rem;
+  max-width: calc(100vw - 1.5rem);
+  background-color: #17120b;
+  border-color: rgb(184 147 74 / .38);
+  box-shadow: 0 24px 60px rgb(6 5 3 / .84);
+}
+html[data-tema="conhecimento"] .conhecimento-badge {
+  font-size: 10px;
+  letter-spacing: .04em;
+  padding-inline: .4rem;
+}
+html[data-tema="conhecimento"] [class~="bg-input/70"] { background-color: #1c160e; }
+html[data-tema="conhecimento"] img[src="/logo/kris-logo.png"] {
+  filter: sepia(.38) saturate(.72) brightness(1.03);
+}
+html[data-tema="conhecimento"] .linha-espectral {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #090704 0%, #4b463b 24%, #b8934a 44%, #fff3c4 50%, #b8934a 56%, #4b463b 76%, #090704 100%);
+  box-shadow: 0 0 10px rgb(230 190 92 / .18);
+}
+html[data-tema="conhecimento"] .linha-espectral::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 18%;
+  background: linear-gradient(90deg, transparent, rgb(255 243 196 / .78), transparent);
+  transform: translateX(-140%);
+  animation: conhecimento-corrente 16s var(--ease-conhecimento-logica) infinite;
+}
+html[data-tema="conhecimento"] .bg-card {
+  background-color: #120e09;
+  background-image: linear-gradient(145deg, rgb(255 243 196 / .035), transparent 58%);
+}
+html[data-tema="conhecimento"] .card-interativo {
+  border-color: rgb(184 147 74 / .22);
+  border-radius: .55rem;
+  box-shadow: inset 0 1px 0 rgb(255 243 196 / .16);
+}
+html[data-tema="conhecimento"] .card-interativo:hover {
+  border-color: rgb(230 190 92 / .62);
+  box-shadow: 0 10px 28px rgb(6 5 3 / .65), inset 0 1px 0 rgb(255 243 196 / .28);
+}
+html[data-tema="conhecimento"] a.bg-accent,
+html[data-tema="conhecimento"] button.bg-accent,
+html[data-tema="conhecimento"] .btn-tatil.bg-accent {
+  background-image: linear-gradient(180deg, #e6be5c, #c29842);
+  border-top: 1px solid #fff3c4;
+  color: #090704;
+  box-shadow: 0 2px 0 #060503, inset 0 1px 0 rgb(255 255 255 / .22);
+}
+html[data-tema="conhecimento"] a.bg-accent:hover,
+html[data-tema="conhecimento"] button.bg-accent:hover,
+html[data-tema="conhecimento"] .btn-tatil.bg-accent:hover {
+  background-image: linear-gradient(180deg, #f4d680, #d4a94a);
+}
+html[data-tema="conhecimento"] a.bg-accent:active,
+html[data-tema="conhecimento"] button.bg-accent:active,
+html[data-tema="conhecimento"] .btn-tatil.bg-accent:active {
+  background-image: linear-gradient(180deg, #d4a94a, #b8934a);
+  box-shadow: 0 1px 0 #060503, inset 0 0 0 1px #8e6e30;
+  color: #090704;
+}
+html[data-tema="conhecimento"] .btn-tatil::after {
+  background: linear-gradient(90deg, transparent, rgb(255 243 196 / .34), transparent);
+}
+html[data-tema="conhecimento"] .btn-tatil:hover::after {
+  animation: conhecimento-ouro-sweep 240ms var(--ease-conhecimento-logica) both;
+}
+html[data-tema="conhecimento"] .tab-link::after {
+  background: linear-gradient(90deg, #b8934a, #e6be5c, #fff3c4);
+  box-shadow: 0 0 8px rgb(230 190 92 / .22);
+}
+html[data-tema="conhecimento"] .input-linha:focus,
+html[data-tema="conhecimento"] .input-linha:focus-visible {
+  border-bottom-color: #e6be5c;
+  box-shadow: 0 1px 0 rgb(255 243 196 / .55), 0 0 12px rgb(230 190 92 / .12);
+}
+html[data-tema="conhecimento"] .vital-barra-fill {
+  transition: width 800ms var(--ease-conhecimento-logica), background-color 200ms linear;
+  box-shadow: inset -1px 0 0 rgb(255 243 196 / .50);
+}
+/* O valor "/ máximo" usa text-muted-foreground; o véu do preenchimento
+   fica mais fundo para o texto pequeno manter AA (4.5:1). */
+html[data-tema="conhecimento"] .vital-barra-fill.opacity-35 {
+  opacity: .18;
+}
+html[data-tema="conhecimento"] .anim-valor-pop {
+  animation: conhecimento-valor-assenta 180ms var(--ease-conhecimento-logica) both;
+}
+html[data-tema="conhecimento"] .anim-check {
+  animation: conhecimento-selo-assenta 180ms var(--ease-conhecimento-revelar) both;
+}
+html[data-tema="conhecimento"] .fx-machucado,
+html[data-tema="conhecimento"] .fx-morrendo,
+html[data-tema="conhecimento"] .fx-enlouquecendo {
+  animation: conhecimento-sussurro 6.4s var(--ease-conhecimento-revelar) infinite;
+  filter: none;
+}
+html[data-tema="conhecimento"] .fx-d20-critico,
+html[data-tema="conhecimento"] .fx-d20-desastre {
+  color: #fff3c4;
+  filter: none;
+  text-shadow: 0 0 10px rgb(255 243 196 / .38), 0 1px 2px rgb(6 5 3 / .9);
+  animation: conhecimento-inexistir-critico 420ms var(--ease-conhecimento-logica) both;
+}
+html[data-tema="conhecimento"] :where(h1, h2, h3, h4).conhecimento-titulo-destaque {
+  color: #fff3c4;
+  letter-spacing: -.01em;
+  text-shadow: 0 2px 10px rgb(6 5 3 / .90), 0 0 24px rgb(230 190 92 / .16);
+}
+html[data-tema="conhecimento"] .conhecimento-subtitulo {
+  color: #e6be5c;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px rgb(6 5 3 / .95);
+}
+html[data-tema="conhecimento"] .conhecimento-selo::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+html[data-tema="conhecimento"] .conhecimento-meta { color: #9a8d71; }
+html[data-tema="conhecimento"] .conhecimento-faixa-sigilo {
+  color: #f4eee0;
+  background-color: #060503;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 26px, rgb(230 190 92 / .055) 27px 28px, transparent 29px 52px),
+    linear-gradient(180deg, rgb(255 243 196 / .025), transparent 50%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgb(230 190 92 / .50), 0 8px 20px rgb(6 5 3 / .60);
+  clip-path: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
+}
+html[data-tema="conhecimento"] .conhecimento-pergaminho {
+  position: relative;
+  color: #1a140b;
+  background: linear-gradient(100deg, #d4be8a, #b39a63);
+  border: 1px solid #6e5b33;
+  box-shadow: 3px 6px 0 #060503, inset 0 0 14px rgb(26 20 11 / .18);
+  font-style: italic;
+  padding-inline: 1.15rem;
+}
+html[data-tema="conhecimento"] .conhecimento-pergaminho::before,
+html[data-tema="conhecimento"] .conhecimento-pergaminho::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6e5b33, #d9c590 45%, #6e5b33);
+  box-shadow: 1px 0 0 rgb(6 5 3 / .45);
+  pointer-events: none;
+}
+html[data-tema="conhecimento"] .conhecimento-pergaminho::before { left: -5px; }
+html[data-tema="conhecimento"] .conhecimento-pergaminho::after { right: -5px; transform: scaleX(-1); }
+html[data-tema="conhecimento"] .conhecimento-emblema {
+  overflow: visible;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+html[data-tema="conhecimento"] .conhecimento-emblema .conhecimento-raios { opacity: .68; }
+html[data-tema="conhecimento"] .conhecimento-emblema .conhecimento-aro { opacity: .90; }
+html[data-tema="conhecimento"] .conhecimento-emblema .conhecimento-sigilos { opacity: .72; }
+html[data-tema="conhecimento"] .conhecimento-emblema .conhecimento-nucleo { opacity: 1; }
+html[data-tema="conhecimento"] .conhecimento-emblema-ativo {
+  animation: conhecimento-mandala 120s linear infinite;
+}
+@keyframes conhecimento-poeira {
+  from { transform: translate3d(0, 0, 0); opacity: .48; }
+  to { transform: translate3d(1.4%, -2.2%, 0); opacity: .78; }
+}
+@keyframes conhecimento-corrente {
+  from { transform: translateX(-140%); }
+  to { transform: translateX(720%); }
+}
+@keyframes conhecimento-sussurro {
+  0%, 100% { opacity: 1; }
+  44% { opacity: .78; }
+  54% { opacity: .90; }
+  68% { opacity: .82; }
+}
+@keyframes conhecimento-ouro-sweep {
+  from { transform: translateX(-150%) skewX(-12deg); opacity: 0; }
+  35% { opacity: .72; }
+  to { transform: translateX(680%) skewX(-12deg); opacity: 0; }
+}
+@keyframes conhecimento-inexistir-critico {
+  0% { transform: scale(.96); opacity: .35; }
+  44% { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes conhecimento-mandala { to { transform: rotate(360deg); } }
+@keyframes conhecimento-valor-assenta {
+  from { opacity: .64; transform: scale(.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes conhecimento-selo-assenta {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+html[data-tema="conhecimento"] ::-webkit-scrollbar { width: 9px; height: 9px; }
+html[data-tema="conhecimento"] ::-webkit-scrollbar-track { background: #090704; }
+html[data-tema="conhecimento"] ::-webkit-scrollbar-thumb { background: #3d311e; border: 2px solid #090704; border-radius: 999px; }
+html[data-tema="conhecimento"] ::-webkit-scrollbar-thumb:hover { background: #e6be5c; }
+html[data-tema="conhecimento"] { scrollbar-color: #3d311e #090704; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-tema="conhecimento"] body::before,
+  html[data-tema="conhecimento"] .linha-espectral::after,
+  html[data-tema="conhecimento"] .btn-tatil:hover::after,
+  html[data-tema="conhecimento"] .fx-machucado,
+  html[data-tema="conhecimento"] .fx-morrendo,
+  html[data-tema="conhecimento"] .fx-enlouquecendo,
+  html[data-tema="conhecimento"] .fx-d20-critico,
+  html[data-tema="conhecimento"] .fx-d20-desastre,
+  html[data-tema="conhecimento"] .conhecimento-emblema-ativo,
+  html[data-tema="conhecimento"] .anim-valor-pop,
+  html[data-tema="conhecimento"] .anim-check {
+    animation: none !important;
+  }
+}
+@media print {
+  html[data-tema="conhecimento"] body,
+  html[data-tema="conhecimento"] body::before,
+  html[data-tema="conhecimento"] body::after,
+  html[data-tema="conhecimento"] body > div.bg-background {
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+  html[data-tema="conhecimento"] .conhecimento-faixa-sigilo,
+  html[data-tema="conhecimento"] .conhecimento-pergaminho,
+  html[data-tema="conhecimento"] .conhecimento-emblema {
+    clip-path: none !important;
+    filter: none !important;
+    background: #fff !important;
+    background-image: none !important;
+    color: #111 !important;
+    border-color: #999 !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+  html[data-tema="conhecimento"] .conhecimento-pergaminho::before,
+  html[data-tema="conhecimento"] .conhecimento-pergaminho::after {
+    display: none !important;
+  }
+}
+html[data-portrait-transparente="true"][data-tema="conhecimento"] body,
+html[data-portrait-transparente="true"][data-tema="conhecimento"] body::before,
+html[data-portrait-transparente="true"][data-tema="conhecimento"] body::after {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  animation: none !important;
+}
+
 html[data-portrait-transparente="true"][data-tema="morte"] body,
 html[data-portrait-transparente="true"][data-tema="morte"] body::before,
 html[data-portrait-transparente="true"][data-tema="morte"] body::after {
