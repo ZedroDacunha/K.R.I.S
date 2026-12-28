@@ -151,8 +151,10 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 - [x] **Enlouquecendo** a 0 SAN, estabilização em até 3 rodadas e **Insano** injogável (ficha com o mestre)
 - [x] **Sanidade na ficha compartilhada e na impressão** (estado mental, SAN atual/máxima e temporária)
 - [x] **Afinidade em NEX 50%**: Conhecimento, Energia, Morte e Sangue; escolha permanente e rituais do elemento sem componentes
-- [ ] Rolar `1d20` da Tabela 5-1 na primeira vez em que ficar Perturbado na cena
-- [ ] Parametrizar efeitos temporários da Tabela 5-1 (sem reproduzir texto do livro) com duração até o fim da missão
+- [x] **Tabela 5.1 (1d20)**: catálogo de 20 efeitos narrativos, sorteio determinístico, busca e seleção manual no modal
+- [x] **Múltiplos efeitos**: acúmulo com escopos `Fim da cena` / `Fim da missão`, promoção ao enlouquecer, encerramento de cena/missão e alternância manual
+- [x] **Efeitos na ficha**: card na aba Descrição, chip no cabeçalho, ações de promover/encerrar/remover e modo somente leitura na ficha compartilhada
+- [x] **Portrait/Escudo**: condições `Insanidade #N — Título` continuam visíveis, com duração e quebra de linha no Portrait
 
 **Critérios de aceite (Fase 6):**
 

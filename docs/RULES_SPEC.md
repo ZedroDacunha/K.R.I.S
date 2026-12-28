@@ -204,13 +204,13 @@ sanidadeMax = max(0, (fórmula da classe §8) - Σ (penalidade da classe para ca
 
 ### 9.1 Sanidade, Dano Mental e Insanidade
 
-- **Perturbado:** `sanMax > 0 && sanAtual * 2 < sanMax` (estritamente menos da metade). Não aplica penalidade automática; a interface apenas exibe o estado e o limiar. Qualquer efeito temporário da Tabela 5-1 dura **até o fim da missão** e é registrado como condição livre — sem texto de tabela no app.
+- **Perturbado:** `sanMax > 0 && sanAtual * 2 < sanMax` (estritamente menos da metade). Não aplica penalidade automática; a interface apenas exibe o estado e o limiar. Os efeitos da Tabela 5.1 usam condições automáticas com escopo de cena ou missão; ver §9.3.
 - **Dano Mental:** `max(0, floor(valor) - max(0, floor(Resistência Mental)))`. A SAN temporária é consumida antes da SAN atual. O valor atual nunca fica negativo.
 - **Cura de Sanidade:** limitada ao máximo efetivo; cura de pelo menos 1 SAN encerra Enlouquecendo e a estabilização, mas nunca reverte Insano.
 - **Enlouquecendo:** chegar a 0 SAN inicia o estado e o contador de rodadas da cena (0 a 3). Estabilizar encerra o estado, **não cura** e **não zera** o contador. Na terceira rodada sem estabilização, o personagem fica **Insano**.
 - **Insano:** estado terminal para a mesa — personagem injogável, ficha entregue ao mestre. Alterações de SAN são bloqueadas. A UI oferece reversão apenas como correção de engano; com SAN 0, a reversão deixa o personagem estabilizado.
 - **Persistência:** os estados usam condições automáticas em `ficha.condicoes` com ids `sistema-sanidade-*`, sem campo novo e sem migração SQL. Os motores de Ferimentos e Sanidade substituem apenas o próprio prefixo, preservando as condições livres e as do outro sistema.
-- **Limite desta versão:** a Tabela 5-1 de efeitos de insanidade não é reproduzida; o app não rola `1d20` automaticamente.
+- **Efeitos de Insanidade:** a Tabela 5.1 é aplicada em um catálogo próprio (`src/lib/regras/insanidade.ts`) e em condições automáticas; ver §9.3.
 
 ### 9.2 Afinidade Paranormal
 
@@ -218,6 +218,20 @@ sanidadeMax = max(0, (fórmula da classe §8) - Σ (penalidade da classe para ca
 - O campo é **opcional** e retrocompatível com `versaoSchema: "1.0.0"`; ausente = escolha ainda não feita.
 - A escolha é **permanente**: o motor rejeita troca e a UI desabilita o retorno do NEX para abaixo de `50%`.
 - Efeitos implementados: rituais do elemento escolhido são marcados como **sem componentes ritualísticos**. Não há catálogo de poderes paranormais nem de componentes; a transformação do próximo poder em Afinidade continua sendo decisão de mesa.
+
+### 9.3 Efeitos de Insanidade (Tabela 5.1 — `1d20`)
+
+- O catálogo tem **20 efeitos narrativos** (`1` a `20`), sem penalidade numérica automática em perícias, Defesa ou atributos.
+- Cada ocorrência ativa é uma condição comum, sem alterar `versaoSchema: "1.0.0"`:
+  - `id`: `sistema-insanidade-efeito-NN-SEQ` (número com dois dígitos e sequência incremental);
+  - `nome`: `Insanidade #N — Título curto`;
+  - `duracao`: `"Fim da cena"` ou `"Fim da missão"`.
+- Um personagem pode acumular **N efeitos** simultaneamente, inclusive repetições do mesmo número em ocorrências diferentes.
+- **Perturbado:** ao entrar no estado por dano, o app sorteia um efeito e o adiciona com escopo de **cena**.
+- **Enlouquecendo/Insano:** todos os efeitos de cena são promovidos para **missão**; os que já eram de missão permanecem.
+- **Nova cena:** remove apenas efeitos de cena, preservando os de missão; se o personagem continua **Perturbado**, um novo efeito de cena é sorteado. **Encerrar missão:** remove todos os efeitos de insanidade.
+- **Sorteio `1d20`:** usa `rng` injetável; por padrão não repete número já ativo. Com os 20 ativos, retorna esgotado sem loop e a UI oferece “Permitir repetir”.
+- As operações de adicionar, promover, alternar escopo, remover e encerrar **preservam** condições livres e condições reservadas de Ferimentos & Morte e Sanidade.
 
 ## 10. Overrides manuais (homebrew/poderes)
 

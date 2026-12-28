@@ -23,7 +23,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, Brain, Clock, HeartPulse, ShieldAlert, Skull, Upload } from "lucide-react";
+import { ArrowLeft, Brain, Clock, Dices, HeartPulse, ShieldAlert, Skull, Upload } from "lucide-react";
 
 import { BarraVital } from "@/components/ficha/BarraVital";
 import { SeletorTrilha } from "@/components/ficha/SeletorTrilha";
@@ -52,6 +52,11 @@ import {
   sincronizarCondicoesFerimentos,
   type TipoAlteracaoPv,
 } from "@/lib/regras/ferimentos";
+import {
+  lerEfeitosInsanidade,
+  promoverEfeitosParaMissao,
+  rotuloDuracaoEscopo,
+} from "@/lib/regras/insanidade";
 import {
   ajustarSanidadeDireto,
   estabilizarEnlouquecendo,
@@ -103,6 +108,8 @@ export interface PropsCabecalhoFicha {
   aoRegistrarRodadaEnlouquecendo?: () => void;
   /** Estabiliza Enlouquecendo sem curar SAN. */
   aoEstabilizarEnlouquecendo?: () => void;
+  /** Abre a Tabela 5.1 de Efeitos de Insanidade. */
+  aoAbrirModalInsanidade?: () => void;
   /** Ficha somente leitura: mostra badges, mas esconde as ações. */
   somenteLeitura?: boolean;
 }
@@ -177,6 +184,7 @@ export function CabecalhoFicha({
   aoEstabilizarMorrendo,
   aoRegistrarRodadaEnlouquecendo,
   aoEstabilizarEnlouquecendo,
+  aoAbrirModalInsanidade,
   somenteLeitura = false,
 }: PropsCabecalhoFicha) {
   const idBase = useId();
@@ -226,12 +234,23 @@ export function CabecalhoFicha({
     sanMaxEfetivo
   );
   const limiarSan = limiarPerturbado(sanMaxEfetivo);
+  const efeitosInsanidade = lerEfeitosInsanidade(ficha.condicoes);
+  const efeitosInsanidadeCena = efeitosInsanidade.filter(
+    (efeito) => efeito.escopo === "cena"
+  );
+  const tituloEfeitosInsanidade = efeitosInsanidade
+    .map(
+      (efeito) =>
+        `#${efeito.numero} ${efeito.tituloCurto} (${rotuloDuracaoEscopo(efeito.escopo)})`
+    )
+    .join(" · ");
   const temEstadoSanidade =
     estadoSanidade.perturbado ||
     estadoSanidade.enlouquecendo ||
     estadoSanidade.estabilizado ||
     estadoSanidade.insano ||
-    estadoSanidade.rodadasEnlouquecendo > 0;
+    estadoSanidade.rodadasEnlouquecendo > 0 ||
+    efeitosInsanidade.length > 0;
 
   const temEstadoFerimentos =
     estadoFerimentos.machucado ||
@@ -239,6 +258,13 @@ export function CabecalhoFicha({
     estadoFerimentos.morrendo ||
     estadoFerimentos.morto ||
     estadoFerimentos.turnosMorrendo > 0;
+
+  const promoverEfeitosInsanidade = () => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: promoverEfeitosParaMissao(atual.condicoes).condicoes,
+    }));
+  };
 
   const ajustarPvAtual = (novoPvAtual: number) => {
     if (onAlterarPvAtual) {
@@ -879,6 +905,41 @@ export function CabecalhoFicha({
             <Skull aria-hidden="true" className="h-3 w-3" />
             Insano
           </Badge>
+        ) : null}
+
+        {efeitosInsanidade.length > 0 ? (
+          !somenteLeitura && aoAbrirModalInsanidade ? (
+            <button
+              type="button"
+              onClick={aoAbrirModalInsanidade}
+              title={`Efeitos ativos: ${tituloEfeitosInsanidade}`}
+              aria-label={`Abrir Tabela de Insanidade: ${efeitosInsanidade.length} efeito(s) ativo(s)`}
+              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-vital-sanidade/40 bg-vital-sanidade/10 px-2.5 py-1 text-[10px] font-semibold text-vital-sanidade transicao-ui hover:bg-vital-sanidade/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:min-h-0 print:hidden"
+            >
+              <Dices aria-hidden="true" className="h-3 w-3" />
+              Insanidade ({efeitosInsanidade.length})
+            </button>
+          ) : (
+            <span
+              title={`Efeitos ativos: ${tituloEfeitosInsanidade}`}
+              className="inline-flex items-center gap-1 rounded-full border border-vital-sanidade/40 bg-vital-sanidade/10 px-2.5 py-1 text-[10px] font-semibold text-vital-sanidade"
+            >
+              <Dices aria-hidden="true" className="h-3 w-3" />
+              Insanidade ({efeitosInsanidade.length})
+            </span>
+          )
+        ) : null}
+
+        {!somenteLeitura && ficha.vitais.sanidade.atual === 0 && efeitosInsanidadeCena.length > 0 ? (
+          <Botao
+            variante="contorno"
+            tamanho="sm"
+            className="min-h-11 print:hidden"
+            onClick={promoverEfeitosInsanidade}
+            title="Com SAN 0, os efeitos de cena passam a durar até o fim da missão."
+          >
+            Travá-los até o fim da missão
+          </Botao>
         ) : null}
 
         {!temEstadoSanidade ? (

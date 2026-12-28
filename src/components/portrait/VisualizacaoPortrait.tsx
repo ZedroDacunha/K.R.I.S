@@ -107,7 +107,7 @@ export function VisualizacaoPortrait({ ficha, vitaisCalculados, config, statusFo
         <div className="min-w-0 flex-1 space-y-2">{vitais.map((vital) => <BarraVitalPortrait key={vital.chave} vital={vital} delta={deltas[vital.chave]} animacoes={config.animacoes} preset={config.preset} />)}</div>
       </div>
       {config.mostrarCondicoes && ficha.condicoes.length > 0 ? <div data-portrait-condicoes="" className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3" aria-label="Condições ativas">
-        {ficha.condicoes.map((condicao) => <span key={condicao.id} className="rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground">{condicao.nome}</span>)}
+        {ficha.condicoes.map((condicao) => <span key={condicao.id} className="max-w-full break-words rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground">{condicao.nome}{condicao.duracao ? ` · ${condicao.duracao}` : ""}</span>)}
       </div> : null}
       {config.mostrarDado && rolagemAtiva ? <section data-portrait-dado="" key={rolagemAtiva.id} className={`mt-3 rounded-xl border border-accent/50 bg-card/95 p-3 shadow-xl ${config.animacoes ? "portrait-anim-dado" : ""}`}>
         <div className="flex items-center gap-2 text-xs font-semibold text-foreground"><Dices aria-hidden="true" className="h-4 w-4" />{rolagemAtiva.titulo}</div>

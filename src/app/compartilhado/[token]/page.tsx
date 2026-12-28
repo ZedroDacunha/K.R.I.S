@@ -14,6 +14,10 @@ import {
   limiarMachucado,
 } from "@/lib/regras/ferimentos";
 import {
+  lerEfeitosInsanidade,
+  rotuloDuracaoEscopo,
+} from "@/lib/regras/insanidade";
+import {
   lerEstadoSanidade,
   LIMITE_RODADAS_ENLOUQUECENDO,
   limiarPerturbado,
@@ -90,6 +94,7 @@ export default function PaginaFichaCompartilhada() {
     vitais.sanidade.maxEfetivo
   );
   const limiarSanidade = limiarPerturbado(vitais.sanidade.maxEfetivo);
+  const efeitosInsanidade = lerEfeitosInsanidade(fichaRecalculada.condicoes);
 
   const blocoSanidade = (
     <section
@@ -150,6 +155,30 @@ export default function PaginaFichaCompartilhada() {
           ? ` · +${fichaRecalculada.vitais.sanidade.temporario} temporária`
           : ""}
       </p>
+      {efeitosInsanidade.length > 0 ? (
+        <div className="mt-2 space-y-1.5 border-t border-border/60 pt-2" aria-label="Efeitos de insanidade ativos">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Efeitos de Insanidade ({efeitosInsanidade.length})
+          </p>
+          <ul className="space-y-1.5">
+            {efeitosInsanidade.map((efeito) => (
+              <li key={efeito.id} className="rounded-lg border border-vital-sanidade/30 bg-vital-sanidade/5 p-2">
+                <div className="flex flex-wrap items-start justify-between gap-1.5">
+                  <p className="min-w-0 break-words text-[11px] font-medium text-foreground">
+                    #{efeito.numero} {efeito.tituloCurto}
+                  </p>
+                  <span className="shrink-0 rounded-full border border-vital-sanidade/40 px-1.5 py-0.5 text-[9px] font-semibold text-vital-sanidade">
+                    {rotuloDuracaoEscopo(efeito.escopo).toUpperCase()}
+                  </span>
+                </div>
+                <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                  {efeito.descricao}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <p className="mt-1 text-[10px] text-muted-foreground">Somente leitura</p>
     </section>
   );

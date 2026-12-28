@@ -10,10 +10,12 @@
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
+  ArrowRight,
   Brain,
   Clock,
+  Dices,
   HeartPulse,
   Pencil,
   Plus,
@@ -34,8 +36,22 @@ import {
   Cartao,
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
+import { ModalTabelaInsanidade } from "@/components/ficha/ModalTabelaInsanidade";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import { ehCondicaoSistema } from "@/lib/regras/condicoesSistema";
+import {
+  adicionarEfeitoInsanidade,
+  alternarEscopoEfeitoInsanidade,
+  ehCondicaoSistemaInsanidade,
+  encerrarEfeitosInsanidadeCena,
+  encerrarTodosEfeitosInsanidade,
+  lerEfeitosInsanidade,
+  promoverEfeitosParaMissao,
+  removerEfeitoInsanidade,
+  rotuloDuracaoEscopo,
+  sortearNumeroEfeitoInsanidade,
+  type EscopoEfeitoInsanidade,
+} from "@/lib/regras/insanidade";
 import {
   DT_MEDICINA_ESTABILIZAR,
   encerrarMorrendo,
@@ -74,6 +90,8 @@ export interface PropsAbaNotasCondicoes {
   aoAbrirModalPv?: (tipo?: TipoAlteracaoPv) => void;
   /** Abre o modal de Dano Mental/Cura de Sanidade. */
   aoAbrirModalSanidade?: (tipo?: TipoAlteracaoSanidade) => void;
+  /** Abre a Tabela 5.1 na página; sem callback, a aba abre o modal local. */
+  aoAbrirModalInsanidade?: () => void;
   /** Handlers opcionais da página; sem eles, a aba aplica a regra pura local. */
   aoRegistrarTurnoMorrendo?: () => void;
   aoEstabilizarMorrendo?: () => void;
@@ -105,6 +123,7 @@ export function AbaNotasCondicoes({
   somenteLeitura = false,
   aoAbrirModalPv,
   aoAbrirModalSanidade,
+  aoAbrirModalInsanidade,
   aoRegistrarTurnoMorrendo,
   aoEstabilizarMorrendo,
   aoRegistrarRodadaEnlouquecendo,
@@ -121,6 +140,10 @@ export function AbaNotasCondicoes({
   const [confirmandoNovaCena, setConfirmandoNovaCena] = useState(false);
   const [confirmandoReverterMorte, setConfirmandoReverterMorte] = useState(false);
   const [confirmandoReverterInsanidade, setConfirmandoReverterInsanidade] = useState(false);
+  const [modalInsanidadeAberto, setModalInsanidadeAberto] = useState(false);
+  const [confirmandoEncerrarCenaInsanidade, setConfirmandoEncerrarCenaInsanidade] =
+    useState(false);
+  const [confirmandoEncerrarInsanidade, setConfirmandoEncerrarInsanidade] = useState(false);
 
   const pvMax = Math.max(0, pvMaxEfetivo ?? ficha.vitais.pv.sobrescreverMax ?? ficha.vitais.pv.max);
   const estadoFerimentos = lerEstadoFerimentos(ficha.condicoes, ficha.vitais.pv.atual, pvMax);
@@ -131,7 +154,16 @@ export function AbaNotasCondicoes({
   );
   const estadoSanidade = lerEstadoSanidade(ficha.condicoes, ficha.vitais.sanidade.atual, sanMax);
   const limiarSanidade = limiarPerturbado(sanMax);
-  const condicoesLivres = ficha.condicoes.filter((condicao) => !ehCondicaoSistema(condicao.id));
+  const efeitosInsanidade = useMemo(
+    () => lerEfeitosInsanidade(ficha.condicoes),
+    [ficha.condicoes]
+  );
+  const efeitosCena = efeitosInsanidade.filter((efeito) => efeito.escopo === "cena");
+  const efeitosMissao = efeitosInsanidade.filter((efeito) => efeito.escopo === "missao");
+  const condicoesLivres = ficha.condicoes.filter(
+    (condicao) =>
+      !ehCondicaoSistema(condicao.id) && !ehCondicaoSistemaInsanidade(condicao.id)
+  );
 
   /** Fallback local: a mesma regra pura, sem depender da página. */
   const alterarFerimentos = (
@@ -225,10 +257,21 @@ export function AbaNotasCondicoes({
           lerEstadoSanidade(atual.condicoes, atual.vitais.sanidade.atual, maximoSan)
         );
         const comFerimentos = sincronizarCondicoesFerimentos(atual.condicoes, ferimentos);
-        return {
-          ...atual,
-          condicoes: sincronizarCondicoesSanidade(comFerimentos, sanidade),
-        };
+        const comSanidade = sincronizarCondicoesSanidade(comFerimentos, sanidade);
+        let condicoes = encerrarEfeitosInsanidadeCena(comSanidade).condicoes;
+        const estadoNovaCena = lerEstadoSanidade(
+          condicoes,
+          atual.vitais.sanidade.atual,
+          maximoSan
+        );
+        if (estadoNovaCena.perturbado && !estadoNovaCena.enlouquecendo && !estadoNovaCena.insano) {
+          const ativos = lerEfeitosInsanidade(condicoes);
+          const sorteio = sortearNumeroEfeitoInsanidade(ativos);
+          if (sorteio.numero !== null) {
+            condicoes = adicionarEfeitoInsanidade(condicoes, sorteio.numero, "cena").condicoes;
+          }
+        }
+        return { ...atual, condicoes };
       });
     }
     setConfirmandoNovaCena(false);
@@ -256,6 +299,72 @@ export function AbaNotasCondicoes({
     if (aoReverterMorte) aoReverterMorte();
     else alterarFerimentos(reverterMorte);
     setConfirmandoReverterMorte(false);
+  };
+
+  const abrirTabelaInsanidade = () => {
+    if (aoAbrirModalInsanidade) {
+      aoAbrirModalInsanidade();
+      return;
+    }
+    setModalInsanidadeAberto(true);
+  };
+
+  const adicionarEfeitoNaFicha = (
+    numero: number,
+    escopo: EscopoEfeitoInsanidade
+  ) => {
+    onAtualizar((atual) => {
+      let condicoes = adicionarEfeitoInsanidade(atual.condicoes, numero, escopo).condicoes;
+      const estado = lerEstadoSanidade(
+        condicoes,
+        atual.vitais.sanidade.atual,
+        Math.max(
+          0,
+          sanidadeMaxEfetiva ?? atual.vitais.sanidade.sobrescreverMax ?? atual.vitais.sanidade.max
+        )
+      );
+      if (estado.enlouquecendo || estado.insano) {
+        condicoes = promoverEfeitosParaMissao(condicoes).condicoes;
+      }
+      return { ...atual, condicoes };
+    });
+  };
+
+  const promoverEfeitos = () => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: promoverEfeitosParaMissao(atual.condicoes).condicoes,
+    }));
+  };
+
+  const alternarEscopo = (id: string) => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: alternarEscopoEfeitoInsanidade(atual.condicoes, id).condicoes,
+    }));
+  };
+
+  const removerEfeito = (id: string) => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: removerEfeitoInsanidade(atual.condicoes, id).condicoes,
+    }));
+  };
+
+  const encerrarCenaInsanidade = () => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: encerrarEfeitosInsanidadeCena(atual.condicoes).condicoes,
+    }));
+    setConfirmandoEncerrarCenaInsanidade(false);
+  };
+
+  const encerrarMissaoInsanidade = () => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: encerrarTodosEfeitosInsanidade(atual.condicoes).condicoes,
+    }));
+    setConfirmandoEncerrarInsanidade(false);
   };
 
   const abrirNovo = () => {
@@ -830,6 +939,141 @@ export function AbaNotasCondicoes({
       <Cartao
         titulo={
           <span className="inline-flex items-center gap-1.5">
+            <Dices aria-hidden="true" className="h-4 w-4 text-vital-sanidade" />
+            Efeitos de Insanidade (1d20)
+          </span>
+        }
+        descricao="Efeitos interpretativos da Tabela 5.1: não aplicam penalidade numérica automática. Efeitos de cena terminam com a cena; efeitos de missão duram até o fim da missão."
+        espacamento="compacto"
+        acoes={
+          !somenteLeitura ? (
+            <Botao
+              variante="contorno"
+              tamanho="sm"
+              className="min-h-11 print:hidden"
+              onClick={abrirTabelaInsanidade}
+            >
+              <Dices aria-hidden="true" className="h-3.5 w-3.5" />
+              + Sortear / Tabela (1d20)
+            </Botao>
+          ) : null
+        }
+      >
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              {efeitosInsanidade.length === 0
+                ? "Nenhum efeito ativo."
+                : `${efeitosInsanidade.length} ${efeitosInsanidade.length === 1 ? "ativo" : "ativos"} (${efeitosMissao.length} fim da missão · ${efeitosCena.length} fim da cena).`}
+            </p>
+            <Badge variante="neutro">Sem penalidade automática</Badge>
+          </div>
+
+          {efeitosInsanidade.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-border p-4 text-center">
+              <p className="text-sm text-muted-foreground">
+                Nenhum efeito de insanidade ativo. Ao ficar Perturbado, sorteie na Tabela 5.1.
+              </p>
+            </div>
+          ) : (
+            <ul className="space-y-2" aria-label="Efeitos de insanidade ativos">
+              {efeitosInsanidade.map((efeito) => (
+                <li
+                  key={efeito.id}
+                  className="rounded-lg border border-vital-sanidade/25 bg-vital-sanidade/5 p-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-foreground">
+                        <span className="rounded-full border border-vital-sanidade/40 bg-vital-sanidade/10 px-1.5 py-0.5 font-[var(--font-mono)] text-[10px] tabular-nums text-vital-sanidade">
+                          #{efeito.numero}
+                        </span>
+                        <span className="break-words">{efeito.tituloCurto}</span>
+                      </p>
+                      <p className="mt-1 whitespace-normal text-xs leading-relaxed text-muted-foreground">
+                        {efeito.descricao}
+                      </p>
+                    </div>
+                    <span
+                      className="shrink-0 rounded-full border border-vital-sanidade/40 bg-vital-sanidade/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-vital-sanidade"
+                      title={`Duração: ${rotuloDuracaoEscopo(efeito.escopo)}`}
+                    >
+                      {efeito.escopo === "missao" ? "FIM DA MISSÃO" : "FIM DA CENA"}
+                    </span>
+                  </div>
+
+                  {!somenteLeitura ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 print:hidden">
+                      <Botao
+                        variante="fantasma"
+                        tamanho="sm"
+                        className="min-h-11"
+                        onClick={() => alternarEscopo(efeito.id)}
+                        aria-label={`Mover Insanidade #${efeito.numero} para ${efeito.escopo === "cena" ? "fim da missão" : "fim da cena"}`}
+                        title={`Alternar para ${rotuloDuracaoEscopo(efeito.escopo === "cena" ? "missao" : "cena")}`}
+                      >
+                        <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                        {efeito.escopo === "cena" ? "Mover para missão" : "Mover para cena"}
+                      </Botao>
+                      <Botao
+                        variante="fantasma"
+                        tamanho="sm"
+                        className="min-h-11 min-w-11 text-vital-pv"
+                        onClick={() => removerEfeito(efeito.id)}
+                        aria-label={`Remover Insanidade #${efeito.numero} — ${efeito.tituloCurto}`}
+                        title="Remover apenas esta ocorrência"
+                      >
+                        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                      </Botao>
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {!somenteLeitura ? (
+            <div className="flex flex-wrap gap-1.5 print:hidden">
+              <Botao
+                variante="contorno"
+                tamanho="sm"
+                className="min-h-11"
+                disabled={efeitosCena.length === 0}
+                onClick={promoverEfeitos}
+                title="Promove todos os efeitos de cena para missão; ocorre ao ficar Enlouquecendo."
+              >
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                Promover cena → missão
+              </Botao>
+              <Botao
+                variante="fantasma"
+                tamanho="sm"
+                className="min-h-11"
+                disabled={efeitosCena.length === 0}
+                onClick={() => setConfirmandoEncerrarCenaInsanidade(true)}
+                title="Remove apenas os efeitos com duração Fim da cena."
+              >
+                Encerrar cena
+              </Botao>
+              <Botao
+                variante="perigo"
+                tamanho="sm"
+                className="min-h-11"
+                disabled={efeitosInsanidade.length === 0}
+                onClick={() => setConfirmandoEncerrarInsanidade(true)}
+                title="Remove todos os efeitos de insanidade, de cena e de missão."
+              >
+                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                Encerrar missão
+              </Botao>
+            </div>
+          ) : null}
+        </div>
+      </Cartao>
+
+      <Cartao
+        titulo={
+          <span className="inline-flex items-center gap-1.5">
             <StickyNote aria-hidden="true" className="h-4 w-4 text-accent" />
             Notas do agente
           </span>
@@ -899,6 +1143,40 @@ export function AbaNotasCondicoes({
         onConfirmar={confirmarReverterInsanidade}
         onCancelar={() => setConfirmandoReverterInsanidade(false)}
       />
+
+      <ModalConfirmacao
+        idBase={`${idBase}-encerrar-cena-insanidade`}
+        aberto={confirmandoEncerrarCenaInsanidade}
+        titulo="Encerrar cena"
+        descricao="Remover apenas os efeitos de insanidade com duração Fim da cena? Os efeitos de missão e as demais condições são preservados."
+        rotuloConfirmar="Encerrar cena"
+        rotuloCancelar="Manter efeitos"
+        varianteConfirmar="perigo"
+        onConfirmar={encerrarCenaInsanidade}
+        onCancelar={() => setConfirmandoEncerrarCenaInsanidade(false)}
+      />
+
+      <ModalConfirmacao
+        idBase={`${idBase}-encerrar-insanidade`}
+        aberto={confirmandoEncerrarInsanidade}
+        titulo="Encerrar missão"
+        descricao="Remover todos os efeitos de insanidade da ficha, tanto os de cena quanto os de missão? Esta ação não altera as demais condições."
+        rotuloConfirmar="Encerrar missão"
+        rotuloCancelar="Manter efeitos"
+        varianteConfirmar="perigo"
+        onConfirmar={encerrarMissaoInsanidade}
+        onCancelar={() => setConfirmandoEncerrarInsanidade(false)}
+      />
+
+      {!aoAbrirModalInsanidade ? (
+        <ModalTabelaInsanidade
+          aberto={modalInsanidadeAberto}
+          nomeAgente={ficha.nome}
+          condicoes={ficha.condicoes}
+          onFechar={() => setModalInsanidadeAberto(false)}
+          onAdicionar={adicionarEfeitoNaFicha}
+        />
+      ) : null}
     </div>
   );
 }

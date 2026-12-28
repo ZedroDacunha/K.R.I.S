@@ -67,6 +67,7 @@ import {
   ModalAlterarSanidade,
   type SolicitacaoAlteracaoSanidade,
 } from "@/components/ficha/ModalAlterarSanidade";
+import { ModalTabelaInsanidade } from "@/components/ficha/ModalTabelaInsanidade";
 import type { StatusNuvem, StatusSalvamento } from "@/components/ficha/MenuOpcoesFicha";
 import { PainelAtributosProgressao } from "@/components/ficha/PainelAtributosProgressao";
 import { RollDrawer } from "@/components/roll/RollDrawer";
@@ -87,6 +88,14 @@ import {
   type ResultadoAlteracaoPv,
   type TipoAlteracaoPv,
 } from "@/lib/regras/ferimentos";
+import {
+  adicionarEfeitoInsanidade,
+  encerrarEfeitosInsanidadeCena,
+  lerEfeitosInsanidade,
+  promoverEfeitosParaMissao,
+  sortearNumeroEfeitoInsanidade,
+  type EscopoEfeitoInsanidade,
+} from "@/lib/regras/insanidade";
 import {
   ajustarSanidadeDireto,
   aplicarAlteracaoSanidade,
@@ -199,6 +208,7 @@ export default function PaginaAgentePorId() {
   const [identidadeAberta, setIdentidadeAberta] = useState(false);
   const [modalPv, setModalPv] = useState<TipoAlteracaoPv | null>(null);
   const [modalSanidade, setModalSanidade] = useState<TipoAlteracaoSanidade | null>(null);
+  const [modalInsanidadeAberto, setModalInsanidadeAberto] = useState(false);
   const [regrasGlobais, setRegrasGlobais] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
   const [overrideRegrasFicha, setOverrideRegrasFicha] = useState<RegrasOpcionais | null>(null);
   const [regrasEfetivas, setRegrasEfetivas] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
@@ -499,6 +509,60 @@ export default function PaginaAgentePorId() {
     alterarEstadoFerimentos(encerrarMorrendo);
   }, [alterarEstadoFerimentos]);
 
+  /**
+   * Efeitos de insanidade ligados ao estado mental:
+   *  - ao ficar Perturbado por dano, adquire um efeito de cena se ainda não há
+   *    nenhum efeito de cena ativo;
+   *  - ao ficar Enlouquecendo/Insano, promove todos os efeitos de cena para
+   *    missão, mantendo os que já eram de missão.
+   */
+  const sincronizarEfeitosComSanidade = useCallback(
+    (
+      condicoes: Ficha["condicoes"],
+      estado: EstadoSanidade,
+      adquirir: boolean
+    ): Ficha["condicoes"] => {
+      let proximas = [...condicoes];
+
+      if (adquirir && estado.perturbado) {
+        const ativos = lerEfeitosInsanidade(proximas);
+        const temEfeitoDeCena = ativos.some((efeito) => efeito.escopo === "cena");
+        if (!temEfeitoDeCena) {
+          const sorteio = sortearNumeroEfeitoInsanidade(ativos);
+          if (sorteio.numero !== null) {
+            proximas = adicionarEfeitoInsanidade(proximas, sorteio.numero, "cena")
+              .condicoes;
+          }
+        }
+      }
+
+      if (estado.enlouquecendo || estado.insano) {
+        proximas = promoverEfeitosParaMissao(proximas).condicoes;
+      }
+
+      return proximas;
+    },
+    []
+  );
+
+  const adicionarEfeitoInsanidadeNaFicha = useCallback(
+    (numero: number, escopo: EscopoEfeitoInsanidade) => {
+      const base = useFichaStore.getState().ficha;
+      if (!base) return;
+      let condicoes = adicionarEfeitoInsanidade(base.condicoes, numero, escopo).condicoes;
+      const estado = lerEstadoSanidade(
+        condicoes,
+        base.vitais.sanidade.atual,
+        sanidadeMaximaDaFicha(base)
+      );
+      if (estado.enlouquecendo || estado.insano) {
+        condicoes = promoverEfeitosParaMissao(condicoes).condicoes;
+      }
+      atualizarFicha({ condicoes });
+    },
+    [atualizarFicha]
+  );
+
   const iniciarNovaCena = useCallback(() => {
     const base = useFichaStore.getState().ficha;
     if (!base) return;
@@ -511,10 +575,17 @@ export default function PaginaAgentePorId() {
       lerEstadoSanidade(base.condicoes, base.vitais.sanidade.atual, maximoSan)
     );
     const comFerimentos = sincronizarCondicoesFerimentos(base.condicoes, ferimentos);
-    atualizarFicha({
-      condicoes: sincronizarCondicoesSanidade(comFerimentos, sanidade),
-    });
-  }, [atualizarFicha]);
+    const comSanidade = sincronizarCondicoesSanidade(comFerimentos, sanidade);
+    let condicoes = encerrarEfeitosInsanidadeCena(comSanidade).condicoes;
+    // Em uma nova cena, quem continua Perturbado faz um novo sorteio de cena.
+    const estadoNovaCena = lerEstadoSanidade(
+      condicoes,
+      base.vitais.sanidade.atual,
+      maximoSan
+    );
+    condicoes = sincronizarEfeitosComSanidade(condicoes, estadoNovaCena, true);
+    atualizarFicha({ condicoes });
+  }, [atualizarFicha, sincronizarEfeitosComSanidade]);
 
   const reverterMorteDaFicha = useCallback(() => {
     alterarEstadoFerimentos(reverterMorte);
@@ -532,11 +603,12 @@ export default function PaginaAgentePorId() {
         maximo
       );
       const proximo = transformar(atual);
+      const comSanidade = sincronizarCondicoesSanidade(base.condicoes, proximo);
       atualizarFicha({
-        condicoes: sincronizarCondicoesSanidade(base.condicoes, proximo),
+        condicoes: sincronizarEfeitosComSanidade(comSanidade, proximo, false),
       });
     },
-    [atualizarFicha]
+    [atualizarFicha, sincronizarEfeitosComSanidade]
   );
 
   const registrarRodadaEnlouquecendoNaFicha = useCallback(() => {
@@ -623,15 +695,21 @@ export default function PaginaAgentePorId() {
         sanidadeMaximaDaFicha(base),
         base.condicoes
       );
+      const adquirir =
+        resultado.sanAtual < base.vitais.sanidade.atual && resultado.estado.perturbado;
       atualizarFicha({
         vitais: {
           ...base.vitais,
           sanidade: { ...base.vitais.sanidade, atual: resultado.sanAtual },
         },
-        condicoes: resultado.condicoes,
+        condicoes: sincronizarEfeitosComSanidade(
+          resultado.condicoes,
+          resultado.estado,
+          adquirir
+        ),
       });
     },
-    [atualizarFicha]
+    [atualizarFicha, sincronizarEfeitosComSanidade]
   );
 
   /** Dano Mental/Cura aplicados de uma vez, com o motor puro. */
@@ -646,6 +724,13 @@ export default function PaginaAgentePorId() {
         sanTemporario: base.vitais.sanidade.temporario,
         condicoes: base.condicoes,
       });
+      const adquirir =
+        solicitacao.tipo === "danoMental" && resultado.aplicadoNaSanidade > 0;
+      const condicoes = sincronizarEfeitosComSanidade(
+        resultado.condicoes,
+        resultado.estado,
+        adquirir
+      );
       atualizarFicha({
         vitais: {
           ...base.vitais,
@@ -655,11 +740,11 @@ export default function PaginaAgentePorId() {
             temporario: resultado.sanTemporario,
           },
         },
-        condicoes: resultado.condicoes,
+        condicoes,
       });
-      return resultado;
+      return { ...resultado, condicoes };
     },
-    [atualizarFicha]
+    [atualizarFicha, sincronizarEfeitosComSanidade]
   );
 
   const abrirModalPv = useCallback((tipo: TipoAlteracaoPv = "dano") => {
@@ -672,6 +757,10 @@ export default function PaginaAgentePorId() {
     },
     []
   );
+
+  const abrirModalInsanidade = useCallback(() => {
+    setModalInsanidadeAberto(true);
+  }, []);
 
   const statusSalvamento: StatusSalvamento = salvando
     ? "salvando"
@@ -776,6 +865,7 @@ export default function PaginaAgentePorId() {
         sanidadeMaxEfetiva={sanMaxEfetivo}
         aoAbrirModalPv={abrirModalPv}
         aoAbrirModalSanidade={abrirModalSanidade}
+        aoAbrirModalInsanidade={abrirModalInsanidade}
         aoRegistrarTurnoMorrendo={registrarTurnoMorrendo}
         aoEstabilizarMorrendo={estabilizarMorrendo}
         aoRegistrarRodadaEnlouquecendo={registrarRodadaEnlouquecendoNaFicha}
@@ -927,6 +1017,7 @@ export default function PaginaAgentePorId() {
           aoAbrirModalPv={abrirModalPv}
           onAlterarSanidadeAtual={ajustarSanidadeNaFicha}
           aoAbrirModalSanidade={abrirModalSanidade}
+          aoAbrirModalInsanidade={abrirModalInsanidade}
           aoRegistrarTurnoMorrendo={registrarTurnoMorrendo}
           aoEstabilizarMorrendo={estabilizarMorrendo}
           aoRegistrarRodadaEnlouquecendo={registrarRodadaEnlouquecendoNaFicha}
@@ -1066,6 +1157,14 @@ export default function PaginaAgentePorId() {
           onAplicar={aplicarAlteracaoSanidadeNaFicha}
         />
       ) : null}
+
+      <ModalTabelaInsanidade
+        aberto={modalInsanidadeAberto}
+        nomeAgente={fichaExibida.nome}
+        condicoes={fichaExibida.condicoes}
+        onFechar={() => setModalInsanidadeAberto(false)}
+        onAdicionar={adicionarEfeitoInsanidadeNaFicha}
+      />
 
       <ModalConfirmacao
         idBase={`${idBase}-excluir-ficha`}
