@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Palette } from "lucide-react";
-import { CardElementoBanner } from "@/components/tema/CardElementoBanner";
+import { Palette, Check } from "lucide-react";
 import { EmblemaElemento, type ElementoKris } from "@/components/tema/EmblemaElemento";
 import { Badge, Botao, cn } from "@/components/ui/controles";
 import { TEMAS_ELEMENTAIS, useTemaStore, type TemaElemento } from "@/store/temaStore";
@@ -51,52 +50,68 @@ export function SeletorTema({ className }: { className?: string }) {
         <EmblemaElemento elemento={EMBLEMAS[tema]} className="h-4 w-4 text-accent" />
       </Botao>
       {aberto ? (
-        <div id={idPainel} role="dialog" aria-label="Escolher tema elemental" className="anim-popover-in absolute right-0 z-50 mt-2 max-h-[calc(100dvh-5rem)] w-[18rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-3 shadow-2xl shadow-black/40 [--popover-origem:top_right] max-sm:fixed max-sm:right-3 max-sm:top-16 max-sm:mt-1">
+        <div id={idPainel} role="dialog" aria-label="Escolher tema elemental" className="anim-popover-in absolute right-0 z-50 mt-2 w-[18rem] max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-card p-3 shadow-2xl shadow-black/40 [--popover-origem:top_right] max-sm:fixed max-sm:right-3 max-sm:top-16 max-sm:mt-1">
           <div className="mb-2 flex items-start justify-between gap-2 px-1">
             <p className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-muted-foreground">
               Afinidade paranormal
             </p>
             <Badge variante="destaque" className={cn("shrink-0", temaAtual.id === "sangue" && "sangue-badge", temaAtual.id === "morte" && "morte-faixa-lodo", temaAtual.id === "conhecimento" && "conhecimento-badge", temaAtual.id === "energia" && "energia-badge", temaAtual.id === "medo" && "medo-badge")}>{temaAtual.nome}</Badge>
           </div>
-          <div className="space-y-1.5">
-            <button
-              type="button"
-              data-tema-opcao="padrao"
-              aria-pressed={tema === "padrao"}
-              aria-label="Tema Espectral"
-              onClick={() => {
-                void selecionarTema("padrao");
-                setAberto(false);
-              }}
-              className="banner-elemento-espectral"
-            >
-              <EmblemaElemento elemento="padrao" className="h-5 w-5 shrink-0 text-accent" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-medium leading-tight">Espectral</span>
-                <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground">
-                  Violeta espectral e linha multicolorida
-                </span>
-              </span>
-              {tema === "padrao" ? (
-                <span className="shrink-0 rounded-full border border-border bg-black/30 px-2 py-0.5 font-[var(--font-mono)] text-[7px] uppercase tracking-[0.16em] text-foreground">
-                  Ativo
-                </span>
-              ) : null}
-            </button>
-
-            {TEMAS_ELEMENTAIS.filter((opcao) => opcao.id !== "padrao").map((opcao) => (
-              <CardElementoBanner
-                key={opcao.id}
-                elemento={EMBLEMAS[opcao.id]}
-                compacto
-                ativo={tema === opcao.id}
-                title={opcao.descricao}
-                onClick={() => {
-                  void selecionarTema(opcao.id);
-                  setAberto(false);
-                }}
-              />
-            ))}
+          <div className="grid grid-cols-2 items-stretch gap-1.5">
+            {TEMAS_ELEMENTAIS.map((opcao) => {
+              const ativo = opcao.id === tema;
+              return (
+                <button
+                  key={opcao.id}
+                  type="button"
+                  data-tema-opcao={opcao.id}
+                  aria-pressed={ativo}
+                  title={opcao.id === "medo" ? "O Medo é impossível" : opcao.id === "sangue" ? "Tudo começa pelo Sangue" : undefined}
+                  onClick={() => { void selecionarTema(opcao.id); setAberto(false); }}
+                  className={cn(
+                    "group relative flex h-full min-h-[4.5rem] items-start gap-1.5 rounded-lg border px-2.5 py-2 text-left",
+                    "transition-[background-color,border-color,color] duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] active:scale-[.985]",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    opcao.id === "sangue" && "sangue-opcao-tema",
+                    opcao.id === "morte" && "morte-opcao-tema",
+                    opcao.id === "conhecimento" && "conhecimento-opcao-tema",
+                    opcao.id === "energia" && "energia-opcao-tema",
+                    opcao.id === "medo" && "medo-opcao-tema",
+                    ativo
+                      ? "border-accent/60 bg-accent/10"
+                      : "border-border/70 hover:border-accent/40 hover:bg-muted"
+                  )}
+                >
+                  <EmblemaElemento
+                    elemento={EMBLEMAS[opcao.id]}
+                    className={cn(
+                      "mt-0.5 h-4 w-4 shrink-0 transicao-ui",
+                      ativo ? "text-accent" : "text-muted-foreground group-hover:text-accent",
+                      opcao.id === "sangue" && ativo && "sangue-emblema-ativo",
+                      opcao.id === "morte" && ativo && "morte-emblema-ativo",
+                      opcao.id === "conhecimento" && ativo && "conhecimento-emblema-ativo",
+                      opcao.id === "energia" && ativo && "energia-emblema-ativo",
+                      opcao.id === "medo" && ativo && "medo-emblema-ativo"
+                    )}
+                  />
+                  {/* pr constante: o check é absoluto e nunca rouba largura do texto. */}
+                  <span className={cn("min-w-0 flex-1", ativo && "pr-3")}>
+                    <span className="block break-words text-[11px] font-medium leading-tight text-foreground">
+                      {opcao.nome}
+                    </span>
+                    <span className="mt-1 block text-[10px] leading-snug text-muted-foreground">
+                      {opcao.descricao}
+                    </span>
+                  </span>
+                  {ativo ? (
+                    <Check
+                      aria-hidden="true"
+                      className="anim-check absolute right-1.5 top-1.5 h-3 w-3 text-accent"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
           {temaAtual.id === "sangue" ? (
             <p className="sangue-placa-papel mt-2 px-4 py-2 text-center text-[11px] leading-snug">
