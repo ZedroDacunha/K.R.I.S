@@ -9,7 +9,7 @@ export type ElementoKris = "padrao" | "sangue" | "morte" | "conhecimento" | "ene
 
 export const METADADOS_ELEMENTOS: Record<ElementoKris, { rotulo: string; cor: string; descricao: string }> = {
   padrao: { rotulo: "Espectral", cor: "var(--accent)", descricao: "Convergência dos cinco elementos." },
-  sangue: { rotulo: "Sangue", cor: "hsl(var(--elemento-sangue))", descricao: "Instinto, intensidade e vitalidade." },
+  sangue: { rotulo: "Sangue", cor: "hsl(var(--elemento-sangue))", descricao: "Instinto, intensidade e emoção extrema." },
   morte: { rotulo: "Morte", cor: "hsl(var(--elemento-morte))", descricao: "Silêncio, ciclos e entropia." },
   conhecimento: { rotulo: "Conhecimento", cor: "hsl(var(--elemento-conhecimento))", descricao: "Símbolos, lógica e descoberta." },
   energia: { rotulo: "Energia", cor: "hsl(var(--elemento-energia))", descricao: "Caos, movimento e transformação." },
@@ -44,6 +44,7 @@ export function EmblemaElemento({ elemento, className, ...props }: { elemento: E
     return (
       <span
         aria-hidden="true"
+        data-elemento={elemento}
         style={{ backgroundImage: `url(${arte})` }}
         className={cn(
           "inline-block shrink-0 rounded-[18%] bg-contain bg-center bg-no-repeat",

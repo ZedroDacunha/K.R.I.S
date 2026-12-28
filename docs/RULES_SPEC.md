@@ -89,6 +89,15 @@ As expressões de dano e crítico (ex.: `2d6+4`) seguem esta gramática:
 - Expressão inválida → erro em PT-BR (ex.: `Expressão inválida: "2x6"`). A UI nunca quebra por expressão malformada.
 - Exemplos válidos: `2d6+4`, `1d8-1`, `3d6+1d4+2`, `d6+2` (equivale a `1d6+2`).
 
+### 4.5 Teste de ataque, dano e crítico
+
+- **Perícia do teste:** Luta em armas corpo a corpo; Pontaria em armas à distância (arremesso, disparo e fogo). Ataques antigos sem `tipoAtaque` inferem pelo alcance textual (contém "corpo a corpo" → Luta; demais → Pontaria; vazio → Luta).
+- **Total do teste:** `d20 mantido + bônus de grau + bônus extras`. Os extras somam o bônus digitado na perícia, acessórios (tabela 3.8), penalidades de carga/proteção e de kit (quando não ignoradas nas regras opcionais) e o `bonusAtaque` das modificações da arma (ex.: Certeira).
+- **Acerto:** total `>=` Defesa do alvo. Sem Defesa informada, a rolagem mostra só o total. A comparação não altera o JSON da ficha.
+- **Dano:** `dano da arma + Força` em corpo a corpo e arremesso; disparo e fogo usam somente o dano da arma. A Força é somada na hora de rolar/exibir; o campo `ataque.dano` continua guardando o dano da arma.
+- **Crítico:** margem de ameaça = `margemCritico` quando presente; senão o primeiro número de `critico` (ex.: `19-20` → 19); senão 20. A ameaça ocorre quando o d20 **mantido** no teste de ataque é `>=` margem. O multiplicador multiplica apenas os dados (`NdF`), nunca bônus fixos.
+- **Tipos de dano:** Balístico, Corte, Eletricidade, Fogo, Frio, Impacto, Mental, Paranormal, Perfuração e Químico. O tipo é informativo; Mental não é convertido automaticamente em Sanidade nesta versão.
+
 ## 5. Progressão de NEX
 
 ### 5.1 Passos de NEX

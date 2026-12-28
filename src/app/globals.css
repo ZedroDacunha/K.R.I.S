@@ -68,8 +68,83 @@ html[data-tema="padrao"] {
   --linha-topo: linear-gradient(90deg, #4b463b, #b8934a, #c81d25, #b8934a, #4b463b);
 }
 html[data-tema="sangue"] {
-  --accent: 0 82% 56%; --accent-hover: 0 88% 63%; --ring: 0 82% 60%; --glow-tema: 0 82% 52%;
-  --linha-topo: linear-gradient(90deg, #7f101b, #ff263d, #ff8a72, #7f101b);
+  /* Sangue: instinto, intensidade e emoção extrema. O neutro do dossiê
+     esquenta para um marrom-avermelhado; o acento continua legível sobre
+     fundo escuro (contraste >= 4.5 no card). */
+  --background: 350 20% 4%;
+  --surface: 350 18% 6%;
+  --card: 350 16% 7%;
+  --card-elevated: 350 15% 9%;
+  --input: 350 14% 9%;
+  --foreground: 30 18% 90%;
+  --muted: 350 12% 12%;
+  --muted-foreground: 350 8% 62%;
+  --border: 350 24% 19%;
+  --border-forte: 350 28% 30%;
+  --popover: 350 18% 5%;
+  --popover-foreground: 30 18% 90%;
+  --accent: 354 82% 56%;
+  --accent-hover: 354 90% 64%;
+  --accent-foreground: 350 20% 6%;
+  --ring: 354 86% 60%;
+  --glow-tema: 354 80% 44%;
+  --vital-pv: 354 78% 54%;
+  --elemento-sangue: 356 76% 56%;
+  --linha-topo: linear-gradient(90deg, #2a0106, #7a0a16, #e6283f, #ff8a72, #e6283f, #7a0a16, #2a0106);
+}
+
+/* Atmosfera do tema: halo vermelho, veios/cacos no fundo e grão de dossiê.
+   Tudo em CSS puro (sem arte de terceiros) e preso ao fundo, para não
+   interferir no scroll nem na legibilidade dos cards. */
+html[data-tema="sangue"] body {
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(120% 75% at 50% -12%, hsl(var(--accent) / .22), transparent 62%),
+    radial-gradient(90% 65% at 12% 108%, hsl(354 70% 22% / .42), transparent 66%),
+    radial-gradient(70% 55% at 94% 24%, hsl(354 78% 30% / .12), transparent 70%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520'><g fill='none' stroke='%23e01f33' stroke-opacity='.15' stroke-width='1.2' stroke-linecap='round'><path d='M-60 80C40 130 110 30 210 90S390 180 580 110'/><path d='M-40 320C70 280 150 390 270 320S430 230 560 300'/><path d='M90 -40C110 80 50 150 120 240S190 430 150 560'/><path d='M390 -30C360 90 450 170 400 290S340 440 410 560'/><path d='M210 90C190 130 220 160 195 195'/><path d='M270 320C250 350 285 380 260 410'/><path d='M120 240C140 260 130 285 150 300'/><path d='M400 290C380 315 395 345 375 370'/></g><g fill='%23e01f33' fill-opacity='.15'><circle cx='195' cy='195' r='2'/><circle cx='260' cy='410' r='1.6'/><circle cx='150' cy='300' r='2.2'/><circle cx='375' cy='370' r='1.4'/></g></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23g)' opacity='0.05'/></svg>");
+  background-size: auto, auto, auto, 520px 520px, 180px 180px;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat;
+  background-attachment: fixed;
+}
+
+/* O ShellApp pinta um fundo opaco; no Sangue a atmosfera do body atravessa. */
+html[data-tema="sangue"] body > div.bg-background {
+  background-color: transparent;
+}
+
+html[data-tema="sangue"] body > div.bg-background > header {
+  border-color: hsl(var(--accent) / .24);
+  background-color: hsl(var(--background) / .88);
+  box-shadow: 0 1px 0 hsl(var(--accent) / .10), 0 14px 34px hsl(350 60% 2% / .45);
+}
+
+html[data-tema="sangue"] .linha-espectral {
+  height: 2px;
+  opacity: 1;
+  filter: drop-shadow(0 0 6px hsl(var(--accent) / .35));
+}
+
+html[data-tema="sangue"] .bg-card {
+  background-image: linear-gradient(155deg, hsl(var(--accent) / .045), transparent 55%);
+}
+
+html[data-tema="sangue"] .card-interativo:hover {
+  border-color: hsl(var(--accent) / .55);
+  box-shadow: 0 12px 32px rgb(0 0 0 / .45), 0 0 22px hsl(var(--accent) / .10), inset 0 1px 0 hsl(var(--accent) / .16);
+}
+
+/* O elemento Sangue (arte e cards de ritual) ganha presença, sem virar gore:
+   brilho na arte e um filete de fluxo na borda do card. */
+html[data-tema="sangue"] span[data-elemento="sangue"] {
+  filter: brightness(1.22) saturate(1.1) drop-shadow(0 0 6px hsl(var(--elemento-sangue) / .38));
+}
+
+html[data-tema="sangue"] li[data-elemento="sangue"] {
+  border-color: hsl(var(--elemento-sangue) / .45);
+  background-image: linear-gradient(90deg, hsl(var(--elemento-sangue) / .07), transparent 14%);
+  box-shadow: inset 0 0 32px hsl(var(--elemento-sangue) / .05);
 }
 html[data-tema="morte"] {
   --accent: 240 5% 78%; --accent-hover: 240 8% 90%; --ring: 240 5% 82%; --glow-tema: 240 5% 78%;
