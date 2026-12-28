@@ -47,6 +47,7 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  Sword,
   Trash2,
   TriangleAlert,
 } from "lucide-react";
@@ -833,6 +834,11 @@ export function AbaInventario({
                 const armaDerivada = derivarArma(arma);
                 const protecaoDerivada = derivarItemProtecao(item.protecao);
                 const equipada = item.protecao?.equipada === true;
+                const empunhada = arma !== undefined && item.uso === "empunhado";
+                // Arma se empunha; vestir é das vestimentas/proteções.
+                const opcoesDeUso: readonly UsoItem[] = arma
+                  ? ["empunhado"]
+                  : ["empunhado", "vestido"];
                 const semProficiencia =
                   arma !== undefined && !proficiencias.temProficiencia(arma.proficiencia);
                 const categoria = item.categoria.trim();
@@ -1154,7 +1160,7 @@ export function AbaInventario({
                     rotulo: "Uso",
                     valor: (
                       <span className="flex flex-wrap gap-1">
-                        {(["empunhado", "vestido"] as UsoItem[]).map((alvo) => {
+                        {opcoesDeUso.map((alvo) => {
                           const ativo = item.uso === alvo;
                           return (
                             <button
@@ -1289,6 +1295,15 @@ export function AbaInventario({
                             <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-accent/70" />
                           </span>
                         ) : null}
+                        {empunhada ? (
+                          <span
+                            title="Arma empunhada"
+                            className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-accent/50 bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent"
+                          >
+                            <Sword aria-hidden="true" className="h-3 w-3" />
+                            empunhada
+                          </span>
+                        ) : null}
                         {favorita && reducaoFavorita > 0 ? (
                           <span
                             title={`Arma favorita: categoria ${rotuloReducao(
@@ -1350,6 +1365,25 @@ export function AbaInventario({
                             )}
                           />
                         </button>
+
+                        {arma && !somenteLeitura ? (
+                          <Botao
+                            variante="fantasma"
+                            tamanho="sm"
+                            onClick={() => definirUso(item, "empunhado")}
+                            aria-pressed={empunhada}
+                            aria-label={
+                              empunhada ? `Guardar ${nomeExibido}` : `Empunhar ${nomeExibido}`
+                            }
+                            title={empunhada ? "Guardar arma" : "Empunhar arma"}
+                            className={cn(
+                              "opacity-70 hover:opacity-100",
+                              empunhada && "text-accent"
+                            )}
+                          >
+                            <Sword aria-hidden="true" className="h-3.5 w-3.5" />
+                          </Botao>
+                        ) : null}
 
                         {arma && reducaoFavorita > 0 && !somenteLeitura ? (
                           <Botao
