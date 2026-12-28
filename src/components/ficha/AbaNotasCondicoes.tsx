@@ -10,8 +10,22 @@
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { useId, useState } from "react";
-import { Clock, HeartPulse, Pencil, Plus, ShieldAlert, Skull, StickyNote, Trash2, X } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import {
+  ArrowRight,
+  Brain,
+  Clock,
+  Dices,
+  HeartPulse,
+  Pencil,
+  Plus,
+  RotateCcw,
+  ShieldAlert,
+  Skull,
+  StickyNote,
+  Trash2,
+  X,
+} from "lucide-react";
 
 import {
   AreaTexto,
@@ -22,10 +36,24 @@ import {
   Cartao,
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
+import { ModalTabelaInsanidade } from "@/components/ficha/ModalTabelaInsanidade";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
+import { ehCondicaoSistema } from "@/lib/regras/condicoesSistema";
+import {
+  adicionarEfeitoInsanidade,
+  alternarEscopoEfeitoInsanidade,
+  ehCondicaoSistemaInsanidade,
+  encerrarEfeitosInsanidadeCena,
+  encerrarTodosEfeitosInsanidade,
+  lerEfeitosInsanidade,
+  promoverEfeitosParaMissao,
+  removerEfeitoInsanidade,
+  rotuloDuracaoEscopo,
+  sortearNumeroEfeitoInsanidade,
+  type EscopoEfeitoInsanidade,
+} from "@/lib/regras/insanidade";
 import {
   DT_MEDICINA_ESTABILIZAR,
-  ehCondicaoSistemaFerimentos,
   encerrarMorrendo,
   lerEstadoFerimentos,
   LIMITE_TURNOS_MORRENDO,
@@ -36,6 +64,17 @@ import {
   sincronizarCondicoesFerimentos,
   type TipoAlteracaoPv,
 } from "@/lib/regras/ferimentos";
+import {
+  estabilizarEnlouquecendo,
+  lerEstadoSanidade,
+  LIMITE_RODADAS_ENLOUQUECENDO,
+  limiarPerturbado,
+  registrarRodadaEnlouquecendo,
+  resetarRodadasEnlouquecendoCena,
+  reverterInsanidade,
+  sincronizarCondicoesSanidade,
+  type TipoAlteracaoSanidade,
+} from "@/lib/regras/sanidade";
 import type { Condicao, Ficha } from "@/schemas/ficha";
 
 export interface PropsAbaNotasCondicoes {
@@ -43,13 +82,22 @@ export interface PropsAbaNotasCondicoes {
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
   /** PV máximo efetivo (calculado ou sobrescrito). */
   pvMaxEfetivo?: number;
+  /** Sanidade máxima efetiva (calculada ou sobrescrita). */
+  sanidadeMaxEfetiva?: number;
   /** Ficha compartilhada: mostra o estado, mas esconde toda ação. */
   somenteLeitura?: boolean;
   /** Abre o modal de Dano/Perda de Vida/Cura. */
   aoAbrirModalPv?: (tipo?: TipoAlteracaoPv) => void;
+  /** Abre o modal de Dano Mental/Cura de Sanidade. */
+  aoAbrirModalSanidade?: (tipo?: TipoAlteracaoSanidade) => void;
+  /** Abre a Tabela 5.1 na página; sem callback, a aba abre o modal local. */
+  aoAbrirModalInsanidade?: () => void;
   /** Handlers opcionais da página; sem eles, a aba aplica a regra pura local. */
   aoRegistrarTurnoMorrendo?: () => void;
   aoEstabilizarMorrendo?: () => void;
+  aoRegistrarRodadaEnlouquecendo?: () => void;
+  aoEstabilizarEnlouquecendo?: () => void;
+  aoReverterInsanidade?: () => void;
   aoNovaCena?: () => void;
   aoReverterMorte?: () => void;
 }
@@ -71,10 +119,16 @@ export function AbaNotasCondicoes({
   ficha,
   onAtualizar,
   pvMaxEfetivo,
+  sanidadeMaxEfetiva,
   somenteLeitura = false,
   aoAbrirModalPv,
+  aoAbrirModalSanidade,
+  aoAbrirModalInsanidade,
   aoRegistrarTurnoMorrendo,
   aoEstabilizarMorrendo,
+  aoRegistrarRodadaEnlouquecendo,
+  aoEstabilizarEnlouquecendo,
+  aoReverterInsanidade,
   aoNovaCena,
   aoReverterMorte,
 }: PropsAbaNotasCondicoes) {
@@ -85,12 +139,30 @@ export function AbaNotasCondicoes({
   const [excluindo, setExcluindo] = useState<Condicao | null>(null);
   const [confirmandoNovaCena, setConfirmandoNovaCena] = useState(false);
   const [confirmandoReverterMorte, setConfirmandoReverterMorte] = useState(false);
+  const [confirmandoReverterInsanidade, setConfirmandoReverterInsanidade] = useState(false);
+  const [modalInsanidadeAberto, setModalInsanidadeAberto] = useState(false);
+  const [confirmandoEncerrarCenaInsanidade, setConfirmandoEncerrarCenaInsanidade] =
+    useState(false);
+  const [confirmandoEncerrarInsanidade, setConfirmandoEncerrarInsanidade] = useState(false);
 
   const pvMax = Math.max(0, pvMaxEfetivo ?? ficha.vitais.pv.sobrescreverMax ?? ficha.vitais.pv.max);
   const estadoFerimentos = lerEstadoFerimentos(ficha.condicoes, ficha.vitais.pv.atual, pvMax);
   const limiar = limiarMachucado(pvMax);
+  const sanMax = Math.max(
+    0,
+    sanidadeMaxEfetiva ?? ficha.vitais.sanidade.sobrescreverMax ?? ficha.vitais.sanidade.max
+  );
+  const estadoSanidade = lerEstadoSanidade(ficha.condicoes, ficha.vitais.sanidade.atual, sanMax);
+  const limiarSanidade = limiarPerturbado(sanMax);
+  const efeitosInsanidade = useMemo(
+    () => lerEfeitosInsanidade(ficha.condicoes),
+    [ficha.condicoes]
+  );
+  const efeitosCena = efeitosInsanidade.filter((efeito) => efeito.escopo === "cena");
+  const efeitosMissao = efeitosInsanidade.filter((efeito) => efeito.escopo === "missao");
   const condicoesLivres = ficha.condicoes.filter(
-    (condicao) => !ehCondicaoSistemaFerimentos(condicao.id)
+    (condicao) =>
+      !ehCondicaoSistema(condicao.id) && !ehCondicaoSistemaInsanidade(condicao.id)
   );
 
   /** Fallback local: a mesma regra pura, sem depender da página. */
@@ -111,6 +183,44 @@ export function AbaNotasCondicoes({
     });
   };
 
+  /** Fallback local da Sanidade; a página usa os mesmos motores puros. */
+  const alterarSanidade = (
+    transformar: (estado: typeof estadoSanidade) => typeof estadoSanidade
+  ) => {
+    onAtualizar((atual) => {
+      const maximo = Math.max(
+        0,
+        sanidadeMaxEfetiva ?? atual.vitais.sanidade.sobrescreverMax ?? atual.vitais.sanidade.max
+      );
+      const atualEstado = lerEstadoSanidade(
+        atual.condicoes,
+        atual.vitais.sanidade.atual,
+        maximo
+      );
+      const proximo = transformar(atualEstado);
+      return {
+        ...atual,
+        condicoes: sincronizarCondicoesSanidade(atual.condicoes, proximo),
+      };
+    });
+  };
+
+  const registrarRodada = () => {
+    if (aoRegistrarRodadaEnlouquecendo) {
+      aoRegistrarRodadaEnlouquecendo();
+      return;
+    }
+    alterarSanidade(registrarRodadaEnlouquecendo);
+  };
+
+  const estabilizarSanidade = () => {
+    if (aoEstabilizarEnlouquecendo) {
+      aoEstabilizarEnlouquecendo();
+      return;
+    }
+    alterarSanidade(estabilizarEnlouquecendo);
+  };
+
   const registrarTurno = () => {
     if (aoRegistrarTurnoMorrendo) {
       aoRegistrarTurnoMorrendo();
@@ -128,15 +238,133 @@ export function AbaNotasCondicoes({
   };
 
   const confirmarNovaCena = () => {
-    if (aoNovaCena) aoNovaCena();
-    else alterarFerimentos(resetarTurnosMorrendoCena);
+    if (aoNovaCena) {
+      aoNovaCena();
+    } else {
+      onAtualizar((atual) => {
+        const maximoPv = Math.max(
+          0,
+          pvMaxEfetivo ?? atual.vitais.pv.sobrescreverMax ?? atual.vitais.pv.max
+        );
+        const maximoSan = Math.max(
+          0,
+          sanidadeMaxEfetiva ?? atual.vitais.sanidade.sobrescreverMax ?? atual.vitais.sanidade.max
+        );
+        const ferimentos = resetarTurnosMorrendoCena(
+          lerEstadoFerimentos(atual.condicoes, atual.vitais.pv.atual, maximoPv)
+        );
+        const sanidade = resetarRodadasEnlouquecendoCena(
+          lerEstadoSanidade(atual.condicoes, atual.vitais.sanidade.atual, maximoSan)
+        );
+        const comFerimentos = sincronizarCondicoesFerimentos(atual.condicoes, ferimentos);
+        const comSanidade = sincronizarCondicoesSanidade(comFerimentos, sanidade);
+        let condicoes = encerrarEfeitosInsanidadeCena(comSanidade).condicoes;
+        const estadoNovaCena = lerEstadoSanidade(
+          condicoes,
+          atual.vitais.sanidade.atual,
+          maximoSan
+        );
+        if (estadoNovaCena.perturbado && !estadoNovaCena.enlouquecendo && !estadoNovaCena.insano) {
+          const ativos = lerEfeitosInsanidade(condicoes);
+          const sorteio = sortearNumeroEfeitoInsanidade(ativos);
+          if (sorteio.numero !== null) {
+            condicoes = adicionarEfeitoInsanidade(condicoes, sorteio.numero, "cena").condicoes;
+          }
+        }
+        return { ...atual, condicoes };
+      });
+    }
     setConfirmandoNovaCena(false);
+  };
+
+  const confirmarReverterInsanidade = () => {
+    if (aoReverterInsanidade) {
+      aoReverterInsanidade();
+    } else {
+      onAtualizar((atual) => {
+        const proximo = reverterInsanidade(
+          lerEstadoSanidade(atual.condicoes, atual.vitais.sanidade.atual, sanMax),
+          atual.vitais.sanidade.atual
+        );
+        return {
+          ...atual,
+          condicoes: sincronizarCondicoesSanidade(atual.condicoes, proximo),
+        };
+      });
+    }
+    setConfirmandoReverterInsanidade(false);
   };
 
   const confirmarReverterMorte = () => {
     if (aoReverterMorte) aoReverterMorte();
     else alterarFerimentos(reverterMorte);
     setConfirmandoReverterMorte(false);
+  };
+
+  const abrirTabelaInsanidade = () => {
+    if (aoAbrirModalInsanidade) {
+      aoAbrirModalInsanidade();
+      return;
+    }
+    setModalInsanidadeAberto(true);
+  };
+
+  const adicionarEfeitoNaFicha = (
+    numero: number,
+    escopo: EscopoEfeitoInsanidade
+  ) => {
+    onAtualizar((atual) => {
+      let condicoes = adicionarEfeitoInsanidade(atual.condicoes, numero, escopo).condicoes;
+      const estado = lerEstadoSanidade(
+        condicoes,
+        atual.vitais.sanidade.atual,
+        Math.max(
+          0,
+          sanidadeMaxEfetiva ?? atual.vitais.sanidade.sobrescreverMax ?? atual.vitais.sanidade.max
+        )
+      );
+      if (estado.enlouquecendo || estado.insano) {
+        condicoes = promoverEfeitosParaMissao(condicoes).condicoes;
+      }
+      return { ...atual, condicoes };
+    });
+  };
+
+  const promoverEfeitos = () => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: promoverEfeitosParaMissao(atual.condicoes).condicoes,
+    }));
+  };
+
+  const alternarEscopo = (id: string) => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: alternarEscopoEfeitoInsanidade(atual.condicoes, id).condicoes,
+    }));
+  };
+
+  const removerEfeito = (id: string) => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: removerEfeitoInsanidade(atual.condicoes, id).condicoes,
+    }));
+  };
+
+  const encerrarCenaInsanidade = () => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: encerrarEfeitosInsanidadeCena(atual.condicoes).condicoes,
+    }));
+    setConfirmandoEncerrarCenaInsanidade(false);
+  };
+
+  const encerrarMissaoInsanidade = () => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: encerrarTodosEfeitosInsanidade(atual.condicoes).condicoes,
+    }));
+    setConfirmandoEncerrarInsanidade(false);
   };
 
   const abrirNovo = () => {
@@ -183,7 +411,7 @@ export function AbaNotasCondicoes({
       // Condições do sistema ficam sempre no fim, para a lista livre continuar
       // na ordem em que a pessoa criou.
       const primeiroSistema = atual.condicoes.findIndex((item) =>
-        ehCondicaoSistemaFerimentos(item.id)
+        ehCondicaoSistema(item.id)
       );
       const posicao = primeiroSistema < 0 ? atual.condicoes.length : primeiroSistema;
       return {
@@ -533,6 +761,319 @@ export function AbaNotasCondicoes({
       <Cartao
         titulo={
           <span className="inline-flex items-center gap-1.5">
+            <Brain aria-hidden="true" className="h-4 w-4 text-vital-sanidade" />
+            Sanidade &amp; Insanidade
+          </span>
+        }
+        descricao="Perturbado é derivado da SAN atual; Enlouquecendo, estabilização e Insano ficam registrados nas condições automáticas. Efeitos temporários duram até o fim da missão e ficam nas condições livres."
+        espacamento="compacto"
+        acoes={
+          !somenteLeitura && aoAbrirModalSanidade ? (
+            <Botao
+              variante="contorno"
+              tamanho="sm"
+              className="min-h-11 print:hidden"
+              disabled={estadoSanidade.insano}
+              title={
+                estadoSanidade.insano
+                  ? "Reverta a insanidade antes de alterar a SAN"
+                  : "Dano Mental ou Cura de Sanidade"
+              }
+              onClick={() => aoAbrirModalSanidade("danoMental")}
+            >
+              Dano / Cura
+            </Botao>
+          ) : null
+        }
+      >
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                Sanidade atual
+              </p>
+              <p className="font-[var(--font-mono)] text-2xl font-semibold tabular-nums text-foreground">
+                {ficha.vitais.sanidade.atual}
+                <span className="ml-1 text-sm font-normal text-muted-foreground">/ {sanMax}</span>
+              </p>
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {sanMax > 0
+                  ? `Perturbado com ${limiarSanidade} SAN ou menos (menos da metade).`
+                  : "Sem Sanidade máxima definida: Perturbado fica desativado."}
+                {ficha.vitais.sanidade.temporario > 0
+                  ? ` · +${ficha.vitais.sanidade.temporario} SAN temporária`
+                  : ""}
+              </p>
+            </div>
+
+            <div
+              className="rounded-lg border border-border bg-background/70 px-3 py-2"
+              aria-label={`Rodadas enlouquecendo: ${estadoSanidade.rodadasEnlouquecendo} de ${LIMITE_RODADAS_ENLOUQUECENDO}`}
+              title="Contador de rodadas enlouquecendo nesta cena. Não zera ao estabilizar."
+            >
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                Rodadas enlouquecendo
+              </p>
+              <div className="mt-0.5 flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="text-lg leading-none tracking-[0.22em] text-vital-sanidade"
+                >
+                  {Array.from({ length: LIMITE_RODADAS_ENLOUQUECENDO }, (_, indice) =>
+                    indice < estadoSanidade.rodadasEnlouquecendo ? "●" : "○"
+                  ).join("")}
+                </span>
+                <span className="font-[var(--font-mono)] text-xs tabular-nums text-foreground">
+                  {estadoSanidade.rodadasEnlouquecendo}/{LIMITE_RODADAS_ENLOUQUECENDO}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="Estados de Sanidade">
+            {estadoSanidade.perturbado ? (
+              <Badge
+                variante="alerta"
+                title={`SAN atual abaixo da metade (${limiarSanidade} ou menos). Sem penalidades automáticas.`}
+              >
+                Perturbado
+              </Badge>
+            ) : null}
+            {estadoSanidade.enlouquecendo ? (
+              <Badge
+                variante="erro"
+                title={`Chegou a 0 SAN: ${estadoSanidade.rodadasEnlouquecendo}/${LIMITE_RODADAS_ENLOUQUECENDO} rodadas. Sem estabilizar, fica Insano na terceira.`}
+              >
+                <Clock aria-hidden="true" className="h-3 w-3" />
+                Enlouquecendo {estadoSanidade.rodadasEnlouquecendo}/{LIMITE_RODADAS_ENLOUQUECENDO}
+              </Badge>
+            ) : null}
+            {estadoSanidade.estabilizado ? (
+              <Badge
+                variante="alerta"
+                title="Sanidade 0, estabilizado antes da terceira rodada. Cura de pelo menos 1 SAN encerra este estado."
+              >
+                Enlouquecimento estabilizado
+              </Badge>
+            ) : null}
+            {estadoSanidade.insano ? (
+              <Badge
+                variante="erro"
+                title="Personagem injogável: a ficha é entregue ao mestre. Reverter apenas para corrigir um engano."
+              >
+                <Skull aria-hidden="true" className="h-3 w-3" />
+                Insano
+              </Badge>
+            ) : null}
+            {!estadoSanidade.perturbado &&
+            !estadoSanidade.enlouquecendo &&
+            !estadoSanidade.estabilizado &&
+            !estadoSanidade.insano ? (
+              <span className="text-[11px] text-muted-foreground">
+                Sem estados de insanidade ativos.
+              </span>
+            ) : null}
+          </div>
+
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            Estabilizar exige a ação de mesa apropriada. O botão encerra apenas Enlouquecendo: não cura
+            SAN e não zera o contador. Na terceira rodada sem estabilização, o personagem fica Insano.
+          </p>
+
+          {!somenteLeitura ? (
+            <div className="flex flex-wrap gap-1.5 print:hidden">
+              {estadoSanidade.enlouquecendo && !estadoSanidade.insano ? (
+                <>
+                  <Botao
+                    variante="contorno"
+                    tamanho="sm"
+                    className="min-h-11"
+                    title="Avança uma rodada enlouquecendo. Na terceira, o personagem fica Insano."
+                    onClick={registrarRodada}
+                  >
+                    <Clock aria-hidden="true" className="h-3.5 w-3.5" />
+                    +1 Rodada
+                  </Botao>
+                  <Botao
+                    variante="contorno"
+                    tamanho="sm"
+                    className="min-h-11"
+                    title="Encerra Enlouquecendo sem curar SAN e sem zerar o contador."
+                    onClick={estabilizarSanidade}
+                  >
+                    <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5" />
+                    Estabilizar
+                  </Botao>
+                </>
+              ) : null}
+
+              {estadoSanidade.rodadasEnlouquecendo > 0 ? (
+                <Botao
+                  variante="fantasma"
+                  tamanho="sm"
+                  className="min-h-11"
+                  title="Zera o contador de rodadas desta cena. A SAN e os estados ativos não mudam."
+                  onClick={() => setConfirmandoNovaCena(true)}
+                >
+                  Nova cena
+                </Botao>
+              ) : null}
+
+              {estadoSanidade.insano ? (
+                <Botao
+                  variante="perigo"
+                  tamanho="sm"
+                  className="min-h-11"
+                  title="Remove Insano apenas para corrigir um engano. Com SAN 0, mantém o estado estabilizado."
+                  onClick={() => setConfirmandoReverterInsanidade(true)}
+                >
+                  <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                  Reverter insanidade
+                </Botao>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </Cartao>
+
+      <Cartao
+        titulo={
+          <span className="inline-flex items-center gap-1.5">
+            <Dices aria-hidden="true" className="h-4 w-4 text-vital-sanidade" />
+            Efeitos de Insanidade (1d20)
+          </span>
+        }
+        descricao="Efeitos interpretativos da Tabela 5.1: não aplicam penalidade numérica automática. Efeitos de cena terminam com a cena; efeitos de missão duram até o fim da missão."
+        espacamento="compacto"
+        acoes={
+          !somenteLeitura ? (
+            <Botao
+              variante="contorno"
+              tamanho="sm"
+              className="min-h-11 print:hidden"
+              onClick={abrirTabelaInsanidade}
+            >
+              <Dices aria-hidden="true" className="h-3.5 w-3.5" />
+              + Sortear / Tabela (1d20)
+            </Botao>
+          ) : null
+        }
+      >
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              {efeitosInsanidade.length === 0
+                ? "Nenhum efeito ativo."
+                : `${efeitosInsanidade.length} ${efeitosInsanidade.length === 1 ? "ativo" : "ativos"} (${efeitosMissao.length} fim da missão · ${efeitosCena.length} fim da cena).`}
+            </p>
+            <Badge variante="neutro">Sem penalidade automática</Badge>
+          </div>
+
+          {efeitosInsanidade.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-border p-4 text-center">
+              <p className="text-sm text-muted-foreground">
+                Nenhum efeito de insanidade ativo. Ao ficar Perturbado, sorteie na Tabela 5.1.
+              </p>
+            </div>
+          ) : (
+            <ul className="space-y-2" aria-label="Efeitos de insanidade ativos">
+              {efeitosInsanidade.map((efeito) => (
+                <li
+                  key={efeito.id}
+                  className="rounded-lg border border-vital-sanidade/25 bg-vital-sanidade/5 p-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-foreground">
+                        <span className="rounded-full border border-vital-sanidade/40 bg-vital-sanidade/10 px-1.5 py-0.5 font-[var(--font-mono)] text-[10px] tabular-nums text-vital-sanidade">
+                          #{efeito.numero}
+                        </span>
+                        <span className="break-words">{efeito.tituloCurto}</span>
+                      </p>
+                      <p className="mt-1 whitespace-normal text-xs leading-relaxed text-muted-foreground">
+                        {efeito.descricao}
+                      </p>
+                    </div>
+                    <span
+                      className="shrink-0 rounded-full border border-vital-sanidade/40 bg-vital-sanidade/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-vital-sanidade"
+                      title={`Duração: ${rotuloDuracaoEscopo(efeito.escopo)}`}
+                    >
+                      {efeito.escopo === "missao" ? "FIM DA MISSÃO" : "FIM DA CENA"}
+                    </span>
+                  </div>
+
+                  {!somenteLeitura ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 print:hidden">
+                      <Botao
+                        variante="fantasma"
+                        tamanho="sm"
+                        className="min-h-11"
+                        onClick={() => alternarEscopo(efeito.id)}
+                        aria-label={`Mover Insanidade #${efeito.numero} para ${efeito.escopo === "cena" ? "fim da missão" : "fim da cena"}`}
+                        title={`Alternar para ${rotuloDuracaoEscopo(efeito.escopo === "cena" ? "missao" : "cena")}`}
+                      >
+                        <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                        {efeito.escopo === "cena" ? "Mover para missão" : "Mover para cena"}
+                      </Botao>
+                      <Botao
+                        variante="fantasma"
+                        tamanho="sm"
+                        className="min-h-11 min-w-11 text-vital-pv"
+                        onClick={() => removerEfeito(efeito.id)}
+                        aria-label={`Remover Insanidade #${efeito.numero} — ${efeito.tituloCurto}`}
+                        title="Remover apenas esta ocorrência"
+                      >
+                        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                      </Botao>
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {!somenteLeitura ? (
+            <div className="flex flex-wrap gap-1.5 print:hidden">
+              <Botao
+                variante="contorno"
+                tamanho="sm"
+                className="min-h-11"
+                disabled={efeitosCena.length === 0}
+                onClick={promoverEfeitos}
+                title="Promove todos os efeitos de cena para missão; ocorre ao ficar Enlouquecendo."
+              >
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                Promover cena → missão
+              </Botao>
+              <Botao
+                variante="fantasma"
+                tamanho="sm"
+                className="min-h-11"
+                disabled={efeitosCena.length === 0}
+                onClick={() => setConfirmandoEncerrarCenaInsanidade(true)}
+                title="Remove apenas os efeitos com duração Fim da cena."
+              >
+                Encerrar cena
+              </Botao>
+              <Botao
+                variante="perigo"
+                tamanho="sm"
+                className="min-h-11"
+                disabled={efeitosInsanidade.length === 0}
+                onClick={() => setConfirmandoEncerrarInsanidade(true)}
+                title="Remove todos os efeitos de insanidade, de cena e de missão."
+              >
+                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                Encerrar missão
+              </Botao>
+            </div>
+          ) : null}
+        </div>
+      </Cartao>
+
+      <Cartao
+        titulo={
+          <span className="inline-flex items-center gap-1.5">
             <StickyNote aria-hidden="true" className="h-4 w-4 text-accent" />
             Notas do agente
           </span>
@@ -590,6 +1131,52 @@ export function AbaNotasCondicoes({
         onConfirmar={confirmarReverterMorte}
         onCancelar={() => setConfirmandoReverterMorte(false)}
       />
+
+      <ModalConfirmacao
+        idBase={`${idBase}-reverter-insanidade`}
+        aberto={confirmandoReverterInsanidade}
+        titulo="Reverter a insanidade"
+        descricao="Remover o estado Insano apenas para corrigir um engano? A SAN atual é mantida; com SAN 0, o personagem fica estabilizado."
+        rotuloConfirmar="Reverter insanidade"
+        rotuloCancelar="Manter insano"
+        varianteConfirmar="perigo"
+        onConfirmar={confirmarReverterInsanidade}
+        onCancelar={() => setConfirmandoReverterInsanidade(false)}
+      />
+
+      <ModalConfirmacao
+        idBase={`${idBase}-encerrar-cena-insanidade`}
+        aberto={confirmandoEncerrarCenaInsanidade}
+        titulo="Encerrar cena"
+        descricao="Remover apenas os efeitos de insanidade com duração Fim da cena? Os efeitos de missão e as demais condições são preservados."
+        rotuloConfirmar="Encerrar cena"
+        rotuloCancelar="Manter efeitos"
+        varianteConfirmar="perigo"
+        onConfirmar={encerrarCenaInsanidade}
+        onCancelar={() => setConfirmandoEncerrarCenaInsanidade(false)}
+      />
+
+      <ModalConfirmacao
+        idBase={`${idBase}-encerrar-insanidade`}
+        aberto={confirmandoEncerrarInsanidade}
+        titulo="Encerrar missão"
+        descricao="Remover todos os efeitos de insanidade da ficha, tanto os de cena quanto os de missão? Esta ação não altera as demais condições."
+        rotuloConfirmar="Encerrar missão"
+        rotuloCancelar="Manter efeitos"
+        varianteConfirmar="perigo"
+        onConfirmar={encerrarMissaoInsanidade}
+        onCancelar={() => setConfirmandoEncerrarInsanidade(false)}
+      />
+
+      {!aoAbrirModalInsanidade ? (
+        <ModalTabelaInsanidade
+          aberto={modalInsanidadeAberto}
+          nomeAgente={ficha.nome}
+          condicoes={ficha.condicoes}
+          onFechar={() => setModalInsanidadeAberto(false)}
+          onAdicionar={adicionarEfeitoNaFicha}
+        />
+      ) : null}
     </div>
   );
 }

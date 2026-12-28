@@ -13,6 +13,15 @@ import {
   LIMITE_TURNOS_MORRENDO,
   limiarMachucado,
 } from "@/lib/regras/ferimentos";
+import {
+  lerEfeitosInsanidade,
+  rotuloDuracaoEscopo,
+} from "@/lib/regras/insanidade";
+import {
+  lerEstadoSanidade,
+  LIMITE_RODADAS_ENLOUQUECENDO,
+  limiarPerturbado,
+} from "@/lib/regras/sanidade";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
 import { obterFichaCompartilhadaPorToken } from "@/lib/supabase/compartilhamento";
 import { fichaSchema, type Ficha } from "@/schemas/ficha";
@@ -79,6 +88,100 @@ export default function PaginaFichaCompartilhada() {
     vitais.pv.maxEfetivo
   );
   const limiarFerimentos = limiarMachucado(vitais.pv.maxEfetivo);
+  const estadoSanidade = lerEstadoSanidade(
+    fichaRecalculada.condicoes,
+    fichaRecalculada.vitais.sanidade.atual,
+    vitais.sanidade.maxEfetivo
+  );
+  const limiarSanidade = limiarPerturbado(vitais.sanidade.maxEfetivo);
+  const efeitosInsanidade = lerEfeitosInsanidade(fichaRecalculada.condicoes);
+
+  const blocoSanidade = (
+    <section
+      className="rounded-xl border border-border/70 bg-card/70 p-3"
+      aria-label="Sanidade e insanidade"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          Sanidade &amp; Insanidade
+        </h2>
+        <span className="text-[10px] tabular-nums text-muted-foreground">
+          Rodadas {estadoSanidade.rodadasEnlouquecendo}/{LIMITE_RODADAS_ENLOUQUECENDO}
+        </span>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {estadoSanidade.perturbado ? (
+          <span
+            className="rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/15 px-2 py-0.5 text-[10px] text-estado-sobrecarga"
+            title={`SAN abaixo da metade (${limiarSanidade} ou menos). Sem penalidades automáticas.`}
+          >
+            Perturbado
+          </span>
+        ) : null}
+        {estadoSanidade.enlouquecendo ? (
+          <span
+            className="rounded-full border border-vital-sanidade/40 bg-vital-sanidade/15 px-2 py-0.5 text-[10px] text-vital-sanidade"
+            title={`Chegou a 0 SAN: ${estadoSanidade.rodadasEnlouquecendo}/${LIMITE_RODADAS_ENLOUQUECENDO} rodadas. Sem estabilizar, fica Insano na terceira.`}
+          >
+            Enlouquecendo {estadoSanidade.rodadasEnlouquecendo}/{LIMITE_RODADAS_ENLOUQUECENDO}
+          </span>
+        ) : null}
+        {estadoSanidade.estabilizado ? (
+          <span
+            className="rounded-full border border-estado-sobrecarga/40 bg-estado-sobrecarga/15 px-2 py-0.5 text-[10px] text-estado-sobrecarga"
+            title="SAN 0, estabilizado antes da terceira rodada. Cura de pelo menos 1 SAN encerra o estado."
+          >
+            Estabilizado
+          </span>
+        ) : null}
+        {estadoSanidade.insano ? (
+          <span
+            className="rounded-full border border-vital-sanidade/40 bg-vital-sanidade/15 px-2 py-0.5 text-[10px] text-vital-sanidade"
+            title="Personagem injogável: a ficha é entregue ao mestre."
+          >
+            Insano
+          </span>
+        ) : null}
+        {!estadoSanidade.perturbado &&
+        !estadoSanidade.enlouquecendo &&
+        !estadoSanidade.estabilizado &&
+        !estadoSanidade.insano ? (
+          <span className="text-[10px] text-muted-foreground">Sem estados ativos.</span>
+        ) : null}
+      </div>
+      <p className="mt-2 font-[var(--font-mono)] text-[11px] tabular-nums text-muted-foreground">
+        SAN {fichaRecalculada.vitais.sanidade.atual}/{vitais.sanidade.maxEfetivo}
+        {fichaRecalculada.vitais.sanidade.temporario > 0
+          ? ` · +${fichaRecalculada.vitais.sanidade.temporario} temporária`
+          : ""}
+      </p>
+      {efeitosInsanidade.length > 0 ? (
+        <div className="mt-2 space-y-1.5 border-t border-border/60 pt-2" aria-label="Efeitos de insanidade ativos">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Efeitos de Insanidade ({efeitosInsanidade.length})
+          </p>
+          <ul className="space-y-1.5">
+            {efeitosInsanidade.map((efeito) => (
+              <li key={efeito.id} className="rounded-lg border border-vital-sanidade/30 bg-vital-sanidade/5 p-2">
+                <div className="flex flex-wrap items-start justify-between gap-1.5">
+                  <p className="min-w-0 break-words text-[11px] font-medium text-foreground">
+                    #{efeito.numero} {efeito.tituloCurto}
+                  </p>
+                  <span className="shrink-0 rounded-full border border-vital-sanidade/40 px-1.5 py-0.5 text-[9px] font-semibold text-vital-sanidade">
+                    {rotuloDuracaoEscopo(efeito.escopo).toUpperCase()}
+                  </span>
+                </div>
+                <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                  {efeito.descricao}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <p className="mt-1 text-[10px] text-muted-foreground">Somente leitura</p>
+    </section>
+  );
 
   return (
     <>
@@ -137,6 +240,8 @@ export default function PaginaFichaCompartilhada() {
                 <span className="text-[10px] text-muted-foreground">Somente leitura</span>
               </div>
             </section>
+
+            {blocoSanidade}
 
             <section className="rounded-xl border border-border/70 bg-card/70 p-3">
               <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] uppercase tracking-widest text-muted-foreground">Defesa</p><p className="font-[var(--font-mono)] text-3xl font-bold tabular-nums">{derivados.defesa}</p></div><div className="grid grid-cols-2 gap-2 text-center"><div className="rounded-lg bg-muted/70 px-2 py-1"><p className="text-[9px] text-muted-foreground">Bloqueio</p><p className="font-[var(--font-mono)] text-sm tabular-nums">{fortitude?.grau === "destreinado" || !fortitude ? 0 : fortitude.bonusTotal}</p></div><div className="rounded-lg bg-muted/70 px-2 py-1"><p className="text-[9px] text-muted-foreground">Esquiva</p><p className="font-[var(--font-mono)] text-sm tabular-nums">{reflexos?.grau === "destreinado" || !reflexos ? "—" : derivados.defesa + reflexos.bonusTotal}</p></div></div></div>

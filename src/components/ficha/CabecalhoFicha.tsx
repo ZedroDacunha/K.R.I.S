@@ -23,7 +23,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, HeartPulse, ShieldAlert, Skull, Upload } from "lucide-react";
+import { ArrowLeft, Brain, Clock, Dices, HeartPulse, ShieldAlert, Skull, Upload } from "lucide-react";
 
 import { BarraVital } from "@/components/ficha/BarraVital";
 import { SeletorTrilha } from "@/components/ficha/SeletorTrilha";
@@ -40,10 +40,10 @@ import type { VarianteBadge } from "@/components/ui/controles";
 import { CLASSES_POR_CHAVE } from "@/lib/dados/classes";
 import { trilhasDaClasse } from "@/lib/dados/habilidades/trilhas";
 import { rotuloDaTrilha, sincronizarHabilidadesDaTrilha, trilhaDaFicha } from "@/lib/regras/trilhas";
+import { ehCondicaoSistema } from "@/lib/regras/condicoesSistema";
 import {
   ajustarPvDireto,
   DT_MEDICINA_ESTABILIZAR,
-  ehCondicaoSistemaFerimentos,
   encerrarMorrendo,
   lerEstadoFerimentos,
   LIMITE_TURNOS_MORRENDO,
@@ -52,6 +52,21 @@ import {
   sincronizarCondicoesFerimentos,
   type TipoAlteracaoPv,
 } from "@/lib/regras/ferimentos";
+import {
+  lerEfeitosInsanidade,
+  promoverEfeitosParaMissao,
+  rotuloDuracaoEscopo,
+} from "@/lib/regras/insanidade";
+import {
+  ajustarSanidadeDireto,
+  estabilizarEnlouquecendo,
+  lerEstadoSanidade,
+  LIMITE_RODADAS_ENLOUQUECENDO,
+  limiarPerturbado,
+  registrarRodadaEnlouquecendo,
+  sincronizarCondicoesSanidade,
+  type TipoAlteracaoSanidade,
+} from "@/lib/regras/sanidade";
 import type { ResumoDerivados } from "@/lib/regras/motor";
 import type { VitalMaximo, VitaisMaximos } from "@/lib/regras/vitais";
 import { ehDataUrlImagem, validarArquivoAvatar, validarAvatarUrl } from "@/lib/utils/avatar";
@@ -81,10 +96,20 @@ export interface PropsCabecalhoFicha {
   onAlterarPvAtual?: (novoPvAtual: number) => void;
   /** Abre o modal de Dano/Perda de Vida/Cura na aba pedida. */
   aoAbrirModalPv?: (tipo?: TipoAlteracaoPv) => void;
+  /** Ajusta a SAN atual passando pelo motor de Sanidade (botões rápidos). */
+  onAlterarSanidadeAtual?: (novaSanAtual: number) => void;
+  /** Abre o modal de Dano Mental/Cura na aba pedida. */
+  aoAbrirModalSanidade?: (tipo?: TipoAlteracaoSanidade) => void;
   /** Avança um turno morrendo na cena (fornecido pela página). */
   aoRegistrarTurnoMorrendo?: () => void;
   /** Estabiliza o estado Morrendo sem curar nem zerar o contador. */
   aoEstabilizarMorrendo?: () => void;
+  /** Avança uma rodada enlouquecendo na cena. */
+  aoRegistrarRodadaEnlouquecendo?: () => void;
+  /** Estabiliza Enlouquecendo sem curar SAN. */
+  aoEstabilizarEnlouquecendo?: () => void;
+  /** Abre a Tabela 5.1 de Efeitos de Insanidade. */
+  aoAbrirModalInsanidade?: () => void;
   /** Ficha somente leitura: mostra badges, mas esconde as ações. */
   somenteLeitura?: boolean;
 }
@@ -153,8 +178,13 @@ export function CabecalhoFicha({
   modoReservaAlternativa = false,
   onAlterarPvAtual,
   aoAbrirModalPv,
+  onAlterarSanidadeAtual,
+  aoAbrirModalSanidade,
   aoRegistrarTurnoMorrendo,
   aoEstabilizarMorrendo,
+  aoRegistrarRodadaEnlouquecendo,
+  aoEstabilizarEnlouquecendo,
+  aoAbrirModalInsanidade,
   somenteLeitura = false,
 }: PropsCabecalhoFicha) {
   const idBase = useId();
@@ -194,15 +224,47 @@ export function CabecalhoFicha({
     pvMaxEfetivo
   );
   const limiar = limiarMachucado(pvMaxEfetivo);
-  const condicoesLivres = ficha.condicoes.filter(
-    (condicao) => !ehCondicaoSistemaFerimentos(condicao.id)
+  const condicoesLivres = ficha.condicoes.filter((condicao) => !ehCondicaoSistema(condicao.id));
+
+  // Sanidade & Insanidade: o estado também vem do motor puro.
+  const sanMaxEfetivo = Math.max(0, vitaisCalculados.sanidade.maxEfetivo);
+  const estadoSanidade = lerEstadoSanidade(
+    ficha.condicoes,
+    ficha.vitais.sanidade.atual,
+    sanMaxEfetivo
   );
+  const limiarSan = limiarPerturbado(sanMaxEfetivo);
+  const efeitosInsanidade = lerEfeitosInsanidade(ficha.condicoes);
+  const efeitosInsanidadeCena = efeitosInsanidade.filter(
+    (efeito) => efeito.escopo === "cena"
+  );
+  const tituloEfeitosInsanidade = efeitosInsanidade
+    .map(
+      (efeito) =>
+        `#${efeito.numero} ${efeito.tituloCurto} (${rotuloDuracaoEscopo(efeito.escopo)})`
+    )
+    .join(" · ");
+  const temEstadoSanidade =
+    estadoSanidade.perturbado ||
+    estadoSanidade.enlouquecendo ||
+    estadoSanidade.estabilizado ||
+    estadoSanidade.insano ||
+    estadoSanidade.rodadasEnlouquecendo > 0 ||
+    efeitosInsanidade.length > 0;
+
   const temEstadoFerimentos =
     estadoFerimentos.machucado ||
     estadoFerimentos.inconsciente ||
     estadoFerimentos.morrendo ||
     estadoFerimentos.morto ||
     estadoFerimentos.turnosMorrendo > 0;
+
+  const promoverEfeitosInsanidade = () => {
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: promoverEfeitosParaMissao(atual.condicoes).condicoes,
+    }));
+  };
 
   const ajustarPvAtual = (novoPvAtual: number) => {
     if (onAlterarPvAtual) {
@@ -230,6 +292,45 @@ export function CabecalhoFicha({
     const proximo = registrarInicioTurnoMorrendo(estadoFerimentos);
     onAtualizar({
       condicoes: sincronizarCondicoesFerimentos(ficha.condicoes, proximo),
+    });
+  };
+
+  const ajustarSanidadeAtual = (novaSanAtual: number) => {
+    if (onAlterarSanidadeAtual) {
+      onAlterarSanidadeAtual(novaSanAtual);
+      return;
+    }
+    const resultado = ajustarSanidadeDireto(
+      ficha.vitais.sanidade.atual,
+      novaSanAtual,
+      sanMaxEfetivo,
+      ficha.condicoes
+    );
+    onAtualizar({
+      vitais: alterarVital(ficha.vitais, "sanidade", { atual: resultado.sanAtual }),
+      condicoes: resultado.condicoes,
+    });
+  };
+
+  const registrarRodadaSanidade = () => {
+    if (aoRegistrarRodadaEnlouquecendo) {
+      aoRegistrarRodadaEnlouquecendo();
+      return;
+    }
+    const proximo = registrarRodadaEnlouquecendo(estadoSanidade);
+    onAtualizar({
+      condicoes: sincronizarCondicoesSanidade(ficha.condicoes, proximo),
+    });
+  };
+
+  const estabilizarSanidade = () => {
+    if (aoEstabilizarEnlouquecendo) {
+      aoEstabilizarEnlouquecendo();
+      return;
+    }
+    const proximo = estabilizarEnlouquecendo(estadoSanidade);
+    onAtualizar({
+      condicoes: sincronizarCondicoesSanidade(ficha.condicoes, proximo),
     });
   };
 
@@ -655,6 +756,8 @@ export function CabecalhoFicha({
           vital={vitaisCalculados.sanidade}
           dicaOrigem={dicaVital(origemNosVitais?.sanidade)}
           onPatch={(parcial) => atualizarVital("sanidade", parcial)}
+          onAlterarAtual={ajustarSanidadeAtual}
+          desabilitarEdicaoAtual={estadoSanidade.insano}
         />
       </section>
 
@@ -753,6 +856,136 @@ export function CabecalhoFicha({
               >
                 <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5" />
                 Estabilizar (Med. DT {DT_MEDICINA_ESTABILIZAR})
+              </Botao>
+            </>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Sanidade & Insanidade: badges e micro-ações sempre à mão. */}
+      <section
+        aria-label="Sanidade e insanidade"
+        className="flex flex-wrap items-center gap-1.5 rounded-md border border-border/60 bg-card/40 px-3 py-2 print:border-0 print:bg-transparent print:px-0"
+      >
+        <h2 className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <Brain aria-hidden="true" className="h-3 w-3" />
+          Sanidade &amp; Insanidade
+        </h2>
+
+        {estadoSanidade.perturbado ? (
+          <Badge
+            variante="alerta"
+            title={`SAN atual abaixo da metade (${limiarSan} ou menos). Sem penalidades automáticas.`}
+          >
+            Perturbado
+          </Badge>
+        ) : null}
+        {estadoSanidade.enlouquecendo ? (
+          <Badge
+            variante="erro"
+            title={`Chegou a 0 SAN: ${estadoSanidade.rodadasEnlouquecendo}/${LIMITE_RODADAS_ENLOUQUECENDO} rodadas nesta cena. Sem estabilizar, fica Insano na terceira.`}
+          >
+            <Clock aria-hidden="true" className="h-3 w-3" />
+            Enlouquecendo {estadoSanidade.rodadasEnlouquecendo}/{LIMITE_RODADAS_ENLOUQUECENDO}
+          </Badge>
+        ) : null}
+        {estadoSanidade.estabilizado ? (
+          <Badge
+            variante="alerta"
+            title="Sanidade 0, estabilizado antes da terceira rodada. Cura de pelo menos 1 SAN encerra este estado."
+          >
+            Estabilizado
+          </Badge>
+        ) : null}
+        {estadoSanidade.insano ? (
+          <Badge
+            variante="erro"
+            title="Personagem injogável: a ficha é entregue ao mestre. Reverta apenas para corrigir um engano."
+          >
+            <Skull aria-hidden="true" className="h-3 w-3" />
+            Insano
+          </Badge>
+        ) : null}
+
+        {efeitosInsanidade.length > 0 ? (
+          !somenteLeitura && aoAbrirModalInsanidade ? (
+            <button
+              type="button"
+              onClick={aoAbrirModalInsanidade}
+              title={`Efeitos ativos: ${tituloEfeitosInsanidade}`}
+              aria-label={`Abrir Tabela de Insanidade: ${efeitosInsanidade.length} efeito(s) ativo(s)`}
+              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-vital-sanidade/40 bg-vital-sanidade/10 px-2.5 py-1 text-[10px] font-semibold text-vital-sanidade transicao-ui hover:bg-vital-sanidade/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:min-h-0 print:hidden"
+            >
+              <Dices aria-hidden="true" className="h-3 w-3" />
+              Insanidade ({efeitosInsanidade.length})
+            </button>
+          ) : (
+            <span
+              title={`Efeitos ativos: ${tituloEfeitosInsanidade}`}
+              className="inline-flex items-center gap-1 rounded-full border border-vital-sanidade/40 bg-vital-sanidade/10 px-2.5 py-1 text-[10px] font-semibold text-vital-sanidade"
+            >
+              <Dices aria-hidden="true" className="h-3 w-3" />
+              Insanidade ({efeitosInsanidade.length})
+            </span>
+          )
+        ) : null}
+
+        {!somenteLeitura && ficha.vitais.sanidade.atual === 0 && efeitosInsanidadeCena.length > 0 ? (
+          <Botao
+            variante="contorno"
+            tamanho="sm"
+            className="min-h-11 print:hidden"
+            onClick={promoverEfeitosInsanidade}
+            title="Com SAN 0, os efeitos de cena passam a durar até o fim da missão."
+          >
+            Travá-los até o fim da missão
+          </Botao>
+        ) : null}
+
+        {!temEstadoSanidade ? (
+          <span className="text-[11px] text-muted-foreground">Sem estados de insanidade ativos.</span>
+        ) : null}
+
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 print:hidden">
+          {!somenteLeitura && aoAbrirModalSanidade ? (
+            <Botao
+              variante="contorno"
+              tamanho="sm"
+              className="min-h-11"
+              disabled={estadoSanidade.insano}
+              title={
+                estadoSanidade.insano
+                  ? "Reverta a insanidade na aba Descrição antes de alterar a SAN"
+                  : "Dano Mental ou Cura de Sanidade"
+              }
+              onClick={() => aoAbrirModalSanidade("danoMental")}
+            >
+              <Brain aria-hidden="true" className="h-3.5 w-3.5" />
+              Dano / Cura
+            </Botao>
+          ) : null}
+
+          {!somenteLeitura && estadoSanidade.enlouquecendo && !estadoSanidade.insano ? (
+            <>
+              <Botao
+                variante="contorno"
+                tamanho="sm"
+                className="min-h-11"
+                title="Avança uma rodada enlouquecendo. Na terceira, o personagem fica Insano."
+                onClick={registrarRodadaSanidade}
+              >
+                <Clock aria-hidden="true" className="h-3.5 w-3.5" />
+                +1 Rodada
+              </Botao>
+              <Botao
+                variante="contorno"
+                tamanho="sm"
+                className="min-h-11"
+                title="Encerra Enlouquecendo sem curar SAN e sem zerar o contador."
+                onClick={estabilizarSanidade}
+              >
+                <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5" />
+                Estabilizar
               </Botao>
             </>
           ) : null}

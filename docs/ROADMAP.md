@@ -128,6 +128,41 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 5. `npm run lint`, `npm test` e `npm run build` passam no commit final.
 6. A auditoria estática de segurança registra os achados e as limitações ainda abertas.
 
+## Fase 5 — Interlúdio (especificação)
+
+> **Status:** somente documentação. Nenhuma alteração de schema, UI, persistência ou SQL foi feita nesta fase. A especificação completa está em [`docs/INTERLUDIO.md`](INTERLUDIO.md).
+
+- [x] Registrar a mecânica de refeição, dormir, relaxar, exercitar-se, ler, manutenção e revisar caso
+- [x] Definir a matemática de recuperação por condição de descanso e os limites de bônus
+- [x] Definir o contrato opcional proposto para `Ficha.interludio`, sem mexer em `versaoSchema: "1.0.0"`
+- [ ] Implementar o motor puro em `src/lib/regras/interludio.ts`
+- [ ] Cobrir os casos de borda em `tests/regras/interludio.test.ts`
+- [ ] Adicionar o painel/aba de Interlúdio na ficha, mobile-first e com modo somente leitura
+- [ ] Integrar o resumo ao Portrait e à impressão
+- [ ] Validar o campo opcional em IndexedDB, JSON, Supabase e fichas antigas
+
+## Fase 6 — Ferimentos, Morte, Sanidade e Afinidade
+
+> Motor puro em `src/lib/regras/`, estado automático em `ficha.condicoes` com ids `sistema-*` e campos opcionais retrocompatíveis com `versaoSchema: "1.0.0"`.
+
+- [x] **Ferimentos & Morte**: Machucado, Inconsciente, Morrendo (3 turnos), morto e reversão de engano
+- [x] **Sanidade**: dano mental com Resistência Mental e SAN temporária, cura limitada ao máximo efetivo
+- [x] **Perturbado** abaixo da metade da SAN, sem penalidade mecânica automática
+- [x] **Enlouquecendo** a 0 SAN, estabilização em até 3 rodadas e **Insano** injogável (ficha com o mestre)
+- [x] **Sanidade na ficha compartilhada e na impressão** (estado mental, SAN atual/máxima e temporária)
+- [x] **Afinidade em NEX 50%**: Conhecimento, Energia, Morte e Sangue; escolha permanente e rituais do elemento sem componentes
+- [x] **Tabela 5.1 (1d20)**: catálogo de 20 efeitos narrativos, sorteio determinístico, busca e seleção manual no modal
+- [x] **Múltiplos efeitos**: acúmulo com escopos `Fim da cena` / `Fim da missão`, promoção ao enlouquecer, encerramento de cena/missão e alternância manual
+- [x] **Efeitos na ficha**: card na aba Descrição, chip no cabeçalho, ações de promover/encerrar/remover e modo somente leitura na ficha compartilhada
+- [x] **Portrait/Escudo**: condições `Insanidade #N — Título` continuam visíveis, com duração e quebra de linha no Portrait
+
+**Critérios de aceite (Fase 6):**
+
+1. `npm run lint`, `npm test` e `npm run build` verdes.
+2. A regra vive só em `src/lib/regras/`; a UI não recalcula limiares nem dano.
+3. Condições livres e as do outro sistema são preservadas ao sincronizar `sistema-*`.
+4. Fichas antigas abrem sem migração e sem alterar `versaoSchema`.
+
 ## Pós-v1.0.0 — ideias futuras
 
 - ~~Publicar a interface de gerenciamento de pacotes Homebrew em `/homebrew`.~~ **Concluído**: `/homebrew` lista, cria, edita, duplica, exclui, exporta e importa pacotes JSON com validação completa (`src/lib/homebrew/pacotes.ts`, `src/lib/db/homebrew.ts`, `src/components/homebrew/`, `tests/homebrew/pacotes.test.ts`).

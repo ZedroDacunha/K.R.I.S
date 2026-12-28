@@ -63,6 +63,11 @@ import { CabecalhoFicha } from "@/components/ficha/CabecalhoFicha";
 import { FichaImpressao } from "@/components/ficha/FichaImpressao";
 import { MenuOpcoesFicha } from "@/components/ficha/MenuOpcoesFicha";
 import { ModalAlterarPv, type SolicitacaoAlteracaoPv } from "@/components/ficha/ModalAlterarPv";
+import {
+  ModalAlterarSanidade,
+  type SolicitacaoAlteracaoSanidade,
+} from "@/components/ficha/ModalAlterarSanidade";
+import { ModalTabelaInsanidade } from "@/components/ficha/ModalTabelaInsanidade";
 import type { StatusNuvem, StatusSalvamento } from "@/components/ficha/MenuOpcoesFicha";
 import { PainelAtributosProgressao } from "@/components/ficha/PainelAtributosProgressao";
 import { RollDrawer } from "@/components/roll/RollDrawer";
@@ -83,6 +88,27 @@ import {
   type ResultadoAlteracaoPv,
   type TipoAlteracaoPv,
 } from "@/lib/regras/ferimentos";
+import {
+  adicionarEfeitoInsanidade,
+  encerrarEfeitosInsanidadeCena,
+  lerEfeitosInsanidade,
+  promoverEfeitosParaMissao,
+  sortearNumeroEfeitoInsanidade,
+  type EscopoEfeitoInsanidade,
+} from "@/lib/regras/insanidade";
+import {
+  ajustarSanidadeDireto,
+  aplicarAlteracaoSanidade,
+  estabilizarEnlouquecendo,
+  lerEstadoSanidade,
+  registrarRodadaEnlouquecendo,
+  resetarRodadasEnlouquecendoCena,
+  reverterInsanidade,
+  sincronizarCondicoesSanidade,
+  type EstadoSanidade,
+  type ResultadoAlteracaoSanidade,
+  type TipoAlteracaoSanidade,
+} from "@/lib/regras/sanidade";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
 import {
   contarRegrasOpcionaisAtivas,
@@ -143,6 +169,14 @@ function pvMaximoDaFicha(ficha: Ficha): number {
   return Math.max(0, ficha.vitais.pv.sobrescreverMax ?? ficha.vitais.pv.max);
 }
 
+/** Sanidade máxima efetiva da ficha (o override vence o máximo calculado). */
+function sanidadeMaximaDaFicha(ficha: Ficha): number {
+  return Math.max(
+    0,
+    ficha.vitais.sanidade.sobrescreverMax ?? ficha.vitais.sanidade.max
+  );
+}
+
 /** Ficha interativa completa. */
 export default function PaginaAgentePorId() {
   const parametros = useParams<{ id: string | string[] }>();
@@ -173,6 +207,8 @@ export default function PaginaAgentePorId() {
   const [painelRegrasAberto, setPainelRegrasAberto] = useState(false);
   const [identidadeAberta, setIdentidadeAberta] = useState(false);
   const [modalPv, setModalPv] = useState<TipoAlteracaoPv | null>(null);
+  const [modalSanidade, setModalSanidade] = useState<TipoAlteracaoSanidade | null>(null);
+  const [modalInsanidadeAberto, setModalInsanidadeAberto] = useState(false);
   const [regrasGlobais, setRegrasGlobais] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
   const [overrideRegrasFicha, setOverrideRegrasFicha] = useState<RegrasOpcionais | null>(null);
   const [regrasEfetivas, setRegrasEfetivas] = useState<RegrasOpcionais>({ ...REGRAS_OPCIONAIS_PADRAO });
@@ -439,6 +475,17 @@ export default function PaginaAgentePorId() {
     );
   }, [fichaExibida, pvMaxEfetivo]);
 
+  const sanMaxEfetivo = vitaisCalculados?.sanidade.maxEfetivo ?? 0;
+
+  const estadoSanidade = useMemo<EstadoSanidade | null>(() => {
+    if (!fichaExibida) return null;
+    return lerEstadoSanidade(
+      fichaExibida.condicoes,
+      fichaExibida.vitais.sanidade.atual,
+      sanMaxEfetivo || sanidadeMaximaDaFicha(fichaExibida)
+    );
+  }, [fichaExibida, sanMaxEfetivo]);
+
   /** Aplica uma transformação do motor de ferimentos nas condições da ficha. */
   const alterarEstadoFerimentos = useCallback(
     (transformar: (estado: EstadoFerimentos) => EstadoFerimentos) => {
@@ -462,13 +509,130 @@ export default function PaginaAgentePorId() {
     alterarEstadoFerimentos(encerrarMorrendo);
   }, [alterarEstadoFerimentos]);
 
+  /**
+   * Efeitos de insanidade ligados ao estado mental:
+   *  - ao ficar Perturbado por dano, adquire um efeito de cena se ainda não há
+   *    nenhum efeito de cena ativo;
+   *  - ao ficar Enlouquecendo/Insano, promove todos os efeitos de cena para
+   *    missão, mantendo os que já eram de missão.
+   */
+  const sincronizarEfeitosComSanidade = useCallback(
+    (
+      condicoes: Ficha["condicoes"],
+      estado: EstadoSanidade,
+      adquirir: boolean
+    ): Ficha["condicoes"] => {
+      let proximas = [...condicoes];
+
+      if (adquirir && estado.perturbado) {
+        const ativos = lerEfeitosInsanidade(proximas);
+        const temEfeitoDeCena = ativos.some((efeito) => efeito.escopo === "cena");
+        if (!temEfeitoDeCena) {
+          const sorteio = sortearNumeroEfeitoInsanidade(ativos);
+          if (sorteio.numero !== null) {
+            proximas = adicionarEfeitoInsanidade(proximas, sorteio.numero, "cena")
+              .condicoes;
+          }
+        }
+      }
+
+      if (estado.enlouquecendo || estado.insano) {
+        proximas = promoverEfeitosParaMissao(proximas).condicoes;
+      }
+
+      return proximas;
+    },
+    []
+  );
+
+  const adicionarEfeitoInsanidadeNaFicha = useCallback(
+    (numero: number, escopo: EscopoEfeitoInsanidade) => {
+      const base = useFichaStore.getState().ficha;
+      if (!base) return;
+      let condicoes = adicionarEfeitoInsanidade(base.condicoes, numero, escopo).condicoes;
+      const estado = lerEstadoSanidade(
+        condicoes,
+        base.vitais.sanidade.atual,
+        sanidadeMaximaDaFicha(base)
+      );
+      if (estado.enlouquecendo || estado.insano) {
+        condicoes = promoverEfeitosParaMissao(condicoes).condicoes;
+      }
+      atualizarFicha({ condicoes });
+    },
+    [atualizarFicha]
+  );
+
   const iniciarNovaCena = useCallback(() => {
-    alterarEstadoFerimentos(resetarTurnosMorrendoCena);
-  }, [alterarEstadoFerimentos]);
+    const base = useFichaStore.getState().ficha;
+    if (!base) return;
+    const maximoPv = pvMaximoDaFicha(base);
+    const maximoSan = sanidadeMaximaDaFicha(base);
+    const ferimentos = resetarTurnosMorrendoCena(
+      lerEstadoFerimentos(base.condicoes, base.vitais.pv.atual, maximoPv)
+    );
+    const sanidade = resetarRodadasEnlouquecendoCena(
+      lerEstadoSanidade(base.condicoes, base.vitais.sanidade.atual, maximoSan)
+    );
+    const comFerimentos = sincronizarCondicoesFerimentos(base.condicoes, ferimentos);
+    const comSanidade = sincronizarCondicoesSanidade(comFerimentos, sanidade);
+    let condicoes = encerrarEfeitosInsanidadeCena(comSanidade).condicoes;
+    // Em uma nova cena, quem continua Perturbado faz um novo sorteio de cena.
+    const estadoNovaCena = lerEstadoSanidade(
+      condicoes,
+      base.vitais.sanidade.atual,
+      maximoSan
+    );
+    condicoes = sincronizarEfeitosComSanidade(condicoes, estadoNovaCena, true);
+    atualizarFicha({ condicoes });
+  }, [atualizarFicha, sincronizarEfeitosComSanidade]);
 
   const reverterMorteDaFicha = useCallback(() => {
     alterarEstadoFerimentos(reverterMorte);
   }, [alterarEstadoFerimentos]);
+
+  /** Aplica uma transformação do motor de Sanidade nas condições da ficha. */
+  const alterarEstadoSanidade = useCallback(
+    (transformar: (estado: EstadoSanidade) => EstadoSanidade) => {
+      const base = useFichaStore.getState().ficha;
+      if (!base) return;
+      const maximo = sanidadeMaximaDaFicha(base);
+      const atual = lerEstadoSanidade(
+        base.condicoes,
+        base.vitais.sanidade.atual,
+        maximo
+      );
+      const proximo = transformar(atual);
+      const comSanidade = sincronizarCondicoesSanidade(base.condicoes, proximo);
+      atualizarFicha({
+        condicoes: sincronizarEfeitosComSanidade(comSanidade, proximo, false),
+      });
+    },
+    [atualizarFicha, sincronizarEfeitosComSanidade]
+  );
+
+  const registrarRodadaEnlouquecendoNaFicha = useCallback(() => {
+    alterarEstadoSanidade(registrarRodadaEnlouquecendo);
+  }, [alterarEstadoSanidade]);
+
+  const estabilizarEnlouquecendoNaFicha = useCallback(() => {
+    alterarEstadoSanidade(estabilizarEnlouquecendo);
+  }, [alterarEstadoSanidade]);
+
+  const reverterInsanidadeDaFicha = useCallback(() => {
+    const base = useFichaStore.getState().ficha;
+    if (!base) return;
+    const maximo = sanidadeMaximaDaFicha(base);
+    const atual = lerEstadoSanidade(
+      base.condicoes,
+      base.vitais.sanidade.atual,
+      maximo
+    );
+    const proximo = reverterInsanidade(atual, base.vitais.sanidade.atual);
+    atualizarFicha({
+      condicoes: sincronizarCondicoesSanidade(base.condicoes, proximo),
+    });
+  }, [atualizarFicha]);
 
   /** Ajuste direto vindo das setas/campo do PV: passa pela regra de ferimentos. */
   const ajustarPvNaFicha = useCallback(
@@ -520,8 +684,82 @@ export default function PaginaAgentePorId() {
     [atualizarFicha]
   );
 
+  /** Ajuste direto da SAN vindo das setas/campo: passa pela regra de Sanidade. */
+  const ajustarSanidadeNaFicha = useCallback(
+    (novaSanAtual: number) => {
+      const base = useFichaStore.getState().ficha;
+      if (!base) return;
+      const resultado = ajustarSanidadeDireto(
+        base.vitais.sanidade.atual,
+        novaSanAtual,
+        sanidadeMaximaDaFicha(base),
+        base.condicoes
+      );
+      const adquirir =
+        resultado.sanAtual < base.vitais.sanidade.atual && resultado.estado.perturbado;
+      atualizarFicha({
+        vitais: {
+          ...base.vitais,
+          sanidade: { ...base.vitais.sanidade, atual: resultado.sanAtual },
+        },
+        condicoes: sincronizarEfeitosComSanidade(
+          resultado.condicoes,
+          resultado.estado,
+          adquirir
+        ),
+      });
+    },
+    [atualizarFicha, sincronizarEfeitosComSanidade]
+  );
+
+  /** Dano Mental/Cura aplicados de uma vez, com o motor puro. */
+  const aplicarAlteracaoSanidadeNaFicha = useCallback(
+    (solicitacao: SolicitacaoAlteracaoSanidade): ResultadoAlteracaoSanidade => {
+      const base = useFichaStore.getState().ficha;
+      if (!base) throw new Error("Nenhuma ficha aberta para alterar a Sanidade.");
+      const resultado = aplicarAlteracaoSanidade({
+        ...solicitacao,
+        sanAtual: base.vitais.sanidade.atual,
+        sanMax: sanidadeMaximaDaFicha(base),
+        sanTemporario: base.vitais.sanidade.temporario,
+        condicoes: base.condicoes,
+      });
+      const adquirir =
+        solicitacao.tipo === "danoMental" && resultado.aplicadoNaSanidade > 0;
+      const condicoes = sincronizarEfeitosComSanidade(
+        resultado.condicoes,
+        resultado.estado,
+        adquirir
+      );
+      atualizarFicha({
+        vitais: {
+          ...base.vitais,
+          sanidade: {
+            ...base.vitais.sanidade,
+            atual: resultado.sanAtual,
+            temporario: resultado.sanTemporario,
+          },
+        },
+        condicoes,
+      });
+      return { ...resultado, condicoes };
+    },
+    [atualizarFicha, sincronizarEfeitosComSanidade]
+  );
+
   const abrirModalPv = useCallback((tipo: TipoAlteracaoPv = "dano") => {
     setModalPv(tipo);
+  }, []);
+
+  const abrirModalSanidade = useCallback(
+    (tipo: TipoAlteracaoSanidade = "danoMental") => {
+      setModalSanidade(tipo);
+    },
+    []
+  );
+
+  const abrirModalInsanidade = useCallback(() => {
+    setModalInsanidadeAberto(true);
   }, []);
 
   const statusSalvamento: StatusSalvamento = salvando
@@ -624,9 +862,15 @@ export default function PaginaAgentePorId() {
         ficha={ficha}
         onAtualizar={atualizarFicha}
         pvMaxEfetivo={pvMaxEfetivo}
+        sanidadeMaxEfetiva={sanMaxEfetivo}
         aoAbrirModalPv={abrirModalPv}
+        aoAbrirModalSanidade={abrirModalSanidade}
+        aoAbrirModalInsanidade={abrirModalInsanidade}
         aoRegistrarTurnoMorrendo={registrarTurnoMorrendo}
         aoEstabilizarMorrendo={estabilizarMorrendo}
+        aoRegistrarRodadaEnlouquecendo={registrarRodadaEnlouquecendoNaFicha}
+        aoEstabilizarEnlouquecendo={estabilizarEnlouquecendoNaFicha}
+        aoReverterInsanidade={reverterInsanidadeDaFicha}
         aoNovaCena={iniciarNovaCena}
         aoReverterMorte={reverterMorteDaFicha}
       />
@@ -771,8 +1015,13 @@ export default function PaginaAgentePorId() {
           modoReservaAlternativa={regrasEfetivas.exibirModoReservaAlternativa}
           onAlterarPvAtual={ajustarPvNaFicha}
           aoAbrirModalPv={abrirModalPv}
+          onAlterarSanidadeAtual={ajustarSanidadeNaFicha}
+          aoAbrirModalSanidade={abrirModalSanidade}
+          aoAbrirModalInsanidade={abrirModalInsanidade}
           aoRegistrarTurnoMorrendo={registrarTurnoMorrendo}
           aoEstabilizarMorrendo={estabilizarMorrendo}
+          aoRegistrarRodadaEnlouquecendo={registrarRodadaEnlouquecendoNaFicha}
+          aoEstabilizarEnlouquecendo={estabilizarEnlouquecendoNaFicha}
           menuOpcoes={
             <MenuOpcoesFicha
               ficha={fichaExibida}
@@ -893,6 +1142,29 @@ export default function PaginaAgentePorId() {
           onAplicar={aplicarAlteracaoPvNaFicha}
         />
       ) : null}
+
+      {estadoSanidade ? (
+        <ModalAlterarSanidade
+          aberto={modalSanidade !== null}
+          abaInicial={modalSanidade ?? "danoMental"}
+          nomeAgente={fichaExibida.nome}
+          sanAtual={fichaExibida.vitais.sanidade.atual}
+          sanMax={sanMaxEfetivo || sanidadeMaximaDaFicha(fichaExibida)}
+          sanTemporario={fichaExibida.vitais.sanidade.temporario}
+          condicoes={fichaExibida.condicoes}
+          estado={estadoSanidade}
+          onFechar={() => setModalSanidade(null)}
+          onAplicar={aplicarAlteracaoSanidadeNaFicha}
+        />
+      ) : null}
+
+      <ModalTabelaInsanidade
+        aberto={modalInsanidadeAberto}
+        nomeAgente={fichaExibida.nome}
+        condicoes={fichaExibida.condicoes}
+        onFechar={() => setModalInsanidadeAberto(false)}
+        onAdicionar={adicionarEfeitoInsanidadeNaFicha}
+      />
 
       <ModalConfirmacao
         idBase={`${idBase}-excluir-ficha`}

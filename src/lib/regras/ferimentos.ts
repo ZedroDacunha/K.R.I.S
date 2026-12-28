@@ -18,13 +18,17 @@
  *  - o contador de turnos morrendo pertence à cena, fica entre 0 e 3 e só
  *    zera em "Nova cena" ou ao reverter a morte;
  *  - no terceiro turno morrendo o personagem morre;
- *  - as condições do sistema usam ids determinísticos `sistema-*` dentro de
- *    `ficha.condicoes`, preservando as condições livres do usuário.
+ *  - as condições do sistema usam ids determinísticos `sistema-ferimentos-*`
+ *    dentro de `ficha.condicoes`, preservando as condições livres do usuário e
+ *    as condições automáticas de outros motores (Sanidade & Insanidade).
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
 import type { Condicao } from "@/schemas/ficha";
+import { ehCondicaoSistemaFerimentos } from "./condicoesSistema";
+
+export { ehCondicaoSistemaFerimentos } from "./condicoesSistema";
 
 /** DT do teste de Medicina para estabilizar alguém que está morrendo. */
 export const DT_MEDICINA_ESTABILIZAR = 20;
@@ -38,7 +42,6 @@ export const ID_CONDICAO_MORRENDO = "sistema-ferimentos-morrendo";
 export const ID_CONDICAO_MORTO = "sistema-ferimentos-morto";
 export const ID_CONDICAO_TURNOS_MORRENDO = "sistema-ferimentos-turnos-morrendo";
 
-const PREFIXO_ID_SISTEMA = "sistema-";
 
 /** Estado clínico derivado das condições persistidas. */
 export interface EstadoFerimentos {
@@ -91,14 +94,6 @@ export interface ResultadoAjustePvDireto {
   pvAtual: number;
   estado: EstadoFerimentos;
   condicoes: Condicao[];
-}
-
-/**
- * Ids `sistema-*` são reservados para estados automáticos. Condições livres
- * do usuário nunca devem usar esse prefixo.
- */
-export function ehCondicaoSistemaFerimentos(id: string): boolean {
-  return typeof id === "string" && id.startsWith(PREFIXO_ID_SISTEMA);
 }
 
 /** Limiar exato de Machucado: metade do PV máximo, arredondada para baixo. */
@@ -158,7 +153,7 @@ function limitarTurnos(valor: number): number {
 /**
  * Lê o estado de ferimentos das condições persistidas.
  *
- * Aceita tanto os ids determinísticos `sistema-*` quanto condições antigas
+ * Aceita tanto os ids determinísticos `sistema-ferimentos-*` quanto condições antigas
  * criadas à mão com os nomes "Inconsciente", "Morrendo" e "Morto". O contador
  * é lido da duração (`"2/3"`, `"2/3 turnos na cena"`) e limitado a 0..3.
  */

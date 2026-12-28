@@ -107,6 +107,48 @@ describe("schema da ficha — rejeições (mensagens em PT-BR)", () => {
   });
 });
 
+describe("schema da ficha — Afinidade", () => {
+  it("aceita afinidadeElemento a partir de NEX 50% e mantém o campo opcional", () => {
+    const semAfinidade = criarExemploFichaPadrao();
+    expect(fichaSchema.safeParse(semAfinidade).success).toBe(true);
+    expect(semAfinidade.progressao.afinidadeElemento).toBeUndefined();
+
+    const comAfinidade = {
+      ...semAfinidade,
+      progressao: {
+        ...semAfinidade.progressao,
+        nex: 50,
+        afinidadeElemento: "sangue" as const,
+      },
+    };
+    expect(fichaSchema.safeParse(comAfinidade).success).toBe(true);
+  });
+
+  it("rejeita Afinidade abaixo de NEX 50%", () => {
+    const exemplo = criarExemploFichaPadrao();
+    const r = fichaSchema.safeParse({
+      ...exemplo,
+      progressao: { ...exemplo.progressao, afinidadeElemento: "morte" as const },
+    });
+    expect(r.success).toBe(false);
+    if (!r.success) {
+      expect(JSON.stringify(r.error.issues)).toContain("NEX 50%");
+    }
+  });
+
+  it("rejeita elemento fora dos quatro elementos de Afinidade", () => {
+    const exemplo = criarExemploFichaPadrao();
+    const r = fichaSchema.safeParse({
+      ...exemplo,
+      progressao: { ...exemplo.progressao, nex: 50, afinidadeElemento: "medo" },
+    });
+    expect(r.success).toBe(false);
+    if (!r.success) {
+      expect(JSON.stringify(r.error.issues)).toContain("afinidadeElemento");
+    }
+  });
+});
+
 describe("schema da ficha — aceitações de borda", () => {
   it("aceita espacos 0 e 0.5 no inventário", () => {
     const comZero = mutarExemplo((f) => ({

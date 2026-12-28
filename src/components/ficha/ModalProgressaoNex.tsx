@@ -8,7 +8,8 @@
  *     Versatilidade e a frase de perícias por marco;
  *  2. `TRANSCENDER` — os 19 passos de NEX 10% a 99%, com o total de Sanidade
  *     aplicado;
- *  3. `PROGRESSÃO DA CLASSE` — os marcos da classe até 99%.
+ *  3. `AFINIDADE` — escolha permanente do elemento em NEX 50%;
+ *  4. `PROGRESSÃO DA CLASSE` — os marcos da classe até 99%.
  *
  * Nada de regra mora aqui: os números chegam prontos de
  * `resumoConcessoesNex` / `calcularPenalidadeTranscender` e os marcos vêm de
@@ -31,6 +32,14 @@ import { Badge, cn } from "@/components/ui/controles";
 import { PASSOS_TRANSCENDER } from "@/lib/dados/nex";
 import { marcosDaClasse } from "@/lib/dados/habilidades";
 import {
+  ELEMENTOS_AFINIDADE,
+  NEX_MINIMO_AFINIDADE,
+  podeEscolherAfinidade,
+  ROTULO_ELEMENTO_AFINIDADE,
+  rotuloAfinidade,
+  type ElementoAfinidade,
+} from "@/lib/regras/afinidade";
+import {
   descricoesConcessoes,
   type ResumoConcessoesNex,
 } from "@/lib/regras/concessoesNex";
@@ -48,6 +57,8 @@ export interface PropsConteudoProgressaoNex {
   /** Penalidade de Sanidade por nível de Transcender da classe atual. */
   penalidadePorNivel: number;
   onAlternarTranscender: (passo: number) => void;
+  /** Define a Afinidade uma única vez, quando o NEX permite. */
+  onDefinirAfinidade?: (elemento: ElementoAfinidade) => void;
   /** Ficha compartilhada: mostra tudo, mas não deixa marcar/desmarcar. */
   somenteLeitura?: boolean;
 }
@@ -245,6 +256,79 @@ export function GradeTranscender({
   );
 }
 
+/** Bloco `AFINIDADE`: escolha permanente do elemento em NEX 50%. */
+export function BlocoAfinidade({
+  ficha,
+  onDefinirAfinidade,
+  somenteLeitura = false,
+}: {
+  ficha: Ficha;
+  onDefinirAfinidade?: (elemento: ElementoAfinidade) => void;
+  somenteLeitura?: boolean;
+}) {
+  const escolhido = rotuloAfinidade(ficha.progressao);
+  const disponivel = podeEscolherAfinidade(ficha.progressao.nex);
+
+  return (
+    <section className="space-y-2" aria-label="Afinidade">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Afinidade
+        </h3>
+        <Badge variante={escolhido ? "sucesso" : disponivel ? "alerta" : "neutro"}>
+          {escolhido
+            ? `Afinidade: ${escolhido}`
+            : disponivel
+              ? "Escolha disponível"
+              : `NEX ${NEX_MINIMO_AFINIDADE}%`}
+        </Badge>
+      </div>
+
+      {escolhido ? (
+        <p className="text-xs leading-snug text-muted-foreground">
+          A conexão com <strong className="text-foreground">{escolhido}</strong> foi escolhida e não
+          pode ser alterada. Rituais desse elemento dispensam componentes ritualísticos.
+        </p>
+      ) : disponivel ? (
+        <>
+          <p className="text-xs leading-snug text-muted-foreground">
+            Escolha um elemento. A decisão é permanente e passa a valer quando você receber o próximo
+            poder paranormal.
+          </p>
+          <div className="grid min-w-0 grid-cols-2 gap-2" role="group" aria-label="Elemento da Afinidade">
+            {ELEMENTOS_AFINIDADE.map((elemento) => (
+              <button
+                key={elemento}
+                type="button"
+                disabled={somenteLeitura || !onDefinirAfinidade}
+                onClick={() => onDefinirAfinidade?.(elemento)}
+                title={
+                  somenteLeitura
+                    ? "Ficha somente leitura: não é possível definir a Afinidade"
+                    : `Escolher ${ROTULO_ELEMENTO_AFINIDADE[elemento]} como Afinidade permanente`
+                }
+                className={cn(
+                  "min-h-11 rounded-lg border border-border bg-background/70 px-2.5 py-2 text-xs font-medium text-foreground",
+                  "transicao-ui hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none",
+                  (somenteLeitura || !onDefinirAfinidade) &&
+                    "cursor-not-allowed opacity-50 hover:bg-background/70"
+                )}
+              >
+                {ROTULO_ELEMENTO_AFINIDADE[elemento]}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="text-xs leading-snug text-muted-foreground">
+          A conexão com um elemento é escolhida ao alcançar NEX {NEX_MINIMO_AFINIDADE}%.
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** Bloco `PROGRESSÃO DA CLASSE`: marcos da classe até 99%. */
 export function ListaMarcos({ ficha }: { ficha: Ficha }) {
   const marcos = marcosDaClasse(ficha.classe);
@@ -295,6 +379,7 @@ export function ConteudoProgressaoNex({
   transcender,
   penalidadePorNivel,
   onAlternarTranscender,
+  onDefinirAfinidade,
   somenteLeitura = false,
 }: PropsConteudoProgressaoNex) {
   return (
@@ -305,6 +390,11 @@ export function ConteudoProgressaoNex({
         transcender={transcender}
         penalidadePorNivel={penalidadePorNivel}
         onAlternarTranscender={onAlternarTranscender}
+        somenteLeitura={somenteLeitura}
+      />
+      <BlocoAfinidade
+        ficha={ficha}
+        onDefinirAfinidade={onDefinirAfinidade}
         somenteLeitura={somenteLeitura}
       />
       <ListaMarcos ficha={ficha} />
