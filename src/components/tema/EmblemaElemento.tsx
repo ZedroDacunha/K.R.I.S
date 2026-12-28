@@ -1,478 +1,164 @@
 "use client";
 
-import { useId, type SVGProps } from "react";
+import { useState, type ReactNode, type SVGProps } from "react";
 
 import { cn } from "@/components/ui/controles";
+import { arteDoElemento } from "@/lib/dados/artesElementos";
 
-export type ElementoKris =
-  | "padrao"
-  | "sangue"
-  | "morte"
-  | "conhecimento"
-  | "energia"
-  | "medo"
-  | "realidade";
+export type ElementoKris = "padrao" | "sangue" | "morte" | "conhecimento" | "energia" | "medo" | "realidade";
 
-export type VarianteEmblema = "simbolo" | "banner";
-
-export const METADADOS_ELEMENTOS: Record<
-  ElementoKris,
-  { nome: string; rotulo: string; titulo: string; descricao: string; cor: string }
-> = {
-  padrao: {
-    nome: "Espectral",
-    rotulo: "Espectral",
-    titulo: "Espectral",
-    descricao: "A convergência silenciosa entre todos os elementos.",
-    cor: "#A8A29E",
-  },
-  sangue: {
-    nome: "Sangue",
-    rotulo: "Sangue",
-    titulo: "Sangue",
-    descricao: "Tudo começa pelo Sangue.",
-    cor: "#E01E26",
-  },
-  morte: {
-    nome: "Morte",
-    rotulo: "Morte",
-    titulo: "Morte",
-    descricao: "Todas as coisas precisam de um fim.",
-    cor: "#D2D6DA",
-  },
-  conhecimento: {
-    nome: "Conhecimento",
-    rotulo: "Conhecimento",
-    titulo: "Conhecimento",
-    descricao: "Saber tudo é perder tudo.",
-    cor: "#F5C542",
-  },
-  energia: {
-    nome: "Energia",
-    rotulo: "Energia",
-    titulo: "Energia",
-    descricao: "O caos é inevitável.",
-    cor: "#FF2DA5",
-  },
-  medo: {
-    nome: "Medo",
-    rotulo: "Medo",
-    titulo: "Medo",
-    descricao: "O Medo é impossível.",
-    cor: "#E5E7EB",
-  },
-  realidade: {
-    nome: "Realidade",
-    rotulo: "Realidade",
-    titulo: "Realidade",
-    descricao: "A linha que separa o possível do inevitável.",
-    cor: "#94A3B8",
-  },
+export const METADADOS_ELEMENTOS: Record<ElementoKris, { rotulo: string; cor: string; descricao: string }> = {
+  padrao: { rotulo: "Espectral", cor: "var(--accent)", descricao: "Convergência dos cinco elementos." },
+  sangue: { rotulo: "Sangue", cor: "hsl(var(--elemento-sangue))", descricao: "Instinto, intensidade e emoção extrema." },
+  morte: { rotulo: "Morte", cor: "hsl(var(--elemento-morte))", descricao: "Fim, entropia e tempo distorcido." },
+  conhecimento: { rotulo: "Conhecimento", cor: "hsl(var(--elemento-conhecimento))", descricao: "Ordem, sigilos e o preço de saber." },
+  energia: { rotulo: "Energia", cor: "hsl(var(--elemento-energia))", descricao: "Caos, movimento e transformação." },
+  medo: { rotulo: "Medo", cor: "hsl(var(--elemento-medo))", descricao: "O desconhecido além da realidade." },
+  realidade: { rotulo: "Realidade", cor: "hsl(var(--elemento-generico))", descricao: "O limite entre o normal e o paranormal." },
 };
 
-export const CAMINHOS: Record<ElementoKris, string | null> = {
-  padrao: null,
-  sangue: "/elementos/sangue.webp",
-  morte: "/elementos/morte.webp",
-  conhecimento: "/elementos/conhecimento.webp",
-  energia: "/elementos/energia.webp",
-  medo: "/elementos/medo.webp",
-  realidade: null,
-};
-
-type PropsEmblemaElemento = Omit<SVGProps<SVGSVGElement>, "children"> & {
-  elemento: ElementoKris;
-  className?: string;
-  /**
-   * "simbolo" mantém o desenho compacto para cabeçalhos, fichas e badges.
-   * "banner" libera halo, respingos, raios e fumaça para os cards panorâmicos.
-   */
-  variante?: VarianteEmblema;
+const CAMINHOS: Record<ElementoKris, ReactNode> = {
+  padrao: <><path d="M12 2.8 20.2 7.5v9L12 21.2 3.8 16.5v-9L12 2.8Z" /><path d="m12 6.2 5.2 3v5.6l-5.2 3-5.2-3V9.2l5.2-3Z" /><path d="m12 2.8 0 18.4M3.8 7.5l16.4 9M20.2 7.5l-16.4 9" /></>,
+  sangue: <><path d="M12 2.8S5.2 10 5.2 14.7a6.8 6.8 0 0 0 13.6 0C18.8 10 12 2.8 12 2.8Z" /><path d="M8.8 15.5c.3 1.8 1.4 2.7 3.2 3" /></>,
+  morte: <><circle cx="12" cy="12" r="8.8" /><path d="M12 3.2v17.6M3.2 12h17.6M5.8 5.8l12.4 12.4M18.2 5.8 5.8 18.2" /></>,
+  conhecimento: <><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z" /><path d="M8 9h8M8 12h8M8 15h5" /></>,
+  energia: <><path d="m13.5 2.8-8 10.1h6l-1 8.3 8-11h-6l1-7.4Z" /></>,
+  medo: <><circle cx="12" cy="12" r="8.8" /><path d="M8.5 9.2h.1M15.4 9.2h.1M8.5 15.5c2.2-2.2 4.8-2.2 7 0" /><path d="M12 1.5v2M22.5 12h-2M12 22.5v-2M1.5 12h2" /></>,
+  realidade: <><path d="M3 12h18M12 3v18" /><circle cx="12" cy="12" r="8.5" /><path d="m6 6 12 12M18 6 6 18" /></>,
 };
 
 /**
- * Símbolos desenhados à mão em SVG.
+ * Emblema de um elemento.
  *
- * A geometria é propositalmente assimétrica: cada elemento tem um traço de
- * pincel/risco próprio. A versão "simbolo" usa currentColor e remove camadas
- * caras para continuar nítida entre 16 e 24 px; a versão "banner" recebe as
- * camadas de tinta, poeira, plasma e fumaça das artes de referência.
+ * Os cinco elementos (sangue, morte, conhecimento, energia e medo) usam as
+ * artes próprias de `public/elementos/`; `padrao` e `realidade` continuam com
+ * o desenho vetorial, que herda a cor do texto (`currentColor`).
+ *
+ * O tamanho vem de `className` (ex.: `h-7 w-7`); a arte é encaixada com
+ * `object-contain`. Se o WebP falhar, o componente volta ao SVG antigo.
  */
-export function EmblemaElemento({
-  elemento,
-  className,
-  variante = "simbolo",
-  ...props
-}: PropsEmblemaElemento) {
-  const identificador = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const banner = variante === "banner";
-  const compacto = /(?:^|\s)[hw]-(?:3(?:\.5)?|4|5|6|7|8)(?:\s|$)/.test(
-    className ?? "",
-  );
+export function EmblemaElemento({ elemento, className, ...props }: { elemento: ElementoKris; className?: string } & Omit<SVGProps<SVGSVGElement>, "children">) {
+  const arte = arteDoElemento(elemento);
+  const [arteFalhou, setArteFalhou] = useState(false);
 
-  if (elemento === "padrao") {
+  if (arte && !arteFalhou) {
     return (
-      <svg
-        {...props}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.15"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+      <img
+        src={arte}
+        alt=""
         aria-hidden={props["aria-hidden"] ?? true}
-        className={className}
+        draggable={false}
+        decoding="async"
         data-elemento={elemento}
-        data-variante={variante}
-      >
-        <path d="M12 2.8 20.2 7.5v9L12 21.2 3.8 16.5v-9L12 2.8Z" />
-        <path d="m12 6.2 5.2 3v5.6l-5.2 3-5.2-3V9.2l5.2-3Z" />
-        <path d="m12 2.8 0 18.4M3.8 7.5l16.4 9M20.2 7.5l-16.4 9" />
-      </svg>
-    );
-  }
-
-  if (elemento === "realidade") {
-    return (
-      <svg
-        {...props}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.55"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden={props["aria-hidden"] ?? true}
-        className={className}
-        data-elemento={elemento}
-        data-variante={variante}
-      >
-        <path d="M3 12h18M12 3v18" />
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="m6 6 12 12M18 6 6 18" />
-      </svg>
-    );
-  }
-
-  if (elemento === "sangue") {
-    const tinta = banner ? "#050505" : "currentColor";
-
-    return (
-      <svg
-        {...props}
-        viewBox="0 0 64 64"
-        className={cn("shrink-0", className)}
-        fill="none"
-        aria-hidden={props["aria-hidden"] ?? true}
-        data-elemento={elemento}
-        data-variante={variante}
-      >
-        {banner ? (
-          <g className="sangue-explosao" fill="#C8161D">
-            <path d="M37 9c2.2-3.7 7.4-2.3 7.8 1.8.3 3.6-3.5 6.3-6.6 4.5-2.2-1.2-2.7-4.3-1.2-6.3Z" />
-            <path d="M46 19c2.7-2.1 6.5-.3 6.2 3-.2 2.8-3.3 4.4-5.5 2.7-1.8-1.3-2.1-4.1-.7-5.7Z" opacity=".9" />
-            <path d="M12 12c2.5-2.8 7.1-1.4 7.5 2.2.4 3.4-3.2 5.8-6.1 4.2-2.1-1.2-2.7-4.4-1.4-6.4Z" opacity=".75" />
-            <circle cx="47" cy="9" r="2.1" />
-            <circle cx="55" cy="16" r="1.5" fill="#E01E26" />
-            <circle cx="8" cy="28" r="1.7" opacity=".8" />
-            <circle cx="14" cy="20" r="1.2" fill="#E01E26" />
-            <circle cx="58" cy="34" r="2.4" opacity=".85" />
-            <circle cx="51" cy="29" r="1.1" fill="#E01E26" />
-            <circle cx="20" cy="10" r="1.3" opacity=".7" />
-          </g>
-        ) : null}
-
-        <g className="sangue-cruz" fill={tinta} stroke={tinta} strokeWidth=".55" strokeLinejoin="round">
-          {/* Haste: ponta afilada em cima, corpo largo e base irregular. */}
-          <path d="M30.2 5.6 35.9 5 37.1 20.2 38.2 44.8 37.2 52.6 30.1 53.2 28.7 45.1 29.2 20.4Z" />
-          {/* Travessa central em pincel seco. */}
-          <path d="M6.8 24.6 15.5 23.5 29.2 24.2 54.8 23.1 56 27.4 52.3 29.8 37.8 28.9 17.2 29.8 6.2 28.3Z" />
-          {/* Base alargada, com a ponta direita escorrendo. */}
-          <path d="M4.6 45.3 14.8 44.4 29.1 45.2 53.1 43.9 56.7 48.2 53.2 52.1 38.4 51.4 21.5 52.7 15.6 55.1 4.2 51.5Z" />
-          <path d="M37.8 50.8 39.1 59.4 35.5 56.8Z" opacity=".9" />
-        </g>
-
-        {banner ? (
-          <g className="sangue-respingos" fill="#E01E26">
-            <circle cx="24" cy="8" r="1.2" />
-            <circle cx="40" cy="4.5" r="1" />
-            <circle cx="59" cy="22" r="1.1" />
-            <circle cx="53" cy="55" r="1.2" opacity=".9" />
-            <path d="M42 38c2.2-.6 3.6 1.5 2.2 3.2-1.2 1.5-4 .7-4-1.3 0-1 .7-1.7 1.8-1.9Z" opacity=".8" />
-          </g>
-        ) : null}
-      </svg>
-    );
-  }
-
-  if (elemento === "morte") {
-    const tinta = banner ? "#050505" : "currentColor";
-
-    return (
-      <svg
-        {...props}
-        viewBox="0 0 64 64"
-        className={cn("shrink-0", className)}
-        fill="none"
-        aria-hidden={props["aria-hidden"] ?? true}
-        data-elemento={elemento}
-        data-variante={variante}
-      >
-        {banner ? (
-          <g className="morte-aura" fill="rgba(210,214,218,.22)">
-            <circle cx="32" cy="32" r="28" />
-            <circle cx="19" cy="17" r="8" opacity=".5" />
-            <circle cx="46" cy="45" r="10" opacity=".4" />
-          </g>
-        ) : null}
-
-        <g
-          className="morte-sigilo"
-          stroke={tinta}
-          strokeWidth={banner ? 2.5 : 3.2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {/* Haste que atravessa a espiral. */}
-          <path d="M32 3.5v57" strokeWidth={banner ? 3.4 : 4.2} />
-          {/* Quatro a cinco espinhos diagonais: curtos no símbolo pequeno. */}
-          <path
-            d={banner
-              ? "M32 32 20 13M32 32 10.5 29M32 32 21 51M32 32 46 52M32 32 53 22"
-              : "M32 32 23 18M32 32 16 30M32 32 24 47M32 32 42 48M32 32 48 24"}
-            opacity={banner ? ".9" : ".72"}
-          />
-          {/* Espiral concêntrica, aberta no canto inferior esquerdo. */}
-          <path d="M32 31.5c2.3-1.9 5.8-1.2 7 1.4 1.5 3.3-1.1 6.9-4.6 6.9-4.5 0-7.7-4-6.6-8.4 1.2-5 6.6-7.7 11.2-5.9 5.9 2.3 8.2 9.4 5.2 14.9-3.2 6.1-11.1 8.2-16.7 4.3" />
-          <path d="M32 24.8c4.9-2.7 11 .5 11.4 6 .4 5.3-4.3 9.6-9.5 9.2" opacity=".55" strokeWidth={banner ? 1.6 : 2.2} />
-          {banner ? (
-            <circle cx="32" cy="32" r="22" strokeDasharray=".7 5.2" strokeWidth="1.2" opacity=".48" />
-          ) : null}
-        </g>
-
-        {banner ? (
-          <g className="morte-poeira" fill="rgba(210,214,218,.6)">
-            <circle cx="11" cy="14" r=".9" />
-            <circle cx="53" cy="12" r=".7" />
-            <circle cx="58" cy="40" r="1" />
-            <circle cx="9" cy="49" r=".8" />
-            <circle cx="47" cy="58" r=".9" />
-          </g>
-        ) : null}
-      </svg>
+        onError={() => setArteFalhou(true)}
+        className={cn("shrink-0 object-contain", className)}
+      />
     );
   }
 
   if (elemento === "conhecimento") {
-    const tinta = banner ? "#140D04" : "currentColor";
-    const idOuro = `ouro-${identificador}`;
-    const totalRunas = compacto ? 8 : 16;
-    const runas = [
-      "M0-3v6M-2 0h4",
-      "M-2-2h4v4h-4Z",
-      "M-2 2 2-2M-2-2 2 2",
-      "M-2-2v4h4",
-      "M0-3v3l2 2v1",
-      "M-2 0h4M0-3v6",
-      "M-2-2 2 2M2-2-2 2",
-      "M-1-3h2v6h-2Z",
-    ];
-
     return (
-      <svg
-        {...props}
-        viewBox="0 0 64 64"
-        className={cn("shrink-0", className)}
-        fill="none"
-        aria-hidden={props["aria-hidden"] ?? true}
-        data-elemento={elemento}
-        data-variante={variante}
-      >
-        <defs>
-          <radialGradient id={idOuro} cx="50%" cy="48%" r="55%">
-            <stop offset="0" stopColor="#FFE082" />
-            <stop offset=".48" stopColor="#E2B44A" />
-            <stop offset=".78" stopColor="#C99A34" />
-            <stop offset="1" stopColor="#6B470D" />
-          </radialGradient>
-        </defs>
-
-        {banner ? (
-          <g className="conhecimento-disco">
-            <circle cx="32" cy="32" r="28.5" fill={`url(#${idOuro})`} opacity=".92" />
-            <g stroke="#FFE082" strokeWidth=".9" opacity=".65">
-              {Array.from({ length: 24 }, (_, indice) => (
-                <path key={indice} d="M32 3.5v4.5" transform={`rotate(${indice * 15} 32 32)`} />
-              ))}
-            </g>
-            <circle cx="32" cy="32" r="24.5" fill="none" stroke="#6B470D" strokeWidth="1.2" opacity=".8" />
-          </g>
-        ) : null}
-
-        <g
-          className="conhecimento-sigilo"
-          stroke={tinta}
-          strokeWidth={banner ? 2.1 : 3.2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="32" cy="32" r="25.5" strokeDasharray=".8 3.8" opacity=".8" strokeWidth={banner ? 1.2 : 2} />
-          <g className="conhecimento-runas">
-            {Array.from({ length: totalRunas }, (_, indice) => (
-              <g
-                key={indice}
-                transform={`rotate(${(indice * 360) / totalRunas} 32 32) translate(32 9.5)`}
-                strokeWidth={banner ? 1.5 : 2.2}
-              >
-                <path d={runas[indice % runas.length]} />
-              </g>
-            ))}
-          </g>
-          <circle cx="32" cy="32" r="19.5" opacity=".7" strokeWidth={banner ? 1.4 : 2.2} />
-          <circle cx="32" cy="32" r="14.5" strokeWidth={banner ? 1.2 : 1.8} opacity=".45" />
-          {/* Infinito vertical: o oito é o eixo de toda a mandala. */}
-          <path
-            d="M32 20.2c-4.6 0-7.6 3-7.6 6.7 0 3.1 2.2 5.5 5.2 6.5-3 1-5.2 3.4-5.2 6.5 0 3.7 3 6.7 7.6 6.7s7.6-3 7.6-6.7c0-3.1-2.2-5.5-5.2-6.5 3-1 5.2-3.4 5.2-6.5 0-3.7-3-6.7-7.6-6.7Z"
-            strokeWidth={banner ? 3.4 : 5}
-          />
-          <circle cx="32" cy="32" r="1.4" fill={tinta} stroke="none" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={cn("conhecimento-emblema", className)} {...props}>
+        <g className="conhecimento-raios" strokeWidth=".95">
+          <path d="M12 2.8 12 .9M15.69 3.08 16 2.35M18.51 5.49 19.85 4.15M20.92 8.31 21.65 8M21.2 12h1.9M20.92 15.69 21.65 16M18.51 18.51 19.85 19.85M15.69 20.92 16 21.65M12 21.2v1.9M8.31 20.92 8 21.65M5.49 18.51 4.15 19.85M3.08 15.69 2.35 16M2.8 12H.9M3.08 8.31 2.35 8M5.49 5.49 4.15 4.15M8.31 3.08 8 2.35" />
+        </g>
+        <circle className="conhecimento-aro" cx="12" cy="12" r="9.15" />
+        <circle className="conhecimento-sigilos" cx="12" cy="12" r="7.55" strokeWidth=".95" strokeDasharray=".8 2.1" />
+        <path className="conhecimento-sigilos" d="M17.8 5.65 18.35 6.2 17.8 6.75 17.25 6.2ZM17.8 17.25 18.35 17.8 17.8 18.35 17.25 17.8ZM6.2 17.25 6.75 17.8 6.2 18.35 5.65 17.8ZM6.2 5.65 6.75 6.2 6.2 6.75 5.65 6.2Z" />
+        <g className="conhecimento-nucleo">
+          <circle cx="12" cy="12" r="5.25" />
+          <path d="M12 7.6 16.4 12 12 16.4 7.6 12Z" />
+          <circle cx="12" cy="12" r="1.9" />
+          <circle cx="12" cy="12" r=".72" fill="currentColor" stroke="none" />
         </g>
       </svg>
     );
   }
 
   if (elemento === "energia") {
-    const idPlasma = `plasma-${identificador}`;
-    const contorno = banner ? `url(#${idPlasma})` : "currentColor";
-    const corpo = "M32 3 38 17 48 8 46 23 60 21 50 32 60 43 46 41 48 56 38 47 32 61 26 47 16 56 18 41 4 43 14 32 4 21 18 23 16 8 26 17Z";
-    const nucleo = "M32 16.5 41.5 32 32 47.5 22.5 32Z";
-
     return (
-      <svg
-        {...props}
-        viewBox="0 0 64 64"
-        className={cn("shrink-0", className)}
-        fill="none"
-        aria-hidden={props["aria-hidden"] ?? true}
-        data-elemento={elemento}
-        data-variante={variante}
-      >
-        <defs>
-          <linearGradient id={idPlasma} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#FFFFFF" />
-            <stop offset=".42" stopColor="#FF2DA5" />
-            <stop offset="1" stopColor="#9D2BFF" />
-          </linearGradient>
-        </defs>
-
-        {banner ? (
-          <g className="energia-halo" stroke={`url(#${idPlasma})`} opacity=".38">
-            <path d="M32 1.5 39 16 51 6 49 22 62 19 52 32 62 45 49 42 51 58 39 48 32 62.5 25 48 13 58 15 42 2 45 12 32 2 19 15 22 13 6 25 16Z" />
-            <circle cx="32" cy="32" r="29" strokeDasharray="1 7" />
-          </g>
-        ) : null}
-
-        <g className="energia-emblema">
-          {banner ? (
-            <>
-              <path
-                d={corpo}
-                fill="#120416"
-                stroke={contorno}
-                strokeWidth="2.8"
-                strokeLinejoin="round"
-              />
-              <path
-                d={nucleo}
-                fill="#05010A"
-                stroke={contorno}
-                strokeWidth="1.6"
-                strokeLinejoin="round"
-              />
-            </>
-          ) : (
-            /* No tamanho pequeno o miolo é vazado de verdade (evenodd), para
-               diferenciar a Energia do asterisco da Morte em 16 px. */
-            <path
-              d={`${corpo} ${nucleo}`}
-              fill="currentColor"
-              fillRule="evenodd"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinejoin="round"
-            />
-          )}
-          <g
-            className="energia-arcos"
-            stroke={banner ? "#FF2DA5" : "currentColor"}
-            strokeWidth={banner ? 1.3 : 2}
-            strokeLinecap="round"
-          >
-            <path d="M32 8.5c9.8 7.6 13.8 17.4 9 28" />
-            <path d="M32 55.5c-9.8-7.6-13.8-17.4-9-28" />
-            <path d="M16 32c1-6 5-10.5 11-12.5M48 32c-1 6-5 10.5-11 12.5" opacity=".9" />
-          </g>
-          {banner ? (
-            <g className="energia-centelhas" fill="#FFFFFF">
-              <circle cx="23" cy="11" r=".9" />
-              <circle cx="50" cy="15" r=".7" />
-              <circle cx="55" cy="47" r=".8" />
-              <circle cx="12" cy="45" r=".7" />
-              <circle cx="39" cy="57" r=".9" />
-            </g>
-          ) : null}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.05" strokeLinecap="round" strokeLinejoin="miter" aria-hidden="true" className={cn("energia-emblema", className)} {...props}>
+        <g className="energia-halo" strokeWidth=".7" opacity=".38">
+          <path d="M12 1.4 15.5 5 14.1 8.3 18.2 6.4 21.3 12 18 15.3 20.5 18.6 15.9 20.1 12 22.6 8.1 20.1 3.5 18.6 6 15.3 2.7 12 5.8 6.4 9.9 8.3 8.5 5Z" />
         </g>
+        <g className="energia-descargas" strokeWidth="1.05">
+          <path d="M12 1.6 10.2 6.2 12.9 8.8 11 12.1 13.6 15 12 22.4" />
+          <path d="M12 2.4 15.4 5.6 14.1 8.9 19.7 7.8 17.1 12.2 20.9 15.8 16 17.4 12.8 20.7" />
+          <path d="M11.8 2.3 8.7 5.8 10 9.1 4.3 7.9 6.8 12.2 3 15.8 8 17.3 11.1 20.6" />
+        </g>
+        <path className="energia-nucleo" d="M12 8.2 15.2 12 12 15.8 8.8 12Z" fill="currentColor" fillOpacity=".10" strokeWidth="1.1" />
+        <path className="energia-faisca" d="M12 10.2v3.6M10.2 12h3.6" strokeWidth=".9" />
+        <circle className="energia-centelha" cx="12" cy="12" r="1.05" fill="currentColor" stroke="none" />
+        <circle className="energia-micro" cx="15.9" cy="16.3" r=".62" fill="currentColor" stroke="none" />
       </svg>
     );
   }
 
-  return (
-    <svg
-      {...props}
-      viewBox="0 0 64 64"
-      className={cn("shrink-0", className)}
-      fill="none"
-      aria-hidden={props["aria-hidden"] ?? true}
-      data-elemento="medo"
-      data-variante={variante}
-    >
-      {banner ? (
-        <g className="medo-fumaca" fill="#050505">
-          <path d="M32 6c-8-5-18 2-18 11 0 4 2 7 5 9-6 2-9 8-7 13 2 6 9 8 14 5-2 5 1 10 6 11 6 1 10-3 10-9 4 3 9 2 11-2 2-4 0-9-5-11 3-3 4-8 1-12-3-4-8-5-12-2-2-5-8-7-12-4Z" opacity=".92" />
-          <path d="M20 34c-5 1-8 6-5 10 2 3 7 3 9 0-3-2-5-6-4-10ZM45 17c5-2 9 1 8 6-1 4-6 5-9 2 2-2 2-5 1-8Z" opacity=".8" />
-          <circle cx="51" cy="31" r="4.5" opacity=".75" />
-          <circle cx="14" cy="21" r="3.3" opacity=".65" />
+  if (elemento === "morte") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={cn("morte-emblema", className)} {...props}>
+        <g className="morte-poeira" fill="currentColor" stroke="none">
+          <circle cx="5.2" cy="4.4" r=".42" />
+          <circle cx="18.6" cy="5.4" r=".32" />
+          <circle cx="3.2" cy="19.1" r=".38" />
+          <circle cx="20.2" cy="19.7" r=".3" />
+          <circle cx="15.3" cy="22.1" r=".24" />
         </g>
-      ) : null}
+        <path className="morte-aro" d="M12 2.7c4.8 0 8.8 3.5 9.2 8.1M20.7 13.8c-.8 4.1-4.4 7-8.5 7M9.1 20.3C5.7 19.1 3.4 16 3.1 12.2M3.5 10.2C4.4 6.1 7.9 3 12 2.7" />
+        <path className="morte-espiral" d="M12 6.8c2.7 0 4.8 2.1 4.8 4.8s-2.1 4.8-4.8 4.8-4.8-2.1-4.8-4.8 2.1-4.8 4.8-4.8 3.4 1.5 3.4 3.4-1.5 3.4-3.4 3.4-2.4-1-2.4-2.4 1-2.4 2.4-2.4 1.7.7 1.7 1.7-.7 1.7-1.7 1.7" />
+        <path className="morte-haste" d="M12 1.7v20.6" />
+        <path className="morte-agulhas" d="m12 2.2-2.5 3.4M12 2.2l2.5 3.4M3.6 16.9l4.2-2.4M20.4 16.9l-4.2-2.4M5.1 7.4l3 1.9M18.9 7.4l-3 1.9" />
+      </svg>
+    );
+  }
 
-      <g
-        className="medo-sigilo"
-        stroke={banner ? "#FFFFFF" : "currentColor"}
-        strokeWidth={banner ? 3.2 : 4.2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {/* Nó vazado do topo esquerdo. */}
-        <circle cx="13" cy="12" r="3.3" strokeWidth={banner ? 2.4 : 3.2} />
-        {/* Gancho luminoso que desce até a ponta inferior direita. */}
-        <path d="M16.5 13.2c6.8-4.8 14.8-1.8 16 5.9 1.2 7.4-4.2 12.8-10 16.8-4.8 3.3-7.1 7.3-6.1 12.2" />
-        <path d="M22.5 51.3c6.2 4.3 15 3.7 21.1-1.2" strokeWidth={banner ? 2.4 : 3.2} />
-        {/* Haste central, afilada na base. */}
-        <path d="M32.5 18.5 36.4 31.2 33.2 59 29.3 31.2Z" fill={banner ? "#050505" : "none"} />
-        {/* Asas/ramos simétricos. */}
-        <path d="M31 30 14 36 27 38.5M33 30 50 36 37 38.5" strokeWidth={banner ? 2.4 : 3.2} />
-        {/* Segundo nó vazado, na ponta inferior direita. */}
-        <circle cx="43" cy="48.5" r="2.7" strokeWidth={banner ? 2.2 : 3} fill={banner ? "#050505" : "none"} />
-      </g>
-
-      {banner ? (
-        <g className="medo-brilhos" fill="#FFFFFF">
-          <circle cx="8" cy="7" r=".8" />
-          <circle cx="56" cy="9" r=".7" />
-          <circle cx="58" cy="53" r=".9" />
-          <circle cx="7" cy="56" r=".7" />
+  if (elemento === "medo") {
+    // O sigilo do Medo: laço aberto, dois anéis e a lâmina descendente.
+    // O halo prismático só entra em tamanhos médios/grandes; em chips de
+    // 16–28 px o traço fica limpo e monocromático em `currentColor`.
+    const compacto = /\b[hw]-[3-7]\b/.test(className ?? "");
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={cn("medo-emblema", className)} {...props}>
+        <g className={cn("medo-halo", compacto && "medo-halo-oculto")} fill="none" stroke="currentColor" strokeWidth=".45" opacity=".55">
+          <circle className="medo-halo-ciano" cx="12" cy="12" r="11.15" strokeOpacity=".42" />
+          <circle className="medo-halo-violeta" cx="12" cy="12" r="10.45" strokeOpacity=".30" />
+          <circle className="medo-halo-ouro" cx="12" cy="12" r="9.75" strokeOpacity=".20" />
         </g>
-      ) : null}
-    </svg>
-  );
+        <g className="medo-traco">
+          <circle className="medo-aro" cx="7.2" cy="6.5" r="1.75" />
+          <path d="M8.7 7.3c2.9-1.1 6.1-.4 7.3 2 1.4 2.7-.3 5.4-2.1 7.8-1.7 2.3-2.3 4.1-1.8 6.2" />
+          <path d="M12 23.1c-1.1-4.4-.4-8.6 1.1-12.3.8-2.1.7-3.7-.7-4.8-1.4-1.1-3.5-.7-4.6.9" />
+          <path className="medo-lamina" d="M8.7 10.2 11.6 15 9.2 20.3 6.6 15.7Z" />
+          <path d="M15.6 14.4c1.3.4 1.9 1.2 1.9 2.2 0 1.4-1.1 2.4-2.5 2.4" />
+          <circle className="medo-aro-menor" cx="18.2" cy="15" r="1.05" />
+          <path className="medo-eixo" d="M11.3 8.2v14" />
+        </g>
+        <circle className="medo-centro" cx="7.2" cy="6.5" r=".38" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+
+  if (arte && elemento !== "sangue") {
+    return (
+      <span
+        aria-hidden="true"
+        data-elemento={elemento}
+        style={{ backgroundImage: `url(${arte})` }}
+        className={cn(
+          "inline-block shrink-0 rounded-[18%] bg-contain bg-center bg-no-repeat",
+          className
+        )}
+      />
+    );
+  }
+
+  if (elemento === "sangue") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={cn("sangue-emblema", className)} {...props}>
+        <path className="sangue-respingo" d="M5.1 7.4 5.8 3.1l.9 4.2-.8 2.1ZM18.2 8.2l.7-3.5.6 3.4-.7 1.8ZM9.2 5.4l.5-2.2.5 2.8-.6 1.1ZM14.1 7.2l.7-3.1.5 3.7-.8 1.2Z" />
+        <path className="sangue-sigilo" d="M10.85 2.8h2.3v13.1h-2.3zM3.1 8.1h17.8v2.05H3.1zM1.8 17.2h20.4v2.2H1.8z" />
+      </svg>
+    );
+  }
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} {...props}>{CAMINHOS[elemento]}</svg>;
 }

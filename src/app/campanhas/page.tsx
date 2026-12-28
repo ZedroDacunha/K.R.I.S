@@ -201,7 +201,7 @@ export default function PaginaCampanhas() {
             return <li key={campanha.id} style={{ "--indice": indice } as import("react").CSSProperties} className="anim-entrada anim-stagger">
               <article className="card-interativo overflow-hidden rounded-2xl border border-border bg-card">
                 <div className="relative aspect-video overflow-hidden" style={{ background: `radial-gradient(ellipse at 18% 18%, hsl(${corElemento} / .42), transparent 58%), radial-gradient(ellipse at 82% 75%, hsl(var(--accent) / .24), transparent 55%), linear-gradient(135deg, hsl(var(--background)), hsl(var(--card)))` }}>
-                  <EmblemaElemento elemento={elemento} className="absolute -right-5 -top-8 h-48 w-48 text-foreground/10" />
+                  <EmblemaElemento elemento={elemento} className="absolute -right-5 -top-8 h-48 w-48 text-foreground/10 opacity-10" />
                   <div className="absolute inset-0 bg-gradient-to-t from-background via-background/15 to-transparent" />
                   <div className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-background/60 px-2.5 py-1 text-xs backdrop-blur"><Users className="h-3.5 w-3.5" /><span className="tabular-nums">Mesa</span></div>
                   {ehMestre ? <button type="button" aria-label={`Excluir campanha ${campanha.nome}`} onClick={() => setParaExcluir(campanha)} className="btn-tatil absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-border/50 bg-background/60 text-muted-foreground backdrop-blur hover:text-vital-pv"><Trash2 className="h-4 w-4" /></button> : null}
