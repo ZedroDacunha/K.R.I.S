@@ -16,9 +16,12 @@ import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
 import { resumirVitaisImpressao, montarLinhasPericiasImpressao, formatarSinalNumero, formatarParadaAtributo } from "@/lib/ficha/resumoImpressao";
 import type { Ficha } from "@/schemas/ficha";
+import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 
 interface PropsFichaImpressao {
   ficha: Ficha;
+  /** Variantes de mesa efetivas desta ficha; a impressão segue a mesma regra da tela. */
+  regrasOpcionais?: Partial<RegrasOpcionais>;
 }
 
 const FORMATADOR = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
@@ -42,11 +45,11 @@ function CartaoImpressao({ titulo, children }: { titulo: string; children: React
   );
 }
 
-export function FichaImpressao({ ficha }: PropsFichaImpressao) {
+export function FichaImpressao({ ficha, regrasOpcionais }: PropsFichaImpressao) {
   const fichaRecalculada = recalcularFicha(ficha);
-  const derivados = calcularResumoDerivados(fichaRecalculada);
+  const derivados = calcularResumoDerivados(fichaRecalculada, regrasOpcionais);
   const vitais = resumirVitaisImpressao(fichaRecalculada);
-  const pericias = montarLinhasPericiasImpressao(fichaRecalculada);
+  const pericias = montarLinhasPericiasImpressao(fichaRecalculada, regrasOpcionais);
   const classe = CLASSES_POR_CHAVE[fichaRecalculada.classe];
   const [dataGeracao, definirDataGeracao] = useState<string>("");
   useEffect(() => {

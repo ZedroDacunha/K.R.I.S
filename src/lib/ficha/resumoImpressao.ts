@@ -15,6 +15,7 @@ import {
   temKitDaPericia,
 } from "@/lib/regras/itensGerais";
 import { calcularResumoDerivados } from "@/lib/regras/motor";
+import type { RegrasOpcionais } from "@/lib/regras/opcionais";
 
 export interface LinhaPericiaImpressao {
   chave: ChavePericia;
@@ -59,11 +60,16 @@ const ROTULOS_GRAU = {
   expert: "Expert",
 } as const;
 
-export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpressao[] {
+export function montarLinhasPericiasImpressao(
+  ficha: Ficha,
+  opcionais?: Partial<RegrasOpcionais>
+): LinhaPericiaImpressao[] {
   const edicao = resolverEdicao(ficha.edicaoId);
-  const derivados = calcularResumoDerivados(ficha);
+  const derivados = calcularResumoDerivados(ficha, opcionais);
   const sobrecarregado = derivados.carga.penalidades.sobrecarregado;
   const penalidadeDaProtecao = derivados.protecao.penalidadeCarga;
+  const ignorarCarga = opcionais?.ignorarPenalidadeDeCarga === true;
+  const ignorarKit = opcionais?.ignorarPenalidadeDeKit === true;
   return [...edicao.pericias.listar()]
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
     .map((definicao) => {
@@ -84,14 +90,17 @@ export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpress
         bonusGrau,
         bonusExtra,
         bonusTotal: bonusGrau + bonusExtra + bonusItens,
-        penalidadeCarga:
-          penalidadeDeCargaNaPericia(definicao.chave, sobrecarregado) +
-          (periciaSofreCarga(definicao.chave) ? penalidadeDaProtecao : 0),
+        penalidadeCarga: ignorarCarga
+          ? 0
+          : penalidadeDeCargaNaPericia(definicao.chave, sobrecarregado) +
+            (periciaSofreCarga(definicao.chave) ? penalidadeDaProtecao : 0),
         bonusItens,
-        penalidadeKit: penalidadeDeKit(
-          definicao.usaKit,
-          temKitDaPericia(ficha.inventario.itens, definicao.chave)
-        ),
+        penalidadeKit: ignorarKit
+          ? 0
+          : penalidadeDeKit(
+              definicao.usaKit,
+              temKitDaPericia(ficha.inventario.itens, definicao.chave)
+            ),
         parada: formatarParadaAtributo(ficha.atributos[atributoEfetivo]),
       };
     });

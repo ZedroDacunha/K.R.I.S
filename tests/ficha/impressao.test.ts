@@ -47,6 +47,25 @@ describe("resumo de impressão da ficha", () => {
     expect(crime).toMatchObject({ somenteTreinada: true, bonusTotal: 2 });
   });
 
+  it("zera as penalidades de carga e kit quando as regras opcionais as ignoram", () => {
+    const ficha = criarExemploFichaPadrao();
+    ficha.atributos.for = 0;
+    ficha.inventario.itens = [
+      { id: "peso", nome: "Carga de teste", espacos: 8, categoria: "geral", observacao: "" },
+    ];
+
+    const semRegras = montarLinhasPericiasImpressao(ficha);
+    expect(semRegras.find((linha) => linha.chave === "acrobacia")?.penalidadeCarga).toBe(-5);
+    expect(semRegras.find((linha) => linha.chave === "crime")?.penalidadeKit).toBe(-5);
+
+    const comRegras = montarLinhasPericiasImpressao(ficha, {
+      ignorarPenalidadeDeCarga: true,
+      ignorarPenalidadeDeKit: true,
+    });
+    expect(comRegras.find((linha) => linha.chave === "acrobacia")?.penalidadeCarga).toBe(0);
+    expect(comRegras.find((linha) => linha.chave === "crime")?.penalidadeKit).toBe(0);
+  });
+
   it("mantém o temporário separado do máximo e identifica máximo sobrescrito", () => {
     const ficha = criarExemploFichaPadrao();
     ficha.vitais.pv = { atual: 30, max: 99, temporario: 8, sobrescreverMax: 99 };

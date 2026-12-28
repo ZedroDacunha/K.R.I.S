@@ -20,7 +20,7 @@
  * contém material gerado/assistido por inteligência artificial.
  */
 import { useEffect, useId, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Briefcase, ChevronDown, Weight } from "lucide-react";
 
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import { IconeD20 } from "@/components/ui/IconeD20";
@@ -143,15 +143,23 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
   const derivados = calcularResumoDerivados(ficha, regrasOpcionais);
   const sobrecarregado = derivados.carga.penalidades.sobrecarregado;
   const penalidadeDaProtecao = derivados.protecao.penalidadeCarga;
+  // Mesa que não usa a regra a risca pode desligar cada penalidade nas regras
+  // opcionais; os símbolos continuam explicando de onde vem o total.
+  const ignorarCarga = regrasOpcionais?.ignorarPenalidadeDeCarga === true;
+  const ignorarKit = regrasOpcionais?.ignorarPenalidadeDeKit === true;
   const penalidadeDaPericia = (pericia: PericiaDef) =>
-    penalidadeDeCargaNaPericia(pericia.chave, sobrecarregado) +
-    (periciaSofreCarga(pericia.chave) ? penalidadeDaProtecao : 0);
+    ignorarCarga
+      ? 0
+      : penalidadeDeCargaNaPericia(pericia.chave, sobrecarregado) +
+        (periciaSofreCarga(pericia.chave) ? penalidadeDaProtecao : 0);
   // Acessórios da tabela 3.8: +2 no máximo por perícia (não cumulativo).
   const bonusDaPericia = (pericia: PericiaDef) =>
     bonusDeItensNaPericia(ficha.inventario.itens, pericia.chave);
   // Kit de perícia (tabela 2.1): sem o kit, −5 no teste.
   const penalidadeDeKitDaPericia = (pericia: PericiaDef) =>
-    penalidadeDeKit(pericia.usaKit, temKitDaPericia(ficha.inventario.itens, pericia.chave));
+    ignorarKit
+      ? 0
+      : penalidadeDeKit(pericia.usaKit, temKitDaPericia(ficha.inventario.itens, pericia.chave));
   const pericias = edicao.pericias.listar();
   const iniciais = calcularPericiasIniciais(ficha.classe, ficha.atributos.int);
 
@@ -372,13 +380,14 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                       </span>
                     ) : null}
                     {penalidade !== 0 ? (
-                      <Badge
-                        variante="alerta"
-                        className="shrink-0 px-1 py-0 text-[9px]"
+                      <span
+                        role="img"
+                        aria-label={`Penalidade de carga: ${penalidade} nos testes desta perícia`}
                         title={`Penalidade de carga: ${penalidade} nos testes desta perícia`}
+                        className="inline-flex shrink-0 items-center text-accent"
                       >
-                        Carga
-                      </Badge>
+                        <Weight aria-hidden="true" className="h-3 w-3" />
+                      </span>
                     ) : null}
                     {bonusItens !== 0 ? (
                       <Badge
@@ -390,13 +399,14 @@ export function AbaPericias({ ficha, onAtualizar, regrasOpcionais }: PropsAbaPer
                       </Badge>
                     ) : null}
                     {semKit !== 0 ? (
-                      <Badge
-                        variante="alerta"
-                        className="shrink-0 px-1 py-0 text-[9px]"
+                      <span
+                        role="img"
+                        aria-label={`Sem o kit da perícia: ${semKit} no teste (tabela 2.1)`}
                         title={`Sem o kit da perícia: ${semKit} no teste (tabela 2.1)`}
+                        className="inline-flex shrink-0 items-center text-accent"
                       >
-                        Kit
-                      </Badge>
+                        <Briefcase aria-hidden="true" className="h-3 w-3" />
+                      </span>
                     ) : null}
                     {dados.atributo !== pericia.atributoPadrao ? (
                       <Badge variante="destaque" className="shrink-0 px-1 py-0 text-[9px]">
