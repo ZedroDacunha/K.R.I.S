@@ -304,7 +304,7 @@ export function PainelAmeacasEscudo({
           const estado = estadoQualitativo(ameaca);
           const percentualPv = dados.pvMax > 0 ? Math.max(0, Math.min(100, (dados.pvAtual / dados.pvMax) * 100)) : 0;
           return (
-            <article key={ameaca.id} className="card-interativo relative isolate space-y-4 overflow-hidden rounded-xl border border-border bg-card p-4"><EmblemaElemento elemento="sangue" className="pointer-events-none absolute -left-5 -top-5 -z-10 h-28 w-28 text-vital-pv/10" />
+            <article key={ameaca.id} className="card-interativo relative isolate space-y-4 overflow-hidden rounded-xl border border-border bg-card p-4"><EmblemaElemento elemento="sangue" className="pointer-events-none absolute -left-5 -top-5 -z-10 h-28 w-28 text-vital-pv/10 opacity-10" />
               <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-2">
                   <h3 className="break-words text-base font-semibold">{dados.nome}</h3>

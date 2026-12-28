@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode, SVGProps } from "react";
+import { useState, type ReactNode, type SVGProps } from "react";
 
 import { cn } from "@/components/ui/controles";
 import { arteDoElemento } from "@/lib/dados/artesElementos";
@@ -34,11 +34,27 @@ const CAMINHOS: Record<ElementoKris, ReactNode> = {
  * artes próprias de `public/elementos/`; `padrao` e `realidade` continuam com
  * o desenho vetorial, que herda a cor do texto (`currentColor`).
  *
- * O tamanho vem de `className` (ex.: `h-7 w-7`); na arte a caixa é quadrada e
- * a imagem é encaixada com `bg-contain`.
+ * O tamanho vem de `className` (ex.: `h-7 w-7`); a arte é encaixada com
+ * `object-contain`. Se o WebP falhar, o componente volta ao SVG antigo.
  */
 export function EmblemaElemento({ elemento, className, ...props }: { elemento: ElementoKris; className?: string } & Omit<SVGProps<SVGSVGElement>, "children">) {
   const arte = arteDoElemento(elemento);
+  const [arteFalhou, setArteFalhou] = useState(false);
+
+  if (arte && !arteFalhou) {
+    return (
+      <img
+        src={arte}
+        alt=""
+        aria-hidden={props["aria-hidden"] ?? true}
+        draggable={false}
+        decoding="async"
+        data-elemento={elemento}
+        onError={() => setArteFalhou(true)}
+        className={cn("shrink-0 object-contain", className)}
+      />
+    );
+  }
 
   if (elemento === "conhecimento") {
     return (

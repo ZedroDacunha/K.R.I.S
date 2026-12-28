@@ -9,7 +9,7 @@ Uso: emblema dos elementos no tema, no cadastro, na ficha e nas campanhas.
 `padrao` e `realidade` não têm arte própria e seguem com o desenho vetorial do
 componente `EmblemaElemento`.
 
-Arquivos otimizados para a web (320x320, WebP, ~10-22 KB cada). Os originais
+Arquivos otimizados para a web (até 480x480, WebP, ~49-76 KB cada). Os originais
 ficam fora do repositório.
 
 Projeto de fã não oficial, gratuito e sem monetização.
