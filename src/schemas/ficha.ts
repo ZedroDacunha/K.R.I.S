@@ -17,6 +17,9 @@ import type { ChaveClasse } from "@/lib/dados/classes";
 import { GRAUS_TREINAMENTO, PASSOS_NEX, PASSOS_TRANSCENDER } from "@/lib/dados/nex";
 import type { GrauTreinamento } from "@/lib/dados/nex";
 import { PERICIAS } from "@/lib/dados/pericias";
+import { TIPOS_ACESSORIO } from "@/lib/dados/equipamentosGerais";
+import { TIPOS_MODIFICACAO_ACESSORIO } from "@/lib/dados/acessoriosModificacoes";
+import { ELEMENTOS } from "@/lib/dados/elementos";
 import type { ChavePericia } from "@/lib/dados/pericias";
 import { TAMANHO_MAXIMO_IMAGEM_HABILIDADE_DATA_URL } from "@/lib/utils/imagemHabilidade";
 
@@ -326,6 +329,34 @@ export const dadosArmaSchema = z
      * trilha e do NEX, não fica gravada no item.
      */
     favorita: z.boolean().optional(),
+    /**
+     * Modificações aplicadas (tabela 3.5). Opcional: arma sem modificação
+     * continua válida e a categoria/espaços são derivados delas.
+     */
+    modificacoes: z
+      .array(
+        z.enum(
+          [
+            "certeira",
+            "cruel",
+            "discreta",
+            "perigosa",
+            "tatica",
+            "alongada",
+            "calibre-grosso",
+            "compensador",
+            "ferrolho-automatico",
+            "mira-laser",
+            "mira-telescopica",
+            "silenciador",
+            "visao-de-calor",
+            "dum-dum",
+            "explosiva",
+          ],
+          { message: "arma.modificacoes aceita as modificações da tabela 3.5" }
+        )
+      )
+      .optional(),
   })
   .strict()
   .refine(
@@ -462,6 +493,59 @@ export const ritualSchema = z
   .strict();
 
 /** Item do inventário (RULES_SPEC §7: espacos aceita número >= 0, padrão 1). */
+/**
+ * Munição (`inventario.itens[].municao`), tabela 3.5.
+ *
+ * Bloco opcional: item comum continua válido. Dum Dum e Explosiva só entram em
+ * balas curtas e longas, e cada uma sobe I na categoria do item.
+ */
+export const dadosMunicaoSchema = z
+  .object({
+    tipo: z
+      .enum(["flechas", "balas-curtas", "balas-longas", "cartuchos", "foguete", "combustivel"], {
+        message: "municao.tipo deve ser um dos tipos da tabela 3.3",
+      })
+      .optional(),
+    modificacoes: z
+      .array(
+        z.enum(["dum-dum", "explosiva"], {
+          message: "municao.modificacoes aceita dum-dum ou explosiva",
+        })
+      )
+      .optional(),
+  })
+  .strict();
+
+/**
+ * Acessório da tabela 3.8 (kit de perícia, utensílio ou vestimenta) e a perícia
+ * que ele melhora. Opcional para não invalidar fichas antigas.
+ */
+export const modificacaoAcessorioSchema = z
+  .object({
+    tipo: z.enum(TIPOS_MODIFICACAO_ACESSORIO, {
+      message: "acessorio.modificacoes[].tipo deve ser da tabela 3.9",
+    }),
+    pericia: z
+      .enum(CHAVES_PERICIA, {
+        message: "acessorio.modificacoes[].pericia deve ser uma perícia da tabela 2.1",
+      })
+      .optional(),
+  })
+  .strict();
+
+export const acessorioSchema = z
+  .object({
+    tipo: z.enum(TIPOS_ACESSORIO, {
+      message: "acessorio.tipo deve ser kit, utensilio ou vestimenta",
+    }),
+    pericia: z
+      .enum(CHAVES_PERICIA, { message: "acessorio.pericia deve ser uma perícia da tabela 2.1" })
+      .optional(),
+    /** Modificações da tabela 3.9 (cada uma sobe I na categoria). */
+    modificacoes: z.array(modificacaoAcessorioSchema).optional(),
+  })
+  .strict();
+
 export const itemInventarioSchema = z
   .object({
     id: z.string().min(1, { message: "item de inventário: id é obrigatório" }),
@@ -487,6 +571,19 @@ export const itemInventarioSchema = z
     arma: dadosArmaSchema.optional(),
     /** Características de proteção (só quando `tipoItem === "protecao"`). */
     protecao: dadosProtecaoSchema.optional(),
+    /** Características de munição (só quando `tipoItem === "municao"`). */
+    municao: dadosMunicaoSchema.optional(),
+    /**
+     * Como o item está em uso (cap. 3): empunhado (arma/equipamento tático) ou
+     * vestido. Opcional: item guardado não tem marca.
+     */
+    uso: z.enum(["empunhado", "vestido"]).optional(),
+    /** Acessório da tabela 3.8 (quando o item é kit, utensílio ou vestimenta). */
+    acessorio: acessorioSchema.optional(),
+    /** Elemento do Outro Lado dos itens paranormais (tabela 3.10). */
+    elemento: z.enum(ELEMENTOS, { message: "elemento deve ser do Outro Lado" }).optional(),
+    /** Espaços extras de carga (mochila militar: +2). */
+    capacidadeExtra: z.number().min(0).optional(),
   })
   .strict();
 

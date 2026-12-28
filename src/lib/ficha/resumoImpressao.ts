@@ -8,6 +8,13 @@ import { resolverEdicao } from "@/lib/edicoes/registro";
 import type { Ficha } from "@/schemas/ficha";
 import "@/lib/edicoes/op-1e";
 import { calcularVitaisMaximos } from "@/lib/regras/vitais";
+import { penalidadeDeCargaNaPericia, periciaSofreCarga } from "@/lib/regras/cargaPericias";
+import {
+  bonusDeItensNaPericia,
+  penalidadeDeKit,
+  temKitDaPericia,
+} from "@/lib/regras/itensGerais";
+import { calcularResumoDerivados } from "@/lib/regras/motor";
 
 export interface LinhaPericiaImpressao {
   chave: ChavePericia;
@@ -19,7 +26,14 @@ export interface LinhaPericiaImpressao {
   rotuloGrau: string;
   bonusGrau: number;
   bonusExtra: number;
+  /** Bônus de grau + bônus digitado + acessórios, sem a carga. */
   bonusTotal: number;
+  /** Penalidade de sobrecarga (`-5` em Acrobacia, Crime e Furtividade). */
+  penalidadeCarga: number;
+  /** Bônus de acessório da tabela 3.8 (utensílio/vestimenta, `+2` no máximo). */
+  bonusItens: number;
+  /** Penalidade por falta do kit da perícia (`-5` em Crime, Enganação, Medicina e Tecnologia). */
+  penalidadeKit: number;
   parada: string;
 }
 
@@ -47,6 +61,9 @@ const ROTULOS_GRAU = {
 
 export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpressao[] {
   const edicao = resolverEdicao(ficha.edicaoId);
+  const derivados = calcularResumoDerivados(ficha);
+  const sobrecarregado = derivados.carga.penalidades.sobrecarregado;
+  const penalidadeDaProtecao = derivados.protecao.penalidadeCarga;
   return [...edicao.pericias.listar()]
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
     .map((definicao) => {
@@ -55,6 +72,7 @@ export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpress
       const grau = dados?.grau ?? "destreinado";
       const bonusGrau = edicao.teste.bonusGrau(grau);
       const bonusExtra = dados?.bonus ?? 0;
+      const bonusItens = bonusDeItensNaPericia(ficha.inventario.itens, definicao.chave);
       return {
         chave: definicao.chave,
         nome: definicao.nome,
@@ -65,7 +83,15 @@ export function montarLinhasPericiasImpressao(ficha: Ficha): LinhaPericiaImpress
         rotuloGrau: ROTULOS_GRAU[grau],
         bonusGrau,
         bonusExtra,
-        bonusTotal: bonusGrau + bonusExtra,
+        bonusTotal: bonusGrau + bonusExtra + bonusItens,
+        penalidadeCarga:
+          penalidadeDeCargaNaPericia(definicao.chave, sobrecarregado) +
+          (periciaSofreCarga(definicao.chave) ? penalidadeDaProtecao : 0),
+        bonusItens,
+        penalidadeKit: penalidadeDeKit(
+          definicao.usaKit,
+          temKitDaPericia(ficha.inventario.itens, definicao.chave)
+        ),
         parada: formatarParadaAtributo(ficha.atributos[atributoEfetivo]),
       };
     });

@@ -54,6 +54,7 @@ import {
 import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
 import { ModalCatalogoItens } from "@/components/ficha/ModalCatalogoItens";
 import { ModalNovoItem } from "@/components/ficha/ModalNovoItem";
+import { ModalPatentes } from "@/components/ficha/ModalPatentes";
 import {
   AreaTexto,
   Badge,
@@ -69,11 +70,50 @@ import {
   CATALOGO_ITENS,
   converterArmaParaItemEAtaque,
   descricaoOficialDoItem,
+  descricaoOficialDoItemPorNome,
   ehArmaCatalogo,
   ehProtecaoCatalogo,
+  idPertenceAoCatalogo,
+  proximoIdDoCatalogo,
   type ItemCatalogo,
   type ItemEAtaqueConvertidos,
 } from "@/lib/regras/catalogoItens";
+import {
+  creditoDaPatente,
+  patentePorNome,
+  resumoLimitesPorCategoria,
+  textoProximaPatente,
+} from "@/lib/regras/patentes";
+import {
+  alcanceComModificacoes,
+  danoComModificacoes,
+  derivarArma,
+  efeitosDasModificacoes,
+  margemComModificacoes,
+  multiplicadorComModificacoes,
+} from "@/lib/regras/armasModificacoes";
+import { modificacaoArma } from "@/lib/dados/armasModificacoes";
+import {
+  ROTULOS_MUNICAO,
+  derivarMunicao,
+  tipoMunicaoDoItem,
+} from "@/lib/regras/municoes";
+import { alternarUso, resumoDeUso, rotuloUso, type UsoItem } from "@/lib/regras/usoItens";
+import {
+  avisoUsoAcessorio,
+  periciasDoAcessorio,
+  resumoAcessorios,
+} from "@/lib/regras/itensGerais";
+import { ROTULOS_ACESSORIO } from "@/lib/dados/equipamentosGerais";
+import { derivarAcessorio } from "@/lib/regras/acessoriosModificacoes";
+import { ROTULOS_ELEMENTO, itemPedeElemento, nomeComElemento } from "@/lib/dados/elementos";
+import {
+  armasQueUsamMunicao,
+  avisosDeMunicao,
+  municaoDaArma,
+  temMunicaoDaArma,
+} from "@/lib/regras/municaoArma";
+import { PERICIAS_POR_CHAVE, type ChavePericia } from "@/lib/dados/pericias";
 import { bonusForcaCargaDaTrilha } from "@/lib/regras/trilhas";
 import {
   alternarArmaFavorita,
@@ -186,10 +226,35 @@ export function AbaInventario({
   const [formularioAberto, setFormularioAberto] = useState(false);
   const [tipoInicial, setTipoInicial] = useState<TipoItemFicha>("geral");
   const [excluindo, setExcluindo] = useState<ItemInventario | null>(null);
+  /** Modal de patentes (Tabela 3.1 e 3.2) aberto. */
+  const [patentesAberto, setPatentesAberto] = useState(false);
   /** Cards abertos, por chave do item. Começa vazio: tudo recolhido. */
   const [itensExpandidos, setItensExpandidos] = useState<Record<string, boolean>>({});
 
   const { carga } = resumoDerivados;
+  const uso = resumoDeUso(ficha.inventario.itens);
+  const acessorios = resumoAcessorios(ficha.inventario.itens);
+  const capacidadeExtra = ficha.inventario.itens.reduce(
+    (total, item) => total + (item.capacidadeExtra ?? 0),
+    0
+  );
+  /**
+   * A patente é escolha do jogador: a tabela só reconhece o nome escrito para
+   * mostrar crédito e limites. Nada é aplicado sozinho e nenhum limite bloqueia.
+   */
+  // Arma favorita (trilha Aniquilador): a redução vem da trilha e do NEX.
+  const reducaoFavorita = reducaoDaArmaFavorita(
+    ficha.classe,
+    ficha.trilhaId,
+    ficha.progressao.nex
+  );
+  const patenteDaFicha = patentePorNome(ficha.patente);
+  const limitesPorCategoria = patenteDaFicha
+    ? resumoLimitesPorCategoria(ficha.inventario.itens, patenteDaFicha, {
+        reducaoFavorita,
+      })
+    : [];
+  const proximaPatenteTexto = textoProximaPatente(ficha.prestigio);
   // Técnico: Inventário Otimizado soma o Intelecto à Força na carga.
   const bonusCargaTrilha = bonusForcaCargaDaTrilha(
     ficha.classe,
@@ -206,13 +271,6 @@ export function AbaInventario({
     [ficha.classe, ficha.habilidades]
   );
 
-  // Arma favorita (trilha Aniquilador): a redução vem da trilha e do NEX.
-  const reducaoFavorita = reducaoDaArmaFavorita(
-    ficha.classe,
-    ficha.trilhaId,
-    ficha.progressao.nex
-  );
-
   /** Marca/desmarca a arma favorita (só uma por ficha). */
   const alternarFavorita = (item: ItemInventario) => {
     if (somenteLeitura || reducaoFavorita <= 0) return;
@@ -225,17 +283,25 @@ export function AbaInventario({
     }));
   };
 
+  /** Categoria como o card a mostra (arma favorita já reduzida). */
+  const categoriaEfetiva = (item: ItemInventario): string =>
+    categoriaComFavorita(
+      item.categoria,
+      reducaoFavorita,
+      ehArmaFavorita(item)
+    ).efetiva.trim();
+
   const categorias = Array.from(
     new Set(
       ficha.inventario.itens
-        .map((item) => item.categoria.trim())
+        .map((item) => categoriaEfetiva(item))
         .filter((categoria) => categoria.length > 0)
     )
   ).sort((a, b) => a.localeCompare(b, "pt-BR"));
 
   const termo = normalizarTexto(busca);
   const itens = ficha.inventario.itens.filter((item) => {
-    if (filtroCategoria !== "todas" && item.categoria.trim() !== filtroCategoria) return false;
+    if (filtroCategoria !== "todas" && categoriaEfetiva(item) !== filtroCategoria) return false;
     if (termo.length === 0) return true;
     return normalizarTexto(item.nome).includes(termo);
   });
@@ -306,12 +372,24 @@ export function AbaInventario({
     item: ItemCatalogo,
     { incluirEmCombate }: { incluirEmCombate: boolean }
   ): string | null => {
-    if (idsNaFicha.has(item.id)) return `"${item.nome}" já está na mochila.`;
+    // Itens de elemento podem se repetir (uma amarra de Sangue e outra de
+    // Morte): cada cópia ganha id próprio.
+    const aceitaRepeticao = itemPedeElemento(item.nome);
+    const jaNaMochila = ficha.inventario.itens.some((registro) =>
+      idPertenceAoCatalogo(registro.id, item.id)
+    );
+    if (!aceitaRepeticao && jaNaMochila) {
+      return `"${item.nome}" já está na mochila.`;
+    }
+    const idDoItem = proximoIdDoCatalogo(
+      item.id,
+      ficha.inventario.itens.map((registro) => registro.id)
+    );
 
     if (ehProtecaoCatalogo(item)) {
       aplicarItem({
         item: {
-          id: item.id,
+          id: idDoItem,
           nome: item.nome,
           espacos: item.espacos,
           categoria: item.categoria,
@@ -331,7 +409,7 @@ export function AbaInventario({
       aplicarItem(
         converterArmaParaItemEAtaque(
           {
-            id: item.id,
+            id: idDoItem,
             nome: item.nome,
             categoria: item.categoria,
             espacos: item.espacos,
@@ -346,12 +424,17 @@ export function AbaInventario({
 
     aplicarItem({
       item: {
-        id: item.id,
+        id: idDoItem,
         nome: item.nome,
         espacos: item.espacos,
         categoria: item.categoria,
+        // A descrição de leitura fica no catálogo e aparece no card; a
+        // observação guarda só o resumo mecânico para não duplicar o texto.
         observacao: item.descricao,
         tipoItem: item.tipoItem,
+        // Acessórios da tabela 3.8 entram marcados; a perícia é escolhida na ficha.
+        ...(item.acessorio ? { acessorio: { tipo: item.acessorio } } : {}),
+        ...(item.capacidadeExtra ? { capacidadeExtra: item.capacidadeExtra } : {}),
       },
       ataque: null,
     });
@@ -413,6 +496,41 @@ export function AbaInventario({
     }));
   };
 
+  /** Escolhe (ou limpa) a perícia de um kit/utensílio/vestimenta direto no card. */
+  const definirPericiaDoAcessorio = (item: ItemInventario, pericia: ChavePericia | "") => {
+    onAtualizar((atual) => ({
+      ...atual,
+      inventario: {
+        ...atual.inventario,
+        itens: atual.inventario.itens.map((registro) => {
+          if (registro.id !== item.id || !registro.acessorio) return registro;
+          const { pericia: _anterior, ...resto } = registro.acessorio;
+          return {
+            ...registro,
+            acessorio: pericia ? { ...resto, pericia } : resto,
+          };
+        }),
+      },
+    }));
+  };
+
+  /** Marca/desmarca empunhado ou vestido (o item guardado não guarda marca). */
+  const definirUso = (item: ItemInventario, alvo: UsoItem) => {
+    onAtualizar((atual) => ({
+      ...atual,
+      inventario: {
+        ...atual.inventario,
+        itens: atual.inventario.itens.map((registro) => {
+          if (registro.id !== item.id) return registro;
+          const novo = alternarUso(registro.uso, alvo);
+          if (novo) return { ...registro, uso: novo };
+          const { uso: _descartado, ...resto } = registro;
+          return resto;
+        }),
+      },
+    }));
+  };
+
   return (
     <Cartao
       titulo={`Inventário (${ficha.inventario.itens.length})`}
@@ -469,6 +587,13 @@ export function AbaInventario({
             </p>
           </div>
 
+          {capacidadeExtra > 0 ? (
+            <p className="text-[10px] leading-snug text-muted-foreground">
+              Capacidade extra de {capacidadeExtra} espaço{capacidadeExtra === 1 ? "" : "s"} (mochila
+              militar e itens parecidos).
+            </p>
+          ) : null}
+
           <div
             role="progressbar"
             aria-label={`Carga: ${carga.usado} de ${carga.espacosMax} espaços (${estado.texto})`}
@@ -483,23 +608,156 @@ export function AbaInventario({
             />
           </div>
 
+          <p
+            className={cn(
+              "text-[10px] leading-snug",
+              uso.excedeEmpunhados ? "text-estado-sobrecarga" : "text-muted-foreground"
+            )}
+          >
+            Empunhados {uso.empunhados} de {uso.limiteEmpunhados} (duas mãos) · Vestidos{" "}
+            {uso.vestidos} (sem limite)
+            {uso.excedeEmpunhados ? " — acima das mãos disponíveis; aviso, não trava." : "."}
+          </p>
+
+          {acessorios.kits + acessorios.utensilios + acessorios.vestimentas > 0 ? (
+            <p
+              className={cn(
+                "text-[10px] leading-snug",
+                acessorios.vestimentasAcimaDoLimite
+                  ? "text-estado-sobrecarga"
+                  : "text-muted-foreground"
+              )}
+            >
+              Acessórios: {acessorios.kits} kit{acessorios.kits === 1 ? "" : "s"} ·{" "}
+              {acessorios.utensilios} utensílio{acessorios.utensilios === 1 ? "" : "s"} ·{" "}
+              {acessorios.vestimentasEmUso} vestimenta{acessorios.vestimentasEmUso === 1 ? "" : "s"}{" "}
+              em uso (máx. 2)
+              {acessorios.vestimentas > acessorios.vestimentasEmUso
+                ? ` · ${acessorios.vestimentas} na mochila`
+                : ""}
+              {acessorios.vestimentasAcimaDoLimite ? " — acima do limite; aviso, não trava." : "."}
+            </p>
+          ) : null}
+
+          {carga.penalidades.sobrecarregado ? (
+            <p className="rounded-md border border-estado-sobrecarga/40 bg-estado-sobrecarga/10 px-2 py-1.5 text-[11px] leading-snug text-estado-sobrecarga">
+              Sobrecarregado: -5 Defesa, -3 m de deslocamento e -5 nos testes de perícia afetadas
+              por carga.{" "}
+              {carga.penalidades.acimaDoDobro
+                ? `Acima do dobro do limite (${carga.espacosMax * 2} espaços): as regras não permitem carregar tanto.`
+                : `Teto sobrecarregado: ${carga.espacosMax * 2} espaços (o dobro).`}
+            </p>
+          ) : (
+            <p className="text-[10px] leading-snug text-muted-foreground">
+              Sem penalidade até {carga.espacosMax} espaços; sobrecarregado até {carga.espacosMax * 2}{" "}
+              espaços (o dobro).
+            </p>
+          )}
+
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <CampoTexto
-              id={`${idBase}-patente`}
-              rotulo="Patente"
-              value={ficha.patente}
-              disabled={somenteLeitura}
-              onChange={(evento) => onAtualizar({ patente: evento.target.value })}
-            />
+            <div className="space-y-1">
+              <CampoTexto
+                id={`${idBase}-patente`}
+                rotulo="Patente"
+                value={ficha.patente}
+                disabled={somenteLeitura}
+                onChange={(evento) => onAtualizar({ patente: evento.target.value })}
+              />
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                Texto livre, do jogador.{" "}
+                <button
+                  type="button"
+                  onClick={() => setPatentesAberto(true)}
+                  aria-haspopup="dialog"
+                  className="underline decoration-dotted underline-offset-2 text-accent hover:text-accent/80"
+                >
+                  Ver patentes
+                </button>
+                {proximaPatenteTexto ? ` · ${ficha.prestigio} PP: ${proximaPatenteTexto}` : null}
+              </p>
+            </div>
             <CampoNumeroFicha
               id={`${idBase}-prestigio`}
-              rotulo="Prestígio"
+              rotulo="Prestígio (PP)"
               valor={ficha.prestigio}
               minimo={0}
               maximo={9999}
               onValor={(valor) => onAtualizar({ prestigio: valor })}
             />
           </div>
+
+          {patenteDaFicha ? (
+            <div className="space-y-2 rounded-lg border border-border/70 bg-card/30 p-2.5">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {patenteDaFicha.nome}
+                </span>
+                <span
+                  className="text-[11px] text-muted-foreground"
+                  title={creditoDaPatente(patenteDaFicha).descricao}
+                >
+                  · crédito {creditoDaPatente(patenteDaFicha).rotulo}
+                </span>
+                <span className="ml-auto text-[10px] uppercase tracking-wide text-muted-foreground/70">
+                  {patenteDaFicha.ppMinimo} PP
+                </span>
+              </div>
+
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {creditoDaPatente(patenteDaFicha).descricao}
+              </p>
+
+              <div
+                role="group"
+                aria-label={`Limite de itens por categoria na patente ${patenteDaFicha.nome}`}
+                className="grid grid-cols-4 gap-1.5"
+              >
+                {limitesPorCategoria.map((situacao) => (
+                  <div
+                    key={situacao.categoria}
+                    title={
+                      situacao.indisponivel
+                        ? `${patenteDaFicha.nome} não libera itens de categoria ${situacao.categoria}.`
+                        : `${situacao.usados} de ${situacao.limite} itens de categoria ${situacao.categoria}.`
+                    }
+                    className={cn(
+                      "rounded-md border px-2 py-1 text-center",
+                      situacao.excedido
+                        ? "border-estado-sobrecarga/50 bg-estado-sobrecarga/10 text-estado-sobrecarga"
+                        : "border-border bg-background/60"
+                    )}
+                  >
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      Cat. {situacao.categoria}
+                    </p>
+                    <p className="text-xs font-semibold tabular-nums">
+                      {situacao.indisponivel && situacao.usados === 0
+                        ? "—"
+                        : `${situacao.usados}/${situacao.limite}`}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <p className="text-[10px] leading-snug text-muted-foreground/80">
+                Categoria 0: sem limite (só a carga) · item acima de IV desce para IV · nada bloqueia
+                a ficha.
+              </p>
+            </div>
+          ) : (
+            <p className="rounded-lg border border-border/70 bg-card/30 p-2.5 text-[11px] leading-snug text-muted-foreground">
+              Patente fora da Tabela 3.1 — sem limite de crédito nem de itens definidos aqui.{" "}
+              <button
+                type="button"
+                onClick={() => setPatentesAberto(true)}
+                aria-haspopup="dialog"
+                className="underline decoration-dotted underline-offset-2 text-accent hover:text-accent/80"
+              >
+                Ver as patentes
+              </button>{" "}
+              para usar um nome da tabela (ou deixe o seu).
+            </p>
+          )}
         </section>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -568,9 +826,11 @@ export function AbaInventario({
             <ul className="divide-y divide-border rounded-lg border border-border">
               {itens.map((item, indice) => {
                 const chave = chaveDoItem(item, indice);
+                const nomeExibido = nomeComElemento(item.nome, item.elemento);
                 const painelId = `${idBase}-detalhes-${indice}`;
                 const aberto = Boolean(itensExpandidos[chave]);
                 const arma = item.arma;
+                const armaDerivada = derivarArma(arma);
                 const protecaoDerivada = derivarItemProtecao(item.protecao);
                 const equipada = item.protecao?.equipada === true;
                 const semProficiencia =
@@ -603,14 +863,19 @@ export function AbaInventario({
                   ? resumoProtecao(protecaoDerivada)
                   : arma
                   ? resumoDaArma({
-                      dano: arma.dano,
-                      multiplicadorCritico: arma.multiplicadorCritico,
+                      dano: danoComModificacoes(arma.dano, armaDerivada),
+                      multiplicadorCritico: multiplicadorComModificacoes(
+                        arma.multiplicadorCritico,
+                        armaDerivada
+                      ),
                       tipoAtaque: arma.tipoAtaque,
                       subtipoDistancia: arma.subtipoDistancia,
                       empunhadura: arma.empunhadura,
-                      danoDuasMaos: arma.danoDuasMaos ?? null,
-                      margemCritico: arma.margemCritico,
-                      alcance: arma.alcance ?? null,
+                      danoDuasMaos: arma.danoDuasMaos
+                        ? danoComModificacoes(arma.danoDuasMaos, armaDerivada)
+                        : null,
+                      margemCritico: margemComModificacoes(arma.margemCritico, armaDerivada),
+                      alcance: alcanceComModificacoes(arma.alcance, armaDerivada) || null,
                       tipoDano: arma.tipoDano ?? null,
                     })
                   : [
@@ -619,7 +884,8 @@ export function AbaInventario({
                       categoria.length > 0 ? `Cat. ${categoria}` : "Sem cat.",
                     ].join(" · ");
 
-                const descricaoOficial = descricaoOficialDoItem(item.id);
+                const descricaoOficial =
+                  descricaoOficialDoItem(item.id) ?? descricaoOficialDoItemPorNome(item.nome);
 
                 /** Ficha técnica do painel: uma linha `rótulo → valor` por dado real. */
                 // Na proteção, categoria e espaços vêm da derivação (as
@@ -656,10 +922,20 @@ export function AbaInventario({
                 ];
 
                 if (arma) {
+                  // Tabela 3.5: dano/crítico mostrados já com as modificações.
+                  const danoEfetivo = danoComModificacoes(arma.dano, armaDerivada);
+                  const danoDuasMaosEfetivo = arma.danoDuasMaos
+                    ? danoComModificacoes(arma.danoDuasMaos, armaDerivada)
+                    : null;
                   linhas.push({
                     rotulo: "Dano",
                     valor: (
-                      <span className="font-mono text-[13px]">{formatarDanoArma(arma)}</span>
+                      <span className="font-mono text-[13px]">
+                        {formatarDanoArma({
+                          dano: danoEfetivo,
+                          danoDuasMaos: danoDuasMaosEfetivo,
+                        })}
+                      </span>
                     ),
                   });
                   linhas.push({
@@ -667,9 +943,15 @@ export function AbaInventario({
                     valor: (
                       <span className="font-mono text-[13px]">
                         {formatarCritico({
-                          dano: arma.dano,
-                          multiplicadorCritico: arma.multiplicadorCritico,
-                          margemCritico: arma.margemCritico,
+                          dano: danoEfetivo,
+                          multiplicadorCritico: multiplicadorComModificacoes(
+                            arma.multiplicadorCritico,
+                            armaDerivada
+                          ),
+                          margemCritico: margemComModificacoes(
+                            arma.margemCritico,
+                            armaDerivada
+                          ),
                         })}
                       </span>
                     ),
@@ -684,6 +966,25 @@ export function AbaInventario({
                     rotulo: "Empunhadura",
                     valor: ROTULOS_EMPUNHADURA[arma.empunhadura],
                   });
+                  if (armaDerivada.modificacoes.length > 0) {
+                    const nomes = armaDerivada.modificacoes
+                      .map((id) => modificacaoArma(id)?.nome)
+                      .filter((nome): nome is string => Boolean(nome));
+                    const efeitos = efeitosDasModificacoes(arma);
+                    linhas.push({
+                      rotulo: "Modificações",
+                      valor: (
+                        <span className="space-y-0.5">
+                          <span className="block">{nomes.join(", ")}</span>
+                          {efeitos.length > 0 ? (
+                            <span className="block text-[11px] leading-snug text-muted-foreground">
+                              {efeitos.join(" · ")}
+                            </span>
+                          ) : null}
+                        </span>
+                      ),
+                    });
+                  }
                   if (palavrasRegra.length > 0) {
                     linhas.push({
                       rotulo: "Regras",
@@ -702,6 +1003,193 @@ export function AbaInventario({
                     });
                   }
                 }
+                if (item.acessorio?.tipo) {
+                  const nomePericia = item.acessorio.pericia
+                    ? PERICIAS_POR_CHAVE[item.acessorio.pericia]?.nome
+                    : null;
+                  const aviso = avisoUsoAcessorio(item);
+                  const derivado = derivarAcessorio(item.acessorio, {
+                    categoria: item.categoria,
+                    espacos: item.espacos,
+                  });
+                  linhas.push({
+                    rotulo: "Acessório",
+                    valor: (
+                      <span className="space-y-0.5">
+                        <span className="block">
+                          {ROTULOS_ACESSORIO[item.acessorio.tipo]}
+                          {nomePericia ? ` · ${nomePericia}` : " · escolha a perícia"}
+                        </span>
+                        {derivado?.resumo ? (
+                          <span className="block text-[11px] leading-snug text-muted-foreground">
+                            {derivado.resumo}
+                          </span>
+                        ) : null}
+                        {aviso ? (
+                          <span className="block text-[11px] leading-snug text-estado-alerta">
+                            {aviso}
+                          </span>
+                        ) : null}
+                        <label className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[11px]">
+                          <span className="text-muted-foreground">Perícia</span>
+                          <select
+                            value={item.acessorio.pericia ?? ""}
+                            disabled={somenteLeitura}
+                            onChange={(evento) =>
+                              definirPericiaDoAcessorio(
+                                item,
+                                evento.target.value as ChavePericia | ""
+                              )
+                            }
+                            aria-label={`Perícia de ${item.nome}`}
+                            className="min-h-8 max-w-full rounded-md border border-border bg-background px-1.5 py-0.5 text-[11px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                          >
+                            <option value="">Escolha a perícia</option>
+                            {periciasDoAcessorio(item.acessorio.tipo).map((chave) => (
+                              <option key={chave} value={chave}>
+                                {PERICIAS_POR_CHAVE[chave]?.nome ?? chave}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </span>
+                    ),
+                  });
+                }
+
+                if (arma && municaoDaArma(item.nome)) {
+                  const tipoMunicao = municaoDaArma(item.nome) as NonNullable<
+                    ReturnType<typeof municaoDaArma>
+                  >;
+                  const temMunicao = temMunicaoDaArma(item.nome, ficha.inventario.itens);
+                  const avisos = avisosDeMunicao(
+                    { nome: item.nome, modificacoes: arma.modificacoes },
+                    ficha.inventario.itens
+                  );
+                  linhas.push({
+                    rotulo: "Munição",
+                    valor: (
+                      <span className="space-y-0.5">
+                        <span className="block">
+                          {ROTULOS_MUNICAO[tipoMunicao]}{" "}
+                          <span
+                            className={cn(
+                              "text-[11px]",
+                              temMunicao ? "text-muted-foreground" : "text-estado-alerta"
+                            )}
+                          >
+                            {temMunicao ? "(na mochila)" : "(sem munição na mochila)"}
+                          </span>
+                        </span>
+                        {avisos
+                          .filter((aviso) => aviso.tipo === "calibre-grosso")
+                          .map((aviso) => (
+                            <span
+                              key={aviso.tipo}
+                              className="block text-[11px] leading-snug text-estado-alerta"
+                            >
+                              {aviso.texto}
+                            </span>
+                          ))}
+                      </span>
+                    ),
+                  });
+                }
+
+                if (item.tipoItem === "municao") {
+                  const municao = derivarMunicao(item);
+                  if (municao.tipo) {
+                    linhas.push({ rotulo: "Munição", valor: ROTULOS_MUNICAO[municao.tipo] });
+                  }
+                  const armasCompativeis = municao.tipo
+                    ? armasQueUsamMunicao(ficha.inventario.itens, municao.tipo)
+                    : [];
+                  linhas.push({
+                    rotulo: "Compatível com",
+                    valor:
+                      armasCompativeis.length > 0 ? (
+                        armasCompativeis.join(", ")
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground">
+                          Nenhuma arma da mochila usa este tipo.
+                        </span>
+                      ),
+                  });
+
+                  if (municao.modificacoes.length > 0) {
+                    const nomes = municao.modificacoes
+                      .map((id) => modificacaoArma(id)?.nome)
+                      .filter((nome): nome is string => Boolean(nome));
+                    const efeitos = [
+                      ...(municao.multiplicadorExtra > 0
+                        ? [`+${municao.multiplicadorExtra} multiplicador de crítico`]
+                        : []),
+                      ...(municao.danoExtra ? [`+${municao.danoExtra} de dano`] : []),
+                    ];
+                    linhas.push({
+                      rotulo: "Modificações",
+                      valor: (
+                        <span className="space-y-0.5">
+                          <span className="block">{nomes.join(", ")}</span>
+                          {efeitos.length > 0 ? (
+                            <span className="block text-[11px] leading-snug text-muted-foreground">
+                              {efeitos.join(" · ")}
+                            </span>
+                          ) : null}
+                        </span>
+                      ),
+                    });
+                  }
+                }
+
+                if (item.elemento) {
+                  linhas.push({
+                    rotulo: "Elemento",
+                    valor: ROTULOS_ELEMENTO[item.elemento],
+                  });
+                }
+
+                if (!protecaoDerivada) {
+                  linhas.push({
+                    rotulo: "Uso",
+                    valor: (
+                      <span className="flex flex-wrap gap-1">
+                        {(["empunhado", "vestido"] as UsoItem[]).map((alvo) => {
+                          const ativo = item.uso === alvo;
+                          return (
+                            <button
+                              key={alvo}
+                              type="button"
+                              aria-pressed={ativo}
+                              disabled={somenteLeitura}
+                              onClick={() => definirUso(item, alvo)}
+                              className={cn(
+                                "min-h-7 rounded-md border px-2 py-0.5 text-[10px] font-medium",
+                                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                "disabled:cursor-not-allowed disabled:opacity-60",
+                                ativo
+                                  ? "border-accent/70 bg-accent/15 text-foreground"
+                                  : "border-border text-muted-foreground hover:text-foreground"
+                              )}
+                            >
+                              {rotuloUso(alvo)}
+                            </button>
+                          );
+                        })}
+                        {item.uso && !somenteLeitura ? (
+                          <button
+                            type="button"
+                            onClick={() => definirUso(item, item.uso as UsoItem)}
+                            className="min-h-7 rounded-md border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            Guardar
+                          </button>
+                        ) : null}
+                      </span>
+                    ),
+                  });
+                }
+
                 if (protecaoDerivada) {
                   linhas.push({
                     rotulo: "Defesa",
@@ -789,7 +1277,7 @@ export function AbaInventario({
                         )}
                       >
                         <span className="min-w-0 truncate text-sm font-medium text-foreground">
-                          {item.nome}
+                          {nomeExibido}
                         </span>
                         {arma?.ataqueId ? (
                           <span
@@ -843,8 +1331,8 @@ export function AbaInventario({
                           aria-controls={painelId}
                           aria-label={
                             aberto
-                              ? `Ocultar detalhes de ${item.nome}`
-                              : `Mostrar detalhes de ${item.nome}`
+                              ? `Ocultar detalhes de ${nomeExibido}`
+                              : `Mostrar detalhes de ${nomeExibido}`
                           }
                           title={aberto ? "Ocultar detalhes" : "Mostrar detalhes"}
                           className={cn(
@@ -908,7 +1396,7 @@ export function AbaInventario({
                               variante="fantasma"
                               tamanho="sm"
                               onClick={() => abrirEdicao(item)}
-                              aria-label={`Editar ${item.nome}`}
+                              aria-label={`Editar ${nomeExibido}`}
                               className="opacity-70 hover:opacity-100"
                             >
                               <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
@@ -917,7 +1405,7 @@ export function AbaInventario({
                               variante="fantasma"
                               tamanho="sm"
                               onClick={() => setExcluindo(item)}
-                              aria-label={`Excluir ${item.nome}`}
+                              aria-label={`Excluir ${nomeExibido}`}
                               className="opacity-70 hover:opacity-100"
                             >
                               <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
@@ -936,7 +1424,7 @@ export function AbaInventario({
                     <div
                       id={painelId}
                       role="region"
-                      aria-label={`Detalhes de ${item.nome}`}
+                      aria-label={`Detalhes de ${nomeExibido}`}
                       aria-hidden={!aberto}
                       inert={!aberto}
                       className={cn(
@@ -1024,6 +1512,17 @@ export function AbaInventario({
           />
         </>
       )}
+
+      <ModalPatentes
+        aberto={patentesAberto}
+        patente={ficha.patente}
+        prestigio={ficha.prestigio}
+        onFechar={() => setPatentesAberto(false)}
+        onEscolher={(nome) => {
+          if (somenteLeitura) return;
+          onAtualizar({ patente: nome });
+        }}
+      />
 
       <ModalConfirmacao
         idBase={`${idBase}-excluir-item`}

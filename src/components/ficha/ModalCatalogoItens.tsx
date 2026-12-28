@@ -34,9 +34,11 @@ import {
   ehArmaCatalogo,
   ehProtecaoCatalogo,
   filtrarCatalogoItens,
+  idPertenceAoCatalogo,
   type ItemCatalogo,
 } from "@/lib/regras/catalogoItens";
 import { ROTULOS_TIPO_PROTECAO } from "@/lib/dados/protecoes";
+import { itemPedeElemento } from "@/lib/dados/elementos";
 import {
   EMPUNHADURAS_ARMA,
   formatarCriticoArma,
@@ -444,7 +446,11 @@ export function ModalCatalogoItens({
           ) : (
             <ul className="divide-y divide-border/60">
               {itens.map((item) => {
-                const naFicha = idsNaFicha.has(item.id);
+                // Itens de elemento podem se repetir (amarras de Sangue e de
+                // Morte, por exemplo), então continuam disponíveis para adicionar.
+                const naFicha =
+                  !itemPedeElemento(item.nome) &&
+                  Array.from(idsNaFicha).some((id) => idPertenceAoCatalogo(id, item.id));
                 const arma = ehArmaCatalogo(item) ? item.arma : null;
                 const protecao = ehProtecaoCatalogo(item) ? item.protecao : null;
                 const semProficiencia =
@@ -459,7 +465,7 @@ export function ModalCatalogoItens({
                           <Badge variante="destaque">{item.categoria}</Badge>
                         ) : null}
                         <Badge variante="neutro" className="whitespace-nowrap">
-                          {item.espacos} esp.
+                          {item.espacosVariavel ? "*" : item.espacos} esp.
                         </Badge>
                         {naFicha ? <Badge variante="sucesso">na ficha</Badge> : null}
                       </p>

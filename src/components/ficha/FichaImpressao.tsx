@@ -10,6 +10,7 @@ import {
   reducaoDaArmaFavorita,
   rotuloReducao,
 } from "@/lib/regras/armaFavorita";
+import { creditoDaPatente, patentePorNome } from "@/lib/regras/patentes";
 import { rotuloDaTrilha } from "@/lib/regras/trilhas";
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
@@ -53,6 +54,9 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
   }, []);
   const transcender = fichaRecalculada.progressao.niveisTranscender;
 
+  // Patente: crédito só existe quando o nome escrito é um dos da Tabela 3.1.
+  const patenteDaTabela = patentePorNome(fichaRecalculada.patente);
+
   // Arma favorita: a categoria impressa é a efetiva (reduzida pela trilha).
   const reducaoFavorita = reducaoDaArmaFavorita(
     fichaRecalculada.classe,
@@ -75,7 +79,11 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
             {fichaRecalculada.origem ? ` · Origem: ${fichaRecalculada.origem}` : ""}
           </p>
           <p className="mt-1">
-            Patente: {fichaRecalculada.patente} · Prestígio: {fichaRecalculada.prestigio} ·
+            Patente: {fichaRecalculada.patente} · Prestígio: {fichaRecalculada.prestigio}
+            {patenteDaTabela
+              ? ` · Crédito: ${creditoDaPatente(patenteDaTabela).rotulo}`
+              : ""}{" "}
+            ·
             NEX {fichaRecalculada.progressao.nex}% · Passo {fichaRecalculada.progressao.passo} · G {fichaRecalculada.progressao.g}
           </p>
           {fichaRecalculada.referenciaPagina ? <p>Referência: {fichaRecalculada.referenciaPagina}</p> : null}
@@ -144,7 +152,12 @@ export function FichaImpressao({ ficha }: PropsFichaImpressao) {
             <div key={pericia.chave} className="flex items-baseline justify-between gap-2 border-b border-gray-200 py-0.5">
               <span className="min-w-0">{pericia.nome}{pericia.somenteTreinada ? "*" : ""}{pericia.atributoAlterado ? " · Alt." : ""}</span>
               <span className="shrink-0 text-right tabular-nums">
-                {pericia.atributoEfetivo.toUpperCase()} {fichaRecalculada.atributos[pericia.atributoEfetivo]} · {pericia.rotuloGrau} · {formatarSinalNumero(pericia.bonusTotal)} · {pericia.parada}
+                {pericia.atributoEfetivo.toUpperCase()} {fichaRecalculada.atributos[pericia.atributoEfetivo]} · {pericia.rotuloGrau} · {formatarSinalNumero(
+                  pericia.bonusTotal + pericia.penalidadeCarga + pericia.penalidadeKit
+                )}
+                {pericia.penalidadeCarga !== 0 ? " (carga)" : ""}
+                {pericia.bonusItens !== 0 ? " (itens)" : ""}
+                {pericia.penalidadeKit !== 0 ? " (sem kit)" : ""} · {pericia.parada}
               </span>
             </div>
           ))}

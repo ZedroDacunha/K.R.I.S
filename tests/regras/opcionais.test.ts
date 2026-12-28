@@ -100,7 +100,9 @@ describe("regras opcionais", () => {
     });
     const ficha = criarExemploFichaPadrao();
     const resumo = calcularResumoDerivados({ ...ficha, inventario: { ...ficha.inventario, itens } }, { ignorarAlertasSobrecarga: true });
-    expect(resumo.carga).toEqual({ usado: 15, espacosMax: 5, estado: "normal" });
+    expect(resumo.carga).toMatchObject({ usado: 15, espacosMax: 5, estado: "normal" });
+    // O alerta mascarado não desliga as penalidades de sobrecarga.
+    expect(resumo.carga.penalidades).toMatchObject({ sobrecarregado: true, defesa: -5 });
   });
 
   it("preserva o contrato estrito da ficha na versão 1.0.0", () => {

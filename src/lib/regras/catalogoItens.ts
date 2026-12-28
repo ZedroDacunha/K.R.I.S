@@ -26,6 +26,15 @@ import type {
   TipoItemFicha,
 } from "@/lib/regras/armas";
 import {
+  alcanceComModificacoes,
+  categoriaComModificacoes,
+  danoComModificacoes,
+  derivarArma,
+  espacosComModificacoes,
+  margemComModificacoes,
+  multiplicadorComModificacoes,
+} from "./armasModificacoes";
+import {
   formatarCriticoArma,
   formatarMargemCritico,
   obterPericiaAtaqueArma,
@@ -33,13 +42,26 @@ import {
   TIPOS_ITEM,
 } from "@/lib/regras/armas";
 import { normalizarTexto } from "@/lib/utils/texto";
-import { descricaoDaArma, descricaoDaMunicao } from "@/lib/dados/descricoesItens";
+import {
+  descricaoDaArma,
+  descricaoDaMunicao,
+  descricaoDoEquipamento,
+  descricaoDoParanormal,
+  GRANADA_INTRO,
+} from "@/lib/dados/descricoesItens";
+import { ITENS_PARANORMAIS } from "@/lib/dados/equipamentosParanormais";
 import {
   PROTECOES_OFICIAIS,
   type ProtecaoOficial,
   type TipoProtecao,
 } from "@/lib/dados/protecoes";
 import { derivarProtecao, resumoProtecao } from "@/lib/regras/protecoes";
+import {
+  EQUIPAMENTOS_GERAIS,
+  ROTULOS_ACESSORIO,
+  ROTULOS_GRUPO_EQUIPAMENTO,
+  type TipoAcessorio,
+} from "@/lib/dados/equipamentosGerais";
 
 /** Item genérico do catálogo (comum, paranormal, equipamento ou geral). */
 export interface ItemCatalogoBase {
@@ -56,6 +78,12 @@ export interface ItemCatalogoBase {
   /** Descrição oficial da arma/munição, transcrita do material de referência. */
   descricaoOficial?: string;
   referenciaPagina?: string | null;
+  /** Acessório da tabela 3.8 (kit, utensílio ou vestimenta). */
+  acessorio?: TipoAcessorio;
+  /** `true` quando a tabela marca os espaços com `*`. */
+  espacosVariavel?: boolean;
+  /** Espaços extras de carga oferecidos pelo item (mochila militar: 2). */
+  capacidadeExtra?: number;
 }
 
 /** Características de proteção do catálogo (tabela 3.6). */
@@ -125,6 +153,34 @@ interface LinhaTabelaArma {
 /** Id estável do catálogo a partir do nome (`arma:fuzil-de-caca`). */
 function idDoCatalogo(prefixo: string, nome: string): string {
   return `${prefixo}:${normalizarTexto(nome).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+}
+
+/**
+ * `true` quando o id é do item do catálogo ou de uma **cópia numerada** dele
+ * (`arma:adaga-2`, `equipamento:kit-de-pericia-3`).
+ *
+ * Item de elemento pode se repetir; cada cópia recebe um sufixo numérico. O
+ * teste por prefixo sozinho confundiria `...-adaga` com `...-adaga-grande`,
+ * por isso o sufixo precisa ser só dígitos.
+ */
+export function idPertenceAoCatalogo(id: string, base: string): boolean {
+  if (id === base) return true;
+  if (!id.startsWith(`${base}-`)) return false;
+  return /^\d+$/.test(id.slice(base.length + 1));
+}
+
+/**
+ * Próximo id livre para um item do catálogo: usa o id de base quando ninguém
+ * está com ele e, senão, o menor sufixo numérico livre. Evita a colisão que
+ * acontecia ao excluir a primeira cópia de um item de elemento e adicionar
+ * outra (a conta antiga de "quantas cópias existem" repetia um id).
+ */
+export function proximoIdDoCatalogo(base: string, ids: Iterable<string>): string {
+  const ocupados = new Set(ids);
+  if (!ocupados.has(base)) return base;
+  let numero = 2;
+  while (ocupados.has(`${base}-${numero}`)) numero += 1;
+  return `${base}-${numero}`;
 }
 
 /** Monta a descrição mecânica de uma arma a partir das colunas da tabela. */
@@ -700,11 +756,62 @@ export const CATALOGO_PROTECOES: readonly ProtecaoCatalogo[] = PROTECOES_OFICIAI
  */
 export const CATALOGO_ITENS_COMUNS: readonly ItemCatalogoBase[] = [];
 
-/** Itens paranormais — TODO(Parte 4): preencher. */
-export const CATALOGO_ITENS_PARANORMAIS: readonly ItemCatalogoBase[] = [];
+/**
+ * **Itens paranormais** — tabela 3.10.
+ *
+ * A tabela traz nome, categoria e espaços; os itens que dependem de elemento
+ * ficam com `(elemento)` no nome, como no material, e o texto de leitura vem
+ * transcrito.
+ */
+export const CATALOGO_ITENS_PARANORMAIS: readonly ItemCatalogoBase[] = ITENS_PARANORMAIS.map(
+  (item) => ({
+    id: idDoCatalogo("paranormal", item.nome),
+    tipoItem: "paranormal",
+    nome: item.nome,
+    categoria: item.categoria,
+    espacos: item.espacos,
+    descricao: `Item paranormal da tabela 3.10 — categoria ${item.categoria}, ${item.espacos} espaço${item.espacos === 1 ? "" : "s"}.`,
+    ...(descricaoDoParanormal(item.nome)
+      ? { descricaoOficial: descricaoDoParanormal(item.nome) as string }
+      : {}),
+  })
+);
 
-/** Equipamentos — TODO(Parte 5): preencher. */
-export const CATALOGO_EQUIPAMENTOS: readonly ItemCatalogoBase[] = [];
+/**
+ * **Equipamentos gerais** — tabela 3.8.
+ *
+ * A tabela só traz nome, categoria e espaços; as descrições de leitura ainda
+ * não foram transcritas, então a `descricao` é mecânica. Os três acessórios
+ * (kit de perícia, utensílio e vestimenta) levam `acessorio` e o texto da regra
+ * correspondente.
+ */
+export const CATALOGO_EQUIPAMENTOS: readonly ItemCatalogoBase[] = EQUIPAMENTOS_GERAIS.map(
+  (item) => ({
+    id: idDoCatalogo("equipamento", item.nome),
+    tipoItem: "equipamento",
+    nome: item.nome,
+    categoria: item.categoria,
+    espacos: item.espacos ?? 0,
+    descricao: item.acessorio
+      ? `Acessório que melhora uma perícia — categoria ${item.categoria}, ${item.espacos ?? "*"} espaço${item.espacos === 1 ? "" : "s"}.`
+      : `${ROTULOS_GRUPO_EQUIPAMENTO[item.grupo]} da tabela 3.8 — categoria ${item.categoria}, ${item.espacos ?? "*"} espaço${item.espacos === 1 ? "" : "s"}.`,
+    ...(item.acessorio ? { acessorio: item.acessorio } : {}),
+    ...(item.capacidadeExtra ? { capacidadeExtra: item.capacidadeExtra } : {}),
+    ...(descricaoDoEquipamento(item.nome)
+      ? {
+          descricaoOficial:
+            item.grupo === "explosivos" && item.nome.startsWith("Granada")
+              ? `${GRANADA_INTRO} ${descricaoDoEquipamento(item.nome) as string}`
+              : (descricaoDoEquipamento(item.nome) as string),
+        }
+      : {}),
+  })
+);
+
+/** Nome legível do acessório (`Kit de perícia`), ou `null`. */
+export function rotuloDoAcessorio(item: ItemCatalogoBase): string | null {
+  return item.acessorio ? ROTULOS_ACESSORIO[item.acessorio] : null;
+}
 
 /** Itens gerais — TODO(Parte 6): preencher. */
 export const CATALOGO_GERAL: readonly ItemCatalogoBase[] = [];
@@ -732,6 +839,16 @@ export const CATALOGO_ITENS: readonly ItemCatalogo[] = [
  */
 export function descricaoOficialDoItem(id: string): string | null {
   const item = CATALOGO_ITENS.find((registro) => registro.id === id);
+  return item?.descricaoOficial ?? null;
+}
+
+/**
+ * Mesma descrição, buscada pelo nome — usada quando o item ganhou id próprio
+ * (cópias de itens de elemento, por exemplo).
+ */
+export function descricaoOficialDoItemPorNome(nome: string): string | null {
+  const alvo = normalizarTexto(nome);
+  const item = CATALOGO_ITENS.find((registro) => normalizarTexto(registro.nome) === alvo);
   return item?.descricaoOficial ?? null;
 }
 
@@ -856,6 +973,11 @@ export interface EntradaArmaParaFicha {
   /** Vira `observacao` do item. */
   observacao?: string;
   referenciaPagina?: string | null;
+  /**
+   * Marca de uso que já existia no item (empunhado/vestido). Editar uma arma
+   * recria o item a partir daqui; sem isso a marca sumia no formulário.
+   */
+  uso?: "empunhado" | "vestido";
   arma: Omit<DadosArma, "ataqueId">;
 }
 
@@ -890,14 +1012,17 @@ export function converterArmaParaItemEAtaque(
   const id = entrada.id ?? novoId("item");
   const ataqueId = entrada.idAtaque ?? novoId("ataque");
   const incluirEmCombate = opcoes.incluirEmCombate === true;
+  // Tabela 3.5: cada modificação sobe I na categoria e pode mudar os espaços.
+  const derivada = derivarArma(entrada.arma);
 
   const item: ItemInventario = {
     id,
     nome: entrada.nome,
-    espacos: entrada.espacos,
-    categoria: entrada.categoria,
+    espacos: espacosComModificacoes(entrada.espacos, derivada),
+    categoria: categoriaComModificacoes(entrada.categoria, derivada),
     observacao: entrada.observacao ?? "",
     tipoItem: "arma",
+    ...(entrada.uso ? { uso: entrada.uso } : {}),
     arma: {
       ...entrada.arma,
       ...(incluirEmCombate ? { ataqueId } : {}),
@@ -906,20 +1031,21 @@ export function converterArmaParaItemEAtaque(
 
   if (!incluirEmCombate) return { item, ataque: null };
 
+  const margemEfetiva = margemComModificacoes(entrada.arma.margemCritico, derivada);
   const ataque: Ataque = {
     id: ataqueId,
     nome: entrada.nome,
-    dano: entrada.arma.dano,
-    critico: formatarMargemCritico(entrada.arma.margemCritico),
-    multiplicadorCritico: entrada.arma.multiplicadorCritico,
-    alcance: entrada.arma.alcance ?? "",
+    dano: danoComModificacoes(entrada.arma.dano, derivada),
+    critico: formatarMargemCritico(margemEfetiva),
+    multiplicadorCritico: multiplicadorComModificacoes(entrada.arma.multiplicadorCritico, derivada),
+    alcance: alcanceComModificacoes(entrada.arma.alcance, derivada),
     observacao: `Arma da mochila · teste de ${obterPericiaAtaqueArma(entrada.arma) === "luta" ? "Luta" : "Pontaria"}.`,
     itemId: id,
     proficiencia: entrada.arma.proficiencia,
     tipoAtaque: entrada.arma.tipoAtaque,
     ...(entrada.arma.subtipoDistancia ? { subtipoDistancia: entrada.arma.subtipoDistancia } : {}),
     empunhadura: entrada.arma.empunhadura,
-    margemCritico: entrada.arma.margemCritico,
+    margemCritico: margemEfetiva,
     ...(entrada.arma.tipoDano ? { tipoDano: entrada.arma.tipoDano } : {}),
   };
 

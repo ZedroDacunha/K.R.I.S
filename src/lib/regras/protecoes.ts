@@ -207,6 +207,11 @@ export interface ResumoProtecoes {
   defesa: number;
   rd: number;
   tiposResistencia: readonly string[];
+  /**
+   * Penalidade das proteções equipadas nas perícias que sofrem penalidade de
+   * carga (proteção pesada: −5). Somada à da sobrecarga.
+   */
+  penalidadeCarga: number;
   corpo: ProtecaoEquipada | null;
   escudo: ProtecaoEquipada | null;
   equipadas: readonly ProtecaoEquipada[];
@@ -230,6 +235,10 @@ export function resumoProtecoes(itens: readonly ItemComProtecao[]): ResumoProtec
     defesa: equipadas.reduce((total, entrada) => total + entrada.derivada.defesa, 0),
     rd: corpo ? corpo.derivada.rd : 0,
     tiposResistencia: corpo ? corpo.derivada.tiposResistencia : [],
+    penalidadeCarga: equipadas.reduce(
+      (total, entrada) => total + entrada.derivada.penalidadeCarga,
+      0
+    ),
     corpo,
     escudo,
     equipadas,

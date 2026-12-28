@@ -21,8 +21,9 @@ import "@/lib/edicoes/op-1e"; // garante "op-1e" registrada em qualquer ponto de
 
 import { calcularBasesClasse } from "./classes";
 import { calcularDeslocamento } from "./defesa";
+import { penalidadesDeCarga, type PenalidadesCarga } from "./inventario";
 import { espacosEfetivos, resumoProtecoes, type ResumoProtecoes } from "./protecoes";
-import { calcularEstadoCarga } from "./inventario";
+import { calcularEstadoCarga, capacidadeExtraDosItens } from "./inventario";
 import {
   bonusDtRitualDaTrilha,
   bonusForcaCargaDaTrilha,
@@ -98,7 +99,13 @@ export interface ResumoDerivados {
   defesa: number;
   dtRitual: number;
   deslocamento: { metros: number; quadrados: number };
-  carga: { usado: number; espacosMax: number; estado: EstadoCarga };
+  carga: {
+    usado: number;
+    espacosMax: number;
+    estado: EstadoCarga;
+    /** Penalidades da sobrecarga (já aplicadas em Defesa e deslocamento). */
+    penalidades: PenalidadesCarga;
+  };
   /** Proteções vestidas (Defesa somada, RD e slots). Sempre presente. */
   protecao: ResumoProtecoes;
   /** Presente só quando a ficha tem uma Origem pronta do catálogo. */
@@ -122,21 +129,9 @@ export function calcularResumoDerivados(ficha: Ficha, opcionais?: Partial<Regras
   // A proteção equipada entra como modificador de Defesa: a fórmula
   // (`10 + agi + modificadores`) continua sendo a de `defesa.ts`.
   const protecao = resumoProtecoes(ficha.inventario.itens);
-  const { defesa, dtRitual } = edicao.defesa.calcular({
-    agi: ficha.atributos.agi,
-    pre: ficha.atributos.pre,
-    limitePePorTurno: progressao.limitePePorTurno,
-    modificadores: {
-      ...ficha.modificadores,
-      defesa: ficha.modificadores.defesa + protecao.defesa,
-    },
-    origemId,
-  });
-  const deslocamento = calcularDeslocamento(
-    ficha.deslocamento,
-    ficha.modificadores.deslocamento
-  );
-  const carga = calcularEstadoCarga(
+  // Carga primeiro: a sobrecarga entra como modificador de Defesa e de
+  // deslocamento (manual, cap. 3).
+  const cargaCalculada = calcularEstadoCarga(
     // A proteção ocupa os espaços já com as modificações aplicadas.
     ficha.inventario.itens.map((item) => ({ espacos: espacosEfetivos(item) })),
     // Técnico (Inventário Otimizado) soma o Intelecto à Força na carga.
@@ -146,8 +141,26 @@ export function calcularResumoDerivados(ficha: Ficha, opcionais?: Partial<Regras
       ficha.progressao.nex,
       ficha.atributos.int
     ),
-    ficha.modificadores.cargaBonus,
+    // Mochila militar e itens parecidos aumentam a capacidade de carga.
+    ficha.modificadores.cargaBonus + capacidadeExtraDosItens(ficha.inventario.itens),
     { ignorarAlertasSobrecarga: opcionais?.ignorarAlertasSobrecarga }
+  );
+  const penalidades = penalidadesDeCarga(cargaCalculada.usado, cargaCalculada.espacosMax);
+  const carga = { ...cargaCalculada, penalidades };
+
+  const { defesa, dtRitual } = edicao.defesa.calcular({
+    agi: ficha.atributos.agi,
+    pre: ficha.atributos.pre,
+    limitePePorTurno: progressao.limitePePorTurno,
+    modificadores: {
+      ...ficha.modificadores,
+      defesa: ficha.modificadores.defesa + protecao.defesa + penalidades.defesa,
+    },
+    origemId,
+  });
+  const deslocamento = calcularDeslocamento(
+    ficha.deslocamento,
+    ficha.modificadores.deslocamento + penalidades.deslocamentoMetros
   );
 
   const origemDefinida = buscarOrigemPorId(origemId);

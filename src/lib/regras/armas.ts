@@ -23,6 +23,7 @@
 import type { TermoExpressao } from "@/lib/edicoes/registro";
 import { aplicarMultiplicadorCritico, parseExpressao } from "@/lib/regras/expressoes";
 import { normalizarTexto } from "@/lib/utils/texto";
+import type { ModificacaoArmaId } from "@/lib/dados/armasModificacoes";
 
 // ---------------------------------------------------------------------------
 // Tipos de item
@@ -162,6 +163,8 @@ export interface DadosArma {
   tipoDano?: string;
   /** Vínculo com o card de `ficha.ataques` gerado a partir desta arma. */
   ataqueId?: string;
+  /** Modificações aplicadas (tabela 3.5), na ordem da tabela. */
+  modificacoes?: ModificacaoArmaId[];
 }
 
 /** Arma com os valores padrão do sistema (usada pelo formulário). */
