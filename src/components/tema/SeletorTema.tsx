@@ -55,7 +55,7 @@ export function SeletorTema({ className }: { className?: string }) {
             <p className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-muted-foreground">
               Afinidade paranormal
             </p>
-            <Badge variante="destaque" className={cn("shrink-0", temaAtual.id === "morte" && "morte-faixa-lodo")}>{temaAtual.nome}</Badge>
+            <Badge variante="destaque" className={cn("shrink-0", temaAtual.id === "morte" && "morte-faixa-lodo", temaAtual.id === "conhecimento" && "conhecimento-badge")}>{temaAtual.nome}</Badge>
           </div>
           <div className="grid grid-cols-2 items-stretch gap-1.5">
             {TEMAS_ELEMENTAIS.map((opcao) => {
@@ -72,6 +72,7 @@ export function SeletorTema({ className }: { className?: string }) {
                     "transition-[background-color,border-color,color] duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] active:scale-[.985]",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                     opcao.id === "morte" && "morte-opcao-tema",
+                    opcao.id === "conhecimento" && "conhecimento-opcao-tema",
                     ativo
                       ? "border-accent/60 bg-accent/10"
                       : "border-border/70 hover:border-accent/40 hover:bg-muted"
@@ -82,7 +83,8 @@ export function SeletorTema({ className }: { className?: string }) {
                     className={cn(
                       "mt-0.5 h-4 w-4 shrink-0 transicao-ui",
                       ativo ? "text-accent" : "text-muted-foreground group-hover:text-accent",
-                      opcao.id === "morte" && ativo && "morte-emblema-ativo"
+                      opcao.id === "morte" && ativo && "morte-emblema-ativo",
+                      opcao.id === "conhecimento" && ativo && "conhecimento-emblema-ativo"
                     )}
                   />
                   {/* pr constante: o check é absoluto e nunca rouba largura do texto. */}
@@ -107,6 +109,11 @@ export function SeletorTema({ className }: { className?: string }) {
           {temaAtual.id === "morte" ? (
             <p className="morte-placa-nota mt-2 px-3 py-2 text-center text-[10px] leading-snug">
               “Todas as coisas precisam de um fim.”
+            </p>
+          ) : null}
+          {temaAtual.id === "conhecimento" ? (
+            <p className="conhecimento-pergaminho mt-2 py-2 text-center text-[11px] leading-snug">
+              “Saber tudo é perder tudo.”
             </p>
           ) : null}
           {erro ? <p role="status" className="mt-2 text-xs text-vital-pv">{erro}</p> : null}
