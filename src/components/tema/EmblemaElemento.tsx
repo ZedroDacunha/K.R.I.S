@@ -96,6 +96,32 @@ export function EmblemaElemento({ elemento, className, ...props }: { elemento: E
     );
   }
 
+  if (elemento === "medo") {
+    // O sigilo do Medo: laço aberto, dois anéis e a lâmina descendente.
+    // O halo prismático só entra em tamanhos médios/grandes; em chips de
+    // 16–28 px o traço fica limpo e monocromático em `currentColor`.
+    const compacto = /\b[hw]-[3-7]\b/.test(className ?? "");
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={cn("medo-emblema", className)} {...props}>
+        <g className={cn("medo-halo", compacto && "medo-halo-oculto")} fill="none" stroke="currentColor" strokeWidth=".45" opacity=".55">
+          <circle className="medo-halo-ciano" cx="12" cy="12" r="11.15" strokeOpacity=".42" />
+          <circle className="medo-halo-violeta" cx="12" cy="12" r="10.45" strokeOpacity=".30" />
+          <circle className="medo-halo-ouro" cx="12" cy="12" r="9.75" strokeOpacity=".20" />
+        </g>
+        <g className="medo-traco">
+          <circle className="medo-aro" cx="7.2" cy="6.5" r="1.75" />
+          <path d="M8.7 7.3c2.9-1.1 6.1-.4 7.3 2 1.4 2.7-.3 5.4-2.1 7.8-1.7 2.3-2.3 4.1-1.8 6.2" />
+          <path d="M12 23.1c-1.1-4.4-.4-8.6 1.1-12.3.8-2.1.7-3.7-.7-4.8-1.4-1.1-3.5-.7-4.6.9" />
+          <path className="medo-lamina" d="M8.7 10.2 11.6 15 9.2 20.3 6.6 15.7Z" />
+          <path d="M15.6 14.4c1.3.4 1.9 1.2 1.9 2.2 0 1.4-1.1 2.4-2.5 2.4" />
+          <circle className="medo-aro-menor" cx="18.2" cy="15" r="1.05" />
+          <path className="medo-eixo" d="M11.3 8.2v14" />
+        </g>
+        <circle className="medo-centro" cx="7.2" cy="6.5" r=".38" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+
   if (arte && elemento !== "sangue") {
     return (
       <span

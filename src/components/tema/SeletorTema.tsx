@@ -55,7 +55,7 @@ export function SeletorTema({ className }: { className?: string }) {
             <p className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-muted-foreground">
               Afinidade paranormal
             </p>
-            <Badge variante="destaque" className={cn("shrink-0", temaAtual.id === "morte" && "morte-faixa-lodo", temaAtual.id === "conhecimento" && "conhecimento-badge", temaAtual.id === "energia" && "energia-badge")}>{temaAtual.nome}</Badge>
+            <Badge variante="destaque" className={cn("shrink-0", temaAtual.id === "morte" && "morte-faixa-lodo", temaAtual.id === "conhecimento" && "conhecimento-badge", temaAtual.id === "energia" && "energia-badge", temaAtual.id === "medo" && "medo-badge")}>{temaAtual.nome}</Badge>
           </div>
           <div className="grid grid-cols-2 items-stretch gap-1.5">
             {TEMAS_ELEMENTAIS.map((opcao) => {
@@ -66,6 +66,7 @@ export function SeletorTema({ className }: { className?: string }) {
                   type="button"
                   data-tema-opcao={opcao.id}
                   aria-pressed={ativo}
+                  title={opcao.id === "medo" ? "O Medo é impossível" : undefined}
                   onClick={() => { void selecionarTema(opcao.id); setAberto(false); }}
                   className={cn(
                     "group relative flex h-full min-h-[4.5rem] items-start gap-1.5 rounded-lg border px-2.5 py-2 text-left",
@@ -74,6 +75,7 @@ export function SeletorTema({ className }: { className?: string }) {
                     opcao.id === "morte" && "morte-opcao-tema",
                     opcao.id === "conhecimento" && "conhecimento-opcao-tema",
                     opcao.id === "energia" && "energia-opcao-tema",
+                    opcao.id === "medo" && "medo-opcao-tema",
                     ativo
                       ? "border-accent/60 bg-accent/10"
                       : "border-border/70 hover:border-accent/40 hover:bg-muted"
@@ -86,7 +88,8 @@ export function SeletorTema({ className }: { className?: string }) {
                       ativo ? "text-accent" : "text-muted-foreground group-hover:text-accent",
                       opcao.id === "morte" && ativo && "morte-emblema-ativo",
                       opcao.id === "conhecimento" && ativo && "conhecimento-emblema-ativo",
-                      opcao.id === "energia" && ativo && "energia-emblema-ativo"
+                      opcao.id === "energia" && ativo && "energia-emblema-ativo",
+                      opcao.id === "medo" && ativo && "medo-emblema-ativo"
                     )}
                   />
                   {/* pr constante: o check é absoluto e nunca rouba largura do texto. */}
@@ -121,6 +124,11 @@ export function SeletorTema({ className }: { className?: string }) {
           {temaAtual.id === "energia" ? (
             <p className="energia-caixa-corte mt-2 px-4 py-2 text-center text-[11px] leading-snug">
               “O caos é inevitável.”
+            </p>
+          ) : null}
+          {temaAtual.id === "medo" ? (
+            <p className="medo-nota-lacrada mt-2 px-4 py-2 text-center text-[11px] leading-snug">
+              “O Medo é impossível.”
             </p>
           ) : null}
           {erro ? <p role="status" className="mt-2 text-xs text-vital-pv">{erro}</p> : null}

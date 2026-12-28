@@ -77,7 +77,7 @@ export const TEMAS_ELEMENTAIS: readonly OpcaoTemaElemento[] = [
   { id: "morte", nome: "Morte", descricao: "Fim, entropia e tempo", hsl: "40 12% 81%" },
   { id: "conhecimento", nome: "Conhecimento", descricao: "Ordem, lógica e razão", hsl: "40 44% 51%" },
   { id: "energia", nome: "Energia", descricao: "Caos e transformação", hsl: "334 100% 58%" },
-  { id: "medo", nome: "Medo", descricao: "O desconhecido", hsl: "210 38% 88%" },
+  { id: "medo", nome: "Medo", descricao: "O Medo é impossível", hsl: "218 26% 92%" },
 ];
 export const CHAVE_TEMA_LOCAL = "kris.tema" as const;
 const ALIASES_TEMA_ANTIGO: Record<string, TemaElemento> = {
