@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, Library, Plus, Users, Sparkles } from "lucide-react";
 import { LogoKris } from "@/components/layout/LogoKris";
+import { CardElementoBanner } from "@/components/tema/CardElementoBanner";
 import { EmblemaElemento } from "@/components/tema/EmblemaElemento";
 import { TEMAS_ELEMENTAIS, useTemaStore } from "@/store/temaStore";
 import { supabaseEstaConfigurado } from "@/lib/supabase/client";
@@ -54,7 +55,7 @@ export default function PaginaInicial() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-10 md:py-14">
       <header className="anim-entrada relative overflow-hidden rounded-3xl border border-border bg-card px-6 py-10 sm:px-10 md:py-14">
-        <div className="pointer-events-none absolute -right-10 -top-16">{tema === "sangue" ? <EmblemaElemento elemento="sangue" className="sangue-emblema h-80 w-80 text-accent opacity-[0.08]" /> : tema === "morte" ? <EmblemaElemento elemento="morte" className="morte-emblema h-80 w-80 text-accent opacity-[0.08]" /> : tema === "conhecimento" ? <EmblemaElemento elemento="conhecimento" className="conhecimento-emblema h-80 w-80 text-accent opacity-[0.08]" /> : tema === "energia" ? <EmblemaElemento elemento="energia" className="energia-emblema h-80 w-80 text-accent opacity-[0.09]" /> : tema === "medo" ? <EmblemaElemento elemento="medo" className="medo-emblema h-80 w-80 text-accent opacity-[0.09]" /> : <LogoKris marcaDagua className="h-80 w-80" />}</div>
+        <div className="pointer-events-none absolute -right-10 -top-16">{tema === "sangue" ? <EmblemaElemento elemento="sangue" variante="banner" className="sangue-emblema h-80 w-80 text-accent opacity-[0.08]" /> : tema === "morte" ? <EmblemaElemento elemento="morte" variante="banner" className="morte-emblema h-80 w-80 text-accent opacity-[0.08]" /> : tema === "conhecimento" ? <EmblemaElemento elemento="conhecimento" variante="banner" className="conhecimento-emblema h-80 w-80 text-accent opacity-[0.08]" /> : tema === "energia" ? <EmblemaElemento elemento="energia" variante="banner" className="energia-emblema h-80 w-80 text-accent opacity-[0.09]" /> : tema === "medo" ? <EmblemaElemento elemento="medo" variante="banner" className="medo-emblema h-80 w-80 text-accent opacity-[0.09]" /> : <LogoKris marcaDagua className="h-80 w-80" />}</div>
         <div className="relative max-w-3xl space-y-5">
           <div className="flex items-center gap-3"><span className={`rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-[var(--font-mono)] text-[10px] tracking-widest text-accent ${tema === "sangue" ? "sangue-selo" : tema === "conhecimento" ? "conhecimento-selo" : tema === "energia" ? "energia-selo" : tema === "medo" ? "medo-selo" : ""}`}>v1.0.0</span><span className={`text-[10px] uppercase tracking-[0.2em] text-muted-foreground ${tema === "sangue" ? "sangue-subtitulo" : tema === "morte" ? "morte-subtitulo" : tema === "conhecimento" ? "conhecimento-subtitulo" : tema === "energia" ? "energia-subtitulo" : tema === "medo" ? "medo-subtitulo" : ""}`}>Arquivo paranormal</span></div>
           <h1 className={`font-[var(--font-titulo)] text-5xl font-bold tracking-tight sm:text-6xl ${tema === "sangue" ? "sangue-titulo-destaque" : tema === "morte" ? "morte-titulo-destaque" : tema === "conhecimento" ? "conhecimento-titulo-destaque" : tema === "energia" ? "energia-titulo-destaque" : tema === "medo" ? "medo-titulo-destaque" : ""}`}>K.R.I.S<span className="text-accent">.</span></h1>
@@ -70,12 +71,37 @@ export default function PaginaInicial() {
 
       <section className="anim-entrada space-y-4" aria-labelledby="temas-elementos">
         <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">Personalização</p><h2 id="temas-elementos" className="font-[var(--font-titulo)] text-xl font-semibold">Temas dos Elementos</h2></div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {TEMAS_ELEMENTAIS.map((opcao) => <button key={opcao.id} type="button" data-tema-opcao={opcao.id} onClick={() => void selecionarTema(opcao.id)} aria-pressed={tema === opcao.id}
-            className={(tema === opcao.id ? "card-interativo flex min-h-16 items-center gap-3 rounded-xl border border-accent bg-accent/10 px-3 text-left shadow-[0_0_22px_-12px_var(--accent)]" : "card-interativo flex min-h-16 items-center gap-3 rounded-xl border border-border bg-card px-3 text-left hover:border-accent/50") + (opcao.id === "sangue" ? " sangue-opcao-tema" : opcao.id === "morte" ? " morte-opcao-tema" : opcao.id === "conhecimento" ? " conhecimento-opcao-tema" : opcao.id === "energia" ? " energia-opcao-tema" : opcao.id === "medo" ? " medo-opcao-tema" : "")}>
-            <EmblemaElemento elemento={opcao.id} className={`h-7 w-7 shrink-0 text-accent${opcao.id === "sangue" && tema === "sangue" ? " sangue-emblema-ativo" : opcao.id === "morte" && tema === "morte" ? " morte-emblema-ativo" : opcao.id === "conhecimento" && tema === "conhecimento" ? " conhecimento-emblema-ativo" : opcao.id === "energia" && tema === "energia" ? " energia-emblema-ativo" : opcao.id === "medo" && tema === "medo" ? " medo-emblema-ativo" : ""}`} /><span className="min-w-0"><span className="block text-sm font-medium">{opcao.id === "padrao" ? "Padrão" : opcao.nome}</span>{tema === opcao.id ? <span className="block text-[10px] text-muted-foreground">Ativo</span> : null}</span>
-          </button>)}
+        <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+          {TEMAS_ELEMENTAIS.filter((opcao) => opcao.id !== "padrao").map((opcao) => (
+            <CardElementoBanner
+              key={opcao.id}
+              elemento={opcao.id}
+              ativo={tema === opcao.id}
+              onClick={() => void selecionarTema(opcao.id)}
+            />
+          ))}
         </div>
+        <button
+          type="button"
+          data-tema-opcao="padrao"
+          aria-pressed={tema === "padrao"}
+          aria-label="Tema Espectral"
+          onClick={() => void selecionarTema("padrao")}
+          className="banner-elemento-espectral max-w-md"
+        >
+          <EmblemaElemento elemento="padrao" className="h-5 w-5 shrink-0 text-accent" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium leading-tight">Espectral</span>
+            <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground">
+              O tema neutro: violeta espectral e linha multicolorida.
+            </span>
+          </span>
+          {tema === "padrao" ? (
+            <span className="shrink-0 rounded-full border border-border bg-black/30 px-2 py-0.5 font-[var(--font-mono)] text-[7px] uppercase tracking-[0.16em] text-foreground">
+              Ativo
+            </span>
+          ) : null}
+        </button>
       </section>
 
       {tema === "sangue" ? (
