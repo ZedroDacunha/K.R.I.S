@@ -85,7 +85,10 @@ html[data-tema="sangue"] {
   --accent-foreground: 26 32% 91%;
   --ring: 358 75% 51%;
   --glow-tema: 358 78% 44%;
-  --vital-pv: 356 72% 49%;
+  --vital-pv: 356 72% 62%;
+  --vital-sanidade: 274 38% 68%;
+  --vital-pe: 36 72% 52%;
+  --pericia-treinada: 33 30% 76%;
   --elemento-sangue: 358 78% 44%;
   --linha-topo: linear-gradient(90deg, #060405, #6E2C22, #C81920, #E0242B, #7D0D14, #060405);
   --ease-sangue-viscoso: cubic-bezier(.22, 1, .36, 1);
@@ -555,14 +558,15 @@ html[data-tema="sangue"] body {
   color-scheme: dark;
   background-color: #0D0406;
   background-image:
-    linear-gradient(180deg, rgb(13 4 6 / .55) 0%, rgb(13 4 6 / .72) 55%, rgb(13 4 6 / .86) 100%),
-    radial-gradient(78rem 48rem at 0% 2%, rgb(158 17 24 / .20), transparent 63%),
-    radial-gradient(80rem 62rem at 100% 72%, rgb(6 4 5 / .82), transparent 68%),
-    url("/temas/sangue-fundo.webp"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
-  background-size: auto, auto, auto, cover, 180px 180px;
-  background-position: center, center, center, center 38%, top left;
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    radial-gradient(62rem 42rem at 50% 47%, rgb(13 4 6 / .84) 0%, rgb(13 4 6 / .62) 46%, rgb(13 4 6 / 0) 76%),
+    linear-gradient(180deg, rgb(13 4 6 / .48) 0%, rgb(13 4 6 / .36) 44%, rgb(13 4 6 / .76) 100%),
+    radial-gradient(52rem 34rem at 0% 8%, rgb(158 17 24 / .22), transparent 64%),
+    radial-gradient(46rem 32rem at 100% 72%, rgb(82 10 16 / .26), transparent 68%),
+    url("/temas/sangue-fundo.jpg"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E");
+  background-size: auto, auto, auto, auto, cover, 180px 180px;
+  background-position: center, center, center, center, center 42%, top left;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
   background-attachment: fixed;
 }
 html[data-tema="sangue"] body::before,
@@ -574,17 +578,19 @@ html[data-tema="sangue"] body::after {
   pointer-events: none;
 }
 html[data-tema="sangue"] body::before {
-  opacity: .18;
+  opacity: .34;
   background:
-    radial-gradient(ellipse at 8% 16%, rgb(224 36 43 / .25), transparent 34%),
-    radial-gradient(ellipse at 28% 58%, rgb(125 13 20 / .25), transparent 42%),
-    radial-gradient(ellipse at 70% 22%, rgb(61 7 12 / .24), transparent 38%);
-  animation: sangue-mare 26s ease-in-out infinite alternate;
+    radial-gradient(ellipse at 0% 10%, rgb(224 36 43 / .32), transparent 42%),
+    radial-gradient(ellipse at 100% 24%, rgb(125 13 20 / .30), transparent 46%),
+    radial-gradient(ellipse at 10% 94%, rgb(82 10 16 / .46), transparent 52%),
+    radial-gradient(ellipse at 88% 88%, rgb(224 36 43 / .20), transparent 48%),
+    radial-gradient(ellipse at 50% 48%, rgb(6 4 5 / .52), transparent 60%);
+  animation: sangue-mare 24s ease-in-out infinite alternate;
 }
 html[data-tema="sangue"] body::after {
-  opacity: .06;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180' viewBox='0 0 320 180'%3E%3Cpath d='M-8 35 Q30 4 76 31 T160 25 T250 32 T335 12 M-12 112 Q42 80 90 106 T182 102 T270 118 T335 94' fill='none' stroke='%23060405' stroke-width='18' stroke-linecap='square'/%3E%3C/svg%3E");
-  background-size: 320px 180px;
+  opacity: .075;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='220' viewBox='0 0 360 220'%3E%3Cg fill='none' stroke='%23060405' stroke-linecap='square'%3E%3Cpath d='M-10 42 Q34 8 84 38 T180 30 T282 40 T370 16' stroke-width='20'/%3E%3Cpath d='M-16 132 Q46 96 98 126 T198 120 T300 140 T370 110' stroke-width='15'/%3E%3Cpath d='M-8 188 Q58 162 118 184 T236 178 T350 194' stroke-width='9'/%3E%3C/g%3E%3Cg fill='%23060405'%3E%3Ccircle cx='34' cy='66' r='2.2'/%3E%3Ccircle cx='118' cy='24' r='1.5'/%3E%3Ccircle cx='212' cy='70' r='2.4'/%3E%3Ccircle cx='306' cy='34' r='1.6'/%3E%3Ccircle cx='76' cy='158' r='1.8'/%3E%3Ccircle cx='268' cy='156' r='2.1'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 360px 220px;
   mix-blend-mode: multiply;
 }
 html[data-tema="sangue"] body > div.bg-background { background-color: transparent; }
@@ -602,23 +608,96 @@ html[data-tema="sangue"] .linha-espectral {
 }
 html[data-tema="sangue"] .bg-card {
   background-color: #16070A;
-  background-image: linear-gradient(145deg, rgb(200 25 32 / .055), transparent 58%);
+  background-image:
+    radial-gradient(120% 80% at 0% 0%, rgb(82 10 16 / .20), transparent 58%),
+    linear-gradient(145deg, rgb(200 25 32 / .055), transparent 58%);
 }
 html[data-tema="sangue"] .card-interativo {
-  border-color: rgb(148 36 36 / .30);
-  box-shadow: inset 0 1px 0 rgb(234 226 220 / .025);
+  border-color: rgb(148 42 38 / .28);
+  background-image:
+    linear-gradient(180deg, rgb(240 232 226 / .06) 0 1px, transparent 1px),
+    linear-gradient(145deg, rgb(200 25 32 / .055), transparent 58%);
+  box-shadow: inset 0 1px 0 rgb(234 226 220 / .03);
 }
 html[data-tema="sangue"] .card-interativo:hover {
-  border-color: rgb(224 36 43 / .65);
+  border-color: rgb(224 36 43 / .62);
+  background-image:
+    linear-gradient(180deg, rgb(224 36 43 / .24) 0 1px, transparent 1px),
+    linear-gradient(145deg, rgb(200 25 32 / .075), transparent 58%);
   box-shadow: 0 12px 32px rgb(6 4 5 / .72), inset 0 1px 0 rgb(224 36 43 / .14);
 }
 html[data-tema="sangue"] .btn-tatil {
-  --sangue-reflexo: rgb(240 232 226 / .22);
+  --sangue-reflexo: rgb(248 243 239 / .30);
+}
+html[data-tema="sangue"] .btn-tatil.bg-accent {
+  color: #F8F3EF;
+  background-color: #C81920;
+  background-image: linear-gradient(180deg, #C81920 0%, #8F0F16 100%);
+  border-color: rgb(232 91 96 / .42);
+  box-shadow: inset 0 1px 0 #E85B60, 0 6px 14px rgb(6 4 5 / .52);
+}
+html[data-tema="sangue"] .btn-tatil.bg-accent:hover {
+  background-color: #E0242B;
+  background-image: linear-gradient(180deg, #E0242B 0%, #A81018 100%);
 }
 html[data-tema="sangue"] .btn-tatil::after {
+  inset: -45% auto -45% -32%;
+  width: 22%;
+  opacity: 0;
   background: linear-gradient(90deg, transparent, var(--sangue-reflexo), transparent);
+  transition: none;
 }
-html[data-tema="sangue"] .tab-link::after { box-shadow: 0 0 8px rgb(200 25 32 / .42); }
+html[data-tema="sangue"] .btn-tatil.bg-accent::after { z-index: 0; }
+html[data-tema="sangue"] .btn-tatil:hover::after {
+  animation: sangue-corte 400ms var(--ease-sangue-lamina) both;
+}
+html[data-tema="sangue"] .tab-link::after {
+  height: 2px;
+  background: #C81920;
+  box-shadow: 0 0 8px rgb(200 25 32 / .42);
+}
+html[data-tema="sangue"] .input-linha { caret-color: #F0E8E2; }
+html[data-tema="sangue"] .input-linha:focus {
+  border-bottom-color: #C81920;
+  box-shadow: 0 1px 0 #C81920;
+}
+html[data-tema="sangue"] .vital-barra-fill {
+  box-shadow: inset -2px 0 0 rgb(248 243 239 / .30), 0 0 7px rgb(224 36 43 / .18);
+  transition: width 320ms var(--ease-sangue-viscoso), background-color 200ms var(--ease-sangue-lamina);
+}
+html[data-tema="sangue"] .sangue-selo {
+  color: #F0E8E2;
+  background-color: #1A080C;
+  border-color: rgb(224 36 43 / .48);
+  box-shadow: inset 0 0 0 1px rgb(240 232 226 / .05), 0 1px 0 rgb(6 4 5 / .8);
+  letter-spacing: .16em;
+}
+html[data-tema="sangue"] .sangue-badge {
+  color: #F0E8E2;
+  background-color: #060405;
+  background-image: linear-gradient(90deg, rgb(200 25 32 / .24), transparent 62%);
+  border-color: rgb(224 36 43 / .55);
+  box-shadow: inset 3px 0 0 #C81920;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+html[data-tema="sangue"] .sangue-meta { color: #96807A; }
+/* Texto/ícone de acento em tamanho pequeno: o carmesim puro fica para bordas,
+   botões e títulos grandes. O rosa-arterial claro mantém AA sobre o vinho. */
+html[data-tema="sangue"] .text-accent { color: #F0A3A8; }
+html[data-tema="sangue"] .sangue-opcao-tema {
+  border-color: rgb(148 42 38 / .38);
+  background-color: #0D0406;
+  background-image: radial-gradient(90% 130% at 0% 0%, rgb(82 10 16 / .50), transparent 64%);
+}
+html[data-tema="sangue"] .sangue-opcao-tema:hover {
+  border-color: rgb(224 36 43 / .62);
+  background-color: #16070A;
+}
+html[data-tema="sangue"] .sangue-opcao-tema[aria-pressed="true"] {
+  border-color: #C81920;
+  box-shadow: inset 0 0 0 1px rgb(224 36 43 / .24), 0 0 20px -8px #C81920;
+}
 html[data-tema="sangue"] :where(h1, h2, h3, h4).sangue-titulo-destaque {
   color: #E0242B;
   -webkit-text-stroke: .45px #060405;
@@ -632,34 +711,49 @@ html[data-tema="sangue"] .sangue-subtitulo {
 }
 html[data-tema="sangue"] .sangue-faixa-brush {
   position: relative;
+  display: block;
   isolation: isolate;
   color: #F0E8E2;
   background: #060405;
   border-color: rgb(110 44 34 / .62);
   clip-path: polygon(0 9%, 3% 5%, 7% 8%, 10% 2%, 16% 6%, 21% 0, 27% 5%, 34% 2%, 42% 7%, 49% 1%, 56% 6%, 64% 2%, 72% 7%, 80% 1%, 87% 6%, 94% 2%, 100% 8%, 98% 90%, 94% 96%, 88% 92%, 81% 100%, 74% 94%, 67% 99%, 59% 93%, 51% 100%, 43% 94%, 35% 98%, 27% 93%, 19% 99%, 12% 93%, 6% 98%, 2% 92%);
   box-shadow: 0 8px 18px rgb(6 4 5 / .52);
+  font-weight: 650;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  text-shadow: 1px 2px 0 #060405, 0 0 14px rgb(224 36 43 / .20);
 }
 html[data-tema="sangue"] .sangue-faixa-brush::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  opacity: .22;
-  background: repeating-linear-gradient(177deg, transparent 0 8px, #6E2C22 9px 10px, transparent 12px 18px);
+  opacity: .24;
+  background:
+    radial-gradient(circle at 8% 22%, rgb(110 44 34 / .55) 0 1px, transparent 2px),
+    radial-gradient(circle at 21% 78%, rgb(110 44 34 / .40) 0 1px, transparent 2px),
+    radial-gradient(circle at 77% 18%, rgb(110 44 34 / .42) 0 1px, transparent 2px),
+    repeating-linear-gradient(177deg, transparent 0 8px, #6E2C22 9px 10px, transparent 12px 18px);
   pointer-events: none;
+}
+html[data-tema="sangue"] .sangue-faixa-brush.sangue-furia-critico {
+  animation: sangue-furia-critico 430ms var(--ease-sangue-lamina) both;
+  box-shadow: 0 0 0 1px rgb(224 36 43 / .48), 0 0 26px rgb(224 36 43 / .18), 0 8px 18px rgb(6 4 5 / .52);
 }
 html[data-tema="sangue"] .sangue-placa-papel {
   color: #1A100F;
-  background: linear-gradient(105deg, #CFC2B0, #B8A894);
-  border: 1px solid #8A7966;
+  background: linear-gradient(105deg, #CFC2B0 0%, #C4B5A1 55%, #B5A48F 100%);
+  border: 1px solid #7A6A58;
   box-shadow: 2px 5px 0 #060405, inset 0 0 16px rgb(26 16 15 / .16);
   clip-path: polygon(0 5%, 4% 2%, 8% 5%, 13% 1%, 18% 4%, 25% 0, 31% 4%, 39% 1%, 46% 5%, 53% 1%, 61% 4%, 69% 0, 76% 4%, 84% 1%, 92% 5%, 100% 2%, 98% 96%, 93% 93%, 87% 99%, 80% 94%, 73% 100%, 65% 95%, 57% 99%, 49% 94%, 41% 100%, 33% 95%, 25% 99%, 17% 94%, 9% 99%, 3% 94%);
+  font-style: italic;
+  letter-spacing: .015em;
+  transform: rotate(-.35deg);
+  transform-origin: center;
 }
-html[data-tema="sangue"] .fx-machucado,
-html[data-tema="sangue"] .fx-morrendo {
-  animation: sangue-batimento 2.8s ease-in-out infinite;
-}
-html[data-tema="sangue"] .fx-enlouquecendo { animation: sangue-batimento 3.4s ease-in-out infinite; }
+html[data-tema="sangue"] .fx-machucado { animation: sangue-batimento 3.2s ease-in-out infinite; }
+html[data-tema="sangue"] .fx-morrendo { animation: sangue-batimento 2.15s ease-in-out infinite; }
+html[data-tema="sangue"] .fx-enlouquecendo { animation: sangue-batimento 2.8s ease-in-out infinite; }
 html[data-tema="sangue"] .fx-d20-critico,
 html[data-tema="sangue"] .fx-d20-desastre {
   position: relative;
@@ -670,11 +764,17 @@ html[data-tema="sangue"] .sangue-emblema {
   overflow: visible;
   transform-box: fill-box;
   transform-origin: center;
+  filter: drop-shadow(0 0 5px rgb(200 25 32 / .34));
 }
+html[data-tema="sangue"] .sangue-emblema[class~="h-3"],
+html[data-tema="sangue"] .sangue-emblema[class~="h-4"],
+html[data-tema="sangue"] .sangue-emblema[class~="h-5"],
+html[data-tema="sangue"] .sangue-emblema[class~="h-6"],
+html[data-tema="sangue"] .sangue-emblema[class~="h-7"] { filter: none; }
 html[data-tema="sangue"] .sangue-emblema .sangue-sigilo {
   fill: #060405;
   stroke: #C81920;
-  stroke-width: .65;
+  stroke-width: .72;
   stroke-linejoin: bevel;
   paint-order: stroke fill;
 }
@@ -683,8 +783,18 @@ html[data-tema="sangue"] .sangue-emblema .sangue-respingo {
   stroke: #060405;
   stroke-width: .18;
 }
+html[data-tema="sangue"] .sangue-emblema[class~="h-3"] .sangue-respingo,
+html[data-tema="sangue"] .sangue-emblema[class~="h-4"] .sangue-respingo,
+html[data-tema="sangue"] .sangue-emblema[class~="h-5"] .sangue-respingo { opacity: 0; }
 html[data-tema="sangue"] span[data-elemento="sangue"] {
   filter: none;
+}
+/* A arte compartilhada da mandala tem uma placa branca central; no Sangue ela
+   vira um bloco claro sobre o vinho. A máscara remove só esse disco, sem
+   desligar o mix-blend-screen nem tocar nos outros temas. */
+html[data-tema="sangue"] .mandala-atributos-imagem {
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 20.5%, #000 22.5%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0 20.5%, #000 22.5%);
 }
 html[data-tema="sangue"] .sangue-emblema-ativo {
   animation: sangue-batimento 2.8s ease-in-out infinite;
@@ -699,19 +809,23 @@ html[data-tema="sangue"] .sangue-emblema-ativo {
 }
 @keyframes sangue-batimento {
   0%, 100% { transform: scale(1); }
-  10% { transform: scale(1.025); }
-  18% { transform: scale(1); }
-  27% { transform: scale(1.04); }
-  38%, 100% { transform: scale(1); }
+  6% { transform: scale(1.018); }
+  12% { transform: scale(1.002); }
+  18% { transform: scale(1.034); }
+  28% { transform: scale(1); }
+  38% { transform: scale(1.010); }
+  46%, 100% { transform: scale(1); }
 }
 @keyframes sangue-corte {
-  from { transform: translate3d(-120%, 0, 0) skewX(-22deg); opacity: 0; }
-  20% { opacity: .8; }
-  to { transform: translate3d(520%, 0, 0) skewX(-22deg); opacity: 0; }
+  0% { transform: translate3d(-140%, 0, 0) skewX(-24deg); opacity: 0; }
+  16% { opacity: .85; }
+  100% { transform: translate3d(580%, 0, 0) skewX(-24deg); opacity: 0; }
 }
 @keyframes sangue-furia-critico {
-  0% { transform: scale(.985); opacity: .72; }
-  45% { transform: scale(1.012); opacity: 1; }
+  0% { transform: scale(.988); opacity: .76; }
+  16% { transform: scale(1.006); opacity: 1; }
+  34% { transform: scale(.996); opacity: .92; }
+  58% { transform: scale(1.010); opacity: 1; }
   100% { transform: scale(1); opacity: 1; }
 }
 html[data-tema="sangue"] ::-webkit-scrollbar { width: 9px; height: 9px; }
@@ -726,9 +840,12 @@ html[data-tema="sangue"] { scrollbar-color: #4B1C19 #0D0406; }
   html[data-tema="sangue"] .fx-machucado,
   html[data-tema="sangue"] .fx-morrendo,
   html[data-tema="sangue"] .fx-enlouquecendo,
-  html[data-tema="sangue"] .sangue-emblema-ativo {
+  html[data-tema="sangue"] .sangue-emblema-ativo,
+  html[data-tema="sangue"] .sangue-faixa-brush,
+  html[data-tema="sangue"] .btn-tatil::after {
     animation: none !important;
   }
+  html[data-tema="sangue"] .sangue-placa-papel { transform: none !important; }
 }
 @media (max-width: 640px) {
   html[data-tema="sangue"] .sangue-emblema .sangue-respingo { opacity: .82; }
@@ -743,9 +860,24 @@ html[data-tema="sangue"] { scrollbar-color: #4B1C19 #0D0406; }
     box-shadow: none !important;
     animation: none !important;
   }
+  html[data-tema="sangue"] .mandala-atributos-imagem {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
   html[data-tema="sangue"] .sangue-faixa-brush,
   html[data-tema="sangue"] .sangue-placa-papel,
-  html[data-tema="sangue"] .sangue-emblema { filter: none !important; animation: none !important; }
+  html[data-tema="sangue"] .sangue-emblema {
+    filter: none !important;
+    animation: none !important;
+    clip-path: none !important;
+    transform: none !important;
+    background: #fff !important;
+    background-image: none !important;
+    color: #111827 !important;
+    border-color: #d1d5db !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
 }
 
 /* Identidade editorial da Morte — isolada dos demais temas.
