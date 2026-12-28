@@ -761,29 +761,25 @@ export function CabecalhoFicha({
           onPatch={(parcial) => atualizarVital("sanidade", parcial)}
           onAlterarAtual={ajustarSanidadeAtual}
           desabilitarEdicaoAtual={estadoSanidade.insano}
-          antes={
+          acaoCabecalho={
             estadoSanidade.insano ? (
               !somenteLeitura && aoAbrirModalInsanidade ? (
                 <button
                   type="button"
                   onClick={aoAbrirModalInsanidade}
+                  aria-haspopup="dialog"
+                  aria-label={`Abrir opções de Insanidade: ${efeitosInsanidade.length} efeito(s) ativo(s)`}
                   title={`Abrir a Tabela 5.1. Efeitos ativos: ${tituloEfeitosInsanidade || "nenhum"}`}
-                  className="mb-2 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-vital-sanidade/40 bg-vital-sanidade/10 px-3 py-2 text-left text-xs font-semibold text-vital-sanidade transicao-ui hover:bg-vital-sanidade/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none print:hidden"
+                  className="relative inline-flex min-h-8 items-center gap-1 rounded-full border border-vital-sanidade/50 bg-vital-sanidade/15 px-2 py-0.5 text-[10px] font-semibold text-vital-sanidade transicao-ui after:absolute after:-inset-1.5 after:content-[''] hover:bg-vital-sanidade/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none print:hidden"
                 >
-                  <span className="inline-flex min-w-0 items-center gap-1.5">
-                    <Dices aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">
-                      Insanidade{efeitosInsanidade.length > 0 ? ` (${efeitosInsanidade.length})` : ""} — opções
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-[9px] font-normal uppercase tracking-[0.12em] text-muted-foreground">
-                    Abrir
-                  </span>
+                  <Dices aria-hidden="true" className="h-3 w-3 shrink-0" />
+                  Insanidade{efeitosInsanidade.length > 0 ? ` (${efeitosInsanidade.length})` : ""}
+                  <span className="font-normal">· opções</span>
                 </button>
               ) : (
                 <span
                   title={`Efeitos ativos: ${tituloEfeitosInsanidade || "nenhum"}`}
-                  className="mb-2 inline-flex items-center gap-1 rounded-full border border-vital-sanidade/40 bg-vital-sanidade/10 px-2.5 py-1 text-[10px] font-semibold text-vital-sanidade"
+                  className="inline-flex items-center gap-1 rounded-full border border-vital-sanidade/40 bg-vital-sanidade/10 px-2 py-0.5 text-[10px] font-semibold text-vital-sanidade"
                 >
                   <Dices aria-hidden="true" className="h-3 w-3" />
                   Insanidade{efeitosInsanidade.length > 0 ? ` (${efeitosInsanidade.length})` : ""}
@@ -916,8 +912,8 @@ interface PropsBlocoVital {
   onAlterarAtual?: (valor: number) => void;
   /** Esconde os controles de atual (ex.: personagem morto). */
   desabilitarEdicaoAtual?: boolean;
-  /** Conteúdo acima da barra (ex.: abrir opções de Insanidade). */
-  antes?: ReactNode;
+  /** Ação compacta no cabeçalho da barra (ex.: abrir opções de Insanidade). */
+  acaoCabecalho?: ReactNode;
   /** Conteúdo abaixo da barra (ex.: bolinhas e cura de Morrendo/Sanidade). */
   children?: ReactNode;
 }
@@ -932,7 +928,7 @@ function BlocoVital({
   onPatch,
   onAlterarAtual,
   desabilitarEdicaoAtual = false,
-  antes,
+  acaoCabecalho,
   children,
 }: PropsBlocoVital) {
   const maximoCalculado = vital.calculado;
@@ -950,7 +946,6 @@ function BlocoVital({
       className="card-interativo min-w-0 rounded-md border border-border/50 bg-card/40 p-3"
       title={detalhe}
     >
-      {antes}
       <BarraVital
         rotulo={rotulo}
         atual={estado.atual}
@@ -965,6 +960,7 @@ function BlocoVital({
         }
         onAlterarTemporario={(valor) => onPatch({ temporario: valor })}
         onAlterarMaximo={(valor) => onPatch({ sobrescreverMax: valor })}
+        acaoCabecalho={acaoCabecalho}
       />
       {children}
     </div>
