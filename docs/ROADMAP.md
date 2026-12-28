@@ -141,6 +141,26 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 - [ ] Integrar o resumo ao Portrait e à impressão
 - [ ] Validar o campo opcional em IndexedDB, JSON, Supabase e fichas antigas
 
+## Fase 6 — Ferimentos, Morte, Sanidade e Afinidade
+
+> Motor puro em `src/lib/regras/`, estado automático em `ficha.condicoes` com ids `sistema-*` e campos opcionais retrocompatíveis com `versaoSchema: "1.0.0"`.
+
+- [x] **Ferimentos & Morte**: Machucado, Inconsciente, Morrendo (3 turnos), morto e reversão de engano
+- [x] **Sanidade**: dano mental com Resistência Mental e SAN temporária, cura limitada ao máximo efetivo
+- [x] **Perturbado** abaixo da metade da SAN, sem penalidade mecânica automática
+- [x] **Enlouquecendo** a 0 SAN, estabilização em até 3 rodadas e **Insano** injogável (ficha com o mestre)
+- [x] **Sanidade na ficha compartilhada e na impressão** (estado mental, SAN atual/máxima e temporária)
+- [x] **Afinidade em NEX 50%**: Conhecimento, Energia, Morte e Sangue; escolha permanente e rituais do elemento sem componentes
+- [ ] Rolar `1d20` da Tabela 5-1 na primeira vez em que ficar Perturbado na cena
+- [ ] Parametrizar efeitos temporários da Tabela 5-1 (sem reproduzir texto do livro) com duração até o fim da missão
+
+**Critérios de aceite (Fase 6):**
+
+1. `npm run lint`, `npm test` e `npm run build` verdes.
+2. A regra vive só em `src/lib/regras/`; a UI não recalcula limiares nem dano.
+3. Condições livres e as do outro sistema são preservadas ao sincronizar `sistema-*`.
+4. Fichas antigas abrem sem migração e sem alterar `versaoSchema`.
+
 ## Pós-v1.0.0 — ideias futuras
 
 - ~~Publicar a interface de gerenciamento de pacotes Homebrew em `/homebrew`.~~ **Concluído**: `/homebrew` lista, cria, edita, duplica, exclui, exporta e importa pacotes JSON com validação completa (`src/lib/homebrew/pacotes.ts`, `src/lib/db/homebrew.ts`, `src/components/homebrew/`, `tests/homebrew/pacotes.test.ts`).

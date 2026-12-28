@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
+import { temAfinidadeComElemento } from "@/lib/regras/afinidade";
 import type { ResumoDerivados } from "@/lib/regras/motor";
 import { normalizarTexto } from "@/lib/utils/texto";
 import type { Ficha, Ritual } from "@/schemas/ficha";
@@ -429,6 +430,14 @@ export function AbaRituais({ ficha, onAtualizar, resumoDerivados }: PropsAbaRitu
                             {rotuloDoElemento(ritual.elemento)}
                           </span>
                           <Badge variante="neutro">{ritual.custoPe} PE</Badge>
+                          {temAfinidadeComElemento(ficha.progressao, ritual.elemento) ? (
+                            <Badge
+                              variante="sucesso"
+                              title="Afinidade com este elemento: o ritual dispensa componentes ritualísticos."
+                            >
+                              Sem componentes
+                            </Badge>
+                          ) : null}
                           {acimaDoLimite ? (
                             <Badge variante="alerta">Acima do limite de PE/turno</Badge>
                           ) : null}

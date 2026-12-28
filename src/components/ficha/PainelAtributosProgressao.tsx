@@ -40,6 +40,7 @@ import type { ChaveClasse } from "@/lib/dados/classes";
 import { PASSOS_NEX } from "@/lib/dados/nex";
 import { resolverEdicao } from "@/lib/edicoes/registro";
 import { calcularPenalidadeTranscender } from "@/lib/regras/transcender";
+import { definirAfinidade, type ElementoAfinidade } from "@/lib/regras/afinidade";
 import { resumoConcessoesNex } from "@/lib/regras/concessoesNex";
 import { bonusGrauTreinamento, calcularResultadoTeste, grauLiberadoParaNex, grauPermitidoParaNex } from "@/lib/regras/teste";
 import type { ResumoDerivados } from "@/lib/regras/motor";
@@ -181,6 +182,14 @@ export function PainelAtributosProgressao({
     } catch (causa) {
       setErroRolagem(causa instanceof Error ? causa.message : String(causa));
     }
+  };
+
+  /** A Afinidade é definida uma única vez pelo motor puro. */
+  const escolherAfinidade = (elemento: ElementoAfinidade) => {
+    onAtualizar((atual) => ({
+      ...atual,
+      progressao: definirAfinidade(atual.progressao, elemento),
+    }));
   };
 
   const alternarTranscender = (passo: number) => {
@@ -331,6 +340,8 @@ export function PainelAtributosProgressao({
               opcoes={PASSOS_NEX.map((passo) => ({
                 valor: String(passo),
                 rotulo: `${passo}%`,
+                // A Afinidade é permanente: o NEX não pode voltar abaixo de 50%.
+                desabilitada: Boolean(ficha.progressao.afinidadeElemento) && passo < 50,
               }))}
               title="Passos de 5 em 5, mais 99%"
               className="min-w-0"
@@ -506,6 +517,7 @@ export function PainelAtributosProgressao({
         transcender={transcender}
         penalidadePorNivel={classe.penalidadeTranscender}
         onAlternarTranscender={alternarTranscender}
+        onDefinirAfinidade={escolherAfinidade}
         somenteLeitura={somenteLeitura}
       />
     </section>

@@ -5,6 +5,7 @@ import { SlidersHorizontal } from "lucide-react";
 
 import { cn } from "@/components/ui/controles";
 import { estaMachucado } from "@/lib/regras/ferimentos";
+import { estaPerturbado } from "@/lib/regras/sanidade";
 
 export type VarianteVital = "pv" | "pe" | "sanidade";
 
@@ -51,10 +52,10 @@ export function BarraVital({
   const editavel = Boolean(onAlterarAtual);
   const critico = atual <= 0;
   const machucado = variante === "pv" && estaMachucado(atual, maximoSeguro);
-  const enlouquecendo = variante === "sanidade" && maximoSeguro > 0 && atual > 0 && atual <= maximoSeguro / 2;
+  const perturbado = variante === "sanidade" && estaPerturbado(atual, maximoSeguro);
   const efeito = critico
     ? variante === "pv" ? "fx-morrendo" : variante === "sanidade" ? "fx-enlouquecendo" : ""
-    : machucado ? "fx-machucado" : enlouquecendo ? "fx-enlouquecendo" : "";
+    : machucado ? "fx-machucado" : perturbado ? "fx-enlouquecendo" : "";
 
   // Pop discreto a cada mudança de valor (nunca no primeiro render).
   const valorAnterior = useRef(atual);
@@ -81,7 +82,7 @@ export function BarraVital({
           {critico && variante === "pv" ? <span className="rounded-full border border-vital-pv/30 px-1.5 py-0.5 text-[9px] text-vital-pv">0 PV — Crítico</span> : null}
           {critico && variante === "sanidade" ? <span className="rounded-full border border-vital-sanidade/30 px-1.5 py-0.5 text-[9px] text-vital-sanidade">0 SAN — Crítico</span> : null}
           {machucado ? <span className="rounded-full border border-vital-pv/25 px-1.5 py-0.5 text-[9px] text-vital-pv">Machucado</span> : null}
-          {enlouquecendo ? <span className="rounded-full border border-vital-sanidade/25 px-1.5 py-0.5 text-[9px] text-vital-sanidade">Baixa</span> : null}
+          {perturbado ? <span className="rounded-full border border-vital-sanidade/25 px-1.5 py-0.5 text-[9px] text-vital-sanidade">Perturbado</span> : null}
           {sobrescreverMax !== null ? <span className="rounded-full border border-border px-1.5 py-0.5 text-[9px] text-muted-foreground">Sobrescrito</span> : null}
         </div>
       </div>

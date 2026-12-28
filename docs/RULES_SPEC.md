@@ -19,7 +19,7 @@
 
 **Incluído (base da 1ª edição):**
 
-- Criação de atributos; rolagem de teste; graus de treinamento; progressão de NEX; limite de PE por turno; Defesa; DT de Rituais; deslocamento; carga máxima e sobrecarga; PV/PE/Sanidade iniciais por Classe; perícias iniciais por Classe; regra de Transcender; overrides manuais; tabela das 28 perícias.
+- Criação de atributos; rolagem de teste; graus de treinamento; progressão de NEX; limite de PE por turno; Defesa; DT de Rituais; deslocamento; carga máxima e sobrecarga; PV/PE/Sanidade iniciais por Classe; perícias iniciais por Classe; regra de Transcender; Sanidade, Dano Mental e Insanidade; Afinidade em NEX 50%; overrides manuais; tabela das 28 perícias.
 
 **Livre e editável (sem bloqueio automático na Fase 1):**
 
@@ -96,7 +96,7 @@ As expressões de dano e crítico (ex.: `2d6+4`) seguem esta gramática:
 - **Acerto:** total `>=` Defesa do alvo. Sem Defesa informada, a rolagem mostra só o total. A comparação não altera o JSON da ficha.
 - **Dano:** `dano da arma + Força` em corpo a corpo e arremesso; disparo e fogo usam somente o dano da arma. A Força é somada na hora de rolar/exibir; o campo `ataque.dano` continua guardando o dano da arma.
 - **Crítico:** margem de ameaça = `margemCritico` quando presente; senão o primeiro número de `critico` (ex.: `19-20` → 19); senão 20. A ameaça ocorre quando o d20 **mantido** no teste de ataque é `>=` margem. O multiplicador multiplica apenas os dados (`NdF`), nunca bônus fixos.
-- **Tipos de dano:** Balístico, Corte, Eletricidade, Fogo, Frio, Impacto, Mental, Paranormal, Perfuração e Químico. O tipo é informativo; Mental não é convertido automaticamente em Sanidade nesta versão.
+- **Tipos de dano:** Balístico, Corte, Eletricidade, Fogo, Frio, Impacto, Mental, Paranormal, Perfuração e Químico. O tipo é informativo na arma; Dano Mental é aplicado pelo modal de Sanidade (§9.1), nunca convertido automaticamente a partir do tipo do ataque.
 
 ## 5. Progressão de NEX
 
@@ -201,6 +201,23 @@ sanidadeMax = max(0, (fórmula da classe §8) - Σ (penalidade da classe para ca
 
 - **Piso mínimo `0`:** se o resultado ficar negativo, vale `sanidadeMax = 0` — a Sanidade máxima **nunca** fica negativa.
 - `niveisTranscender` deve conter apenas passos de **aumento de NEX (`>= 10`)** da lista (§5.1): o passo `5%` é a criação inicial, **não** um aumento, e é **excluído**. **Sem valores repetidos**; valores repetidos, `5` ou valores fora da lista → erro de validação Zod em PT-BR.
+
+### 9.1 Sanidade, Dano Mental e Insanidade
+
+- **Perturbado:** `sanMax > 0 && sanAtual * 2 < sanMax` (estritamente menos da metade). Não aplica penalidade automática; a interface apenas exibe o estado e o limiar. Qualquer efeito temporário da Tabela 5-1 dura **até o fim da missão** e é registrado como condição livre — sem texto de tabela no app.
+- **Dano Mental:** `max(0, floor(valor) - max(0, floor(Resistência Mental)))`. A SAN temporária é consumida antes da SAN atual. O valor atual nunca fica negativo.
+- **Cura de Sanidade:** limitada ao máximo efetivo; cura de pelo menos 1 SAN encerra Enlouquecendo e a estabilização, mas nunca reverte Insano.
+- **Enlouquecendo:** chegar a 0 SAN inicia o estado e o contador de rodadas da cena (0 a 3). Estabilizar encerra o estado, **não cura** e **não zera** o contador. Na terceira rodada sem estabilização, o personagem fica **Insano**.
+- **Insano:** estado terminal para a mesa — personagem injogável, ficha entregue ao mestre. Alterações de SAN são bloqueadas. A UI oferece reversão apenas como correção de engano; com SAN 0, a reversão deixa o personagem estabilizado.
+- **Persistência:** os estados usam condições automáticas em `ficha.condicoes` com ids `sistema-sanidade-*`, sem campo novo e sem migração SQL. Os motores de Ferimentos e Sanidade substituem apenas o próprio prefixo, preservando as condições livres e as do outro sistema.
+- **Limite desta versão:** a Tabela 5-1 de efeitos de insanidade não é reproduzida; o app não rola `1d20` automaticamente.
+
+### 9.2 Afinidade Paranormal
+
+- Em NEX `50%` ou mais, a ficha pode gravar **um** elemento em `progressao.afinidadeElemento`: `conhecimento`, `energia`, `morte` ou `sangue`.
+- O campo é **opcional** e retrocompatível com `versaoSchema: "1.0.0"`; ausente = escolha ainda não feita.
+- A escolha é **permanente**: o motor rejeita troca e a UI desabilita o retorno do NEX para abaixo de `50%`.
+- Efeitos implementados: rituais do elemento escolhido são marcados como **sem componentes ritualísticos**. Não há catálogo de poderes paranormais nem de componentes; a transformação do próximo poder em Afinidade continua sendo decisão de mesa.
 
 ## 10. Overrides manuais (homebrew/poderes)
 

@@ -14,6 +14,8 @@ import { creditoDaPatente, patentePorNome } from "@/lib/regras/patentes";
 import { rotuloDaTrilha } from "@/lib/regras/trilhas";
 import { ATRIBUTOS } from "@/lib/dados/atributos";
 import { calcularResumoDerivados, recalcularFicha } from "@/lib/regras/motor";
+import { rotuloAfinidade } from "@/lib/regras/afinidade";
+import { lerEstadoSanidade, LIMITE_RODADAS_ENLOUQUECENDO } from "@/lib/regras/sanidade";
 import { resumirVitaisImpressao, montarLinhasPericiasImpressao, formatarSinalNumero, formatarParadaAtributo } from "@/lib/ficha/resumoImpressao";
 import type { Ficha } from "@/schemas/ficha";
 import type { RegrasOpcionais } from "@/lib/regras/opcionais";
@@ -56,6 +58,20 @@ export function FichaImpressao({ ficha, regrasOpcionais }: PropsFichaImpressao) 
     definirDataGeracao(new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date()));
   }, []);
   const transcender = fichaRecalculada.progressao.niveisTranscender;
+  const afinidade = rotuloAfinidade(fichaRecalculada.progressao);
+  const estadoSanidade = lerEstadoSanidade(
+    fichaRecalculada.condicoes,
+    fichaRecalculada.vitais.sanidade.atual,
+    vitais.sanidade.maxEfetivo
+  );
+  const estadosSanidade = [
+    estadoSanidade.perturbado ? "Perturbado" : null,
+    estadoSanidade.enlouquecendo
+      ? `Enlouquecendo ${estadoSanidade.rodadasEnlouquecendo}/${LIMITE_RODADAS_ENLOUQUECENDO}`
+      : null,
+    estadoSanidade.estabilizado ? "Enlouquecimento estabilizado" : null,
+    estadoSanidade.insano ? "Insano" : null,
+  ].filter((item): item is string => Boolean(item));
 
   // Patente: crédito só existe quando o nome escrito é um dos da Tabela 3.1.
   const patenteDaTabela = patentePorNome(fichaRecalculada.patente);
@@ -120,6 +136,10 @@ export function FichaImpressao({ ficha, regrasOpcionais }: PropsFichaImpressao) 
               );
             })}
           </div>
+          <p className="mt-1">
+            <strong>Estado mental:</strong>{" "}
+            {estadosSanidade.length > 0 ? estadosSanidade.join(" · ") : "sem estados ativos"}
+          </p>
         </CartaoImpressao>
       </div>
 
@@ -146,6 +166,9 @@ export function FichaImpressao({ ficha, regrasOpcionais }: PropsFichaImpressao) 
         ) : null}
         {transcender.length > 0 ? (
           <p className="mt-1"><strong>Níveis de Transcender registrados:</strong> {transcender.map((nivel) => `${nivel}%`).join(", ")}</p>
+        ) : null}
+        {afinidade ? (
+          <p className="mt-1"><strong>Afinidade:</strong> {afinidade}</p>
         ) : null}
       </CartaoImpressao>
 

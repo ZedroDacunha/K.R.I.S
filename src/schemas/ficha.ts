@@ -70,6 +70,19 @@ export const elementoSchema = z.enum(
   }
 );
 
+/**
+ * Elementos que podem receber Afinidade em NEX 50%.
+ *
+ * Medo e Genérico existem em rituais, mas não são elementos de entidade para a
+ * escolha de Afinidade descrita nas regras de exposição paranormal.
+ */
+export const elementoAfinidadeSchema = z.enum(
+  ["conhecimento", "energia", "morte", "sangue"],
+  {
+    message: "afinidadeElemento deve ser conhecimento, energia, morte ou sangue",
+  }
+);
+
 // ---------------------------------------------------------------------------
 // Blocos da ficha
 // ---------------------------------------------------------------------------
@@ -216,8 +229,23 @@ export const progressaoSchema = z
       .refine((niveis) => new Set(niveis).size === niveis.length, {
         message: "niveisTranscender não pode conter valores repetidos",
       }),
+    /**
+     * Elemento da conexão que pode se tornar Afinidade em NEX 50%.
+     * Opcional e sem default: fichas antigas continuam válidas sem migração e
+     * sem mudar `versaoSchema`. A escolha é permanente; a UI só permite
+     * definir uma vez.
+     */
+    afinidadeElemento: elementoAfinidadeSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (progressao) =>
+      progressao.afinidadeElemento === undefined || progressao.nex >= 50,
+    {
+      message: "Afinidade exige NEX 50% ou mais",
+      path: ["afinidadeElemento"],
+    }
+  );
 
 /** Estado de um recurso vital (PV, PE ou Sanidade). */
 export const estadoVitalSchema = z
@@ -674,6 +702,7 @@ export type Ficha = z.infer<typeof fichaSchema>;
 export type Atributos = z.infer<typeof atributosSchema>;
 export type Modificadores = z.infer<typeof modificadoresSchema>;
 export type Progressao = z.infer<typeof progressaoSchema>;
+export type ElementoAfinidade = z.infer<typeof elementoAfinidadeSchema>;
 export type EstadoVital = z.infer<typeof estadoVitalSchema>;
 export type Vitais = z.infer<typeof vitaisSchema>;
 export type PericiaFicha = z.infer<typeof periciaFichaSchema>;
