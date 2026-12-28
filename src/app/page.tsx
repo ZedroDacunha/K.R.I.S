@@ -85,7 +85,7 @@ export default function PaginaInicial() {
       ) : null}
 
       {tema === "conhecimento" ? (
-        <p className="conhecimento-faixa-sigilo mx-auto max-w-2xl px-5 py-2 text-center text-[10px] leading-relaxed">
+        <p className="conhecimento-faixa-sigilo mx-auto max-w-2xl px-5 py-2 text-center text-[10px] uppercase leading-relaxed tracking-[0.16em]">
           Saber tudo é perder tudo
         </p>
       ) : null}
