@@ -1,0 +1,237 @@
+/**
+ * Catálogo de Rituais do 1º Círculo — 29 entradas.
+ *
+ * Esqueleto inicial: id, nome, elemento, círculo e resumo. Descrição completa,
+ * parâmetros mecânicos e símbolo entram nas próximas edições incrementais.
+ *
+ * Sem copiar o livro: apenas estrutura mecânica e resumos curtos; nenhum texto longo do
+ * livro é reproduzido.
+ *
+ * Projeto de fã não oficial, gratuito e sem monetização;
+ * contém material gerado/assistido por inteligência artificial.
+ */
+import type { RitualCatalogo } from "./tipos";
+
+export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
+  // Conhecimento (7)
+  {
+    id: "amaldicoar_arma_conhecimento",
+    nome: "Amaldiçoar Arma",
+    elemento: "conhecimento",
+    circulo: 1,
+    resumo: "Arma causa mais dano.",
+  },
+  {
+    id: "compreensao_paranormal",
+    nome: "Compreensão Paranormal",
+    elemento: "conhecimento",
+    circulo: 1,
+    resumo: "Você entende qualquer linguagem escrita ou falada.",
+  },
+  {
+    id: "enfeiticar",
+    nome: "Enfeitiçar",
+    elemento: "conhecimento",
+    circulo: 1,
+    resumo: "Alvo se torna prestativo.",
+  },
+  {
+    id: "perturbacao",
+    nome: "Perturbação",
+    elemento: "conhecimento",
+    circulo: 1,
+    resumo: "Força o alvo a obedecer a uma ordem.",
+  },
+  {
+    id: "ouvir_os_sussurros",
+    nome: "Ouvir os Sussurros",
+    elemento: "conhecimento",
+    circulo: 1,
+    resumo:
+      "Você se comunica com vozes do Outro Lado para receber informações.",
+  },
+  {
+    id: "tecer_ilusao",
+    nome: "Tecer Ilusão",
+    elemento: "conhecimento",
+    circulo: 1,
+    resumo: "Cria uma ilusão visual ou sonora.",
+  },
+  {
+    id: "terceiro_olho",
+    nome: "Terceiro Olho",
+    elemento: "conhecimento",
+    circulo: 1,
+    resumo: "Você vê manifestações paranormais.",
+  },
+
+  // Energia (7)
+  {
+    id: "amaldicoar_arma_energia",
+    nome: "Amaldiçoar Arma",
+    elemento: "energia",
+    circulo: 1,
+    resumo: "Arma causa mais dano.",
+  },
+  {
+    id: "amaldicoar_tecnologia",
+    nome: "Amaldiçoar Tecnologia",
+    elemento: "energia",
+    circulo: 1,
+    resumo: "Aprimora um item.",
+  },
+  {
+    id: "coincidencia_forcada",
+    nome: "Coincidência Forçada",
+    elemento: "energia",
+    circulo: 1,
+    resumo: "Recebe bônus em testes.",
+  },
+  {
+    id: "eletrocussao",
+    nome: "Eletrocussão",
+    elemento: "energia",
+    circulo: 1,
+    resumo: "Corrente voltaica eletrocuta o alvo.",
+  },
+  {
+    id: "embaralhar",
+    nome: "Embaralhar",
+    elemento: "energia",
+    circulo: 1,
+    resumo:
+      "Cria duplicatas para confundir os inimigos, oferecendo bônus na Defesa.",
+  },
+  {
+    id: "luz",
+    nome: "Luz",
+    elemento: "energia",
+    circulo: 1,
+    resumo: "Objeto brilha como uma lâmpada.",
+  },
+  {
+    id: "polarizacao_caotica",
+    nome: "Polarização Caótica",
+    elemento: "energia",
+    circulo: 1,
+    resumo:
+      "Objetos metálicos são atraídos ou repelidos conforme sua vontade.",
+  },
+
+  // Morte (7)
+  {
+    id: "amaldicoar_arma_morte",
+    nome: "Amaldiçoar Arma",
+    elemento: "morte",
+    circulo: 1,
+    resumo: "Arma causa mais dano.",
+  },
+  {
+    id: "cicatrizacao",
+    nome: "Cicatrização",
+    elemento: "morte",
+    circulo: 1,
+    resumo: "Acelera a regeneração de um ferimento.",
+  },
+  {
+    id: "consumir_manancial",
+    nome: "Consumir Manancial",
+    elemento: "morte",
+    circulo: 1,
+    resumo:
+      "Suga o tempo de vida de seres próximos, recebendo PV temporários.",
+  },
+  {
+    id: "decadencia",
+    nome: "Decadência",
+    elemento: "morte",
+    circulo: 1,
+    resumo:
+      "Acelera o envelhecimento dos órgãos internos do alvo, fazendo seu corpo definhar.",
+  },
+  {
+    id: "definhar",
+    nome: "Definhar",
+    elemento: "morte",
+    circulo: 1,
+    resumo: "Alvo fica fatigado ou vulnerável.",
+  },
+  {
+    id: "espirais_da_perdicao",
+    nome: "Espirais da Perdição",
+    elemento: "morte",
+    circulo: 1,
+    resumo: "Inimigos sofrem penalidade em ataque.",
+  },
+  {
+    id: "nuvem_de_cinzas",
+    nome: "Nuvem de Cinzas",
+    elemento: "morte",
+    circulo: 1,
+    resumo: "Nuvem fornece camuflagem.",
+  },
+
+  // Sangue (7)
+  {
+    id: "amaldicoar_arma_sangue",
+    nome: "Amaldiçoar Arma",
+    elemento: "sangue",
+    circulo: 1,
+    resumo: "Arma causa mais dano.",
+  },
+  {
+    id: "arma_atroz",
+    nome: "Arma Atroz",
+    elemento: "sangue",
+    circulo: 1,
+    resumo:
+      "Arma corpo a corpo recebe bônus em testes de ataque e margem de ameaça.",
+  },
+  {
+    id: "armadura_de_sangue",
+    nome: "Armadura de Sangue",
+    elemento: "sangue",
+    circulo: 1,
+    resumo: "Recobre o corpo com placas de sangue endurecido.",
+  },
+  {
+    id: "corpo_adaptado",
+    nome: "Corpo Adaptado",
+    elemento: "sangue",
+    circulo: 1,
+    resumo:
+      "Ignora frio e calor, pode respirar debaixo d’água.",
+  },
+  {
+    id: "distorcer_aparencia",
+    nome: "Distorcer Aparência",
+    elemento: "sangue",
+    circulo: 1,
+    resumo: "Muda a aparência de um ou mais alvos.",
+  },
+  {
+    id: "fortalecimento_sensorial",
+    nome: "Fortalecimento Sensorial",
+    elemento: "sangue",
+    circulo: 1,
+    resumo: "Melhora seus sentidos e sua percepção.",
+  },
+  {
+    id: "odio_incontrolavel",
+    nome: "Ódio Incontrolável",
+    elemento: "sangue",
+    circulo: 1,
+    resumo:
+      "Aumenta dano corpo a corpo e perícias físicas, mas impede calma e concentração.",
+  },
+
+  // Medo (1)
+  {
+    id: "cineraria",
+    nome: "Cinerária",
+    elemento: "medo",
+    circulo: 1,
+    resumo: "Névoa fortalece rituais na área.",
+    exigeComponentes: false,
+  },
+];

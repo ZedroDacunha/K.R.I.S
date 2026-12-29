@@ -377,6 +377,9 @@ export function ModalNovoRitual({
         : {}),
       descricao: rascunho.descricao,
       referenciaPagina: referencia.length > 0 ? referencia : null,
+      // Editar um ritual vindo do catálogo não pode perder o vínculo nem o símbolo.
+      ...(ritual?.catalogoId ? { catalogoId: ritual.catalogoId } : {}),
+      ...(ritual?.simbolo ? { simbolo: ritual.simbolo } : {}),
       sustentadoAtivo: rascunho.sustentadoAtivo,
       ...(montarVariante(rascunho.discente)
         ? { discente: montarVariante(rascunho.discente) }

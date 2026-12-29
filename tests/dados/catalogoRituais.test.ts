@@ -1,0 +1,495 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  CATALOGO_RITUAIS,
+  converterCatalogoParaRitualFicha,
+  filtrarCatalogoRituais,
+  obterRitualCatalogoPorId,
+  ritualCatalogoEstaCompleto,
+} from "@/lib/dados/catalogoRituais";
+import type { RitualCatalogo } from "@/lib/dados/catalogoRituais";
+import {
+  CUSTO_PE_POR_CIRCULO,
+  ELEMENTOS_RITUAL,
+} from "@/lib/dados/rituais";
+import type { CirculoRitual, ElementoRitual } from "@/lib/dados/rituais";
+import {
+  criarExemploFichaPadrao,
+  fichaSchema,
+  ritualSchema,
+  simboloRitualSchema,
+} from "@/schemas/ficha";
+
+const CIRCULOS: readonly CirculoRitual[] = [1, 2, 3, 4];
+
+function contarPorElemento(circulo: CirculoRitual): Record<ElementoRitual, number> {
+  const contagem = Object.fromEntries(
+    ELEMENTOS_RITUAL.map((elemento) => [elemento.chave, 0])
+  ) as Record<ElementoRitual, number>;
+
+  for (const ritual of CATALOGO_RITUAIS) {
+    if (ritual.circulo === circulo) contagem[ritual.elemento] += 1;
+  }
+  return contagem;
+}
+
+describe("catálogo de rituais — identidade", () => {
+  it("tem 85 entradas com ids únicos e obrigatórios preenchidos", () => {
+    expect(CATALOGO_RITUAIS).toHaveLength(85);
+    expect(new Set(CATALOGO_RITUAIS.map((ritual) => ritual.id)).size).toBe(85);
+
+    for (const ritual of CATALOGO_RITUAIS) {
+      expect(ritual.id.trim().length).toBeGreaterThan(0);
+      expect(ritual.nome.trim().length).toBeGreaterThan(0);
+      expect(ritual.resumo.trim().length).toBeGreaterThan(0);
+      expect(CIRCULOS).toContain(ritual.circulo);
+      expect(ELEMENTOS_RITUAL.map((elemento) => elemento.chave)).toContain(
+        ritual.elemento
+      );
+    }
+  });
+
+  it("mantém os 85 ids estáveis, separados por círculo", () => {
+    const ids = (circulo: CirculoRitual) =>
+      CATALOGO_RITUAIS.filter((ritual) => ritual.circulo === circulo).map(
+        (ritual) => ritual.id
+      );
+
+    expect(ids(1)).toEqual([
+      "amaldicoar_arma_conhecimento",
+      "compreensao_paranormal",
+      "enfeiticar",
+      "perturbacao",
+      "ouvir_os_sussurros",
+      "tecer_ilusao",
+      "terceiro_olho",
+      "amaldicoar_arma_energia",
+      "amaldicoar_tecnologia",
+      "coincidencia_forcada",
+      "eletrocussao",
+      "embaralhar",
+      "luz",
+      "polarizacao_caotica",
+      "amaldicoar_arma_morte",
+      "cicatrizacao",
+      "consumir_manancial",
+      "decadencia",
+      "definhar",
+      "espirais_da_perdicao",
+      "nuvem_de_cinzas",
+      "amaldicoar_arma_sangue",
+      "arma_atroz",
+      "armadura_de_sangue",
+      "corpo_adaptado",
+      "distorcer_aparencia",
+      "fortalecimento_sensorial",
+      "odio_incontrolavel",
+      "cineraria",
+    ]);
+
+    expect(ids(2)).toEqual([
+      "aprimorar_mente",
+      "deteccao_de_ameacas",
+      "esconder_dos_olhos",
+      "invadir_mente",
+      "localizacao",
+      "chamas_do_caos",
+      "contencao_fantasmagorica",
+      "dissonancia_acustica",
+      "sopro_do_caos",
+      "tela_de_ruido",
+      "desacelerar_impacto",
+      "eco_espiral",
+      "paradoxo",
+      "miasma_entropico",
+      "velocidade_mortal",
+      "aprimorar_fisico",
+      "descarnar",
+      "flagelo_de_sangue",
+      "hemofagia",
+      "transfusao_vital",
+      "protecao_contra_rituais",
+      "rejeitar_nevoa",
+    ]);
+
+    expect(ids(3)).toEqual([
+      "alterar_memoria",
+      "contato_paranormal",
+      "mergulho_mental",
+      "videncia",
+      "convocacao_instantanea",
+      "salto_fantasma",
+      "transfigurar_agua",
+      "transfigurar_terra",
+      "ancora_temporal",
+      "poeira_da_podridao",
+      "tentaculos_de_lodo",
+      "zerar_entropia",
+      "ferver_sangue",
+      "forma_monstruosa",
+      "purgatorio",
+      "vomitar_pestes",
+      "dissipar_ritual",
+    ]);
+
+    expect(ids(4)).toEqual([
+      "controle_mental",
+      "inexistir",
+      "possessao",
+      "alterar_destino",
+      "deflagracao_de_energia",
+      "teletransporte",
+      "convocar_o_algoz",
+      "distorcao_temporal",
+      "fim_inevitavel",
+      "capturar_o_coracao",
+      "involucro_de_carne",
+      "vinculo_de_sangue",
+      "canalizar_o_medo",
+      "conhecendo_o_medo",
+      "lamina_do_medo",
+      "medo_tangivel",
+      "presenca_do_medo",
+    ]);
+  });
+
+  it("encontra cada entrada pelo id e ignora ids inexistentes", () => {
+    for (const ritual of CATALOGO_RITUAIS) {
+      expect(obterRitualCatalogoPorId(ritual.id)).toBe(ritual);
+    }
+    expect(obterRitualCatalogoPorId("ritual_que_nao_existe")).toBeUndefined();
+  });
+});
+
+describe("catálogo de rituais — distribuição por círculo", () => {
+  it("distribui 29 / 22 / 17 / 17 entradas", () => {
+    const porCirculo = Object.fromEntries(
+      CIRCULOS.map((circulo) => [
+        circulo,
+        CATALOGO_RITUAIS.filter((ritual) => ritual.circulo === circulo).length,
+      ])
+    );
+
+    expect(porCirculo).toEqual({ 1: 29, 2: 22, 3: 17, 4: 17 });
+  });
+
+  it("respeita a distribuição de elementos de cada círculo", () => {
+    expect(contarPorElemento(1)).toEqual({
+      conhecimento: 7,
+      energia: 7,
+      morte: 7,
+      sangue: 7,
+      medo: 1,
+    });
+    expect(contarPorElemento(2)).toEqual({
+      conhecimento: 5,
+      energia: 5,
+      morte: 5,
+      sangue: 5,
+      medo: 2,
+    });
+    expect(contarPorElemento(3)).toEqual({
+      conhecimento: 4,
+      energia: 4,
+      morte: 4,
+      sangue: 4,
+      medo: 1,
+    });
+    expect(contarPorElemento(4)).toEqual({
+      conhecimento: 3,
+      energia: 3,
+      morte: 3,
+      sangue: 3,
+      medo: 5,
+    });
+  });
+});
+
+describe("catálogo de rituais — variantes de Amaldiçoar Arma", () => {
+  it("tem as quatro variantes elementais no 1º círculo", () => {
+    const variantes = CATALOGO_RITUAIS.filter(
+      (ritual) => ritual.nome === "Amaldiçoar Arma"
+    );
+
+    expect(variantes).toHaveLength(4);
+    expect(variantes.map((ritual) => ritual.id).sort()).toEqual([
+      "amaldicoar_arma_conhecimento",
+      "amaldicoar_arma_energia",
+      "amaldicoar_arma_morte",
+      "amaldicoar_arma_sangue",
+    ]);
+    expect(variantes.map((ritual) => ritual.elemento).sort()).toEqual([
+      "conhecimento",
+      "energia",
+      "morte",
+      "sangue",
+    ]);
+    expect(variantes.every((ritual) => ritual.circulo === 1)).toBe(true);
+    expect(variantes.every((ritual) => ritual.resumo.trim().length > 0)).toBe(true);
+  });
+});
+
+describe("catálogo de rituais — Medo do 4º círculo", () => {
+  it("exige as cinco trilhas de Ocultista", () => {
+    const medo4 = CATALOGO_RITUAIS.filter(
+      (ritual) => ritual.circulo === 4 && ritual.elemento === "medo"
+    );
+
+    expect(medo4).toHaveLength(5);
+    expect(
+      Object.fromEntries(
+        medo4.map((ritual) => [ritual.id, ritual.requisitoTrilha])
+      )
+    ).toEqual({
+      canalizar_o_medo: "Conduíte",
+      conhecendo_o_medo: "Graduado",
+      lamina_do_medo: "Lâmina Paranormal",
+      medo_tangivel: "Flagelador",
+      presenca_do_medo: "Intuitivo",
+    });
+    expect(medo4.every((ritual) => ritual.exigeComponentes === false)).toBe(true);
+  });
+
+  it("não exige trilha nos demais rituais de Medo", () => {
+    const outrosMedo = CATALOGO_RITUAIS.filter(
+      (ritual) => ritual.elemento === "medo" && ritual.circulo !== 4
+    );
+
+    expect(outrosMedo).toHaveLength(4);
+    expect(outrosMedo.every((ritual) => ritual.requisitoTrilha === undefined)).toBe(
+      true
+    );
+  });
+});
+
+describe("catálogo de rituais — busca e filtros", () => {
+  it("busca sem acentos e sem diferenciar maiúsculas", () => {
+    expect(filtrarCatalogoRituais({ busca: "ancora" }).map((r) => r.id)).toContain(
+      "ancora_temporal"
+    );
+    expect(filtrarCatalogoRituais({ busca: "ÂNCORA" }).map((r) => r.id)).toContain(
+      "ancora_temporal"
+    );
+    expect(filtrarCatalogoRituais({ busca: "cineraria" }).map((r) => r.id)).toEqual([
+      "cineraria",
+    ]);
+    const comAmaldicoar = filtrarCatalogoRituais({ busca: "amaldicoar" }).map(
+      (r) => r.id
+    );
+    expect(comAmaldicoar).toHaveLength(5);
+    expect(comAmaldicoar.filter((id) => id.startsWith("amaldicoar_arma_"))).toHaveLength(
+      4
+    );
+    expect(comAmaldicoar).toContain("amaldicoar_tecnologia");
+    expect(
+      filtrarCatalogoRituais({ busca: "conduite" }).map((r) => r.id)
+    ).toEqual(["canalizar_o_medo"]);
+  });
+
+  it("combina elemento, círculo e completude", () => {
+    expect(filtrarCatalogoRituais({ elemento: "medo" })).toHaveLength(9);
+    expect(filtrarCatalogoRituais({ circulo: 2 })).toHaveLength(22);
+    expect(
+      filtrarCatalogoRituais({ elemento: "sangue", circulo: 1 })
+    ).toHaveLength(7);
+    expect(
+      filtrarCatalogoRituais({ apenasCompletos: true }).map((r) => r.id)
+    ).toEqual(["alterar_destino"]);
+    expect(
+      filtrarCatalogoRituais({ busca: "inexistente", circulo: 4 })
+    ).toHaveLength(0);
+  });
+
+  it("marca como incompleto enquanto a descrição estiver vazia", () => {
+    expect(ritualCatalogoEstaCompleto(CATALOGO_RITUAIS[0])).toBe(false);
+    expect(
+      ritualCatalogoEstaCompleto({
+        ...CATALOGO_RITUAIS[0],
+        descricao: "   ",
+      })
+    ).toBe(false);
+    expect(
+      ritualCatalogoEstaCompleto({
+        ...CATALOGO_RITUAIS[0],
+        descricao: "Efeito completo.",
+      })
+    ).toBe(true);
+  });
+});
+
+describe("catálogo de rituais — conversão para a ficha", () => {
+  it("converte as 85 entradas em rituais válidos e com id único", () => {
+    const convertidos = CATALOGO_RITUAIS.map((ritual) =>
+      converterCatalogoParaRitualFicha(ritual)
+    );
+
+    expect(convertidos).toHaveLength(85);
+    expect(new Set(convertidos.map((ritual) => ritual.id)).size).toBe(85);
+
+    for (const [indice, ritual] of convertidos.entries()) {
+      const item = CATALOGO_RITUAIS[indice];
+      expect(() => ritualSchema.parse(ritual)).not.toThrow();
+      expect(ritual.nome).toBe(item.nome);
+      expect(ritual.elemento).toBe(item.elemento);
+      expect(ritual.circulo).toBe(item.circulo);
+      expect(ritual.custoPe).toBe(CUSTO_PE_POR_CIRCULO[item.circulo]);
+      expect(ritual.catalogoId).toBe(item.id);
+      expect(ritual.origemAprendizado).toBe("aprender_ritual");
+      expect(ritual.descricao).toBe(item.descricao ?? item.resumo);
+      expect(ritual.exigeComponentes).toBe(item.elemento !== "medo");
+      if (!item.descricao) {
+        expect(ritual.execucao).toBeUndefined();
+        expect(ritual.alcance).toBeUndefined();
+        expect(ritual.periciaResistencia).toBeUndefined();
+      }
+    }
+  });
+
+  it("preenche Alterar Destino com descrição, parâmetros e forma Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("alterar_destino");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      elemento: "energia",
+      circulo: 4,
+      execucao: "reacao",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "Você",
+      duracaoTipo: "instantanea",
+      simbolo: "/rituais/simbolos/alterar_destino.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("+15 em um teste de resistência");
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para curto e o alvo para um aliado à sua escolha.",
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/alterar_destino.png");
+    expect(ritual.execucao).toBe("reacao");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("Você");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.verdadeira?.custoExtraPe).toBe(5);
+  });
+
+  it("respeita a origem escolhida e não inventa campos mecânicos", () => {
+    const item = obterRitualCatalogoPorId("ancora_temporal");
+    expect(item).toBeDefined();
+
+    const ritual = converterCatalogoParaRitualFicha(item!, "classe");
+    expect(ritual.origemAprendizado).toBe("classe");
+    expect(ritual.tipoEfeito).toBeUndefined();
+    expect(ritual.duracaoTipo).toBeUndefined();
+    expect(ritual.discente).toBeUndefined();
+    expect(ritual.verdadeira).toBeUndefined();
+    expect(ritual.simbolo).toBeUndefined();
+  });
+
+  it("preserva todos os campos opcionais quando preenchidos", () => {
+    const completo: RitualCatalogo = {
+      id: "ritual_completo_teste",
+      nome: "Ritual Completo",
+      elemento: "sangue",
+      circulo: 3,
+      resumo: "Resumo curto.",
+      requisitoTrilha: "Trilha de Teste",
+      referencia: "Material do usuário, p. 1",
+      simbolo: "/rituais/simbolos/ritual_completo_teste.png",
+      execucao: "padrao",
+      alcance: "medio",
+      tipoEfeito: "area",
+      formatoArea: "esfera",
+      alvoAreaEfeito: "Esfera de 6m",
+      duracaoTipo: "cena",
+      duracaoDetalhe: "Até o fim da cena",
+      resistencia: "fortitude",
+      efeitoResistencia: "reduz_metade",
+      exigeComponentes: true,
+      permiteRedirecionar: true,
+      expressaoDano: "2d6",
+      descricao: "Efeito completo e fictício para o teste.",
+      discente: {
+        custoExtraPe: 2,
+        descricao: "Versão discente fictícia.",
+        circuloMinimo: 3,
+        exigeAfinidade: false,
+      },
+      verdadeira: {
+        custoExtraPe: 5,
+        descricao: "Versão verdadeira fictícia.",
+        circuloMinimo: 4,
+      },
+    };
+
+    const ritual = converterCatalogoParaRitualFicha(completo, "outro");
+
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.referenciaPagina).toBe(completo.referencia);
+    expect(ritual.simbolo).toBe(completo.simbolo);
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("medio");
+    expect(ritual.tipoEfeito).toBe("area");
+    expect(ritual.formatoArea).toBe("esfera");
+    expect(ritual.areaDetalhe).toBe("Esfera de 6m");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.duracaoDetalhe).toBe("Até o fim da cena");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("reduz_metade");
+    expect(ritual.exigeComponentes).toBe(true);
+    expect(ritual.permiteRedirecionar).toBe(true);
+    expect(ritual.expressaoDano).toBe("2d6");
+    expect(ritual.discente).toEqual(completo.discente);
+    expect(ritual.verdadeira).toEqual(completo.verdadeira);
+  });
+});
+
+describe("catálogo de rituais — retrocompatibilidade 1.0.0", () => {
+  it("mantém a versão 1.0.0 e aceita ficha antiga sem catalogoId/simbolo", () => {
+    const base = criarExemploFichaPadrao();
+    const legado = {
+      id: "ritual-legado",
+      nome: "Ritual Legado",
+      elemento: "generico",
+      custoPe: 1,
+      descricao: "Ritual criado antes do catálogo.",
+      referenciaPagina: null,
+    };
+
+    const resultado = fichaSchema.parse({
+      ...base,
+      versaoSchema: "1.0.0",
+      rituais: [legado],
+    });
+
+    expect(resultado.versaoSchema).toBe("1.0.0");
+    expect(resultado.rituais).toHaveLength(1);
+    expect(resultado.rituais[0].catalogoId).toBeUndefined();
+    expect(resultado.rituais[0].simbolo).toBeUndefined();
+  });
+
+  it("aceita caminhos/URLs https seguros e rejeita esquemas perigosos", () => {
+    expect(simboloRitualSchema.safeParse("/rituais/simbolos/arma_atroz.png").success).toBe(
+      true
+    );
+    expect(
+      simboloRitualSchema.safeParse("https://exemplo.com/simbolo.png").success
+    ).toBe(true);
+    expect(simboloRitualSchema.safeParse("javascript:alert(1)").success).toBe(false);
+    expect(simboloRitualSchema.safeParse("data:image/png;base64,AAAA").success).toBe(
+      false
+    );
+    expect(simboloRitualSchema.safeParse("//evil.example/simbolo.png").success).toBe(
+      false
+    );
+    expect(simboloRitualSchema.safeParse("http://exemplo.com/simbolo.png").success).toBe(
+      false
+    );
+    expect(simboloRitualSchema.safeParse("").success).toBe(false);
+  });
+});

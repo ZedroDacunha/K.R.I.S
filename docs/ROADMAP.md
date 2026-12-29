@@ -153,6 +153,7 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 - [x] **Afinidade em NEX 50%**: Conhecimento, Energia, Morte e Sangue; escolha permanente e rituais do elemento sem componentes
 - [x] **Poderes paranormais (Transcender)**: catálogo de 28 poderes, vaga por ocorrência de Transcender, pré-requisitos por elemento e segunda escolha com Afinidade
 - [x] **Rituais (cap. 5)**: círculos e custos, limite por NEX, formas Discente/Verdadeira, Medo, concentração, Custo do Paranormal, sustentação e Sanidade permanente; CRUD e conjuração em três etapas
+- [x] **Catálogo de rituais prontos**: 85 entradas no 1º–4º círculo (29/22/17/17), busca sem acentos, filtros por elemento/círculo, conversão com `catalogoId`, 5 rituais de Medo do 4º com trilha e símbolo com fallback para o emblema
 - [x] **Tabela 5.1 (1d20)**: catálogo de 20 efeitos narrativos, sorteio determinístico, busca e seleção manual no modal
 - [x] **Múltiplos efeitos**: acúmulo com escopos `Fim da cena` / `Fim da missão`, promoção ao enlouquecer, encerramento de cena/missão e alternância manual
 - [x] **Efeitos na ficha**: card na aba Descrição, chip no cabeçalho, ações de promover/encerrar/remover e modo somente leitura na ficha compartilhada

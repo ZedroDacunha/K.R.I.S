@@ -1,0 +1,176 @@
+/**
+ * Catálogo de Rituais do 4º Círculo — 17 entradas.
+ *
+ * Os cinco rituais de Medo exigem um poder de trilha específico e já trazem
+ * `requisitoTrilha` preenchido. O restante dos campos mecânicos e as descrições
+ * completas entram nas edições incrementais.
+ *
+ * Sem copiar o livro: apenas estrutura mecânica e resumos curtos; nenhum texto longo do
+ * livro é reproduzido.
+ *
+ * Projeto de fã não oficial, gratuito e sem monetização;
+ * contém material gerado/assistido por inteligência artificial.
+ */
+import type { RitualCatalogo } from "./tipos";
+
+export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
+  // Conhecimento (3)
+  {
+    id: "controle_mental",
+    nome: "Controle Mental",
+    elemento: "conhecimento",
+    circulo: 4,
+    resumo:
+      "Faz com que a mente da vítima seja controlada por outra pessoa.",
+  },
+  {
+    id: "inexistir",
+    nome: "Inexistir",
+    elemento: "conhecimento",
+    circulo: 4,
+    resumo:
+      "Você toca um alvo e o apaga completamente da existência.",
+  },
+  {
+    id: "possessao",
+    nome: "Possessão",
+    elemento: "conhecimento",
+    circulo: 4,
+    resumo: "Transfere sua consciência para o corpo do alvo.",
+  },
+
+  // Energia (3)
+  {
+    id: "alterar_destino",
+    nome: "Alterar Destino",
+    elemento: "energia",
+    circulo: 4,
+    resumo:
+      "Vislumbra o futuro próximo e recebe +15 em um teste de resistência ou na Defesa.",
+    simbolo: "/rituais/simbolos/alterar_destino.png",
+    execucao: "reacao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "instantanea",
+    descricao:
+      "Você vislumbra seu futuro próximo, analisando milhões de possibilidades e escolhendo a melhor. Você recebe +15 em um teste de resistência ou na Defesa contra um ataque.",
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para curto e o alvo para um aliado à sua escolha.",
+    },
+  },
+  {
+    id: "deflagracao_de_energia",
+    nome: "Deflagração de Energia",
+    elemento: "energia",
+    circulo: 4,
+    resumo:
+      "Explosão de energia bruta causa dano e afeta itens amaldiçoados.",
+  },
+  {
+    id: "teletransporte",
+    nome: "Teletransporte",
+    elemento: "energia",
+    circulo: 4,
+    resumo: "Teletransporta você e outros seres.",
+  },
+
+  // Morte (3)
+  {
+    id: "convocar_o_algoz",
+    nome: "Convocar o Algoz",
+    elemento: "morte",
+    circulo: 4,
+    resumo:
+      "Conjura o maior medo do alvo, que irá persegui-lo e tentar matá-lo.",
+  },
+  {
+    id: "distorcao_temporal",
+    nome: "Distorção Temporal",
+    elemento: "morte",
+    circulo: 4,
+    resumo: "Você age livremente por um curto período de tempo.",
+  },
+  {
+    id: "fim_inevitavel",
+    nome: "Fim Inevitável",
+    elemento: "morte",
+    circulo: 4,
+    resumo: "Abre uma ruptura no espaço que suga tudo ao redor.",
+  },
+
+  // Sangue (3)
+  {
+    id: "capturar_o_coracao",
+    nome: "Capturar o Coração",
+    elemento: "sangue",
+    circulo: 4,
+    resumo:
+      "Manipula as emoções e vontades do alvo, fazendo dele seu aliado.",
+  },
+  {
+    id: "involucro_de_carne",
+    nome: "Invólucro de Carne",
+    elemento: "sangue",
+    circulo: 4,
+    resumo:
+      "Cria um clone de carne e sangue com as mesmas estatísticas do alvo.",
+  },
+  {
+    id: "vinculo_de_sangue",
+    nome: "Vínculo de Sangue",
+    elemento: "sangue",
+    circulo: 4,
+    resumo: "Alvo sofre todo dano que você sofrer.",
+  },
+
+  // Medo (5) — cada um exige um poder de trilha de Ocultista.
+  {
+    id: "canalizar_o_medo",
+    nome: "Canalizar o Medo",
+    elemento: "medo",
+    circulo: 4,
+    resumo: "Transfere parte de seu poder paranormal para um alvo.",
+    requisitoTrilha: "Conduíte",
+    exigeComponentes: false,
+  },
+  {
+    id: "conhecendo_o_medo",
+    nome: "Conhecendo o Medo",
+    elemento: "medo",
+    circulo: 4,
+    resumo: "Manifesta o Medo absoluto na mente do alvo.",
+    requisitoTrilha: "Graduado",
+    exigeComponentes: false,
+  },
+  {
+    id: "lamina_do_medo",
+    nome: "Lâmina do Medo",
+    elemento: "medo",
+    circulo: 4,
+    resumo: "Golpeia o alvo com uma lâmina de medo puro.",
+    requisitoTrilha: "Lâmina Paranormal",
+    exigeComponentes: false,
+  },
+  {
+    id: "medo_tangivel",
+    nome: "Medo Tangível",
+    elemento: "medo",
+    circulo: 4,
+    resumo: "Recebe uma série de imunidades.",
+    requisitoTrilha: "Flagelador",
+    exigeComponentes: false,
+  },
+  {
+    id: "presenca_do_medo",
+    nome: "Presença do Medo",
+    elemento: "medo",
+    circulo: 4,
+    resumo:
+      "Você assume uma forma impossível dentro da Realidade.",
+    requisitoTrilha: "Intuitivo",
+    exigeComponentes: false,
+  },
+];
