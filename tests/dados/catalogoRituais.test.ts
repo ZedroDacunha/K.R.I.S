@@ -798,6 +798,52 @@ describe("catálogo de rituais — Cinerária", () => {
   });
 });
 
+describe("catálogo de rituais — Coincidência Forçada", () => {
+  it("preenche bônus, alvo e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("coincidencia_forcada");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Coincidência Forçada",
+      elemento: "energia",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/coincidencia_forcada.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("caminhos do caos");
+    expect(item!.descricao).toContain("+2 em testes de perícias");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao: "Muda o alvo para aliados à sua escolha.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao: "Muda o alvo para aliados à sua escolha e o bônus para +5.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+    expect(item!.verdadeira?.descricao).not.toContain("es colha");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe(
+      "/rituais/simbolos/coincidencia_forcada.png"
+    );
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -867,6 +913,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "amaldicoar_arma_conhecimento",
       "amaldicoar_arma_energia",
       "amaldicoar_tecnologia",
+      "coincidencia_forcada",
       "amaldicoar_arma_morte",
       "cicatrizacao",
       "amaldicoar_arma_sangue",

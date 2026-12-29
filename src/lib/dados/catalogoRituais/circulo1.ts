@@ -145,7 +145,26 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Coincidência Forçada",
     elemento: "energia",
     circulo: 1,
-    resumo: "Recebe bônus em testes.",
+    resumo: "Concede +2 em testes de perícias ao alvo.",
+    simbolo: "/rituais/simbolos/coincidencia_forcada.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    descricao:
+      "Você manipula os caminhos do caos para que o alvo tenha mais sorte. O alvo recebe +2 em testes de perícias.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda o alvo para aliados à sua escolha.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao: "Muda o alvo para aliados à sua escolha e o bônus para +5.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "eletrocussao",
