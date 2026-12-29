@@ -425,6 +425,7 @@ export function montarFicha(rascunho: RascunhoAgente): Ficha {
         max: vitais.sanidade.maxEfetivo,
         temporario: 0,
         sobrescreverMax: null,
+        perdaPermanente: 0,
       },
     },
     pericias,

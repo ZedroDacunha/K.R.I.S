@@ -34,6 +34,12 @@ export interface ParamsVitaisMaximos {
   };
   desabilitarDescontoTranscender?: boolean;
   /**
+   * Sanidade **permanente** já perdida (Custo do Paranormal de Medo, efeitos
+   * de Insanidade). Entra como subtração no máximo calculado, depois do
+   * Transcender e dos bônus de Origem, com piso 0. Ausente = 0.
+   */
+  perdaSanidadePermanente?: number;
+  /**
    * Origem da ficha (`op-1e`). Vazio, `"personalizada"` ou slug desconhecido
    * não aplica nenhum bônus e não lança erro.
    */
@@ -69,11 +75,29 @@ export interface BonusOrigemVitais {
   sanidade: number;
 }
 
+/**
+ * Decomposição do máximo de Sanidade, para o popover "Ajustar máximo".
+ * A conta exibida é `base − penalidadeTranscender + bonusOrigem − perdaPermanente`,
+ * com piso 0 (o valor efetivo ainda pode ser sobrescrito manualmente).
+ */
+export interface DetalhesSanidade {
+  base: number;
+  /** Penalidade positiva já **subtraída** do cálculo. */
+  penalidadeTranscender: number;
+  /** Bônus (ou desconto) automático da Origem. */
+  bonusOrigem: number;
+  perdaPermanente: number;
+  /** Resultado antes do override manual, com piso 0. */
+  calculado: number;
+}
+
 /** Vitais máximos calculados. */
 export interface VitaisMaximos {
   pv: VitalMaximo;
   pe: VitalMaximo;
   sanidade: VitalMaximo;
+  /** Decomposição do máximo de Sanidade (base, Transcender, perda permanente). */
+  detalhesSanidade: DetalhesSanidade;
   /** Presente só quando a ficha tem uma Origem pronta do catálogo. */
   origem?: BonusOrigemVitais;
   /** Presente só quando a trilha concede bônus de vital (Casca Grossa). */
@@ -88,6 +112,7 @@ export function calcularVitaisMaximos(params: ParamsVitaisMaximos): VitaisMaximo
     niveisTranscender,
     overrides,
     desabilitarDescontoTranscender = false,
+    perdaSanidadePermanente = 0,
     origemId,
     trilhaId,
   } = params;
@@ -109,11 +134,17 @@ export function calcularVitaisMaximos(params: ParamsVitaisMaximos): VitaisMaximo
       ? Math.floor(Math.max(0, sanidadeInicialClasse) / 2)
       : 0);
 
+  // Perda permanente nunca é negativa; valores fracionários são truncados.
+  const perdaPermanente = Number.isFinite(perdaSanidadePermanente)
+    ? Math.max(0, Math.trunc(perdaSanidadePermanente))
+    : 0;
+
   // Piso mínimo 0: a Sanidade máxima nunca fica negativa (RULES_SPEC §9).
-  const sanidadeCalculada = Math.max(
-    0,
-    bases.sanidadeBase - transcender.penalidadeAplicada + bonusSanidade
-  );
+  // Ordem: base da classe − penalidade de Transcender + bônus da Origem −
+  // Sanidade permanente perdida.
+  const sanidadeSemPiso =
+    bases.sanidadeBase - transcender.penalidadeAplicada + bonusSanidade - perdaPermanente;
+  const sanidadeCalculada = Math.max(0, sanidadeSemPiso);
 
   const montar = (calculado: number, sobrescrever: number | null | undefined): VitalMaximo => {
     const sobrescreverMax = sobrescrever ?? null;
@@ -130,6 +161,13 @@ export function calcularVitaisMaximos(params: ParamsVitaisMaximos): VitaisMaximo
     pv: montar(bases.pvBase + bonusPv + (bonusTrilha?.pv ?? 0), overrides?.pv),
     pe: montar(bases.peBase + bonusPe, overrides?.pe),
     sanidade: montar(sanidadeCalculada, overrides?.sanidade),
+    detalhesSanidade: {
+      base: bases.sanidadeBase,
+      penalidadeTranscender: transcender.penalidadeAplicada,
+      bonusOrigem: bonusSanidade,
+      perdaPermanente,
+      calculado: sanidadeCalculada,
+    },
     ...(origem
       ? { origem: { id: origem.id, nome: origem.nome, pv: bonusPv, pe: bonusPe, sanidade: bonusSanidade } }
       : {}),

@@ -52,6 +52,7 @@ export function recalcularFicha(ficha: Ficha, opcionais?: Partial<RegrasOpcionai
     nex: ficha.progressao.nex,
     niveisTranscender: ficha.progressao.niveisTranscender,
     desabilitarDescontoTranscender: opcionais?.desabilitarDescontoTranscender,
+    perdaSanidadePermanente: ficha.vitais.sanidade.perdaPermanente,
     origemId,
     trilhaId: ficha.trilhaId,
     sobrescrever: {

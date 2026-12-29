@@ -72,6 +72,9 @@ import type { EstadoVital, Ficha, Vitais } from "@/schemas/ficha";
 /** Chaves dos recursos vitais. */
 type ChaveVital = keyof Vitais;
 
+/** Patch de vital que aceita a perda permanente exclusiva da Sanidade. */
+type ParcialVital = Partial<EstadoVital> & { perdaPermanente?: number };
+
 export interface PropsCabecalhoFicha {
   ficha: Ficha;
   /** Derivados calculados por `calcularResumoDerivados`. */
@@ -151,7 +154,7 @@ function criarRascunho(ficha: Ficha): RascunhoIdentidade {
 }
 
 /** Devolve uma cópia dos vitais com o patch aplicado só na chave pedida. */
-function alterarVital(vitais: Vitais, chave: ChaveVital, parcial: Partial<EstadoVital>): Vitais {
+function alterarVital(vitais: Vitais, chave: ChaveVital, parcial: ParcialVital): Vitais {
   if (chave === "pv") return { ...vitais, pv: { ...vitais.pv, ...parcial } };
   if (chave === "pe") return { ...vitais, pe: { ...vitais.pe, ...parcial } };
   return { ...vitais, sanidade: { ...vitais.sanidade, ...parcial } };
@@ -419,7 +422,7 @@ export function CabecalhoFicha({
     fecharEdicao();
   };
 
-  const atualizarVital = (chave: ChaveVital, parcial: Partial<EstadoVital>) => {
+  const atualizarVital = (chave: ChaveVital, parcial: ParcialVital) => {
     onAtualizar((atual) => ({
       ...atual,
       vitais: alterarVital(atual.vitais, chave, parcial),
@@ -761,6 +764,16 @@ export function CabecalhoFicha({
           onPatch={(parcial) => atualizarVital("sanidade", parcial)}
           onAlterarAtual={ajustarSanidadeAtual}
           desabilitarEdicaoAtual={estadoSanidade.insano}
+          detalhesMaximo={
+            <DetalhesMaximoSanidade
+              detalhes={vitaisCalculados.detalhesSanidade}
+              perdaPermanente={ficha.vitais.sanidade.perdaPermanente}
+              somenteLeitura={somenteLeitura}
+              onAlterarPerdaPermanente={(valor) =>
+                atualizarVital("sanidade", { perdaPermanente: valor })
+              }
+            />
+          }
           acaoCabecalho={
             estadoSanidade.insano ? (
               !somenteLeitura && aoAbrirModalInsanidade ? (
@@ -907,15 +920,74 @@ interface PropsBlocoVital {
   vital: VitalMaximo;
   /** Impacto automático da Origem neste recurso (tooltip). */
   dicaOrigem?: string;
-  onPatch: (parcial: Partial<EstadoVital>) => void;
+  onPatch: (parcial: ParcialVital) => void;
   /** Ajuste do valor atual com a regra própria do recurso (PV). */
   onAlterarAtual?: (valor: number) => void;
   /** Esconde os controles de atual (ex.: personagem morto). */
   desabilitarEdicaoAtual?: boolean;
   /** Ação compacta no cabeçalho da barra (ex.: abrir opções de Insanidade). */
   acaoCabecalho?: ReactNode;
+  /** Conteúdo extra no popover de ajustes (ex.: decomposição da Sanidade). */
+  detalhesMaximo?: ReactNode;
   /** Conteúdo abaixo da barra (ex.: bolinhas e cura de Morrendo/Sanidade). */
   children?: ReactNode;
+}
+
+/**
+ * Decomposição do máximo de Sanidade exibida no popover de ajustes.
+ * `Base − Transcender (+ Origem) − Perda permanente = calculado`.
+ */
+function DetalhesMaximoSanidade({
+  detalhes,
+  perdaPermanente,
+  somenteLeitura,
+  onAlterarPerdaPermanente,
+}: {
+  detalhes: VitaisMaximos["detalhesSanidade"];
+  perdaPermanente: number;
+  somenteLeitura: boolean;
+  onAlterarPerdaPermanente: (valor: number) => void;
+}) {
+  return (
+    <div className="space-y-1.5 rounded-md border border-border bg-muted/40 p-2 text-[10px] text-muted-foreground">
+      <p className="font-medium uppercase tracking-wide text-foreground/80">
+        Composição da Sanidade
+      </p>
+      <p className="font-[var(--font-mono)] leading-relaxed tabular-nums">
+        Base {detalhes.base} − Transcender {detalhes.penalidadeTranscender}
+        {detalhes.bonusOrigem !== 0 ? ` ${detalhes.bonusOrigem > 0 ? "+" : "−"} Origem ${Math.abs(detalhes.bonusOrigem)}` : ""} − Perda permanente{" "}
+        {detalhes.perdaPermanente} = {detalhes.calculado}
+      </p>
+      <div className="flex items-end gap-2">
+        <label className="min-w-0 flex-1 space-y-0.5">
+          Perda permanente
+          <input
+            key={perdaPermanente}
+            type="number"
+            min={0}
+            defaultValue={perdaPermanente}
+            disabled={somenteLeitura}
+            aria-label="Sanidade permanente perdida"
+            onBlur={(evento) => {
+              const valor = Number(evento.target.value);
+              if (Number.isFinite(valor)) {
+                onAlterarPerdaPermanente(Math.max(0, Math.trunc(valor)));
+              }
+            }}
+            className="input-linha min-h-8 w-full font-[var(--font-mono)] text-xs tabular-nums text-foreground"
+          />
+        </label>
+        <button
+          type="button"
+          disabled={somenteLeitura || perdaPermanente === 0}
+          onClick={() => onAlterarPerdaPermanente(0)}
+          className="btn-tatil min-h-8 rounded-md border border-border px-2 text-[10px] text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Zerar perda
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /** Barra vital com controles rápidos, temporário e override de máximo. */
@@ -929,6 +1001,7 @@ function BlocoVital({
   onAlterarAtual,
   desabilitarEdicaoAtual = false,
   acaoCabecalho,
+  detalhesMaximo,
   children,
 }: PropsBlocoVital) {
   const maximoCalculado = vital.calculado;
@@ -961,6 +1034,7 @@ function BlocoVital({
         onAlterarTemporario={(valor) => onPatch({ temporario: valor })}
         onAlterarMaximo={(valor) => onPatch({ sobrescreverMax: valor })}
         acaoCabecalho={acaoCabecalho}
+        detalhesMaximo={detalhesMaximo}
       />
       {children}
     </div>
