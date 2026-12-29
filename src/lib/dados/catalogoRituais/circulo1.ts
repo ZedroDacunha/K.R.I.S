@@ -19,7 +19,27 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Amaldiçoar Arma",
     elemento: "conhecimento",
     circulo: 1,
-    resumo: "Arma causa mais dano.",
+    resumo:
+      "Imbui arma ou munição com um elemento para causar +1d6 de dano.",
+    simbolo: "/rituais/simbolos/amaldicoar_arma_conhecimento.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 arma corpo a corpo ou pacote de munição",
+    duracaoTipo: "cena",
+    descricao:
+      "Este ritual é do elemento Conhecimento. Você imbui a arma ou munições com o elemento, fazendo com que causem +1d6 de dano do tipo do elemento.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda o bônus de dano para +2d6.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao: "Muda o bônus de dano para +4d6.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "compreensao_paranormal",
@@ -71,7 +91,27 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Amaldiçoar Arma",
     elemento: "energia",
     circulo: 1,
-    resumo: "Arma causa mais dano.",
+    resumo:
+      "Imbui arma ou munição com um elemento para causar +1d6 de dano.",
+    simbolo: "/rituais/simbolos/amaldicoar_arma_energia.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 arma corpo a corpo ou pacote de munição",
+    duracaoTipo: "cena",
+    descricao:
+      "Este ritual é do elemento Energia. Você imbui a arma ou munições com o elemento, fazendo com que causem +1d6 de dano do tipo do elemento.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda o bônus de dano para +2d6.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao: "Muda o bônus de dano para +4d6.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "amaldicoar_tecnologia",
@@ -124,7 +164,27 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Amaldiçoar Arma",
     elemento: "morte",
     circulo: 1,
-    resumo: "Arma causa mais dano.",
+    resumo:
+      "Imbui arma ou munição com um elemento para causar +1d6 de dano.",
+    simbolo: "/rituais/simbolos/amaldicoar_arma_morte.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 arma corpo a corpo ou pacote de munição",
+    duracaoTipo: "cena",
+    descricao:
+      "Este ritual é do elemento Morte. Você imbui a arma ou munições com o elemento, fazendo com que causem +1d6 de dano do tipo do elemento.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda o bônus de dano para +2d6.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao: "Muda o bônus de dano para +4d6.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "cicatrizacao",
@@ -177,7 +237,27 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Amaldiçoar Arma",
     elemento: "sangue",
     circulo: 1,
-    resumo: "Arma causa mais dano.",
+    resumo:
+      "Imbui arma ou munição com um elemento para causar +1d6 de dano.",
+    simbolo: "/rituais/simbolos/amaldicoar_arma_sangue.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 arma corpo a corpo ou pacote de munição",
+    duracaoTipo: "cena",
+    descricao:
+      "Este ritual é do elemento Sangue. Você imbui a arma ou munições com o elemento, fazendo com que causem +1d6 de dano do tipo do elemento.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda o bônus de dano para +2d6.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao: "Muda o bônus de dano para +4d6.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "arma_atroz",
