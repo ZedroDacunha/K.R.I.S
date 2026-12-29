@@ -132,9 +132,19 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     nome: "Canalizar o Medo",
     elemento: "medo",
     circulo: 4,
-    resumo: "Transfere parte de seu poder paranormal para um alvo.",
+    resumo:
+      "Transfere um ritual de até 3º círculo para o alvo conjurar uma vez sem custo em PE.",
     requisitoTrilha: "Conduíte",
     exigeComponentes: false,
+    simbolo: "/rituais/simbolos/canalizar_o_medo.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "permanente",
+    duracaoDetalhe: "até ser descarregada",
+    descricao:
+      "Você transfere parte de seu poder para outra pessoa. Escolha um ritual de até 3º círculo que você conheça; o alvo pode conjurar este ritual em sua forma básica uma vez, sem pagar seu custo em PE (mas pode usar formas avançadas gastando seus próprios PE para isso). Até o ritual transferido ser conjurado, seus PE máximos diminuem em um valor igual ao custo dele.",
   },
   {
     id: "conhecendo_o_medo",

@@ -566,6 +566,49 @@ describe("catálogo de rituais — Armadura de Sangue", () => {
   });
 });
 
+describe("catálogo de rituais — Canalizar o Medo", () => {
+  it("preenche transferência, duração e requisito de trilha", () => {
+    const item = obterRitualCatalogoPorId("canalizar_o_medo");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Canalizar o Medo",
+      elemento: "medo",
+      circulo: 4,
+      requisitoTrilha: "Conduíte",
+      exigeComponentes: false,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 pessoa",
+      duracaoTipo: "permanente",
+      duracaoDetalhe: "até ser descarregada",
+      simbolo: "/rituais/simbolos/canalizar_o_medo.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("transfere parte de seu poder");
+    expect(item!.descricao).toContain("ritual de até 3º círculo");
+    expect(item!.descricao).toContain("sem pagar seu custo em PE");
+    expect(item!.descricao).toContain("PE máximos diminuem");
+    expect(item!.descricao).not.toContain("po der");
+    expect(item!.descricao).not.toContain("permanen te");
+    expect(item!.discente).toBeUndefined();
+    expect(item!.verdadeira).toBeUndefined();
+
+    const ritual = converterCatalogoParaRitualFicha(item!, "classe");
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/canalizar_o_medo.png");
+    expect(ritual.alcance).toBe("toque");
+    expect(ritual.alvo).toBe("1 pessoa");
+    expect(ritual.duracaoTipo).toBe("permanente");
+    expect(ritual.duracaoDetalhe).toBe("até ser descarregada");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.exigeComponentes).toBe(false);
+    expect(ritual.discente).toBeUndefined();
+    expect(ritual.verdadeira).toBeUndefined();
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -644,6 +687,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "alterar_memoria",
       "ancora_temporal",
       "alterar_destino",
+      "canalizar_o_medo",
     ]);
     expect(
       filtrarCatalogoRituais({ busca: "inexistente", circulo: 4 })
