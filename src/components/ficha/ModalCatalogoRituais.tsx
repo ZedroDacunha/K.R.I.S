@@ -42,7 +42,9 @@ import {
   EFEITOS_RESISTENCIA,
   ELEMENTOS_RITUAL,
   EXECUCOES_RITUAL,
+  FORMATOS_AREA,
   PERICIAS_RESISTENCIA,
+  TIPOS_EFEITO_RITUAL,
   rotuloElementoRitual,
   tokenElementoRitual,
 } from "@/lib/dados/rituais";
@@ -355,7 +357,11 @@ export function ModalCatalogoRituais({
                     item.descricao ||
                     item.execucao ||
                     item.alcance ||
+                    item.tipoEfeito ||
+                    item.formatoArea ||
+                    item.alvoAreaEfeito ||
                     item.duracaoTipo ||
+                    item.duracaoDetalhe ||
                     item.resistencia ||
                     item.discente ||
                     item.verdadeira ||
@@ -463,6 +469,15 @@ export function ModalCatalogoRituais({
                               {rotuloOuChave(ALCANCES_RITUAL, item.alcance)} ·{" "}
                               <strong className="text-foreground">Duração:</strong>{" "}
                               {rotuloOuChave(DURACOES_RITUAL, item.duracaoTipo)}
+                              {item.duracaoDetalhe ? ` (${item.duracaoDetalhe})` : ""}
+                            </p>
+                            <p>
+                              <strong className="text-foreground">Tipo de efeito:</strong>{" "}
+                              {rotuloOuChave(TIPOS_EFEITO_RITUAL, item.tipoEfeito)}
+                              {item.formatoArea
+                                ? ` · ${rotuloOuChave(FORMATOS_AREA, item.formatoArea)}`
+                                : ""}
+                              {item.alvoAreaEfeito ? ` · ${item.alvoAreaEfeito}` : ""}
                             </p>
                             <p>
                               <strong className="text-foreground">Resistência:</strong>{" "}

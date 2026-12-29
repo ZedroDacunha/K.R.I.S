@@ -46,7 +46,20 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     elemento: "energia",
     circulo: 4,
     resumo:
-      "Enxerga o futuro próximo, podendo alterar o resultado de um teste.",
+      "Vislumbra o futuro próximo e recebe +15 em um teste de resistência ou na Defesa.",
+    simbolo: "/rituais/simbolos/alterar_destino.png",
+    execucao: "reacao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "instantanea",
+    descricao:
+      "Você vislumbra seu futuro próximo, analisando milhões de possibilidades e escolhendo a melhor. Você recebe +15 em um teste de resistência ou na Defesa contra um ataque.",
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para curto e o alvo para um aliado à sua escolha.",
+    },
   },
   {
     id: "deflagracao_de_energia",

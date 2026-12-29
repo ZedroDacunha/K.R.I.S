@@ -292,7 +292,9 @@ describe("catálogo de rituais — busca e filtros", () => {
     expect(
       filtrarCatalogoRituais({ elemento: "sangue", circulo: 1 })
     ).toHaveLength(7);
-    expect(filtrarCatalogoRituais({ apenasCompletos: true })).toHaveLength(0);
+    expect(
+      filtrarCatalogoRituais({ apenasCompletos: true }).map((r) => r.id)
+    ).toEqual(["alterar_destino"]);
     expect(
       filtrarCatalogoRituais({ busca: "inexistente", circulo: 4 })
     ).toHaveLength(0);
@@ -335,10 +337,45 @@ describe("catálogo de rituais — conversão para a ficha", () => {
       expect(ritual.origemAprendizado).toBe("aprender_ritual");
       expect(ritual.descricao).toBe(item.descricao ?? item.resumo);
       expect(ritual.exigeComponentes).toBe(item.elemento !== "medo");
-      expect(ritual.execucao).toBeUndefined();
-      expect(ritual.alcance).toBeUndefined();
-      expect(ritual.periciaResistencia).toBeUndefined();
+      if (!item.descricao) {
+        expect(ritual.execucao).toBeUndefined();
+        expect(ritual.alcance).toBeUndefined();
+        expect(ritual.periciaResistencia).toBeUndefined();
+      }
     }
+  });
+
+  it("preenche Alterar Destino com descrição, parâmetros e forma Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("alterar_destino");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      elemento: "energia",
+      circulo: 4,
+      execucao: "reacao",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "Você",
+      duracaoTipo: "instantanea",
+      simbolo: "/rituais/simbolos/alterar_destino.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("+15 em um teste de resistência");
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para curto e o alvo para um aliado à sua escolha.",
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/alterar_destino.png");
+    expect(ritual.execucao).toBe("reacao");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("Você");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.verdadeira?.custoExtraPe).toBe(5);
   });
 
   it("respeita a origem escolhida e não inventa campos mecânicos", () => {
