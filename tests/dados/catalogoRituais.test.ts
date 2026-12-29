@@ -227,6 +227,110 @@ describe("catálogo de rituais — variantes de Amaldiçoar Arma", () => {
     expect(variantes.every((ritual) => ritual.circulo === 1)).toBe(true);
     expect(variantes.every((ritual) => ritual.resumo.trim().length > 0)).toBe(true);
   });
+
+  it("preenche a mecânica comum e as formas Discente e Verdadeira", () => {
+    const variantes = CATALOGO_RITUAIS.filter(
+      (ritual) => ritual.nome === "Amaldiçoar Arma"
+    );
+
+    for (const variante of variantes) {
+      const rotuloElemento =
+        variante.elemento.charAt(0).toUpperCase() + variante.elemento.slice(1);
+
+      expect(variante).toMatchObject({
+        execucao: "padrao",
+        alcance: "toque",
+        tipoEfeito: "alvo",
+        alvoAreaEfeito: "1 arma corpo a corpo ou pacote de munição",
+        duracaoTipo: "cena",
+        simbolo: `/rituais/simbolos/${variante.id}.png`,
+      });
+      expect(ritualCatalogoEstaCompleto(variante)).toBe(true);
+      expect(variante.descricao).toContain("+1d6 de dano");
+      expect(variante.descricao).toContain(`elemento ${rotuloElemento}`);
+      expect(variante.discente).toEqual({
+        custoExtraPe: 2,
+        descricao: "Muda o bônus de dano para +2d6.",
+        circuloMinimo: 2,
+      });
+      expect(variante.verdadeira).toEqual({
+        custoExtraPe: 5,
+        descricao: "Muda o bônus de dano para +4d6.",
+        circuloMinimo: 3,
+        exigeAfinidade: true,
+      });
+    }
+  });
+
+  it("converte uma variante com alvo, duração e requisitos das formas", () => {
+    const item = obterRitualCatalogoPorId("amaldicoar_arma_morte")!;
+    const ritual = converterCatalogoParaRitualFicha(item);
+
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.simbolo).toBe(
+      "/rituais/simbolos/amaldicoar_arma_morte.png"
+    );
+    expect(ritual.alvo).toBe("1 arma corpo a corpo ou pacote de munição");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toMatchObject({ custoExtraPe: 2, circuloMinimo: 2 });
+    expect(ritual.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao: "Muda o bônus de dano para +4d6.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+  });
+});
+
+describe("catálogo de rituais — Amaldiçoar Tecnologia", () => {
+  it("preenche alvo, duração e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("amaldicoar_tecnologia");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Amaldiçoar Tecnologia",
+      elemento: "energia",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 acessório ou arma de fogo",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/amaldicoar_tecnologia.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("funcionar acima de sua capacidade");
+    expect(item!.descricao).toContain("uma modificação a sua escolha");
+    expect(item!.descricao).not.toContain("modi ficação");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao: "Muda para duas modificações.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao: "Muda para três modificações.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe(
+      "/rituais/simbolos/amaldicoar_tecnologia.png"
+    );
+    expect(ritual.alvo).toBe("1 acessório ou arma de fogo");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toMatchObject({ custoExtraPe: 2, circuloMinimo: 2 });
+    expect(ritual.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao: "Muda para três modificações.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+  });
 });
 
 describe("catálogo de rituais — Medo do 4º círculo", () => {
@@ -294,23 +398,32 @@ describe("catálogo de rituais — busca e filtros", () => {
     ).toHaveLength(7);
     expect(
       filtrarCatalogoRituais({ apenasCompletos: true }).map((r) => r.id)
-    ).toEqual(["alterar_memoria", "alterar_destino"]);
+    ).toEqual([
+      "amaldicoar_arma_conhecimento",
+      "amaldicoar_arma_energia",
+      "amaldicoar_tecnologia",
+      "amaldicoar_arma_morte",
+      "amaldicoar_arma_sangue",
+      "alterar_memoria",
+      "alterar_destino",
+    ]);
     expect(
       filtrarCatalogoRituais({ busca: "inexistente", circulo: 4 })
     ).toHaveLength(0);
   });
 
   it("marca como incompleto enquanto a descrição estiver vazia", () => {
-    expect(ritualCatalogoEstaCompleto(CATALOGO_RITUAIS[0])).toBe(false);
+    const incompleto = obterRitualCatalogoPorId("compreensao_paranormal")!;
+    expect(ritualCatalogoEstaCompleto(incompleto)).toBe(false);
     expect(
       ritualCatalogoEstaCompleto({
-        ...CATALOGO_RITUAIS[0],
+        ...incompleto,
         descricao: "   ",
       })
     ).toBe(false);
     expect(
       ritualCatalogoEstaCompleto({
-        ...CATALOGO_RITUAIS[0],
+        ...incompleto,
         descricao: "Efeito completo.",
       })
     ).toBe(true);
