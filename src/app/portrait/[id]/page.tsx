@@ -280,6 +280,7 @@ function ConteudoPortrait() {
       atributos: ficha.atributos,
       nex: ficha.progressao.nex,
       niveisTranscender: ficha.progressao.niveisTranscender,
+      perdaSanidadePermanente: ficha.vitais.sanidade.perdaPermanente,
       origemId: ficha.progressao.origemId,
       trilhaId: ficha.trilhaId,
       overrides: {

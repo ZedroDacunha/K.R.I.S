@@ -42,6 +42,8 @@ export interface ParamsVitais {
   niveisTranscender: readonly number[];
   /** Variante opcional; ausente preserva o cálculo padrão da edição. */
   desabilitarDescontoTranscender?: boolean;
+  /** Sanidade permanente já perdida; ausente = 0 (fichas antigas). */
+  perdaSanidadePermanente?: number;
   /** Overrides manuais de máximo (homebrew/poderes); ausente = sem override. */
   sobrescrever?: {
     pv?: number | null;

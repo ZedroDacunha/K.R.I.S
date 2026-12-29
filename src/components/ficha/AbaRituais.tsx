@@ -1,25 +1,41 @@
 "use client";
 
 /**
- * Aba de Rituais — CRUD de `ficha.rituais`, DT e limite de PE por turno.
+ * Aba de Rituais — criação, gestão e conjuração (capítulo 5).
  *
- * A DT de Rituais e o limite de PE/turno vêm do motor (`resumoDerivados` e da
- * progressão da ficha) — nenhuma fórmula é reimplementada aqui.
+ * O motor (`src/lib/regras/rituais.ts`) decide custos, limites, DTs e perdas;
+ * esta aba organiza a ficha, abre os modais e aplica **uma única** atualização
+ * atômica ao conjurar (PE + Sanidade atual + Sanidade permanente + sustentação).
  *
- * Nenhum ritual oficial é pré-cadastrado: nome, elemento, custo, descrição e
- * referência são do usuário. Círculo, execução e resistência cabem na
- * descrição, sem criar campos fora do schema `1.0.0`.
+ * Clean-room: nenhum ritual pronto é pré-cadastrado. Nome, efeito e referência
+ * são sempre do usuário.
+ *
+ * Acessibilidade/impressão: apenas tokens CSS, `print:hidden` nos modais,
+ * cartões legíveis no papel e modo `somenteLeitura` para o link compartilhado
+ * (sem botões de escrita).
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.
  */
-import { useId, useState } from "react";
-import { Pencil, Plus, ScrollText, Trash2, X } from "lucide-react";
-
-import { BotaoGastoPe } from "@/components/ficha/BotaoGastoPe";
-import { CampoNumeroFicha } from "@/components/ficha/CampoNumeroFicha";
+import { useId, useMemo, useState } from "react";
 import {
-  AreaTexto,
+  ChevronDown,
+  CircleHelp,
+  Dices,
+  Flame,
+  Pencil,
+  Plus,
+  ScrollText,
+  Sparkles,
+  Trash2,
+  Waves,
+  X,
+} from "lucide-react";
+
+import { ModalConjurarRitual } from "@/components/ficha/ModalConjurarRitual";
+import type { SolicitacaoConjuracao } from "@/components/ficha/ModalConjurarRitual";
+import { ModalNovoRitual } from "@/components/ficha/ModalNovoRitual";
+import {
   AvisoEstado,
   Badge,
   Botao,
@@ -29,240 +45,385 @@ import {
   cn,
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
-import { gerarIdentificadorUnico } from "@/lib/db/fichas";
-import { temAfinidadeComElemento } from "@/lib/regras/afinidade";
+import {
+  ALCANCES_RITUAL,
+  CIRCULOS_RITUAL,
+  CUSTO_PE_POR_CIRCULO,
+  DURACOES_RITUAL,
+  EFEITOS_RESISTENCIA,
+  ELEMENTOS_RITUAL,
+  EXECUCOES_RITUAL,
+  ORIGENS_APRENDIZADO_RITUAL,
+  PERICIAS_RESISTENCIA,
+  ROTULO_ELEMENTO_GENERICO,
+  rotuloElementoRitual,
+  tokenElementoRitual,
+} from "@/lib/dados/rituais";
+import type { ElementoRitualFicha } from "@/lib/dados/rituais";
+import { avaliarExpressao } from "@/lib/regras/expressoes";
 import type { ResumoDerivados } from "@/lib/regras/motor";
+import {
+  calcularCustoBasicoRitual,
+  circuloDoRitual,
+  contarRituaisPorOrigem,
+  obterCirculoMaximoOcultista,
+  obterRegrasSustentacao,
+} from "@/lib/regras/rituais";
 import { normalizarTexto } from "@/lib/utils/texto";
+import { useRolagemStore } from "@/store/rolagemStore";
 import type { Ficha, Ritual } from "@/schemas/ficha";
-
-/** Elementos aceitos pelo schema 1.0.0 (nada além do contrato). */
-type Elemento = Ritual["elemento"];
 
 export interface PropsAbaRituais {
   ficha: Ficha;
   onAtualizar: (parcial: Partial<Ficha> | ((atual: Ficha) => Ficha)) => void;
   /** Derivados do motor (DT de Rituais vem daqui). */
   resumoDerivados: ResumoDerivados;
+  /** Esconde criação/edição/conjuração (link compartilhado). */
+  somenteLeitura?: boolean;
 }
 
-interface RascunhoRitual {
-  id: string | null;
-  nome: string;
-  elemento: Elemento;
-  custoPe: number;
-  descricao: string;
-  referenciaPagina: string;
-}
+type FiltroElemento = "todos" | ElementoRitualFicha;
+type FiltroCirculo = "todos" | "sem" | string;
 
-const ELEMENTOS: readonly { chave: Elemento; rotulo: string }[] = [
-  { chave: "morte", rotulo: "Morte" },
-  { chave: "conhecimento", rotulo: "Conhecimento" },
-  { chave: "sangue", rotulo: "Sangue" },
-  { chave: "energia", rotulo: "Energia" },
-  { chave: "medo", rotulo: "Medo" },
-  { chave: "generico", rotulo: "Genérico" },
-];
-
-/** Identificação visual sutil por elemento — só tokens CSS. */
-const ESTILO_ELEMENTO: Record<Elemento, { borda: string; fundo: string; texto: string }> = {
-  morte: {
-    borda: "border-elemento-morte/40",
-    fundo: "bg-elemento-morte/10",
-    texto: "text-elemento-morte",
-  },
-  conhecimento: {
-    borda: "border-elemento-conhecimento/40",
-    fundo: "bg-elemento-conhecimento/10",
-    texto: "text-elemento-conhecimento",
-  },
-  sangue: {
-    borda: "border-elemento-sangue/40",
-    fundo: "bg-elemento-sangue/10",
-    texto: "text-elemento-sangue",
-  },
-  energia: {
-    borda: "border-elemento-energia/40",
-    fundo: "bg-elemento-energia/10",
-    texto: "text-elemento-energia",
-  },
-  medo: {
-    borda: "border-elemento-medo/40",
-    fundo: "bg-elemento-medo/10",
-    texto: "text-elemento-medo",
-  },
-  generico: {
-    borda: "border-elemento-generico/40",
-    fundo: "bg-elemento-generico/10",
-    texto: "text-elemento-generico",
-  },
-};
-
-function rotuloDoElemento(elemento: Elemento): string {
-  return ELEMENTOS.find((item) => item.chave === elemento)?.rotulo ?? "Genérico";
-}
-
-function rascunhoVazio(): RascunhoRitual {
-  return {
-    id: null,
-    nome: "",
-    elemento: "generico",
-    custoPe: 0,
-    descricao: "",
-    referenciaPagina: "",
-  };
-}
-
-/** Rituais com busca, filtro por elemento e conjuração com gasto de PE. */
-export function AbaRituais({ ficha, onAtualizar, resumoDerivados }: PropsAbaRituais) {
+/** Modal de criação/edição e de conjuração vivem fora da árvore do cartão. */
+export function AbaRituais({
+  ficha,
+  onAtualizar,
+  resumoDerivados,
+  somenteLeitura = false,
+}: PropsAbaRituais) {
   const idBase = useId();
+  const registrarRolagem = useRolagemStore((estado) => estado.registrarRolagem);
 
   const [busca, setBusca] = useState("");
-  const [filtroElemento, setFiltroElemento] = useState<"todos" | Elemento>("todos");
-  const [rascunho, setRascunho] = useState<RascunhoRitual | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
+  const [filtroElemento, setFiltroElemento] = useState<FiltroElemento>("todos");
+  const [filtroCirculo, setFiltroCirculo] = useState<FiltroCirculo>("todos");
+  const [expandidos, setExpandidos] = useState<ReadonlySet<string>>(new Set());
+  const [guiaAberta, setGuiaAberta] = useState(false);
+  const [modalNovoAberto, setModalNovoAberto] = useState(false);
+  const [ritualEmEdicao, setRitualEmEdicao] = useState<Ritual | null>(null);
+  const [ritualConjurando, setRitualConjurando] = useState<Ritual | null>(null);
   const [excluindo, setExcluindo] = useState<Ritual | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
 
   const limitePe = ficha.progressao.limitePePorTurno;
+  const circuloMaximo = obterCirculoMaximoOcultista(ficha.progressao.nex);
+  const contagem = contarRituaisPorOrigem(ficha.rituais, ficha.atributos.int);
+  const sustentacao = obterRegrasSustentacao(ficha.rituais, null);
   const termo = normalizarTexto(busca);
 
-  const rituais = ficha.rituais.filter((ritual) => {
-    if (filtroElemento !== "todos" && ritual.elemento !== filtroElemento) return false;
-    if (termo.length === 0) return true;
-    return (
-      normalizarTexto(ritual.nome).includes(termo) ||
-      normalizarTexto(ritual.descricao).includes(termo)
-    );
-  });
+  const elementosPresentes = useMemo(() => {
+    const chaves = new Set<ElementoRitualFicha>();
+    for (const ritual of ficha.rituais) chaves.add(ritual.elemento);
+    return chaves;
+  }, [ficha.rituais]);
+
+  const rituais = useMemo(() => {
+    return ficha.rituais.filter((ritual) => {
+      if (filtroElemento !== "todos" && ritual.elemento !== filtroElemento) return false;
+      if (filtroCirculo === "sem" && ritual.circulo !== undefined) return false;
+      if (
+        filtroCirculo !== "todos" &&
+        filtroCirculo !== "sem" &&
+        String(circuloDoRitual(ritual)) !== filtroCirculo
+      ) {
+        return false;
+      }
+      if (termo.length === 0) return true;
+      const texto = normalizarTexto(
+        [
+          ritual.nome,
+          ritual.descricao,
+          ritual.componentes ?? "",
+          ritual.discente?.descricao ?? "",
+          ritual.verdadeira?.descricao ?? "",
+          ritual.referenciaPagina ?? "",
+        ].join(" ")
+      );
+      return texto.includes(termo);
+    });
+  }, [ficha.rituais, filtroElemento, filtroCirculo, termo]);
+
+  const ativo = ficha.rituais.find((ritual) => ritual.sustentadoAtivo === true) ?? null;
+  const ativos = ficha.rituais.filter((ritual) => ritual.sustentadoAtivo === true);
+
+  const alternarExpandido = (id: string) => {
+    setExpandidos((atual) => {
+      const proximo = new Set(atual);
+      if (proximo.has(id)) proximo.delete(id);
+      else proximo.add(id);
+      return proximo;
+    });
+  };
 
   const abrirNovo = () => {
-    setRascunho(rascunhoVazio());
+    if (somenteLeitura) return;
+    setRitualEmEdicao(null);
+    setModalNovoAberto(true);
     setErro(null);
     setFeedback(null);
   };
 
   const abrirEdicao = (ritual: Ritual) => {
-    setRascunho({
-      id: ritual.id,
-      nome: ritual.nome,
-      elemento: ritual.elemento,
-      custoPe: ritual.custoPe,
-      descricao: ritual.descricao,
-      referenciaPagina: ritual.referenciaPagina ?? "",
-    });
+    if (somenteLeitura) return;
+    setRitualEmEdicao(ritual);
+    setModalNovoAberto(true);
     setErro(null);
-    setFeedback(null);
   };
 
-  const salvar = () => {
-    if (!rascunho) return;
-
-    const nome = rascunho.nome.trim();
-    if (nome.length === 0) {
-      setErro("Informe o nome do ritual.");
-      return;
-    }
-    if (!Number.isInteger(rascunho.custoPe) || rascunho.custoPe < 0) {
-      setErro("O custo em PE deve ser um número inteiro maior ou igual a 0.");
-      return;
-    }
-
-    const referencia = rascunho.referenciaPagina.trim();
-    const ritual: Ritual = {
-      id: rascunho.id ?? gerarIdentificadorUnico(),
-      nome,
-      elemento: rascunho.elemento,
-      custoPe: rascunho.custoPe,
-      descricao: rascunho.descricao,
-      referenciaPagina: referencia.length > 0 ? referencia : null,
-    };
-
+  const salvar = (ritual: Ritual) => {
+    if (somenteLeitura) return;
     onAtualizar((atual) => {
       const existe = atual.rituais.some((item) => item.id === ritual.id);
-      return {
-        ...atual,
-        rituais: existe
-          ? atual.rituais.map((item) => (item.id === ritual.id ? ritual : item))
-          : [...atual.rituais, ritual],
-      };
+      const rituaisAtualizados = existe
+        ? atual.rituais.map((item) => (item.id === ritual.id ? ritual : item))
+        : [...atual.rituais, ritual];
+      // Um único sustentado por ficha.
+      const normalizados = rituaisAtualizados.map((item) =>
+        ritual.sustentadoAtivo && item.id !== ritual.id
+          ? { ...item, sustentadoAtivo: false }
+          : item
+      );
+      return { ...atual, rituais: normalizados };
     });
-
-    setRascunho(null);
-    setErro(null);
+    setModalNovoAberto(false);
+    setRitualEmEdicao(null);
+    setFeedback(`Ritual "${ritual.nome}" ${ritualEmEdicao ? "atualizado" : "adicionado"}.`);
   };
 
   const excluir = (ritual: Ritual) => {
+    if (somenteLeitura) return;
     onAtualizar((atual) => ({
       ...atual,
       rituais: atual.rituais.filter((item) => item.id !== ritual.id),
     }));
-    setFeedback(null);
+    setFeedback(`Ritual "${ritual.nome}" removido.`);
   };
 
-  const conjurar = (ritual: Ritual, novoPe: number) => {
-    const antes = ficha.vitais.pe.atual;
+  const conjurar = (solicitacao: SolicitacaoConjuracao) => {
+    if (somenteLeitura) return;
+    const antesPe = ficha.vitais.pe.atual;
+    const antesSan = ficha.vitais.sanidade.atual;
+
     onAtualizar((atual) => ({
       ...atual,
-      vitais: { ...atual.vitais, pe: { ...atual.vitais.pe, atual: novoPe } },
+      rituais: atual.rituais.map((item) => {
+        if (item.id === solicitacao.ritualId) {
+          return { ...item, sustentadoAtivo: solicitacao.sustentar };
+        }
+        return solicitacao.sustentar ? { ...item, sustentadoAtivo: false } : item;
+      }),
+      vitais: {
+        ...atual.vitais,
+        pe: { ...atual.vitais.pe, atual: solicitacao.novoPe },
+        sanidade: {
+          ...atual.vitais.sanidade,
+          atual: solicitacao.novaSanidadeAtual,
+          perdaPermanente: solicitacao.novaPerdaPermanente,
+        },
+      },
     }));
-    setFeedback(
-      `"${ritual.nome}" conjurado: ${Math.max(0, antes - novoPe)} PE gastos. PE: ${antes} → ${novoPe}${
-        ritual.custoPe > limitePe ? " · acima do limite de PE/turno (registro livre)" : ""
-      }.`
-    );
+
+    const partes = [
+      `PE ${antesPe} → ${solicitacao.novoPe}`,
+      `Sanidade ${antesSan} → ${solicitacao.novaSanidadeAtual}`,
+    ];
+    if (solicitacao.novaPerdaPermanente > ficha.vitais.sanidade.perdaPermanente) {
+      partes.push(
+        `perda permanente ${ficha.vitais.sanidade.perdaPermanente} → ${solicitacao.novaPerdaPermanente}`
+      );
+    }
+    if (solicitacao.sustentar) partes.push("sustentado ativo (1 PE/turno)");
+    setFeedback(`Conjuração concluída: ${partes.join(" · ")}.`);
+    setErro(null);
   };
+
+  const manter = (ritual: Ritual) => {
+    if (somenteLeitura) return;
+    if (ficha.vitais.pe.atual < 1) {
+      setErro("PE insuficiente para manter o ritual sustentado (1 PE/turno).");
+      return;
+    }
+    onAtualizar((atual) => ({
+      ...atual,
+      vitais: {
+        ...atual.vitais,
+        pe: { ...atual.vitais.pe, atual: Math.max(0, atual.vitais.pe.atual - 1) },
+      },
+      rituais: atual.rituais.map((item) => ({
+        ...item,
+        sustentadoAtivo: item.id === ritual.id,
+      })),
+    }));
+    setFeedback(`"${ritual.nome}" mantido: 1 PE gasto (${ficha.vitais.pe.atual - 1} PE restantes).`);
+    setErro(null);
+  };
+
+  const dissipar = (ritual: Ritual) => {
+    if (somenteLeitura) return;
+    onAtualizar((atual) => ({
+      ...atual,
+      rituais: atual.rituais.map((item) =>
+        item.id === ritual.id ? { ...item, sustentadoAtivo: false } : item
+      ),
+    }));
+    setFeedback(`"${ritual.nome}" dissipado; sustentação encerrada.`);
+    setErro(null);
+  };
+
+  const rolarEfeito = (ritual: Ritual) => {
+    const expressao = ritual.expressaoDano?.trim();
+    if (!expressao) return;
+    try {
+      const avaliacao = avaliarExpressao(expressao);
+      registrarRolagem({
+        tipo: "expressao",
+        titulo: `Efeito — ${ritual.nome}`,
+        expressaoOriginal: avaliacao.expressaoOriginal,
+        expressaoAvaliada: avaliacao.expressaoAvaliada,
+        multiplicadorCritico: 1,
+        termos: avaliacao.detalhes.map((detalhe) => ({
+          rotulo: detalhe.rotulo,
+          sinal: detalhe.sinal,
+          rolados: [...detalhe.rolados],
+          subtotal: detalhe.subtotal,
+        })),
+        total: avaliacao.total,
+        parametrosRepeticao: {
+          titulo: `Efeito — ${ritual.nome}`,
+          expressao,
+          multiplicadorCritico: 1,
+        },
+      });
+      setFeedback(`Rolagem de efeito de "${ritual.nome}" registrada: ${avaliacao.total}.`);
+      setErro(null);
+    } catch (causa) {
+      setErro(causa instanceof Error ? causa.message : String(causa));
+    }
+  };
+
+  const opcoesElemento = [
+    { valor: "todos", rotulo: "Todos" },
+    ...[...elementosPresentes].map((elemento) => ({
+      valor: elemento,
+      rotulo: rotuloElementoRitual(elemento),
+    })),
+  ];
 
   return (
     <div className="space-y-3">
       <section
         aria-label="Parâmetros de conjuração calculados pelo motor"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
       >
-        <div className="rounded-lg border border-border bg-card px-3 py-2">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            DT de Rituais
-          </p>
-          <p className="text-lg font-semibold tabular-nums text-foreground">
-            {resumoDerivados.dtRitual}
-          </p>
-        </div>
-        <div className="rounded-lg border border-border bg-card px-3 py-2">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Limite PE/turno
-          </p>
-          <p className="text-lg font-semibold tabular-nums text-foreground">{limitePe}</p>
-        </div>
-        <div className="col-span-2 rounded-lg border border-border bg-card px-3 py-2 sm:col-span-1">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">PE atual</p>
-          <p className="text-lg font-semibold tabular-nums text-foreground">
-            {ficha.vitais.pe.atual} / {ficha.vitais.pe.max}
-          </p>
-        </div>
+        <Parametro rotulo="DT de Rituais" valor={resumoDerivados.dtRitual} />
+        <Parametro rotulo="Limite PE/turno" valor={limitePe} />
+        <Parametro rotulo="Círculo máx." valor={`${circuloMaximo}º`} />
+        <Parametro
+          rotulo="Aprender Ritual"
+          valor={`${contagem.aprenderRitual} / ${contagem.limiteAprenderRitual}`}
+          detalhe={`${contagem.classe} da classe · ${contagem.outro} outros`}
+        />
       </section>
+
+      {contagem.excedeuLimite ? (
+        <AvisoEstado variante="alerta" titulo="Vagas de Aprender Ritual excedidas">
+          Há {contagem.aprenderRitual} rituais marcados como Aprender Ritual para um limite de{" "}
+          {contagem.limiteAprenderRitual} (Intelecto). Reclassifique ou remova um ritual.
+        </AvisoEstado>
+      ) : null}
+      {contagem.temOrigemDesconhecida ? (
+        <AvisoEstado variante="info" titulo="Rituais antigos sem origem">
+          Alguns rituais não têm origem de aprendizado gravada (ficha 1.0.0). Eles contam como
+          &quot;outros&quot; e não bloqueiam a ficha; edite um ritual para reclassificar.
+        </AvisoEstado>
+      ) : null}
+
+      {ativos.length > 1 ? (
+        <AvisoEstado variante="erro" titulo="Mais de um ritual sustentado">
+          A ficha tem {ativos.length} rituais marcados como sustentados. Mantenha apenas um e
+          dissipe os excedentes.
+        </AvisoEstado>
+      ) : null}
+
+      {ativo ? (
+        <section
+          aria-label="Ritual sustentado"
+          className="flex flex-col gap-2 rounded-xl border border-accent/45 bg-accent/10 p-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-accent">
+              <Waves aria-hidden="true" className="h-3.5 w-3.5" />
+              Sustentando: {ativo.nome}
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              Custo de manutenção: 1 PE por turno. PE atual: {ficha.vitais.pe.atual}.
+            </p>
+          </div>
+          {!somenteLeitura ? (
+            <div className="flex flex-wrap gap-2">
+              <Botao tamanho="sm" variante="contorno" onClick={() => manter(ativo)}>
+                Manter (-1 PE)
+              </Botao>
+              <Botao tamanho="sm" variante="fantasma" onClick={() => dissipar(ativo)}>
+                Dissipar
+              </Botao>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <Cartao
         titulo={`Rituais (${ficha.rituais.length})`}
+        descricao="Ficha técnica, formas Discente/Verdadeira e conjuração em três etapas."
         espacamento="compacto"
         acoes={
-          rascunho ? (
-            <Botao variante="fantasma" tamanho="sm" onClick={() => setRascunho(null)}>
-              <X aria-hidden="true" className="h-3.5 w-3.5" />
-              Fechar formulário
+          <div className="flex flex-wrap items-center gap-2">
+            <Botao
+              variante="fantasma"
+              tamanho="sm"
+              onClick={() => setGuiaAberta((valor) => !valor)}
+              aria-expanded={guiaAberta}
+              aria-controls={`${idBase}-guia`}
+              title="Guia rápido do capítulo 5"
+            >
+              <CircleHelp aria-hidden="true" className="h-3.5 w-3.5" />
+              ?
             </Botao>
-          ) : (
-            <Botao tamanho="sm" onClick={abrirNovo}>
-              <Plus aria-hidden="true" className="h-3.5 w-3.5" />
-              Novo ritual
-            </Botao>
-          )
+            {!somenteLeitura ? (
+              <Botao tamanho="sm" onClick={abrirNovo}>
+                <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                Novo ritual
+              </Botao>
+            ) : null}
+          </div>
         }
       >
         <div className="space-y-3">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div
+            id={`${idBase}-guia`}
+            className="acordeao"
+            data-aberto={guiaAberta}
+            aria-hidden={!guiaAberta}
+          >
+            <div className="acordeao-conteudo">
+              <div className="mb-3 rounded-lg border border-border bg-background/45 p-3 text-[11px] leading-relaxed text-muted-foreground">
+                <p>· Custo base por círculo: 1 → 1 PE · 2 → 3 PE · 3 → 6 PE · 4 → 10 PE.</p>
+                <p>· Apenas uma forma por conjuração; Discente/Verdadeira somam o custo extra.</p>
+                <p>· Concentração: ruim 15 + PE · terrível 20 + PE · dano perde automaticamente.</p>
+                <p>· Custo do Paranormal: DT 20 + PE; falhar por 5+ perde 1 de Sanidade permanente.</p>
+                <p>· Medo: sem componentes, sem afinidade e sem resistência; perde 1/2/3 de SAN permanente.</p>
+                <p>· Sustentado: 1 PE por turno; somente um ritual ativo por ficha.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <CampoTexto
               id={`${idBase}-busca`}
               rotulo="Buscar ritual"
-              placeholder="Nome ou descrição"
+              placeholder="Nome, descrição ou componente"
               value={busca}
               onChange={(evento) => setBusca(evento.target.value)}
               autoComplete="off"
@@ -271,15 +432,21 @@ export function AbaRituais({ ficha, onAtualizar, resumoDerivados }: PropsAbaRitu
               id={`${idBase}-filtro-elemento`}
               rotulo="Elemento"
               value={filtroElemento}
-              onChange={(evento) =>
-                setFiltroElemento(evento.target.value as "todos" | Elemento)
-              }
+              onChange={(evento) => setFiltroElemento(evento.target.value as FiltroElemento)}
+              opcoes={opcoesElemento}
+            />
+            <SelectCampo
+              id={`${idBase}-filtro-circulo`}
+              rotulo="Círculo"
+              value={filtroCirculo}
+              onChange={(evento) => setFiltroCirculo(evento.target.value)}
               opcoes={[
                 { valor: "todos", rotulo: "Todos" },
-                ...ELEMENTOS.map((elemento) => ({
-                  valor: elemento.chave,
-                  rotulo: elemento.rotulo,
+                ...CIRCULOS_RITUAL.map((circulo) => ({
+                  valor: String(circulo),
+                  rotulo: `${circulo}º círculo`,
                 })),
+                { valor: "sem", rotulo: "Sem círculo (legado)" },
               ]}
             />
           </div>
@@ -289,107 +456,21 @@ export function AbaRituais({ ficha, onAtualizar, resumoDerivados }: PropsAbaRitu
               {erro}
             </AvisoEstado>
           ) : null}
-
           {feedback ? (
-            <AvisoEstado variante="sucesso" titulo="PE atualizado">
+            <AvisoEstado variante="sucesso" titulo="Rituais">
               {feedback}
             </AvisoEstado>
-          ) : null}
-
-          {rascunho ? (
-            <form
-              onSubmit={(evento) => {
-                evento.preventDefault();
-                salvar();
-              }}
-              className="space-y-3 rounded-lg border border-border bg-background p-3"
-            >
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {rascunho.id ? "Editar ritual" : "Novo ritual"}
-              </h3>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <CampoTexto
-                  id={`${idBase}-nome`}
-                  rotulo="Nome"
-                  obrigatorio
-                  placeholder="Texto livre"
-                  value={rascunho.nome}
-                  onChange={(evento) =>
-                    setRascunho((atual) =>
-                      atual ? { ...atual, nome: evento.target.value } : atual
-                    )
-                  }
-                />
-                <SelectCampo
-                  id={`${idBase}-elemento`}
-                  rotulo="Elemento"
-                  value={rascunho.elemento}
-                  onChange={(evento) =>
-                    setRascunho((atual) =>
-                      atual ? { ...atual, elemento: evento.target.value as Elemento } : atual
-                    )
-                  }
-                  opcoes={ELEMENTOS.map((elemento) => ({
-                    valor: elemento.chave,
-                    rotulo: elemento.rotulo,
-                  }))}
-                />
-                <CampoNumeroFicha
-                  id={`${idBase}-custo`}
-                  rotulo="Custo em PE"
-                  valor={rascunho.custoPe}
-                  minimo={0}
-                  maximo={999}
-                  onValor={(valor) =>
-                    setRascunho((atual) => (atual ? { ...atual, custoPe: valor } : atual))
-                  }
-                />
-                <CampoTexto
-                  id={`${idBase}-referencia`}
-                  rotulo="Referência de página (opcional)"
-                  placeholder="Ex.: p. 88 do meu material"
-                  value={rascunho.referenciaPagina}
-                  onChange={(evento) =>
-                    setRascunho((atual) =>
-                      atual ? { ...atual, referenciaPagina: evento.target.value } : atual
-                    )
-                  }
-                />
-                <div className="sm:col-span-2">
-                  <AreaTexto
-                    id={`${idBase}-descricao`}
-                    rotulo="Descrição"
-                    linhas={4}
-                    placeholder="Efeito, alcance, resistência, duração…"
-                    value={rascunho.descricao}
-                    onChange={(evento) =>
-                      setRascunho((atual) =>
-                        atual ? { ...atual, descricao: evento.target.value } : atual
-                      )
-                    }
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <Botao variante="contorno" tamanho="sm" onClick={() => setRascunho(null)}>
-                  Cancelar
-                </Botao>
-                <Botao type="submit" tamanho="sm">
-                  {rascunho.id ? "Salvar alterações" : "Adicionar ritual"}
-                </Botao>
-              </div>
-            </form>
           ) : null}
 
           {ficha.rituais.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-4 text-center">
               <p className="text-sm text-muted-foreground">Nenhum ritual cadastrado.</p>
-              <Botao tamanho="sm" className="mt-3" onClick={abrirNovo}>
-                <Plus aria-hidden="true" className="h-3.5 w-3.5" />
-                Novo ritual
-              </Botao>
+              {!somenteLeitura ? (
+                <Botao tamanho="sm" className="mt-3" onClick={abrirNovo}>
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                  Novo ritual
+                </Botao>
+              ) : null}
             </div>
           ) : rituais.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
@@ -397,111 +478,386 @@ export function AbaRituais({ ficha, onAtualizar, resumoDerivados }: PropsAbaRitu
             </p>
           ) : (
             <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-              {rituais.map((ritual) => {
-                const estilo = ESTILO_ELEMENTO[ritual.elemento];
-                const acimaDoLimite = ritual.custoPe > limitePe;
-                return (
-                  <li
-                    key={ritual.id}
-                    data-elemento={ritual.elemento}
-                    className={cn(
-                      "space-y-2 rounded-xl border bg-background p-3",
-                      estilo.borda
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                          <ScrollText
-                            aria-hidden="true"
-                            className={cn("h-3.5 w-3.5", estilo.texto)}
-                          />
-                          <span className="truncate">{ritual.nome}</span>
-                        </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                              estilo.borda,
-                              estilo.fundo,
-                              estilo.texto
-                            )}
-                          >
-                            {rotuloDoElemento(ritual.elemento)}
-                          </span>
-                          <Badge variante="neutro">{ritual.custoPe} PE</Badge>
-                          {temAfinidadeComElemento(ficha.progressao, ritual.elemento) ? (
-                            <Badge
-                              variante="sucesso"
-                              title="Afinidade com este elemento: o ritual dispensa componentes ritualísticos."
-                            >
-                              Sem componentes
-                            </Badge>
-                          ) : null}
-                          {acimaDoLimite ? (
-                            <Badge variante="alerta">Acima do limite de PE/turno</Badge>
-                          ) : null}
-                          {ritual.referenciaPagina ? (
-                            <Badge variante="neutro">ref. {ritual.referenciaPagina}</Badge>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 gap-1">
-                        <Botao
-                          variante="fantasma"
-                          tamanho="sm"
-                          onClick={() => abrirEdicao(ritual)}
-                          aria-label={`Editar ${ritual.nome}`}
-                        >
-                          <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
-                        </Botao>
-                        <Botao
-                          variante="fantasma"
-                          tamanho="sm"
-                          onClick={() => setExcluindo(ritual)}
-                          aria-label={`Excluir ${ritual.nome}`}
-                        >
-                          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                        </Botao>
-                      </div>
-                    </div>
-
-                    {ritual.descricao.trim().length > 0 ? (
-                      <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                        {ritual.descricao}
-                      </p>
-                    ) : null}
-
-                    <BotaoGastoPe
-                      custo={ritual.custoPe}
-                      rotulo={ritual.nome}
-                      peAtual={ficha.vitais.pe.atual}
-                      onGastar={(novoPe) => conjurar(ritual, novoPe)}
-                      rotuloBotao={`Conjurar (-${ritual.custoPe} PE)`}
-                      larguraTotal
-                    />
-                  </li>
-                );
-              })}
+              {rituais.map((ritual) => (
+                <CartaoRitual
+                  key={ritual.id}
+                  ritual={ritual}
+                  limitePe={limitePe}
+                  ativo={ritual.sustentadoAtivo === true}
+                  expandido={expandidos.has(ritual.id)}
+                  somenteLeitura={somenteLeitura}
+                  onAlternarExpandido={() => alternarExpandido(ritual.id)}
+                  onEditar={() => abrirEdicao(ritual)}
+                  onExcluir={() => setExcluindo(ritual)}
+                  onConjurar={() => setRitualConjurando(ritual)}
+                  onRolarEfeito={() => rolarEfeito(ritual)}
+                  onSustentar={() => {
+                    if (ritual.duracaoTipo !== "sustentada") {
+                      setErro("Este ritual não tem duração sustentada.");
+                      return;
+                    }
+                    if (!obterRegrasSustentacao(ficha.rituais, ritual.id).podeSustentar) {
+                      setErro(
+                        obterRegrasSustentacao(ficha.rituais, ritual.id).motivoBloqueio ??
+                          "Não é possível sustentar este ritual agora."
+                      );
+                      return;
+                    }
+                    onAtualizar((atual) => ({
+                      ...atual,
+                      rituais: atual.rituais.map((item) => ({
+                        ...item,
+                        sustentadoAtivo: item.id === ritual.id,
+                      })),
+                    }));
+                    setFeedback(`"${ritual.nome}" agora está sustentado (1 PE/turno).`);
+                  }}
+                  onDissipar={() => dissipar(ritual)}
+                />
+              ))}
             </ul>
           )}
-
         </div>
       </Cartao>
 
-      <ModalConfirmacao
-        idBase={`${idBase}-excluir-ritual`}
-        aberto={excluindo !== null}
-        titulo="Excluir ritual"
-        descricao={excluindo ? `O ritual "${excluindo.nome}" será removido desta ficha.` : ""}
-        rotuloConfirmar="Excluir"
-        varianteConfirmar="perigo"
-        onConfirmar={() => {
-          if (excluindo) excluir(excluindo);
-          setExcluindo(null);
-        }}
-        onCancelar={() => setExcluindo(null)}
-      />
+      {!somenteLeitura ? (
+        <>
+          <ModalNovoRitual
+            aberto={modalNovoAberto}
+            ritual={ritualEmEdicao}
+            onFechar={() => {
+              setModalNovoAberto(false);
+              setRitualEmEdicao(null);
+            }}
+            onSalvar={salvar}
+          />
+
+          <ModalConjurarRitual
+            aberto={ritualConjurando !== null}
+            ritual={ritualConjurando}
+            ficha={ficha}
+            resumoDerivados={resumoDerivados}
+            onFechar={() => setRitualConjurando(null)}
+            onConjurar={conjurar}
+          />
+
+          <ModalConfirmacao
+            idBase={`${idBase}-excluir-ritual`}
+            aberto={excluindo !== null}
+            titulo="Excluir ritual"
+            descricao={
+              excluindo ? `O ritual "${excluindo.nome}" será removido desta ficha.` : ""
+            }
+            rotuloConfirmar="Excluir"
+            varianteConfirmar="perigo"
+            onConfirmar={() => {
+              if (excluindo) excluir(excluindo);
+              setExcluindo(null);
+            }}
+            onCancelar={() => setExcluindo(null)}
+          />
+        </>
+      ) : null}
     </div>
+  );
+}
+
+function Parametro({
+  rotulo,
+  valor,
+  detalhe,
+}: {
+  rotulo: string;
+  valor: number | string;
+  detalhe?: string;
+}) {
+  return (
+    <div className="rounded-lg border border-border bg-card px-3 py-2">
+      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+      <p className="text-lg font-semibold tabular-nums text-foreground">{valor}</p>
+      {detalhe ? <p className="text-[10px] text-muted-foreground">{detalhe}</p> : null}
+    </div>
+  );
+}
+
+function rotuloOuValor(
+  lista: readonly { chave: string; rotulo: string }[],
+  chave: string | undefined,
+  padrao = "Não informado"
+): string {
+  if (!chave) return padrao;
+  return lista.find((item) => item.chave === chave)?.rotulo ?? chave;
+}
+
+function CartaoRitual({
+  ritual,
+  limitePe,
+  ativo,
+  expandido,
+  somenteLeitura,
+  onAlternarExpandido,
+  onEditar,
+  onExcluir,
+  onConjurar,
+  onRolarEfeito,
+  onSustentar,
+  onDissipar,
+}: {
+  ritual: Ritual;
+  limitePe: number;
+  ativo: boolean;
+  expandido: boolean;
+  somenteLeitura: boolean;
+  onAlternarExpandido: () => void;
+  onEditar: () => void;
+  onExcluir: () => void;
+  onConjurar: () => void;
+  onRolarEfeito: () => void;
+  onSustentar: () => void;
+  onDissipar: () => void;
+}) {
+  const circulo = circuloDoRitual(ritual);
+  const custoBase = calcularCustoBasicoRitual(ritual);
+  const acimaDoLimite = custoBase > limitePe;
+  const elemento = ELEMENTOS_RITUAL.find((item) => item.chave === ritual.elemento);
+  const semComponentes =
+    ritual.elemento === "medo" ||
+    ritual.exigeComponentes === false ||
+    (ritual.exigeComponentes === undefined && elemento?.exigeComponentes !== true);
+  const origem = ORIGENS_APRENDIZADO_RITUAL.find(
+    (item) => item.chave === (ritual.origemAprendizado ?? "outro")
+  );
+  const execucao = rotuloOuValor(EXECUCOES_RITUAL, ritual.execucao);
+  const alcance = rotuloOuValor(ALCANCES_RITUAL, ritual.alcance);
+  const duracao = rotuloOuValor(DURACOES_RITUAL, ritual.duracaoTipo);
+  const periciaResistencia = ritual.periciaResistencia
+    ? rotuloOuValor(PERICIAS_RESISTENCIA, ritual.periciaResistencia)
+    : null;
+  const efeitoResistencia = ritual.efeitoResistencia
+    ? rotuloOuValor(EFEITOS_RESISTENCIA, ritual.efeitoResistencia)
+    : null;
+
+  return (
+    <li
+      data-elemento={ritual.elemento}
+      className={cn(
+        "space-y-2 rounded-xl border bg-background p-3",
+        ativo ? "border-accent/60 shadow-[0_0_0_1px_hsl(var(--accent)/.18)]" : "border-border"
+      )}
+      style={{ borderLeftColor: `hsl(var(${tokenElementoRitual(ritual.elemento)}))`, borderLeftWidth: 3 }}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <ScrollText
+              aria-hidden="true"
+              className="h-3.5 w-3.5 shrink-0"
+              style={{ color: `hsl(var(${tokenElementoRitual(ritual.elemento)}))` }}
+            />
+            <span className="truncate">{ritual.nome}</span>
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <span
+              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"
+              style={{
+                borderColor: `hsl(var(${tokenElementoRitual(ritual.elemento)}) / .45)`,
+                color: `hsl(var(${tokenElementoRitual(ritual.elemento)}))`,
+              }}
+            >
+              {ritual.elemento === "generico"
+                ? ROTULO_ELEMENTO_GENERICO
+                : rotuloElementoRitual(ritual.elemento)}
+            </span>
+            <Badge variante="neutro">{circulo}º círculo</Badge>
+            <Badge variante="destaque">{custoBase} PE</Badge>
+            {ritual.discente ? <Badge variante="neutro">Discente +{ritual.discente.custoExtraPe}</Badge> : null}
+            {ritual.verdadeira ? (
+              <Badge variante="neutro">Verdadeira +{ritual.verdadeira.custoExtraPe}</Badge>
+            ) : null}
+            {semComponentes ? (
+              <Badge
+                variante="sucesso"
+                title={
+                  ritual.elemento === "medo"
+                    ? "Medo nunca exige componentes."
+                    : "Afinidade ou elemento dispensam componentes."
+                }
+              >
+                Sem componentes
+              </Badge>
+            ) : null}
+            {ativo ? <Badge variante="sucesso">Sustentado</Badge> : null}
+            {acimaDoLimite ? <Badge variante="alerta">Acima do limite</Badge> : null}
+            {origem ? <Badge variante="neutro">{origem.rotulo}</Badge> : null}
+          </div>
+        </div>
+        {!somenteLeitura ? (
+          <div className="flex shrink-0 gap-1">
+            <Botao
+              variante="fantasma"
+              tamanho="sm"
+              onClick={onEditar}
+              aria-label={`Editar ${ritual.nome}`}
+            >
+              <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+            </Botao>
+            <Botao
+              variante="fantasma"
+              tamanho="sm"
+              onClick={onExcluir}
+              aria-label={`Excluir ${ritual.nome}`}
+            >
+              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+            </Botao>
+          </div>
+        ) : null}
+      </div>
+
+      <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+        <div>
+          <dt className="inline font-medium text-foreground/80">Execução: </dt>
+          <dd className="inline">{execucao}</dd>
+        </div>
+        <div>
+          <dt className="inline font-medium text-foreground/80">Alcance: </dt>
+          <dd className="inline">{alcance}</dd>
+        </div>
+        <div>
+          <dt className="inline font-medium text-foreground/80">Duração: </dt>
+          <dd className="inline">{duracao}</dd>
+        </div>
+        <div>
+          <dt className="inline font-medium text-foreground/80">Resistência: </dt>
+          <dd className="inline">
+            {periciaResistencia
+              ? `${periciaResistencia}${efeitoResistencia ? ` (${efeitoResistencia})` : ""}`
+              : "Sem teste"}
+          </dd>
+        </div>
+      </dl>
+
+      {ritual.descricao.trim().length > 0 ? (
+        <p className={cn("text-xs leading-relaxed text-muted-foreground", !expandido && "line-clamp-2")}>
+          {ritual.descricao}
+        </p>
+      ) : null}
+
+      <div className="acordeao" data-aberto={expandido}>
+        <div className="acordeao-conteudo">
+          <div className="space-y-2 rounded-lg border border-border bg-card/50 p-2.5 text-[11px] text-muted-foreground">
+            <p>
+              <strong className="text-foreground">Tipo de efeito:</strong>{" "}
+              {rotuloOuValor(
+                [
+                  { chave: "alvo", rotulo: "Alvo" },
+                  { chave: "area", rotulo: "Área" },
+                  { chave: "efeito", rotulo: "Efeito" },
+                ],
+                ritual.tipoEfeito,
+                "Não informado"
+              )}
+              {ritual.alvo ? ` · ${ritual.alvo}` : ""}
+              {ritual.areaDetalhe ? ` · ${ritual.areaDetalhe}` : ""}
+            </p>
+            <p>
+              <strong className="text-foreground">Duração detalhada:</strong>{" "}
+              {ritual.duracaoDetalhe?.trim() || "Sem detalhe adicional."}
+            </p>
+            <p>
+              <strong className="text-foreground">Componentes:</strong>{" "}
+              {ritual.elemento === "medo"
+                ? "Medo não usa componentes."
+                : ritual.exigeComponentes === false
+                  ? "Não exige."
+                  : ritual.componentes?.trim() || "Exige componentes ritualísticos."}
+            </p>
+            {ritual.discente ? (
+              <div className="rounded-md border border-border bg-background/50 p-2">
+                <p className="font-medium text-foreground">
+                  Discente · +{ritual.discente.custoExtraPe} PE
+                  {ritual.discente.circuloMinimo
+                    ? ` · mínimo ${ritual.discente.circuloMinimo}º círculo`
+                    : ""}
+                  {ritual.discente.exigeAfinidade ? " · exige Afinidade" : ""}
+                </p>
+                <p className="mt-0.5">{ritual.discente.descricao || "Sem descrição."}</p>
+              </div>
+            ) : null}
+            {ritual.verdadeira ? (
+              <div className="rounded-md border border-border bg-background/50 p-2">
+                <p className="font-medium text-foreground">
+                  Verdadeira · +{ritual.verdadeira.custoExtraPe} PE
+                  {ritual.verdadeira.circuloMinimo
+                    ? ` · mínimo ${ritual.verdadeira.circuloMinimo}º círculo`
+                    : ""}
+                  {ritual.verdadeira.exigeAfinidade ? " · exige Afinidade" : ""}
+                </p>
+                <p className="mt-0.5">{ritual.verdadeira.descricao || "Sem descrição."}</p>
+              </div>
+            ) : null}
+            {ritual.expressaoDano ? (
+              <p>
+                <strong className="text-foreground">Expressão de efeito:</strong>{" "}
+                {ritual.expressaoDano}
+              </p>
+            ) : null}
+            {ritual.referenciaPagina ? (
+              <p>
+                <strong className="text-foreground">Referência:</strong> {ritual.referenciaPagina}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Botao
+          variante="fantasma"
+          tamanho="sm"
+          onClick={onAlternarExpandido}
+          aria-expanded={expandido}
+        >
+          <ChevronDown
+            aria-hidden="true"
+            className={cn("h-3.5 w-3.5 seta-acordeao", expandido && "rotate-180")}
+          />
+          {expandido ? "Recolher" : "Detalhes"}
+        </Botao>
+
+        {!somenteLeitura ? (
+          <>
+            <Botao tamanho="sm" variante="contorno" onClick={onConjurar}>
+              <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+              Conjurar
+            </Botao>
+            {ritual.expressaoDano?.trim() ? (
+              <Botao tamanho="sm" variante="fantasma" onClick={onRolarEfeito}>
+                <Dices aria-hidden="true" className="h-3.5 w-3.5" />
+                Rolar efeito
+              </Botao>
+            ) : null}
+            {ritual.duracaoTipo === "sustentada" ? (
+              ativo ? (
+                <>
+                  <Botao tamanho="sm" variante="fantasma" onClick={onSustentar}>
+                    <Flame aria-hidden="true" className="h-3.5 w-3.5" />
+                    Manter (-1 PE)
+                  </Botao>
+                  <Botao tamanho="sm" variante="fantasma" onClick={onDissipar}>
+                    <X aria-hidden="true" className="h-3.5 w-3.5" />
+                    Dissipar
+                  </Botao>
+                </>
+              ) : (
+                <Botao tamanho="sm" variante="fantasma" onClick={onSustentar}>
+                  <Waves aria-hidden="true" className="h-3.5 w-3.5" />
+                  Sustentar
+                </Botao>
+              )
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </li>
   );
 }

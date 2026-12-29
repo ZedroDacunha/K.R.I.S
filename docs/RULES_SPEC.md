@@ -19,7 +19,7 @@
 
 **Incluído (base da 1ª edição):**
 
-- Criação de atributos; rolagem de teste; graus de treinamento; progressão de NEX; limite de PE por turno; Defesa; DT de Rituais; deslocamento; carga máxima e sobrecarga; PV/PE/Sanidade iniciais por Classe; perícias iniciais por Classe; regra de Transcender; Sanidade, Dano Mental e Insanidade; Afinidade em NEX 50%; overrides manuais; tabela das 28 perícias.
+- Criação de atributos; rolagem de teste; graus de treinamento; progressão de NEX; limite de PE por turno; Defesa; DT de Rituais; deslocamento; carga máxima e sobrecarga; PV/PE/Sanidade iniciais por Classe; perícias iniciais por Classe; regra de Transcender; Sanidade, Dano Mental e Insanidade; Afinidade em NEX 50%; overrides manuais; tabela das 28 perícias; criação, gestão e conjuração de Rituais (cap. 5).
 
 **Livre e editável (sem bloqueio automático na Fase 1):**
 
@@ -245,6 +245,23 @@ sanidadeMax = max(0, (fórmula da classe §8) - Σ (penalidade da classe para ca
 - **Repetição:** cada poder só pode ser escolhido uma vez, exceto **Aprender Ritual**, que é repetível pelo material. Com Afinidade no elemento do poder, uma **segunda escolha** é permitida e recebe a linha "Afinidade" do material; essa cópia também ocupa uma vaga de Transcender e não pode ser repetida uma terceira vez.
 - **Bônus:** os efeitos numéricos (Defesa, PE, resistência, cura etc.) permanecem descritos no poder e são aplicados pelo jogador na ficha. O motor não altera atributos ou vitais automaticamente, como nas demais habilidades.
 - **UI:** a aba **Paranormais** do catálogo lista os 28 poderes, com elemento, pré-requisito e benefício de Afinidade; o cartão da habilidade recebe as badges `Paranormal`, elemento e `Afinidade`.
+
+### 9.5 Rituais (capítulo 5)
+
+> Motor puro em `src/lib/regras/rituais.ts`, dados em `src/lib/dados/rituais.ts`. Nenhum ritual pronto é distribuído: o usuário cria os seus.
+
+- **Custo base por círculo:** 1º = **1 PE**, 2º = **3 PE**, 3º = **6 PE**, 4º = **10 PE**. Formas Discente/Verdadeira somam o custo extra declarado no ritual: `custoTotal = max(0, base + extra − reducaoPe)`.
+- **Círculo máximo do Ocultista:** NEX 5–20 → 1º; 25–50 → 2º; 55–80 → 3º; 85–99 → 4º.
+- **Limite de PE:** o custo total da conjuração não pode passar do limite de PE/turno da ficha.
+- **Aprender Ritual:** o limite de rituais comprados com essa vaga é o **Intelecto**. Rituais de classe e de outras origens não entram nessa conta; fichas antigas sem `origemAprendizado` contam como “outros” e não são bloqueadas.
+- **Formas:** apenas uma por conjuração. Discente/Verdadeira só podem ser usadas quando o ritual declara a variante; `circuloMinimo` e `exigeAfinidade` são pré-requisitos opcionais.
+- **Componentes:** elementos comuns exigem componentes, mas a Afinidade correspondente os dispensa. **Medo** não usa componentes, não aceita Afinidade e não tem teste de resistência; só um **Marcado** pode conjurá-lo.
+- **Concentração:** condição ruim = **15 + PE**; terrível = **20 + PE**; sofrer dano durante a execução perde o ritual automaticamente. A rolagem é de **Vontade** e entra no histórico.
+- **Custo do Paranormal:** **20 + PE**, teste de **Ocultismo**. Falhar perde PE em Sanidade atual; falhar por **5 ou mais** perde também **1 de Sanidade permanente**. Em Medo, a perda permanente é **1/2/3** na forma básica/discente/verdadeira.
+- **DT de área não percebida:** **20 + PE**.
+- **Sustentação:** **1 PE por turno**, no máximo **um** ritual sustentado por ficha; manter/dissipar são ações explícitas na faixa de sustentação.
+- **Sanidade permanente:** `ficha.vitais.sanidade.perdaPermanente` (default `0`) é subtraída do máximo calculado: `base − Transcender + Origem − perdaPermanente`, com piso `0`. O popover “Ajustar máximo” mostra a decomposição e permite editar/zerar a perda.
+- **Retrocompatibilidade:** todos os campos novos do ritual são opcionais; `circulo` ausente lê como 1º círculo, `origemAprendizado` ausente lê como “outro” e `versaoSchema` continua `"1.0.0"`.
 
 ## 10. Overrides manuais (homebrew/poderes)
 

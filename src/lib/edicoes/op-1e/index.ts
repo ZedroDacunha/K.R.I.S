@@ -91,6 +91,7 @@ export const edicaoOp1e: Edicao = {
         niveisTranscender: params.niveisTranscender,
         overrides: params.sobrescrever,
         desabilitarDescontoTranscender: params.desabilitarDescontoTranscender,
+        perdaSanidadePermanente: params.perdaSanidadePermanente,
         origemId: params.origemId,
         trilhaId: params.trilhaId,
       });

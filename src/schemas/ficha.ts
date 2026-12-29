@@ -20,6 +20,26 @@ import { PERICIAS } from "@/lib/dados/pericias";
 import { TIPOS_ACESSORIO } from "@/lib/dados/equipamentosGerais";
 import { TIPOS_MODIFICACAO_ACESSORIO } from "@/lib/dados/acessoriosModificacoes";
 import { ELEMENTOS } from "@/lib/dados/elementos";
+import {
+  ALCANCES_RITUAL,
+  DURACOES_RITUAL,
+  EFEITOS_RESISTENCIA,
+  EXECUCOES_RITUAL,
+  FORMATOS_AREA,
+  ORIGENS_APRENDIZADO_RITUAL,
+  PERICIAS_RESISTENCIA,
+  TIPOS_EFEITO_RITUAL,
+} from "@/lib/dados/rituais";
+import type {
+  AlcanceRitual,
+  DuracaoRitual,
+  EfeitoResistencia,
+  ExecucaoRitual,
+  FormatoArea,
+  OrigemAprendizadoRitual,
+  PericiaResistencia,
+  TipoEfeitoRitual,
+} from "@/lib/dados/rituais";
 import type { ChavePericia } from "@/lib/dados/pericias";
 import { TAMANHO_MAXIMO_IMAGEM_HABILIDADE_DATA_URL } from "@/lib/utils/imagemHabilidade";
 
@@ -60,6 +80,40 @@ const CHAVES_GRAU = GRAUS_TREINAMENTO.map((grau) => grau.chave) as [
 const CHAVES_PERICIA = PERICIAS.map((pericia) => pericia.chave) as [
   ChavePericia,
   ...ChavePericia[],
+];
+
+/** Chaves de classificação dos rituais, derivadas das tabelas de dados. */
+const CHAVES_EXECUCAO_RITUAL = EXECUCOES_RITUAL.map((item) => item.chave) as [
+  ExecucaoRitual,
+  ...ExecucaoRitual[],
+];
+const CHAVES_ALCANCE_RITUAL = ALCANCES_RITUAL.map((item) => item.chave) as [
+  AlcanceRitual,
+  ...AlcanceRitual[],
+];
+const CHAVES_FORMATO_AREA = FORMATOS_AREA.map((item) => item.chave) as [
+  FormatoArea,
+  ...FormatoArea[],
+];
+const CHAVES_TIPO_EFEITO = TIPOS_EFEITO_RITUAL.map((item) => item.chave) as [
+  TipoEfeitoRitual,
+  ...TipoEfeitoRitual[],
+];
+const CHAVES_DURACAO_RITUAL = DURACOES_RITUAL.map((item) => item.chave) as [
+  DuracaoRitual,
+  ...DuracaoRitual[],
+];
+const CHAVES_PERICIA_RESISTENCIA = PERICIAS_RESISTENCIA.map((item) => item.chave) as [
+  PericiaResistencia,
+  ...PericiaResistencia[],
+];
+const CHAVES_EFEITO_RESISTENCIA = EFEITOS_RESISTENCIA.map((item) => item.chave) as [
+  EfeitoResistencia,
+  ...EfeitoResistencia[],
+];
+const CHAVES_ORIGEM_APRENDIZADO = ORIGENS_APRENDIZADO_RITUAL.map((item) => item.chave) as [
+  OrigemAprendizadoRitual,
+  ...OrigemAprendizadoRitual[],
 ];
 
 /** Elementos de rituais aceitos na versão 1.0.0. */
@@ -271,12 +325,27 @@ export const estadoVitalSchema = z
   })
   .strict();
 
+/**
+ * Estado da Sanidade. Além dos campos comuns, guarda a perda **permanente**
+ * acumulada (Custo do Paranormal de rituais de Medo, efeitos de Insanidade).
+ * `perdaPermanente` tem default 0: ficha antiga lê como zero, sem migração.
+ */
+export const estadoSanidadeSchema = estadoVitalSchema
+  .extend({
+    perdaPermanente: z
+      .number()
+      .int({ message: "sanidade.perdaPermanente deve ser um número inteiro" })
+      .min(0, { message: "sanidade.perdaPermanente deve ser maior ou igual a 0" })
+      .default(0),
+  })
+  .strict();
+
 /** Estados vitais da ficha. */
 export const vitaisSchema = z
   .object({
     pv: estadoVitalSchema,
     pe: estadoVitalSchema,
-    sanidade: estadoVitalSchema,
+    sanidade: estadoSanidadeSchema,
   })
   .strict();
 
@@ -505,7 +574,35 @@ export const habilidadeSchema = z
   })
   .strict();
 
-/** Ritual da ficha (DT derivada em runtime, RULES_SPEC §6). */
+/**
+ * Forma aprimorada do ritual (Discente/Verdadeira). O custo extra é somado ao
+ * custo base; `circuloMinimo` e `exigeAfinidade` são pré-requisitos opcionais.
+ */
+export const varianteRitualSchema = z
+  .object({
+    custoExtraPe: z
+      .number()
+      .int({ message: "variante.custoExtraPe deve ser um número inteiro" })
+      .min(0, { message: "variante.custoExtraPe deve ser maior ou igual a 0" }),
+    descricao: z.string(),
+    circuloMinimo: z
+      .number()
+      .int({ message: "variante.circuloMinimo deve ser um número inteiro" })
+      .min(1, { message: "variante.circuloMinimo deve ser de 1 a 4" })
+      .max(4, { message: "variante.circuloMinimo deve ser de 1 a 4" })
+      .optional(),
+    exigeAfinidade: z.boolean().optional(),
+  })
+  .strict();
+
+/**
+ * Ritual da ficha (DT derivada em runtime, RULES_SPEC §6).
+ *
+ * O schema `1.0.0` nasceu com apenas `id`, `nome`, `elemento`, `custoPe`,
+ * `descricao` e `referenciaPagina`. Todos os campos mecânicos do capítulo 5
+ * entram como **opcionais**: fichas antigas continuam válidas sem migração e
+ * sem trocar `versaoSchema`, e o motor aplica fallbacks documentados.
+ */
 export const ritualSchema = z
   .object({
     id: z.string().min(1, { message: "ritual: id é obrigatório" }),
@@ -517,6 +614,70 @@ export const ritualSchema = z
       .min(0, { message: "ritual.custoPe deve ser maior ou igual a 0" }),
     descricao: z.string(),
     referenciaPagina: referenciaPaginaSchema,
+    /** Círculo do ritual. Ausente em fichas antigas (fallback: 1º círculo). */
+    circulo: z
+      .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)], {
+        message: "ritual.circulo deve ser 1, 2, 3 ou 4",
+      })
+      .optional(),
+    /** De onde o ritual foi aprendido (classe, Aprender Ritual ou outro). */
+    origemAprendizado: z
+      .enum(CHAVES_ORIGEM_APRENDIZADO, {
+        message: "ritual.origemAprendizado inválida",
+      })
+      .optional(),
+    execucao: z
+      .enum(CHAVES_EXECUCAO_RITUAL, { message: "ritual.execucao inválida" })
+      .optional(),
+    /** Texto curto quando `execucao === "outro"` (ex.: "10 minutos"). */
+    execucaoDetalhe: z.string().optional(),
+    alcance: z
+      .enum(CHAVES_ALCANCE_RITUAL, { message: "ritual.alcance inválido" })
+      .optional(),
+    /** Detalhe livre do alcance (ex.: "9 m em linha reta"). */
+    alcanceDetalhe: z.string().optional(),
+    tipoEfeito: z
+      .enum(CHAVES_TIPO_EFEITO, { message: "ritual.tipoEfeito inválido" })
+      .optional(),
+    /** Texto do alvo quando `tipoEfeito === "alvo"`. */
+    alvo: z.string().optional(),
+    /** Texto do formato quando `tipoEfeito === "area"`. */
+    areaDetalhe: z.string().optional(),
+    formatoArea: z
+      .enum(CHAVES_FORMATO_AREA, { message: "ritual.formatoArea inválido" })
+      .optional(),
+    duracaoTipo: z
+      .enum(CHAVES_DURACAO_RITUAL, { message: "ritual.duracaoTipo inválida" })
+      .optional(),
+    /** Texto da duração definida (ex.: "3 rodadas"). */
+    duracaoDetalhe: z.string().optional(),
+    periciaResistencia: z
+      .enum(CHAVES_PERICIA_RESISTENCIA, {
+        message: "ritual.periciaResistencia inválida",
+      })
+      .optional(),
+    efeitoResistencia: z
+      .enum(CHAVES_EFEITO_RESISTENCIA, {
+        message: "ritual.efeitoResistencia inválido",
+      })
+      .optional(),
+    /**
+     * Componentes ritualísticos. Ausente = usa o padrão do elemento
+     * (Medo nunca exige). O campo permite homebrew declarar o contrário.
+     */
+    exigeComponentes: z.boolean().optional(),
+    /** Texto dos componentes exigidos (nunca material protegido do livro). */
+    componentes: z.string().optional(),
+    /** Permite redirecionar o efeito depois de conjurado (homebrew). */
+    permiteRedirecionar: z.boolean().optional(),
+    /** Forma Discente opcional; sem ela o ritual não pode ser conjurado assim. */
+    discente: varianteRitualSchema.optional(),
+    /** Forma Verdadeira opcional; sem ela o ritual não pode ser conjurado assim. */
+    verdadeira: varianteRitualSchema.optional(),
+    /** `true` enquanto este ritual estiver sustentado (no máximo um por ficha). */
+    sustentadoAtivo: z.boolean().optional(),
+    /** Expressão de dano/efeito rolável (ex.: "2d6+2"), validada na UI. */
+    expressaoDano: z.string().optional(),
   })
   .strict();
 
@@ -704,7 +865,9 @@ export type Modificadores = z.infer<typeof modificadoresSchema>;
 export type Progressao = z.infer<typeof progressaoSchema>;
 export type ElementoAfinidade = z.infer<typeof elementoAfinidadeSchema>;
 export type EstadoVital = z.infer<typeof estadoVitalSchema>;
+export type EstadoSanidade = z.infer<typeof estadoSanidadeSchema>;
 export type Vitais = z.infer<typeof vitaisSchema>;
+export type VarianteRitual = z.infer<typeof varianteRitualSchema>;
 export type PericiaFicha = z.infer<typeof periciaFichaSchema>;
 export type Ataque = z.infer<typeof ataqueSchema>;
 export type Habilidade = z.infer<typeof habilidadeSchema>;

@@ -454,6 +454,7 @@ export default function PaginaAgentePorId() {
       nex: fichaExibida.progressao.nex,
       niveisTranscender: fichaExibida.progressao.niveisTranscender,
       desabilitarDescontoTranscender: regrasEfetivas.desabilitarDescontoTranscender,
+      perdaSanidadePermanente: fichaExibida.vitais.sanidade.perdaPermanente,
       origemId: fichaExibida.progressao.origemId,
       trilhaId: fichaExibida.trilhaId,
       overrides: {

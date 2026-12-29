@@ -29,6 +29,8 @@ export interface PropsBarraVital {
   onAlterarMaximo?: (valor: number | null) => void;
   /** Ação compacta no cabeçalho, alinhada ao rótulo do vital. */
   acaoCabecalho?: ReactNode;
+  /** Conteúdo extra no popover de ajustes (ex.: decomposição da Sanidade). */
+  detalhesMaximo?: ReactNode;
 }
 
 export function BarraVital({
@@ -43,6 +45,7 @@ export function BarraVital({
   onAlterarTemporario,
   onAlterarMaximo,
   acaoCabecalho,
+  detalhesMaximo,
 }: PropsBarraVital) {
   const id = useId();
   const [ajustesAbertos, setAjustesAbertos] = useState(false);
@@ -157,8 +160,8 @@ export function BarraVital({
               type="button"
               aria-expanded={ajustesAbertos}
               aria-controls={`${id}-ajustes`}
-              aria-label="Temporário e sobrescrever máximo"
-              title="Temporário e sobrescrever máximo"
+              aria-label="Ajustar máximo e temporário"
+              title="Ajustar máximo e temporário"
               onClick={() => setAjustesAbertos((valor) => !valor)}
               className="btn-tatil inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transicao-ui hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -182,6 +185,7 @@ export function BarraVital({
                 ) : null}
                 {onAlterarMaximo && sobrescreverMax !== null ? <button type="button" onClick={() => { setRascunhoMaximo(""); onAlterarMaximo(null); }} className="btn-tatil col-span-2 min-h-9 rounded-md border border-border px-2 text-xs text-muted-foreground hover:text-foreground">Restaurar automático</button> : null}
               </div>
+              {detalhesMaximo ? <div className="mt-1.5">{detalhesMaximo}</div> : null}
             </div>
           </div>
         </div>
