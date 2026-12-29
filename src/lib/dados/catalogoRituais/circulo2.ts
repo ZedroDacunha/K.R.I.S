@@ -19,7 +19,27 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     nome: "Aprimorar Mente",
     elemento: "conhecimento",
     circulo: 2,
-    resumo: "Fornece bônus em Intelecto ou Presença.",
+    resumo:
+      "Energiza a mente do alvo, dando +1 em Intelecto ou Presença.",
+    simbolo: "/rituais/simbolos/aprimorar_mente.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    descricao:
+      "O alvo tem sua mente energizada por fagulhos do Conhecimento. Ele recebe +1 em Intelecto ou Presença, à escolha dele (PE, perícias treinadas ou graus de treinamento).",
+    discente: {
+      custoExtraPe: 3,
+      descricao: "Muda o bônus para +2.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao: "Muda o bônus para +3.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "deteccao_de_ameacas",
@@ -135,7 +155,27 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     nome: "Aprimorar Físico",
     elemento: "sangue",
     circulo: 2,
-    resumo: "Bônus em Agilidade ou Força.",
+    resumo:
+      "Tonifica músculos e reforça ligamentos, dando +1 em Agilidade ou Força.",
+    simbolo: "/rituais/simbolos/aprimorar_fisico.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    descricao:
+      "O alvo tem seus músculos tonificados e seus ligamentos reforçados, recebendo +1 em Agilidade ou Força, à escolha dele.",
+    discente: {
+      custoExtraPe: 3,
+      descricao: "Muda o bônus para +2.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao: "Muda o bônus para +3.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "descarnar",

@@ -333,6 +333,192 @@ describe("catálogo de rituais — Amaldiçoar Tecnologia", () => {
   });
 });
 
+describe("catálogo de rituais — Âncora Temporal", () => {
+  it("preenche alvo, resistência parcial e forma Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("ancora_temporal");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Âncora Temporal",
+      elemento: "morte",
+      circulo: 3,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "cena",
+      resistencia: "vontade",
+      efeitoResistencia: "parcial",
+      simbolo: "/rituais/simbolos/ancora_temporal.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("Uma aura espiralada surge sobre o alvo");
+    expect(item!.descricao).toContain("dois turnos seguidos o efeito termina");
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 4,
+      descricao: "Muda o alvo para “seres a sua escolha”.",
+      circuloMinimo: 4,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/ancora_temporal.png");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.verdadeira?.custoExtraPe).toBe(4);
+    expect(ritual.verdadeira?.circuloMinimo).toBe(4);
+  });
+});
+
+describe("catálogo de rituais — Aprimorar Físico", () => {
+  it("preenche alvo, duração e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("aprimorar_fisico");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Aprimorar Físico",
+      elemento: "sangue",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/aprimorar_fisico.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("músculos tonificados");
+    expect(item!.descricao).toContain("ligamentos reforçados");
+    expect(item!.descricao).toContain("+1 em Agilidade ou Força");
+    expect(item!.descricao).not.toContain("liga mentos");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao: "Muda o bônus para +2.",
+      circuloMinimo: 3,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao: "Muda o bônus para +3.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/aprimorar_fisico.png");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toMatchObject({ custoExtraPe: 3, circuloMinimo: 3 });
+    expect(ritual.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao: "Muda o bônus para +3.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+  });
+});
+
+describe("catálogo de rituais — Aprimorar Mente", () => {
+  it("preenche alvo, duração e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("aprimorar_mente");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Aprimorar Mente",
+      elemento: "conhecimento",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/aprimorar_mente.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("fagulhos do Conhecimento");
+    expect(item!.descricao).toContain("+1 em Intelecto ou Presença");
+    expect(item!.descricao).toContain(
+      "PE, perícias treinadas ou graus de treinamento"
+    );
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao: "Muda o bônus para +2.",
+      circuloMinimo: 3,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao: "Muda o bônus para +3.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/aprimorar_mente.png");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toMatchObject({ custoExtraPe: 3, circuloMinimo: 3 });
+    expect(ritual.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao: "Muda o bônus para +3.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+  });
+});
+
+describe("catálogo de rituais — Arma Atroz", () => {
+  it("preenche arma, duração sustentada e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("arma_atroz");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Arma Atroz",
+      elemento: "sangue",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 arma corpo a corpo",
+      duracaoTipo: "sustentada",
+      simbolo: "/rituais/simbolos/arma_atroz.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("veias carmesim");
+    expect(item!.descricao).toContain("+2 em testes de ataque");
+    expect(item!.descricao).toContain("+1 na margem de ameaça");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao: "Muda o bônus para +5 em testes de ataque.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o bônus para +5 em testes de ataque e +2 na margem de ameaça e no multiplicador de crítico.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+    expect(item!.verdadeira?.descricao).not.toContain("multipli cador");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/arma_atroz.png");
+    expect(ritual.alvo).toBe("1 arma corpo a corpo");
+    expect(ritual.duracaoTipo).toBe("sustentada");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toMatchObject({ custoExtraPe: 2, circuloMinimo: 2 });
+    expect(ritual.verdadeira?.custoExtraPe).toBe(5);
+    expect(ritual.verdadeira?.circuloMinimo).toBe(3);
+    expect(ritual.verdadeira?.exigeAfinidade).toBe(true);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -404,7 +590,11 @@ describe("catálogo de rituais — busca e filtros", () => {
       "amaldicoar_tecnologia",
       "amaldicoar_arma_morte",
       "amaldicoar_arma_sangue",
+      "arma_atroz",
+      "aprimorar_mente",
+      "aprimorar_fisico",
       "alterar_memoria",
+      "ancora_temporal",
       "alterar_destino",
     ]);
     expect(
@@ -531,7 +721,7 @@ describe("catálogo de rituais — conversão para a ficha", () => {
   });
 
   it("respeita a origem escolhida e não inventa campos mecânicos", () => {
-    const item = obterRitualCatalogoPorId("ancora_temporal");
+    const item = obterRitualCatalogoPorId("contato_paranormal");
     expect(item).toBeDefined();
 
     const ritual = converterCatalogoParaRitualFicha(item!, "classe");

@@ -285,7 +285,27 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     elemento: "sangue",
     circulo: 1,
     resumo:
-      "Arma corpo a corpo recebe bônus em testes de ataque e margem de ameaça.",
+      "Arma corpo a corpo recebe +2 em testes de ataque e +1 na margem de ameaça.",
+    simbolo: "/rituais/simbolos/arma_atroz.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 arma corpo a corpo",
+    duracaoTipo: "sustentada",
+    descricao:
+      "A arma é recoberta por veias carmesim e passa a exalar uma aura de violência. Ela fornece +2 em testes de ataque e +1 na margem de ameaça.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda o bônus para +5 em testes de ataque.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o bônus para +5 em testes de ataque e +2 na margem de ameaça e no multiplicador de crítico.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "armadura_de_sangue",

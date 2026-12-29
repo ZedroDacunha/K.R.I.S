@@ -97,7 +97,23 @@ export const RITUAIS_CIRCULO_3: readonly RitualCatalogo[] = [
     nome: "Âncora Temporal",
     elemento: "morte",
     circulo: 3,
-    resumo: "Impede o alvo de se afastar de um ponto.",
+    resumo:
+      "Aura impede o alvo de se deslocar enquanto ele falhar no teste de Vontade.",
+    simbolo: "/rituais/simbolos/ancora_temporal.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    resistencia: "vontade",
+    efeitoResistencia: "parcial",
+    descricao:
+      "Uma aura espiralada surge sobre o alvo. No início de cada turno dele, ele deve fazer um teste de Vontade. Se falhar, não poderá se deslocar naquele turno (ele ainda pode agir, só não pode se deslocar). Se o alvo passar nesse teste dois turnos seguidos o efeito termina.",
+    verdadeira: {
+      custoExtraPe: 4,
+      descricao: "Muda o alvo para “seres a sua escolha”.",
+      circuloMinimo: 4,
+    },
   },
   {
     id: "poeira_da_podridao",
