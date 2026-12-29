@@ -20,7 +20,22 @@ export const RITUAIS_CIRCULO_3: readonly RitualCatalogo[] = [
     elemento: "conhecimento",
     circulo: 3,
     resumo:
-      "Pode apagar ou modificar a memória recente do alvo.",
+      "Invade a mente do alvo e altera ou apaga suas memórias de até uma hora atrás.",
+    simbolo: "/rituais/simbolos/alterar_memoria.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "instantanea",
+    resistencia: "vontade",
+    efeitoResistencia: "anula",
+    descricao:
+      "Você invade a mente do alvo e altera ou apaga suas memórias de até uma hora atrás. Se escolher alterar as memórias, você pode mudar detalhes de eventos recentes, como a identidade de alguém encontrado ou o endereço de um lugar visitado, mas não reescrever completamente esses eventos. O alvo recupera suas memórias após 1d4 dias.",
+    verdadeira: {
+      custoExtraPe: 4,
+      descricao: "Você pode alterar ou apagar memórias de até 24 horas atrás.",
+      circuloMinimo: 4,
+    },
   },
   {
     id: "contato_paranormal",

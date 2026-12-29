@@ -294,7 +294,7 @@ describe("catálogo de rituais — busca e filtros", () => {
     ).toHaveLength(7);
     expect(
       filtrarCatalogoRituais({ apenasCompletos: true }).map((r) => r.id)
-    ).toEqual(["alterar_destino"]);
+    ).toEqual(["alterar_memoria", "alterar_destino"]);
     expect(
       filtrarCatalogoRituais({ busca: "inexistente", circulo: 4 })
     ).toHaveLength(0);
@@ -376,6 +376,45 @@ describe("catálogo de rituais — conversão para a ficha", () => {
     expect(ritual.alvo).toBe("Você");
     expect(ritual.duracaoTipo).toBe("instantanea");
     expect(ritual.verdadeira?.custoExtraPe).toBe(5);
+  });
+
+  it("preenche Alterar Memória com descrição, parâmetros e forma Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("alterar_memoria");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      elemento: "conhecimento",
+      circulo: 3,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 pessoa",
+      duracaoTipo: "instantanea",
+      resistencia: "vontade",
+      efeitoResistencia: "anula",
+      simbolo: "/rituais/simbolos/alterar_memoria.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("memórias de até uma hora atrás");
+    expect(item!.descricao).toContain("recupera suas memórias após 1d4 dias");
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 4,
+      descricao: "Você pode alterar ou apagar memórias de até 24 horas atrás.",
+      circuloMinimo: 4,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/alterar_memoria.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("toque");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 pessoa");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("anula");
+    expect(ritual.verdadeira?.custoExtraPe).toBe(4);
+    expect(ritual.verdadeira?.circuloMinimo).toBe(4);
   });
 
   it("respeita a origem escolhida e não inventa campos mecânicos", () => {
