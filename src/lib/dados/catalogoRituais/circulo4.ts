@@ -108,7 +108,17 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     elemento: "sangue",
     circulo: 4,
     resumo:
-      "Manipula as emoções e vontades do alvo, fazendo dele seu aliado.",
+      "Desperta uma paixão obcecada no alvo, que passa a ajudá-lo a todo custo.",
+    simbolo: "/rituais/simbolos/capturar_o_coracao.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "cena",
+    resistencia: "vontade",
+    efeitoResistencia: "parcial",
+    descricao:
+      "Você desperta uma paixão doentia e obcecada por você no alvo, que passa a querer agradá-lo a todo custo, mesmo que para isso precise ficar contra seus amigos. No início de cada turno do alvo ele deve fazer um teste de Vontade. Se falhar, age de forma a ajudá-lo na melhor de suas capacidades naquele turno. Se o alvo passar nesse teste dois turnos seguidos o efeito termina.",
   },
   {
     id: "involucro_de_carne",
@@ -132,9 +142,19 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     nome: "Canalizar o Medo",
     elemento: "medo",
     circulo: 4,
-    resumo: "Transfere parte de seu poder paranormal para um alvo.",
+    resumo:
+      "Transfere um ritual de até 3º círculo para o alvo conjurar uma vez sem custo em PE.",
     requisitoTrilha: "Conduíte",
     exigeComponentes: false,
+    simbolo: "/rituais/simbolos/canalizar_o_medo.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "permanente",
+    duracaoDetalhe: "até ser descarregada",
+    descricao:
+      "Você transfere parte de seu poder para outra pessoa. Escolha um ritual de até 3º círculo que você conheça; o alvo pode conjurar este ritual em sua forma básica uma vez, sem pagar seu custo em PE (mas pode usar formas avançadas gastando seus próprios PE para isso). Até o ritual transferido ser conjurado, seus PE máximos diminuem em um valor igual ao custo dele.",
   },
   {
     id: "conhecendo_o_medo",

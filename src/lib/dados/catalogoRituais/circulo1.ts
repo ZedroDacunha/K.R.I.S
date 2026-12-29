@@ -211,7 +211,27 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Cicatrização",
     elemento: "morte",
     circulo: 1,
-    resumo: "Acelera a regeneração de um ferimento.",
+    resumo: "Cura 3d8+3 PV, mas o alvo envelhece 1 ano.",
+    simbolo: "/rituais/simbolos/cicatrizacao.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "instantanea",
+    descricao:
+      "Você acelera o tempo ao redor das feridas do alvo, que cicatrizam instantaneamente. O alvo recupera 3d8+3 PV, mas envelhece 1 ano automaticamente.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Aumenta a cura para 5d8+5 PV.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 9,
+      descricao:
+        "Muda o alcance para “curto”, o alvo para “seres escolhidos” e aumenta a cura para 7d8+7 PV.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "consumir_manancial",
@@ -312,7 +332,28 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Armadura de Sangue",
     elemento: "sangue",
     circulo: 1,
-    resumo: "Recobre o corpo com placas de sangue endurecido.",
+    resumo: "Carapaça de sangue endurecido fornece +5 em Defesa.",
+    simbolo: "/rituais/simbolos/armadura_de_sangue.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "cena",
+    descricao:
+      "Seu sangue escorre para fora do corpo, cobrindo-o sob a forma de uma carapaça que fornece +5 em Defesa. Esse bônus é cumulativo com outros rituais, mas não com bônus fornecido por equipamento.",
+    discente: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o efeito para “fornece +10 na Defesa e resistência a balístico, corte, impacto e perfuração 5”.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 9,
+      descricao:
+        "Muda o efeito para “fornece +15 na Defesa e resistência a balístico, corte, impacto e perfuração 10”.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "corpo_adaptado",
@@ -351,7 +392,26 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Cinerária",
     elemento: "medo",
     circulo: 1,
-    resumo: "Névoa fortalece rituais na área.",
+    resumo: "Névoa aumenta em +5 a DT dos rituais dentro da área.",
     exigeComponentes: false,
+    simbolo: "/rituais/simbolos/cineraria.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "area",
+    formatoArea: "esfera",
+    alvoAreaEfeito: "nuvem de 6m de raio",
+    duracaoTipo: "cena",
+    descricao:
+      "Você manifesta uma névoa carregada de essência paranormal. Rituais conjurados dentro da névoa têm sua DT aumentada em +5.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Além do normal, rituais conjurados dentro da névoa custam –2 PE.",
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Além do normal, rituais conjurados dentro da névoa causam dano maximizado.",
+    },
   },
 ];

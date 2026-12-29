@@ -78,7 +78,26 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     nome: "Chamas do Caos",
     elemento: "energia",
     circulo: 2,
-    resumo: "Controla o fogo.",
+    resumo:
+      "Manipula calor e fogo para chamejar, esquentar, extinguir ou modelar chamas.",
+    simbolo: "/rituais/simbolos/chamas_do_caos.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "veja texto",
+    duracaoTipo: "cena",
+    descricao:
+      "Você manipula o calor e o fogo. Ao conjurar o ritual, escolha um dos seguintes efeitos.\n\nChamejar: o alvo é uma arma corpo a corpo. Ela causa +1d6 pontos de dano de fogo.\n\nEsquentar: o alvo é um objeto, que começa a esquentar. Ele sofre 1d6 pontos de dano de fogo por rodada e causa o mesmo dano a qualquer ser que o esteja empunhando ou vestindo. A critério do mestre, o objeto ou o ser pode pegar fogo. Um ser pode gastar uma ação completa para resfriar o objeto (jogando areia ou jogando-o numa fonte de água próxima, por exemplo) e cancelar o efeito do ritual.\n\nExtinguir: o alvo é uma chama de tamanho Grande ou menor, que é apagada. Isso cria uma nuvem de fumaça que ocupa uma esfera de 3m de raio centrada onde estava a chama. Dentro da fumaça, seres têm camuflagem leve.\n\nModelar: o alvo é uma chama de tamanho Grande ou menor. A cada rodada, você pode gastar uma ação livre para movimentá-la 9m em qualquer direção. Se atravessar o espaço ocupado por um ser, ela causa 3d6 pontos de dano de fogo nele. Um ser só pode sofrer dano dessa maneira uma vez por rodada.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Muda a duração para sustentada e adiciona “Resistência: Reflexos reduz à metade”. Em vez do normal, uma vez por rodada você pode gastar uma ação de movimento para projetar uma labareda, num alvo em alcance curto. O alvo sofre 4d6 pontos de dano de Energia (Reflexos reduz à metade).",
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao: "Como discente, mas muda o dano para 8d6.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "contencao_fantasmagorica",
