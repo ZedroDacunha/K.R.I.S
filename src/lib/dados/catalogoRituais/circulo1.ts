@@ -392,7 +392,26 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Cinerária",
     elemento: "medo",
     circulo: 1,
-    resumo: "Névoa fortalece rituais na área.",
+    resumo: "Névoa aumenta em +5 a DT dos rituais dentro da área.",
     exigeComponentes: false,
+    simbolo: "/rituais/simbolos/cineraria.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "area",
+    formatoArea: "esfera",
+    alvoAreaEfeito: "nuvem de 6m de raio",
+    duracaoTipo: "cena",
+    descricao:
+      "Você manifesta uma névoa carregada de essência paranormal. Rituais conjurados dentro da névoa têm sua DT aumentada em +5.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Além do normal, rituais conjurados dentro da névoa custam –2 PE.",
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Além do normal, rituais conjurados dentro da névoa causam dano maximizado.",
+    },
   },
 ];

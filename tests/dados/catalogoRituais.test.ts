@@ -749,6 +749,55 @@ describe("catálogo de rituais — Cicatrização", () => {
   });
 });
 
+describe("catálogo de rituais — Cinerária", () => {
+  it("preenche área, efeitos na névoa e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("cineraria");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Cinerária",
+      elemento: "medo",
+      circulo: 1,
+      exigeComponentes: false,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "area",
+      formatoArea: "esfera",
+      alvoAreaEfeito: "nuvem de 6m de raio",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/cineraria.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("névoa carregada de essência paranormal");
+    expect(item!.descricao).toContain("DT aumentada em +5");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao:
+        "Além do normal, rituais conjurados dentro da névoa custam –2 PE.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Além do normal, rituais conjurados dentro da névoa causam dano maximizado.",
+    });
+    expect(item!.verdadeira?.descricao).not.toContain("con jurados");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/cineraria.png");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.tipoEfeito).toBe("area");
+    expect(ritual.formatoArea).toBe("esfera");
+    expect(ritual.areaDetalhe).toBe("nuvem de 6m de raio");
+    expect(ritual.alvo).toBeUndefined();
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.exigeComponentes).toBe(false);
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -823,6 +872,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "amaldicoar_arma_sangue",
       "arma_atroz",
       "armadura_de_sangue",
+      "cineraria",
       "aprimorar_mente",
       "chamas_do_caos",
       "aprimorar_fisico",
