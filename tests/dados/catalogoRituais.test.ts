@@ -648,6 +648,62 @@ describe("catálogo de rituais — Capturar o Coração", () => {
   });
 });
 
+describe("catálogo de rituais — Chamas do Caos", () => {
+  it("preenche os quatro efeitos e as formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("chamas_do_caos");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Chamas do Caos",
+      elemento: "energia",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "veja texto",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/chamas_do_caos.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("Chamejar: o alvo é uma arma corpo a corpo");
+    expect(item!.descricao).toContain("Esquentar: o alvo é um objeto");
+    expect(item!.descricao).toContain("Extinguir: o alvo é uma chama");
+    expect(item!.descricao).toContain("Modelar: o alvo é uma chama");
+    expect(item!.descricao).toContain("camuflagem leve");
+    for (const quebra of [
+      "come ça",
+      "es quentar",
+      "cri tério",
+      "jogan do",
+      "ocu pa",
+      "fuma ça",
+      "movi mentá-la",
+    ]) {
+      expect(item!.descricao).not.toContain(quebra);
+    }
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao:
+        "Muda a duração para sustentada e adiciona “Resistência: Reflexos reduz à metade”. Em vez do normal, uma vez por rodada você pode gastar uma ação de movimento para projetar uma labareda, num alvo em alcance curto. O alvo sofre 4d6 pontos de dano de Energia (Reflexos reduz à metade).",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao: "Como discente, mas muda o dano para 8d6.",
+      circuloMinimo: 3,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/chamas_do_caos.png");
+    expect(ritual.alvo).toBe("veja texto");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.discente?.circuloMinimo).toBeUndefined();
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -722,6 +778,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "arma_atroz",
       "armadura_de_sangue",
       "aprimorar_mente",
+      "chamas_do_caos",
       "aprimorar_fisico",
       "alterar_memoria",
       "ancora_temporal",
