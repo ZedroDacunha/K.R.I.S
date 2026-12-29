@@ -137,7 +137,7 @@ export function ModalCatalogoHabilidades({
               Adicionar habilidade
             </h2>
             <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-              Habilidades e poderes da classe. O que já está na ficha aparece marcado.
+              Habilidades de classe, poderes de NEX e poderes paranormais. O que já está na ficha aparece marcado.
             </p>
           </div>
           <Botao variante="fantasma" tamanho="sm" onClick={onFechar} aria-label="Fechar">
@@ -232,6 +232,12 @@ export function ModalCatalogoHabilidades({
               ainda tem livres.
             </p>
           ) : null}
+          {classe === "paranormais" ? (
+            <p className="text-[11px] text-muted-foreground">
+              Cada Transcender escolhido libera um poder paranormal. Pré-requisitos como “Morte 2”
+              contam os outros poderes de Morte já na ficha.
+            </p>
+          ) : null}
 
           {erro ? (
             <AvisoEstado variante="alerta" titulo="Não foi possível adicionar">
@@ -267,7 +273,14 @@ export function ModalCatalogoHabilidades({
                         {item.nexMinimo !== undefined ? (
                           <Badge variante="neutro">NEX {item.nexMinimo}%+</Badge>
                         ) : null}
-                        {item.permiteRepetir ? <Badge variante="neutro">repetível</Badge> : null}
+                        {item.elemento ? (
+                          <Badge variante="neutro">{item.elemento}</Badge>
+                        ) : null}
+                        {item.permiteRepetir ? (
+                          <Badge variante="neutro">
+                            {item.afinidade ? "2ª com Afinidade" : "repetível"}
+                          </Badge>
+                        ) : null}
                         {naFicha ? <Badge variante="sucesso">na ficha</Badge> : null}
                       </p>
                       <p className="text-[11px] leading-snug text-muted-foreground">{item.resumo}</p>
@@ -276,6 +289,12 @@ export function ModalCatalogoHabilidades({
                           {item.preRequisito ? `Pré-requisito: ${item.preRequisito}` : null}
                           {item.preRequisito && item.referencia ? " · " : null}
                           {item.referencia ?? null}
+                        </p>
+                      ) : null}
+                      {item.afinidade ? (
+                        <p className="text-[11px] leading-snug text-muted-foreground">
+                          <span className="font-medium text-foreground">Afinidade:</span>{" "}
+                          {item.afinidade}
                         </p>
                       ) : null}
                     </div>

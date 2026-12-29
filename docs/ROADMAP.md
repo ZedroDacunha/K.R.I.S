@@ -151,6 +151,7 @@ Legenda: `[ ]` pendente · `[x]` concluído. Cada fase só é considerada encerr
 - [x] **Enlouquecendo** a 0 SAN, estabilização em até 3 rodadas e **Insano** injogável (ficha com o mestre)
 - [x] **Sanidade na ficha compartilhada e na impressão** (estado mental, SAN atual/máxima e temporária)
 - [x] **Afinidade em NEX 50%**: Conhecimento, Energia, Morte e Sangue; escolha permanente e rituais do elemento sem componentes
+- [x] **Poderes paranormais (Transcender)**: catálogo de 28 poderes, vaga por ocorrência de Transcender, pré-requisitos por elemento e segunda escolha com Afinidade
 - [x] **Tabela 5.1 (1d20)**: catálogo de 20 efeitos narrativos, sorteio determinístico, busca e seleção manual no modal
 - [x] **Múltiplos efeitos**: acúmulo com escopos `Fim da cena` / `Fim da missão`, promoção ao enlouquecer, encerramento de cena/missão e alternância manual
 - [x] **Efeitos na ficha**: card na aba Descrição, chip no cabeçalho, ações de promover/encerrar/remover e modo somente leitura na ficha compartilhada

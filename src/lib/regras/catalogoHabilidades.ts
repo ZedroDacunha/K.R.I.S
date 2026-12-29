@@ -24,11 +24,17 @@ import { PODERES_ESPECIALISTA } from "@/lib/dados/habilidades/poderesEspecialist
 import type { PoderEspecialista } from "@/lib/dados/habilidades/poderesEspecialista";
 import { PODERES_OCULTISTA } from "@/lib/dados/habilidades/poderesOcultista";
 import type { PoderOcultista } from "@/lib/dados/habilidades/poderesOcultista";
+import {
+  PODERES_PARANORMAIS,
+  ROTULO_ELEMENTO_PODER,
+} from "@/lib/dados/habilidades/poderesParanormais";
+import type { PoderParanormal } from "@/lib/dados/habilidades/poderesParanormais";
 import { PREFIXO_PODER_ESPECIALISTA } from "@/lib/regras/poderesEspecialista";
 import { PREFIXO_PODER_OCULTISTA } from "@/lib/regras/poderesOcultista";
+import { PREFIXO_PODER_PARANORMAL } from "@/lib/regras/poderesParanormais";
 
 /** Classes cujas habilidades aparecem nas abas do catálogo. */
-export type ClasseIdHabilidade = "combatente" | "especialista" | "ocultista";
+export type ClasseIdHabilidade = "combatente" | "especialista" | "ocultista" | "paranormais";
 
 /** Natureza do item no catálogo. */
 export type TipoCatalogoHabilidade = "base" | "poder" | "trilha";
@@ -53,6 +59,10 @@ export interface HabilidadeCatalogo {
   preRequisito?: string;
   /** Permite adicionar mais de uma vez na mesma ficha (ex.: Transcender). */
   permiteRepetir?: boolean;
+  /** Elemento do poder paranormal (badge no catálogo). */
+  elemento?: string;
+  /** Benefício da segunda escolha com Afinidade. */
+  afinidade?: string;
   /** Resumo mecânico curto (clean-room). */
   resumo: string;
   /** Referência opcional de página/tabela. */
@@ -64,6 +74,7 @@ export const CLASSES_HABILIDADE: readonly ClasseIdHabilidade[] = [
   "combatente",
   "especialista",
   "ocultista",
+  "paranormais",
 ];
 
 /** Rótulo de cada classe no seletor de abas. */
@@ -71,6 +82,7 @@ export const ROTULOS_CLASSE_HABILIDADE: Readonly<Record<ClasseIdHabilidade, stri
   combatente: "Combatente",
   especialista: "Especialista",
   ocultista: "Ocultista",
+  paranormais: "Paranormais",
 };
 
 /** Rótulo de cada tipo de item. */
@@ -139,6 +151,34 @@ const ITENS_PODERES_OCULTISTA: readonly HabilidadeCatalogo[] = PODERES_OCULTISTA
  * a classe entrega e `poder:<chave>` para os poderes escolhidos em vaga — os
  * mesmos prefixos usados pela ficha (`idHabilidadeClasse`, `idPoderCombate`).
  */
+/**
+ * Poderes paranormais no formato do catálogo.
+ *
+ * Eles não pertencem a uma classe: a aba própria reúne os 28 poderes e cada
+ * ocorrência de Transcender libera um. O id usa `poder_par:`, o mesmo prefixo
+ * da ficha.
+ */
+const ITENS_PODERES_PARANORMAIS: readonly HabilidadeCatalogo[] = PODERES_PARANORMAIS.map(
+  (poder: PoderParanormal): HabilidadeCatalogo => ({
+    id: `${PREFIXO_PODER_PARANORMAL}${poder.chave}`,
+    arteId: poder.chave,
+    nome: poder.nome,
+    classes: ["paranormais"],
+    tipo: "poder",
+    custoPe: poder.custoPe ?? undefined,
+    nexMinimo: 15,
+    preRequisito: poder.requisitosTexto
+      ? poder.requisitosTexto.replace(/^Pré-requisitos?:\s*/i, "")
+      : undefined,
+    permiteRepetir:
+      poder.repetivel === true || poder.afinidade !== null ? true : undefined,
+    elemento: ROTULO_ELEMENTO_PODER[poder.elemento],
+    afinidade: poder.afinidade ?? undefined,
+    resumo: poder.resumo,
+    referencia: poder.referenciaPagina,
+  })
+);
+
 export const CATALOGO_HABILIDADES: readonly HabilidadeCatalogo[] = [
   // ---------------------------------------------------------------- Combatente
   {
@@ -463,6 +503,9 @@ export const CATALOGO_HABILIDADES: readonly HabilidadeCatalogo[] = [
     referencia: "Tabela 1.5",
   },
   ...ITENS_PODERES_OCULTISTA,
+
+  // ------------------------------------------------------------- Paranormais
+  ...ITENS_PODERES_PARANORMAIS,
 ];
 
 /** Itens de uma classe, na ordem do catálogo. */
@@ -477,7 +520,7 @@ export function itemCatalogoPorId(id: string): HabilidadeCatalogo | null {
 
 /** Quantos itens cada classe tem (para o contador das abas). */
 export function contarPorClasse(): Record<ClasseIdHabilidade, number> {
-  const contagem = { combatente: 0, especialista: 0, ocultista: 0 };
+  const contagem = { combatente: 0, especialista: 0, ocultista: 0, paranormais: 0 };
   for (const item of CATALOGO_HABILIDADES) {
     for (const classe of item.classes) contagem[classe] += 1;
   }
