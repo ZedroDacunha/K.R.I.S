@@ -108,7 +108,17 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     elemento: "sangue",
     circulo: 4,
     resumo:
-      "Manipula as emoções e vontades do alvo, fazendo dele seu aliado.",
+      "Desperta uma paixão obcecada no alvo, que passa a ajudá-lo a todo custo.",
+    simbolo: "/rituais/simbolos/capturar_o_coracao.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "cena",
+    resistencia: "vontade",
+    efeitoResistencia: "parcial",
+    descricao:
+      "Você desperta uma paixão doentia e obcecada por você no alvo, que passa a querer agradá-lo a todo custo, mesmo que para isso precise ficar contra seus amigos. No início de cada turno do alvo ele deve fazer um teste de Vontade. Se falhar, age de forma a ajudá-lo na melhor de suas capacidades naquele turno. Se o alvo passar nesse teste dois turnos seguidos o efeito termina.",
   },
   {
     id: "involucro_de_carne",

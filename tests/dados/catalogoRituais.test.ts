@@ -609,6 +609,45 @@ describe("catálogo de rituais — Canalizar o Medo", () => {
   });
 });
 
+describe("catálogo de rituais — Capturar o Coração", () => {
+  it("preenche alvo, resistência parcial e encerramento", () => {
+    const item = obterRitualCatalogoPorId("capturar_o_coracao");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Capturar o Coração",
+      elemento: "sangue",
+      circulo: 4,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 pessoa",
+      duracaoTipo: "cena",
+      resistencia: "vontade",
+      efeitoResistencia: "parcial",
+      simbolo: "/rituais/simbolos/capturar_o_coracao.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("paixão doentia e obcecada");
+    expect(item!.descricao).toContain("querer agradá-lo a todo custo");
+    expect(item!.descricao).not.toContain("querar");
+    expect(item!.descricao).toContain("dois turnos seguidos o efeito termina");
+    expect(item!.discente).toBeUndefined();
+    expect(item!.verdadeira).toBeUndefined();
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/capturar_o_coracao.png");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.alvo).toBe("1 pessoa");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.discente).toBeUndefined();
+    expect(ritual.verdadeira).toBeUndefined();
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -687,6 +726,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "alterar_memoria",
       "ancora_temporal",
       "alterar_destino",
+      "capturar_o_coracao",
       "canalizar_o_medo",
     ]);
     expect(
