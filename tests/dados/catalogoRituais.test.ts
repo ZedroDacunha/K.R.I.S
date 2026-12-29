@@ -333,6 +333,46 @@ describe("catálogo de rituais — Amaldiçoar Tecnologia", () => {
   });
 });
 
+describe("catálogo de rituais — Âncora Temporal", () => {
+  it("preenche alvo, resistência parcial e forma Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("ancora_temporal");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Âncora Temporal",
+      elemento: "morte",
+      circulo: 3,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "cena",
+      resistencia: "vontade",
+      efeitoResistencia: "parcial",
+      simbolo: "/rituais/simbolos/ancora_temporal.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("Uma aura espiralada surge sobre o alvo");
+    expect(item!.descricao).toContain("dois turnos seguidos o efeito termina");
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 4,
+      descricao: "Muda o alvo para “seres a sua escolha”.",
+      circuloMinimo: 4,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/ancora_temporal.png");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.verdadeira?.custoExtraPe).toBe(4);
+    expect(ritual.verdadeira?.circuloMinimo).toBe(4);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -405,6 +445,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "amaldicoar_arma_morte",
       "amaldicoar_arma_sangue",
       "alterar_memoria",
+      "ancora_temporal",
       "alterar_destino",
     ]);
     expect(
@@ -531,7 +572,7 @@ describe("catálogo de rituais — conversão para a ficha", () => {
   });
 
   it("respeita a origem escolhida e não inventa campos mecânicos", () => {
-    const item = obterRitualCatalogoPorId("ancora_temporal");
+    const item = obterRitualCatalogoPorId("contato_paranormal");
     expect(item).toBeDefined();
 
     const ritual = converterCatalogoParaRitualFicha(item!, "classe");
