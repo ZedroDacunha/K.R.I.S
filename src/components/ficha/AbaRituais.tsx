@@ -19,6 +19,7 @@
  */
 import { useId, useMemo, useState } from "react";
 import {
+  BookOpen,
   ChevronDown,
   CircleHelp,
   Dices,
@@ -530,7 +531,7 @@ export function AbaRituais({
               Nenhum ritual corresponde aos filtros atuais.
             </p>
           ) : (
-            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <ul className="grid min-w-0 grid-cols-1 items-start gap-3 xl:grid-cols-2">
               {rituais.map((ritual) => (
                 <CartaoRitual
                   key={ritual.id}
@@ -649,6 +650,15 @@ function rotuloOuValor(
   return lista.find((item) => item.chave === chave)?.rotulo ?? chave;
 }
 
+function DadoTecnico({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="inline font-medium text-foreground/80">{rotulo}: </dt>
+      <dd className="inline break-words">{valor}</dd>
+    </div>
+  );
+}
+
 function CartaoRitual({
   ritual,
   limitePe,
@@ -676,6 +686,7 @@ function CartaoRitual({
   onSustentar: () => void;
   onDissipar: () => void;
 }) {
+  const idDescricao = useId();
   const circulo = circuloDoRitual(ritual);
   const custoBase = calcularCustoBasicoRitual(ritual);
   const acimaDoLimite = custoBase > limitePe;
@@ -687,238 +698,268 @@ function CartaoRitual({
   const origem = ORIGENS_APRENDIZADO_RITUAL.find(
     (item) => item.chave === (ritual.origemAprendizado ?? "outro")
   );
-  const execucao = rotuloOuValor(EXECUCOES_RITUAL, ritual.execucao);
-  const alcance = rotuloOuValor(ALCANCES_RITUAL, ritual.alcance);
-  const duracao = rotuloOuValor(DURACOES_RITUAL, ritual.duracaoTipo);
+
+  // Não exibe “Não informado” em série: campos ausentes simplesmente não entram.
+  const execucao = ritual.execucao ? rotuloOuValor(EXECUCOES_RITUAL, ritual.execucao) : null;
+  const alcance = ritual.alcance ? rotuloOuValor(ALCANCES_RITUAL, ritual.alcance) : null;
+  const duracaoBase = ritual.duracaoTipo
+    ? rotuloOuValor(DURACOES_RITUAL, ritual.duracaoTipo)
+    : null;
+  const duracao =
+    duracaoBase && ritual.duracaoDetalhe?.trim()
+      ? `${duracaoBase} (${ritual.duracaoDetalhe.trim()})`
+      : duracaoBase;
   const periciaResistencia = ritual.periciaResistencia
     ? rotuloOuValor(PERICIAS_RESISTENCIA, ritual.periciaResistencia)
     : null;
   const efeitoResistencia = ritual.efeitoResistencia
     ? rotuloOuValor(EFEITOS_RESISTENCIA, ritual.efeitoResistencia)
     : null;
+  const alvo =
+    ritual.tipoEfeito === "area"
+      ? ritual.areaDetalhe?.trim() || null
+      : ritual.alvo?.trim() || ritual.areaDetalhe?.trim() || null;
+  const rotuloAlvo = ritual.tipoEfeito === "area" ? "Área" : "Alvo";
+  const temParametros = Boolean(execucao || alcance || duracao || alvo || periciaResistencia);
+  const descricao = ritual.descricao.trim();
+
+  const formas = [
+    ritual.discente ? `Discente +${ritual.discente.custoExtraPe} PE` : null,
+    ritual.verdadeira ? `Verdadeira +${ritual.verdadeira.custoExtraPe} PE` : null,
+  ].filter((item): item is string => item !== null);
+
+  const componentes =
+    ritual.elemento === "medo"
+      ? "Sem componentes (Medo)"
+      : semComponentes
+        ? "Sem componentes"
+        : ritual.componentes?.trim()
+          ? `Componentes: ${ritual.componentes.trim()}`
+          : "Exige componentes";
+
+  const meta = [
+    ritual.origemAprendizado ? origem?.rotulo ?? null : null,
+    ritual.catalogoId ? "Catálogo" : null,
+    formas.length > 0 ? `Formas: ${formas.join(" · ")}` : null,
+    componentes,
+  ]
+    .filter((item): item is string => item !== null)
+    .join(" · ");
 
   return (
     <li
       data-elemento={ritual.elemento}
       className={cn(
-        "space-y-2 rounded-xl border bg-background p-3",
+        "min-w-0 overflow-hidden rounded-xl border bg-background",
         ativo ? "border-accent/60 shadow-[0_0_0_1px_hsl(var(--accent)/.18)]" : "border-border"
       )}
       style={{ borderLeftColor: `hsl(var(${tokenElementoRitual(ritual.elemento)}))`, borderLeftWidth: 3 }}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+      <div className="p-3 sm:p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="break-words text-base font-semibold leading-snug tracking-normal normal-case text-foreground">
+              {ritual.nome}
+            </h3>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span
+                className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                style={{
+                  borderColor: `hsl(var(${tokenElementoRitual(ritual.elemento)}) / .45)`,
+                  color: `hsl(var(${tokenElementoRitual(ritual.elemento)}))`,
+                }}
+              >
+                {ritual.elemento === "generico"
+                  ? ROTULO_ELEMENTO_GENERICO
+                  : rotuloElementoRitual(ritual.elemento)}
+                <span className="opacity-70">· {circulo}º</span>
+              </span>
+              <Badge variante="destaque">{custoBase} PE</Badge>
+              {ativo ? <Badge variante="sucesso">Sustentado</Badge> : null}
+              {acimaDoLimite ? <Badge variante="alerta">Acima do limite</Badge> : null}
+            </div>
+          </div>
+
+          <div
+            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border bg-card/60 p-1.5 sm:h-20 sm:w-20"
+            style={{
+              borderColor: `hsl(var(${tokenElementoRitual(ritual.elemento)}) / .35)`,
+              backgroundColor: `hsl(var(${tokenElementoRitual(ritual.elemento)}) / .08)`,
+            }}
+          >
             <SimboloRitual
               simbolo={ritual.simbolo}
               elemento={ritual.elemento}
-              className="h-4 w-4 shrink-0"
+              className="h-full w-full"
             />
-            <span className="truncate">{ritual.nome}</span>
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <span
-              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"
-              style={{
-                borderColor: `hsl(var(${tokenElementoRitual(ritual.elemento)}) / .45)`,
-                color: `hsl(var(${tokenElementoRitual(ritual.elemento)}))`,
-              }}
-            >
-              {ritual.elemento === "generico"
-                ? ROTULO_ELEMENTO_GENERICO
-                : rotuloElementoRitual(ritual.elemento)}
-            </span>
-            <Badge variante="neutro">{circulo}º círculo</Badge>
-            <Badge variante="destaque">{custoBase} PE</Badge>
-            {ritual.discente ? <Badge variante="neutro">Discente +{ritual.discente.custoExtraPe}</Badge> : null}
-            {ritual.verdadeira ? (
-              <Badge variante="neutro">Verdadeira +{ritual.verdadeira.custoExtraPe}</Badge>
-            ) : null}
-            {semComponentes ? (
-              <Badge
-                variante="sucesso"
-                title={
-                  ritual.elemento === "medo"
-                    ? "Medo nunca exige componentes."
-                    : "Afinidade ou elemento dispensam componentes."
-                }
-              >
-                Sem componentes
-              </Badge>
-            ) : null}
-            {ritual.catalogoId ? <Badge variante="neutro">Catálogo</Badge> : null}
-            {ativo ? <Badge variante="sucesso">Sustentado</Badge> : null}
-            {acimaDoLimite ? <Badge variante="alerta">Acima do limite</Badge> : null}
-            {origem ? <Badge variante="neutro">{origem.rotulo}</Badge> : null}
           </div>
         </div>
-        {!somenteLeitura ? (
-          <div className="flex shrink-0 gap-1">
+
+        {temParametros ? (
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground sm:text-xs">
+            {execucao ? <DadoTecnico rotulo="Execução" valor={execucao} /> : null}
+            {alcance ? <DadoTecnico rotulo="Alcance" valor={alcance} /> : null}
+            {alvo ? <DadoTecnico rotulo={rotuloAlvo} valor={alvo} /> : null}
+            {duracao ? <DadoTecnico rotulo="Duração" valor={duracao} /> : null}
+            {periciaResistencia ? (
+              <DadoTecnico
+                rotulo="Resistência"
+                valor={`${periciaResistencia}${
+                  efeitoResistencia ? ` (${efeitoResistencia})` : ""
+                }`}
+              />
+            ) : null}
+          </dl>
+        ) : (
+          <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+            Parâmetros ainda não preenchidos — edite o ritual para completar.
+          </p>
+        )}
+
+        {meta ? (
+          <p className="mt-2 break-words text-[10px] leading-relaxed text-muted-foreground/90">
+            {meta}
+          </p>
+        ) : null}
+      </div>
+
+      {descricao.length > 0 ? (
+        <div className="border-t border-border/70">
+          <button
+            type="button"
+            onClick={onAlternarExpandido}
+            aria-expanded={expandido}
+            aria-controls={idDescricao}
+            aria-label={`${expandido ? "Recolher" : "Expandir"} a descrição de ${ritual.nome}`}
+            className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
+          >
+            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <BookOpen aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
+              Descrição
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-[var(--dur-rapida)] ease-[var(--ease-out-clean)] motion-reduce:transition-none",
+                expandido && "rotate-180"
+              )}
+            />
+          </button>
+
+          <div id={idDescricao} className="px-3 pb-3 sm:px-4">
+            <p
+              className={cn(
+                "whitespace-pre-line text-xs leading-relaxed text-muted-foreground print:line-clamp-none",
+                !expandido && "line-clamp-2"
+              )}
+            >
+              {descricao}
+            </p>
+
+            {expandido ? (
+              <div className="mt-2 space-y-2">
+                {ritual.discente ? (
+                  <div className="rounded-md border border-border bg-card/50 p-2 text-[11px] text-muted-foreground">
+                    <p className="font-medium text-foreground">
+                      Discente · +{ritual.discente.custoExtraPe} PE
+                      {ritual.discente.circuloMinimo
+                        ? ` · mínimo ${ritual.discente.circuloMinimo}º círculo`
+                        : ""}
+                      {ritual.discente.exigeAfinidade ? " · exige Afinidade" : ""}
+                    </p>
+                    <p className="mt-0.5 whitespace-pre-line">
+                      {ritual.discente.descricao || "Sem descrição."}
+                    </p>
+                  </div>
+                ) : null}
+                {ritual.verdadeira ? (
+                  <div className="rounded-md border border-border bg-card/50 p-2 text-[11px] text-muted-foreground">
+                    <p className="font-medium text-foreground">
+                      Verdadeira · +{ritual.verdadeira.custoExtraPe} PE
+                      {ritual.verdadeira.circuloMinimo
+                        ? ` · mínimo ${ritual.verdadeira.circuloMinimo}º círculo`
+                        : ""}
+                      {ritual.verdadeira.exigeAfinidade ? " · exige Afinidade" : ""}
+                    </p>
+                    <p className="mt-0.5 whitespace-pre-line">
+                      {ritual.verdadeira.descricao || "Sem descrição."}
+                    </p>
+                  </div>
+                ) : null}
+                {ritual.expressaoDano ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    <strong className="text-foreground">Expressão de efeito:</strong>{" "}
+                    {ritual.expressaoDano}
+                  </p>
+                ) : null}
+                {ritual.referenciaPagina ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    <strong className="text-foreground">Referência:</strong>{" "}
+                    {ritual.referenciaPagina}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {!somenteLeitura ? (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/70 px-3 py-2.5 sm:px-4">
+          <Botao tamanho="sm" variante="contorno" onClick={onConjurar}>
+            <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+            Conjurar
+          </Botao>
+          {ritual.expressaoDano?.trim() ? (
+            <Botao tamanho="sm" variante="fantasma" onClick={onRolarEfeito}>
+              <Dices aria-hidden="true" className="h-3.5 w-3.5" />
+              Rolar efeito
+            </Botao>
+          ) : null}
+          {ritual.duracaoTipo === "sustentada" ? (
+            ativo ? (
+              <>
+                <Botao tamanho="sm" variante="fantasma" onClick={onSustentar}>
+                  <Flame aria-hidden="true" className="h-3.5 w-3.5" />
+                  Manter (-1 PE)
+                </Botao>
+                <Botao tamanho="sm" variante="fantasma" onClick={onDissipar}>
+                  <X aria-hidden="true" className="h-3.5 w-3.5" />
+                  Dissipar
+                </Botao>
+              </>
+            ) : (
+              <Botao tamanho="sm" variante="fantasma" onClick={onSustentar}>
+                <Waves aria-hidden="true" className="h-3.5 w-3.5" />
+                Sustentar
+              </Botao>
+            )
+          ) : null}
+
+          <div className="ml-auto flex items-center gap-0.5">
             <Botao
               variante="fantasma"
               tamanho="sm"
+              className="h-9 w-9 px-0!"
               onClick={onEditar}
               aria-label={`Editar ${ritual.nome}`}
+              title={`Editar ${ritual.nome}`}
             >
               <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
             </Botao>
             <Botao
               variante="fantasma"
               tamanho="sm"
+              className="h-9 w-9 px-0!"
               onClick={onExcluir}
               aria-label={`Excluir ${ritual.nome}`}
+              title={`Excluir ${ritual.nome}`}
             >
               <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
             </Botao>
           </div>
-        ) : null}
-      </div>
-
-      <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-        <div>
-          <dt className="inline font-medium text-foreground/80">Execução: </dt>
-          <dd className="inline">{execucao}</dd>
         </div>
-        <div>
-          <dt className="inline font-medium text-foreground/80">Alcance: </dt>
-          <dd className="inline">{alcance}</dd>
-        </div>
-        <div>
-          <dt className="inline font-medium text-foreground/80">Duração: </dt>
-          <dd className="inline">{duracao}</dd>
-        </div>
-        <div>
-          <dt className="inline font-medium text-foreground/80">Resistência: </dt>
-          <dd className="inline">
-            {periciaResistencia
-              ? `${periciaResistencia}${efeitoResistencia ? ` (${efeitoResistencia})` : ""}`
-              : "Sem teste"}
-          </dd>
-        </div>
-      </dl>
-
-      {ritual.descricao.trim().length > 0 ? (
-        <p className={cn("text-xs leading-relaxed text-muted-foreground", !expandido && "line-clamp-2")}>
-          {ritual.descricao}
-        </p>
       ) : null}
-
-      <div className="acordeao" data-aberto={expandido}>
-        <div className="acordeao-conteudo">
-          <div className="space-y-2 rounded-lg border border-border bg-card/50 p-2.5 text-[11px] text-muted-foreground">
-            <p>
-              <strong className="text-foreground">Tipo de efeito:</strong>{" "}
-              {rotuloOuValor(
-                [
-                  { chave: "alvo", rotulo: "Alvo" },
-                  { chave: "area", rotulo: "Área" },
-                  { chave: "efeito", rotulo: "Efeito" },
-                ],
-                ritual.tipoEfeito,
-                "Não informado"
-              )}
-              {ritual.alvo ? ` · ${ritual.alvo}` : ""}
-              {ritual.areaDetalhe ? ` · ${ritual.areaDetalhe}` : ""}
-            </p>
-            <p>
-              <strong className="text-foreground">Duração detalhada:</strong>{" "}
-              {ritual.duracaoDetalhe?.trim() || "Sem detalhe adicional."}
-            </p>
-            <p>
-              <strong className="text-foreground">Componentes:</strong>{" "}
-              {ritual.elemento === "medo"
-                ? "Medo não usa componentes."
-                : ritual.exigeComponentes === false
-                  ? "Não exige."
-                  : ritual.componentes?.trim() || "Exige componentes ritualísticos."}
-            </p>
-            {ritual.discente ? (
-              <div className="rounded-md border border-border bg-background/50 p-2">
-                <p className="font-medium text-foreground">
-                  Discente · +{ritual.discente.custoExtraPe} PE
-                  {ritual.discente.circuloMinimo
-                    ? ` · mínimo ${ritual.discente.circuloMinimo}º círculo`
-                    : ""}
-                  {ritual.discente.exigeAfinidade ? " · exige Afinidade" : ""}
-                </p>
-                <p className="mt-0.5">{ritual.discente.descricao || "Sem descrição."}</p>
-              </div>
-            ) : null}
-            {ritual.verdadeira ? (
-              <div className="rounded-md border border-border bg-background/50 p-2">
-                <p className="font-medium text-foreground">
-                  Verdadeira · +{ritual.verdadeira.custoExtraPe} PE
-                  {ritual.verdadeira.circuloMinimo
-                    ? ` · mínimo ${ritual.verdadeira.circuloMinimo}º círculo`
-                    : ""}
-                  {ritual.verdadeira.exigeAfinidade ? " · exige Afinidade" : ""}
-                </p>
-                <p className="mt-0.5">{ritual.verdadeira.descricao || "Sem descrição."}</p>
-              </div>
-            ) : null}
-            {ritual.expressaoDano ? (
-              <p>
-                <strong className="text-foreground">Expressão de efeito:</strong>{" "}
-                {ritual.expressaoDano}
-              </p>
-            ) : null}
-            {ritual.referenciaPagina ? (
-              <p>
-                <strong className="text-foreground">Referência:</strong> {ritual.referenciaPagina}
-              </p>
-            ) : null}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Botao
-          variante="fantasma"
-          tamanho="sm"
-          onClick={onAlternarExpandido}
-          aria-expanded={expandido}
-        >
-          <ChevronDown
-            aria-hidden="true"
-            className={cn("h-3.5 w-3.5 seta-acordeao", expandido && "rotate-180")}
-          />
-          {expandido ? "Recolher" : "Detalhes"}
-        </Botao>
-
-        {!somenteLeitura ? (
-          <>
-            <Botao tamanho="sm" variante="contorno" onClick={onConjurar}>
-              <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-              Conjurar
-            </Botao>
-            {ritual.expressaoDano?.trim() ? (
-              <Botao tamanho="sm" variante="fantasma" onClick={onRolarEfeito}>
-                <Dices aria-hidden="true" className="h-3.5 w-3.5" />
-                Rolar efeito
-              </Botao>
-            ) : null}
-            {ritual.duracaoTipo === "sustentada" ? (
-              ativo ? (
-                <>
-                  <Botao tamanho="sm" variante="fantasma" onClick={onSustentar}>
-                    <Flame aria-hidden="true" className="h-3.5 w-3.5" />
-                    Manter (-1 PE)
-                  </Botao>
-                  <Botao tamanho="sm" variante="fantasma" onClick={onDissipar}>
-                    <X aria-hidden="true" className="h-3.5 w-3.5" />
-                    Dissipar
-                  </Botao>
-                </>
-              ) : (
-                <Botao tamanho="sm" variante="fantasma" onClick={onSustentar}>
-                  <Waves aria-hidden="true" className="h-3.5 w-3.5" />
-                  Sustentar
-                </Botao>
-              )
-            ) : null}
-          </>
-        ) : null}
-      </div>
     </li>
   );
 }
