@@ -283,6 +283,56 @@ describe("catálogo de rituais — variantes de Amaldiçoar Arma", () => {
   });
 });
 
+describe("catálogo de rituais — Amaldiçoar Tecnologia", () => {
+  it("preenche alvo, duração e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("amaldicoar_tecnologia");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Amaldiçoar Tecnologia",
+      elemento: "energia",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 acessório ou arma de fogo",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/amaldicoar_tecnologia.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("funcionar acima de sua capacidade");
+    expect(item!.descricao).toContain("uma modificação a sua escolha");
+    expect(item!.descricao).not.toContain("modi ficação");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao: "Muda para duas modificações.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao: "Muda para três modificações.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe(
+      "/rituais/simbolos/amaldicoar_tecnologia.png"
+    );
+    expect(ritual.alvo).toBe("1 acessório ou arma de fogo");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toMatchObject({ custoExtraPe: 2, circuloMinimo: 2 });
+    expect(ritual.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao: "Muda para três modificações.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -351,6 +401,7 @@ describe("catálogo de rituais — busca e filtros", () => {
     ).toEqual([
       "amaldicoar_arma_conhecimento",
       "amaldicoar_arma_energia",
+      "amaldicoar_tecnologia",
       "amaldicoar_arma_morte",
       "amaldicoar_arma_sangue",
       "alterar_memoria",

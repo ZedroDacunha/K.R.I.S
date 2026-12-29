@@ -118,7 +118,27 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Amaldiçoar Tecnologia",
     elemento: "energia",
     circulo: 1,
-    resumo: "Aprimora um item.",
+    resumo:
+      "Imbui um acessório ou arma de fogo com Energia para funcionar acima da capacidade.",
+    simbolo: "/rituais/simbolos/amaldicoar_tecnologia.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 acessório ou arma de fogo",
+    duracaoTipo: "cena",
+    descricao:
+      "Você imbui o alvo com Energia, fazendo-o funcionar acima de sua capacidade. O item recebe uma modificação a sua escolha.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda para duas modificações.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao: "Muda para três modificações.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "coincidencia_forcada",
