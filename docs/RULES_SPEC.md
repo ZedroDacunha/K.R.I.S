@@ -248,8 +248,10 @@ sanidadeMax = max(0, (fórmula da classe §8) - Σ (penalidade da classe para ca
 
 ### 9.5 Rituais (capítulo 5)
 
-> Motor puro em `src/lib/regras/rituais.ts`, dados em `src/lib/dados/rituais.ts`. Nenhum ritual pronto é distribuído: o usuário cria os seus.
+> Motor puro em `src/lib/regras/rituais.ts`, dados em `src/lib/dados/rituais.ts`. O catálogo estruturado em `src/lib/dados/catalogoRituais/` oferece **85 rituais prontos** (1º–4º círculo) apenas como ponto de partida editável; o usuário continua podendo criar rituais manuais/homebrew.
 
+- **Catálogo pronto:** 85 entradas separadas por círculo (`circulo1.ts` 29, `circulo2.ts` 22, `circulo3.ts` 17, `circulo4.ts` 17), com `id` estável, nome, elemento, círculo e resumo. Descrição completa, parâmetros mecânicos, formas Discente/Verdadeira e símbolo são opcionais e preenchidos incrementalmente. Os 5 rituais de **Medo do 4º círculo** exigem trilha de Ocultista: Conduíte, Graduado, Lâmina Paranormal, Flagelador e Intuitivo. A conversão para a ficha grava `catalogoId`, usa o resumo enquanto a descrição não existe e nunca inventa parâmetros mecânicos; Medo sempre fica com `exigeComponentes: false`.
+- **Símbolos:** `simbolo` aceita caminho público iniciado por `/` ou URL `https://`; esquemas perigosos (`javascript:`, `data:`, `http:`) são rejeitados. Sem arquivo, a UI usa o emblema do elemento e nunca mostra imagem quebrada.
 - **Custo base por círculo:** 1º = **1 PE**, 2º = **3 PE**, 3º = **6 PE**, 4º = **10 PE**. Formas Discente/Verdadeira somam o custo extra declarado no ritual: `custoTotal = max(0, base + extra − reducaoPe)`.
 - **Círculo máximo do Ocultista:** NEX 5–20 → 1º; 25–50 → 2º; 55–80 → 3º; 85–99 → 4º.
 - **Limite de PE:** o custo total da conjuração não pode passar do limite de PE/turno da ficha.

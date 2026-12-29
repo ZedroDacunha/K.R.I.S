@@ -7,8 +7,8 @@
  * esta aba organiza a ficha, abre os modais e aplica **uma única** atualização
  * atômica ao conjurar (PE + Sanidade atual + Sanidade permanente + sustentação).
  *
- * Clean-room: nenhum ritual pronto é pré-cadastrado. Nome, efeito e referência
- * são sempre do usuário.
+ * Sem copiar o livro: o catálogo de 85 entradas traz apenas estrutura mecânica e
+ * resumos curtos; nome, efeito e referência manuais continuam do usuário.
  *
  * Acessibilidade/impressão: apenas tokens CSS, `print:hidden` nos modais,
  * cartões legíveis no papel e modo `somenteLeitura` para o link compartilhado
@@ -25,16 +25,17 @@ import {
   Flame,
   Pencil,
   Plus,
-  ScrollText,
   Sparkles,
   Trash2,
   Waves,
   X,
 } from "lucide-react";
 
+import { ModalCatalogoRituais } from "@/components/ficha/ModalCatalogoRituais";
 import { ModalConjurarRitual } from "@/components/ficha/ModalConjurarRitual";
 import type { SolicitacaoConjuracao } from "@/components/ficha/ModalConjurarRitual";
 import { ModalNovoRitual } from "@/components/ficha/ModalNovoRitual";
+import { SimboloRitual } from "@/components/ficha/SimboloRitual";
 import {
   AvisoEstado,
   Badge,
@@ -45,6 +46,8 @@ import {
   cn,
 } from "@/components/ui/controles";
 import { ModalConfirmacao } from "@/components/ui/ModalConfirmacao";
+import { converterCatalogoParaRitualFicha } from "@/lib/dados/catalogoRituais";
+import type { RitualCatalogo } from "@/lib/dados/catalogoRituais";
 import {
   ALCANCES_RITUAL,
   CIRCULOS_RITUAL,
@@ -59,7 +62,10 @@ import {
   rotuloElementoRitual,
   tokenElementoRitual,
 } from "@/lib/dados/rituais";
-import type { ElementoRitualFicha } from "@/lib/dados/rituais";
+import type {
+  ElementoRitualFicha,
+  OrigemAprendizadoRitual,
+} from "@/lib/dados/rituais";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
 import type { ResumoDerivados } from "@/lib/regras/motor";
 import {
@@ -101,6 +107,7 @@ export function AbaRituais({
   const [expandidos, setExpandidos] = useState<ReadonlySet<string>>(new Set());
   const [guiaAberta, setGuiaAberta] = useState(false);
   const [modalNovoAberto, setModalNovoAberto] = useState(false);
+  const [catalogoAberto, setCatalogoAberto] = useState(false);
   const [ritualEmEdicao, setRitualEmEdicao] = useState<Ritual | null>(null);
   const [ritualConjurando, setRitualConjurando] = useState<Ritual | null>(null);
   const [excluindo, setExcluindo] = useState<Ritual | null>(null);
@@ -163,6 +170,26 @@ export function AbaRituais({
     setModalNovoAberto(true);
     setErro(null);
     setFeedback(null);
+  };
+
+  const abrirCatalogo = () => {
+    if (somenteLeitura) return;
+    setCatalogoAberto(true);
+    setErro(null);
+    setFeedback(null);
+  };
+
+  /** Converte e anexa sem bloquear; o vínculo fica em `catalogoId`. */
+  const adicionarDoCatalogo = (
+    item: RitualCatalogo,
+    origem: OrigemAprendizadoRitual
+  ) => {
+    if (somenteLeitura) return;
+    const ritual = converterCatalogoParaRitualFicha(item, origem);
+    onAtualizar((atual) => ({ ...atual, rituais: [...atual.rituais, ritual] }));
+    setFeedback(
+      `Ritual "${item.nome}" adicionado à ficha. Edite para completar os detalhes.`
+    );
   };
 
   const abrirEdicao = (ritual: Ritual) => {
@@ -379,7 +406,7 @@ export function AbaRituais({
         descricao="Ficha técnica, formas Discente/Verdadeira e conjuração em três etapas."
         espacamento="compacto"
         acoes={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             <Botao
               variante="fantasma"
               tamanho="sm"
@@ -392,10 +419,25 @@ export function AbaRituais({
               ?
             </Botao>
             {!somenteLeitura ? (
-              <Botao tamanho="sm" onClick={abrirNovo}>
-                <Plus aria-hidden="true" className="h-3.5 w-3.5" />
-                Novo ritual
-              </Botao>
+              <>
+                <Botao
+                  variante="contorno"
+                  tamanho="sm"
+                  className="min-h-11 print:hidden"
+                  onClick={abrirNovo}
+                >
+                  <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                  Novo ritual
+                </Botao>
+                <Botao
+                  tamanho="sm"
+                  className="min-h-11 print:hidden"
+                  onClick={abrirCatalogo}
+                >
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                  Adicionar ritual
+                </Botao>
+              </>
             ) : null}
           </div>
         }
@@ -466,10 +508,21 @@ export function AbaRituais({
             <div className="rounded-lg border border-dashed border-border p-4 text-center">
               <p className="text-sm text-muted-foreground">Nenhum ritual cadastrado.</p>
               {!somenteLeitura ? (
-                <Botao tamanho="sm" className="mt-3" onClick={abrirNovo}>
-                  <Plus aria-hidden="true" className="h-3.5 w-3.5" />
-                  Novo ritual
-                </Botao>
+                <div className="mt-3 flex flex-wrap justify-center gap-2 print:hidden">
+                  <Botao tamanho="sm" className="min-h-11" onClick={abrirCatalogo}>
+                    <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                    Adicionar ritual
+                  </Botao>
+                  <Botao
+                    variante="contorno"
+                    tamanho="sm"
+                    className="min-h-11"
+                    onClick={abrirNovo}
+                  >
+                    <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                    Novo ritual
+                  </Botao>
+                </div>
               ) : null}
             </div>
           ) : rituais.length === 0 ? (
@@ -522,6 +575,13 @@ export function AbaRituais({
 
       {!somenteLeitura ? (
         <>
+          <ModalCatalogoRituais
+            aberto={catalogoAberto}
+            ficha={ficha}
+            onFechar={() => setCatalogoAberto(false)}
+            onAdicionar={adicionarDoCatalogo}
+          />
+
           <ModalNovoRitual
             aberto={modalNovoAberto}
             ritual={ritualEmEdicao}
@@ -649,10 +709,10 @@ function CartaoRitual({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-            <ScrollText
-              aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0"
-              style={{ color: `hsl(var(${tokenElementoRitual(ritual.elemento)}))` }}
+            <SimboloRitual
+              simbolo={ritual.simbolo}
+              elemento={ritual.elemento}
+              className="h-4 w-4 shrink-0"
             />
             <span className="truncate">{ritual.nome}</span>
           </p>
@@ -686,6 +746,7 @@ function CartaoRitual({
                 Sem componentes
               </Badge>
             ) : null}
+            {ritual.catalogoId ? <Badge variante="neutro">Catálogo</Badge> : null}
             {ativo ? <Badge variante="sucesso">Sustentado</Badge> : null}
             {acimaDoLimite ? <Badge variante="alerta">Acima do limite</Badge> : null}
             {origem ? <Badge variante="neutro">{origem.rotulo}</Badge> : null}

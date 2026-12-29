@@ -65,6 +65,37 @@ export const dataIsoSchema = z
 /** Página opcional do material do próprio usuário (nunca texto do livro). */
 export const referenciaPaginaSchema = z.string().nullable();
 
+/**
+ * Caminho/URL seguro para o símbolo de um ritual.
+ *
+ * Aceita:
+ * - caminho público iniciado por `/` (ex.: `/rituais/simbolos/arma_atroz.png`);
+ * - URL absoluta em `https://`.
+ *
+ * Rejeita esquemas perigosos (`javascript:`, `data:`, `http:`), caminhos
+ * protocol-relative (`//host`) e barras invertidas. Campo opcional: fichas
+ * antigas sem símbolo continuam válidas.
+ */
+export function ehSimboloRitualSeguro(valor: string): boolean {
+  const texto = valor.trim();
+  if (texto.length === 0) return false;
+  if (texto.startsWith("/")) {
+    return !texto.startsWith("//") && !texto.includes("\\");
+  }
+  return /^https:\/\/[^\s]+$/i.test(texto);
+}
+
+/** Caminho ou URL https do símbolo do ritual (validado contra esquemas perigosos). */
+export const simboloRitualSchema = z
+  .string()
+  .trim()
+  .min(1, { message: "ritual.simbolo não pode ser vazio" })
+  .max(500, { message: "ritual.simbolo deve ter no máximo 500 caracteres" })
+  .refine(ehSimboloRitualSeguro, {
+    message:
+      "ritual.simbolo deve ser um caminho iniciado por / ou uma URL https:// segura",
+  });
+
 const CHAVES_ATRIBUTO = ATRIBUTOS.map((atributo) => atributo.chave) as [
   ChaveAtributo,
   ...ChaveAtributo[],
@@ -614,6 +645,13 @@ export const ritualSchema = z
       .min(0, { message: "ritual.custoPe deve ser maior ou igual a 0" }),
     descricao: z.string(),
     referenciaPagina: referenciaPaginaSchema,
+    /** Vínculo opcional com `CATALOGO_RITUAIS`; fichas antigas não têm. */
+    catalogoId: z
+      .string()
+      .min(1, { message: "ritual.catalogoId não pode ser vazio" })
+      .optional(),
+    /** Miniatura opcional do símbolo, sempre validada contra esquemas perigosos. */
+    simbolo: simboloRitualSchema.optional(),
     /** Círculo do ritual. Ausente em fichas antigas (fallback: 1º círculo). */
     circulo: z
       .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)], {
