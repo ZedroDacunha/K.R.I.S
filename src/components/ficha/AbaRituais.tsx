@@ -531,7 +531,7 @@ export function AbaRituais({
               Nenhum ritual corresponde aos filtros atuais.
             </p>
           ) : (
-            <ul className="grid min-w-0 grid-cols-1 items-start gap-3 xl:grid-cols-2">
+            <ul className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-[repeat(auto-fit,minmax(400px,1fr))] [&>li:only-child]:col-span-full">
               {rituais.map((ritual) => (
                 <CartaoRitual
                   key={ritual.id}

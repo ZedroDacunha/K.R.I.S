@@ -24,4 +24,6 @@ it("renderiza o cartão completo sem estourar", () => {
   expect(html).toContain("Pessoal");
   expect(html).toContain("+15");
   expect(html).toContain('aria-expanded="false"');
+  expect(html).toContain('src="/rituais/simbolos/alterar_destino.png"');
+  expect(html).not.toContain("Não informado");
 });

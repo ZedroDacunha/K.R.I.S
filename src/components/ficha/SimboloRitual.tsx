@@ -53,7 +53,7 @@ export function SimboloRitual({ simbolo, elemento, className }: PropsSimboloRitu
       loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => setFalhou(true)}
-      className={cn("shrink-0 object-contain", className)}
+      className={cn("shrink-0 object-contain print:invert", className)}
     />
   );
 }
