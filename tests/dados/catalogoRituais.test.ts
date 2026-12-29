@@ -472,6 +472,53 @@ describe("catálogo de rituais — Aprimorar Mente", () => {
   });
 });
 
+describe("catálogo de rituais — Arma Atroz", () => {
+  it("preenche arma, duração sustentada e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("arma_atroz");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Arma Atroz",
+      elemento: "sangue",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 arma corpo a corpo",
+      duracaoTipo: "sustentada",
+      simbolo: "/rituais/simbolos/arma_atroz.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("veias carmesim");
+    expect(item!.descricao).toContain("+2 em testes de ataque");
+    expect(item!.descricao).toContain("+1 na margem de ameaça");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao: "Muda o bônus para +5 em testes de ataque.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o bônus para +5 em testes de ataque e +2 na margem de ameaça e no multiplicador de crítico.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+    expect(item!.verdadeira?.descricao).not.toContain("multipli cador");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/arma_atroz.png");
+    expect(ritual.alvo).toBe("1 arma corpo a corpo");
+    expect(ritual.duracaoTipo).toBe("sustentada");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toMatchObject({ custoExtraPe: 2, circuloMinimo: 2 });
+    expect(ritual.verdadeira?.custoExtraPe).toBe(5);
+    expect(ritual.verdadeira?.circuloMinimo).toBe(3);
+    expect(ritual.verdadeira?.exigeAfinidade).toBe(true);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -543,6 +590,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "amaldicoar_tecnologia",
       "amaldicoar_arma_morte",
       "amaldicoar_arma_sangue",
+      "arma_atroz",
       "aprimorar_mente",
       "aprimorar_fisico",
       "alterar_memoria",
