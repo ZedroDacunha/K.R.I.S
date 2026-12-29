@@ -185,7 +185,7 @@ export function ModalCatalogoRituais({
         aria-labelledby={`${idBase}-titulo`}
         tabIndex={-1}
         className={cn(
-          "modal-entrada relative flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden",
+          "modal-entrada relative flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden",
           "rounded-t-2xl border border-border bg-popover text-foreground shadow-2xl shadow-black/80 sm:rounded-2xl",
           "motion-reduce:animate-none"
         )}
@@ -206,7 +206,7 @@ export function ModalCatalogoRituais({
           </Botao>
         </header>
 
-        <div className="space-y-2 border-b border-border px-4 py-3">
+        <div className="space-y-2 border-b border-border px-4 py-2.5">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
             <CampoTexto
               id={`${idBase}-busca`}
@@ -243,84 +243,95 @@ export function ModalCatalogoRituais({
             </div>
           </div>
 
-          <div className="space-y-1">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              Círculo
-            </p>
-            <div className="flex flex-wrap gap-1">
-              {(["todos", ...CIRCULOS_RITUAL] as const).map((circulo) => {
-                const chave = circulo === "todos" ? "todos" : (circulo as CirculoRitual);
-                const quantidade =
-                  chave === "todos"
-                    ? CATALOGO_RITUAIS.length
-                    : contagensCirculo[chave];
-                return (
-                  <button
-                    key={String(chave)}
-                    type="button"
-                    onClick={() => setFiltroCirculo(chave)}
-                    aria-pressed={filtroCirculo === chave}
-                    className={cn(
-                      "min-h-11 rounded-full border px-2.5 text-[11px] font-medium transicao-ui focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      filtroCirculo === chave
-                        ? "border-accent/60 bg-accent/10 text-accent"
-                        : "border-border bg-background/40 text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {chave === "todos" ? "Todos" : `${chave}º`}{" "}
-                    <span className="tabular-nums opacity-70">({quantidade})</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              Elemento
-            </p>
-            <div className="flex flex-wrap gap-1">
-              <button
-                type="button"
-                onClick={() => setFiltroElemento("todos")}
-                aria-pressed={filtroElemento === "todos"}
-                className={cn(
-                  "min-h-11 rounded-full border px-2.5 text-[11px] font-medium transicao-ui focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  filtroElemento === "todos"
-                    ? "border-accent/60 bg-accent/10 text-accent"
-                    : "border-border bg-background/40 text-muted-foreground hover:text-foreground"
-                )}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <div
+              role="group"
+              aria-labelledby={`${idBase}-filtro-circulo`}
+              className="min-w-0 space-y-1"
+            >
+              <p
+                id={`${idBase}-filtro-circulo`}
+                className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
               >
-                Todos
-              </button>
-              {ELEMENTOS_RITUAL.map((elemento) => (
+                Círculo
+              </p>
+              <div className="flex flex-wrap gap-1">
+                {(["todos", ...CIRCULOS_RITUAL] as const).map((circulo) => {
+                  const chave = circulo === "todos" ? "todos" : (circulo as CirculoRitual);
+                  const quantidade =
+                    chave === "todos" ? CATALOGO_RITUAIS.length : contagensCirculo[chave];
+                  return (
+                    <button
+                      key={String(chave)}
+                      type="button"
+                      onClick={() => setFiltroCirculo(chave)}
+                      aria-pressed={filtroCirculo === chave}
+                      className={cn(
+                        "min-h-11 rounded-full border px-2.5 text-[11px] font-medium transicao-ui focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        filtroCirculo === chave
+                          ? "border-accent/60 bg-accent/10 text-accent"
+                          : "border-border bg-background/40 text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {chave === "todos" ? "Todos" : `${chave}º`}{" "}
+                      <span className="tabular-nums opacity-70">({quantidade})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div
+              role="group"
+              aria-labelledby={`${idBase}-filtro-elemento`}
+              className="min-w-0 space-y-1"
+            >
+              <p
+                id={`${idBase}-filtro-elemento`}
+                className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
+              >
+                Elemento
+              </p>
+              <div className="flex flex-wrap gap-1">
                 <button
-                  key={elemento.chave}
                   type="button"
-                  onClick={() => setFiltroElemento(elemento.chave)}
-                  aria-pressed={filtroElemento === elemento.chave}
+                  onClick={() => setFiltroElemento("todos")}
+                  aria-pressed={filtroElemento === "todos"}
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium transicao-ui focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    filtroElemento === elemento.chave
-                      ? "bg-background/70"
+                    "min-h-11 rounded-full border px-2.5 text-[11px] font-medium transicao-ui focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    filtroElemento === "todos"
+                      ? "border-accent/60 bg-accent/10 text-accent"
                       : "border-border bg-background/40 text-muted-foreground hover:text-foreground"
                   )}
-                  style={
-                    filtroElemento === elemento.chave
-                      ? {
-                          borderColor: `hsl(var(${elemento.token}) / .6)`,
-                          color: `hsl(var(${elemento.token}))`,
-                        }
-                      : undefined
-                  }
                 >
-                  <SimboloRitual
-                    elemento={elemento.chave}
-                    className="h-4 w-4"
-                  />
-                  {elemento.rotulo}
+                  Todos
                 </button>
-              ))}
+                {ELEMENTOS_RITUAL.map((elemento) => (
+                  <button
+                    key={elemento.chave}
+                    type="button"
+                    onClick={() => setFiltroElemento(elemento.chave)}
+                    aria-pressed={filtroElemento === elemento.chave}
+                    className={cn(
+                      "inline-flex min-h-11 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium transicao-ui focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      filtroElemento === elemento.chave
+                        ? "bg-background/70"
+                        : "border-border bg-background/40 text-muted-foreground hover:text-foreground"
+                    )}
+                    style={
+                      filtroElemento === elemento.chave
+                        ? {
+                            borderColor: `hsl(var(${elemento.token}) / .6)`,
+                            color: `hsl(var(${elemento.token}))`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <SimboloRitual elemento={elemento.chave} className="h-4 w-4" />
+                    {elemento.rotulo}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
