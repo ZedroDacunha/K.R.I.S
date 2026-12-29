@@ -704,6 +704,51 @@ describe("catálogo de rituais — Chamas do Caos", () => {
   });
 });
 
+describe("catálogo de rituais — Cicatrização", () => {
+  it("preenche cura, envelhecimento e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("cicatrizacao");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Cicatrização",
+      elemento: "morte",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "instantanea",
+      simbolo: "/rituais/simbolos/cicatrizacao.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("cicatrizam instantaneamente");
+    expect(item!.descricao).toContain("recupera 3d8+3 PV");
+    expect(item!.descricao).toContain("envelhece 1 ano automaticamente");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao: "Aumenta a cura para 5d8+5 PV.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 9,
+      descricao:
+        "Muda o alcance para “curto”, o alvo para “seres escolhidos” e aumenta a cura para 7d8+7 PV.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/cicatrizacao.png");
+    expect(ritual.alcance).toBe("toque");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -774,6 +819,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "amaldicoar_arma_energia",
       "amaldicoar_tecnologia",
       "amaldicoar_arma_morte",
+      "cicatrizacao",
       "amaldicoar_arma_sangue",
       "arma_atroz",
       "armadura_de_sangue",

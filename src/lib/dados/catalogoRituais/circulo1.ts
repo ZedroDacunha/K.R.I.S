@@ -211,7 +211,27 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Cicatrização",
     elemento: "morte",
     circulo: 1,
-    resumo: "Acelera a regeneração de um ferimento.",
+    resumo: "Cura 3d8+3 PV, mas o alvo envelhece 1 ano.",
+    simbolo: "/rituais/simbolos/cicatrizacao.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "instantanea",
+    descricao:
+      "Você acelera o tempo ao redor das feridas do alvo, que cicatrizam instantaneamente. O alvo recupera 3d8+3 PV, mas envelhece 1 ano automaticamente.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Aumenta a cura para 5d8+5 PV.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 9,
+      descricao:
+        "Muda o alcance para “curto”, o alvo para “seres escolhidos” e aumenta a cura para 7d8+7 PV.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "consumir_manancial",
