@@ -519,6 +519,53 @@ describe("catálogo de rituais — Arma Atroz", () => {
   });
 });
 
+describe("catálogo de rituais — Armadura de Sangue", () => {
+  it("preenche defesa, duração e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("armadura_de_sangue");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Armadura de Sangue",
+      elemento: "sangue",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "Você",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/armadura_de_sangue.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("carapaça que fornece +5 em Defesa");
+    expect(item!.descricao).toContain(
+      "não com bônus fornecido por equipamento"
+    );
+    expect(item!.discente).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o efeito para “fornece +10 na Defesa e resistência a balístico, corte, impacto e perfuração 5”.",
+      circuloMinimo: 3,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 9,
+      descricao:
+        "Muda o efeito para “fornece +15 na Defesa e resistência a balístico, corte, impacto e perfuração 10”.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/armadura_de_sangue.png");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.alvo).toBe("Você");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -591,6 +638,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "amaldicoar_arma_morte",
       "amaldicoar_arma_sangue",
       "arma_atroz",
+      "armadura_de_sangue",
       "aprimorar_mente",
       "aprimorar_fisico",
       "alterar_memoria",

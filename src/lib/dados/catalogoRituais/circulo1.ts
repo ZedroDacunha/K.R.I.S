@@ -312,7 +312,28 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Armadura de Sangue",
     elemento: "sangue",
     circulo: 1,
-    resumo: "Recobre o corpo com placas de sangue endurecido.",
+    resumo: "Carapaça de sangue endurecido fornece +5 em Defesa.",
+    simbolo: "/rituais/simbolos/armadura_de_sangue.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "cena",
+    descricao:
+      "Seu sangue escorre para fora do corpo, cobrindo-o sob a forma de uma carapaça que fornece +5 em Defesa. Esse bônus é cumulativo com outros rituais, mas não com bônus fornecido por equipamento.",
+    discente: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o efeito para “fornece +10 na Defesa e resistência a balístico, corte, impacto e perfuração 5”.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 9,
+      descricao:
+        "Muda o efeito para “fornece +15 na Defesa e resistência a balístico, corte, impacto e perfuração 10”.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "corpo_adaptado",
