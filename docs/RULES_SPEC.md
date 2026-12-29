@@ -218,7 +218,8 @@ sanidadeMax = max(0, (fórmula da classe §8) - Σ (penalidade da classe para ca
 - Em NEX `50%` ou mais, a ficha pode gravar **um** elemento em `progressao.afinidadeElemento`: `conhecimento`, `energia`, `morte` ou `sangue`.
 - O campo é **opcional** e retrocompatível com `versaoSchema: "1.0.0"`; ausente = escolha ainda não feita.
 - A escolha é **permanente**: o motor rejeita troca e a UI desabilita o retorno do NEX para abaixo de `50%`.
-- Efeitos implementados: rituais do elemento escolhido são marcados como **sem componentes ritualísticos**. Não há catálogo de poderes paranormais nem de componentes; a transformação do próximo poder em Afinidade continua sendo decisão de mesa.
+- Efeitos implementados: rituais do elemento escolhido são marcados como **sem componentes ritualísticos**; no catálogo de poderes paranormais, a Afinidade libera a **segunda escolha** de um poder do mesmo elemento (ver §9.4).
+- Não há catálogo de componentes ritualísticos; a ficha apenas marca os rituais que dispensam componentes.
 
 ### 9.3 Efeitos de Insanidade (Tabela 5.1 — `1d20`)
 
@@ -233,6 +234,17 @@ sanidadeMax = max(0, (fórmula da classe §8) - Σ (penalidade da classe para ca
 - **Nova cena:** remove apenas efeitos de cena, preservando os de missão; se o personagem continua **Perturbado**, um novo efeito de cena é sorteado. **Encerrar missão:** remove todos os efeitos de insanidade.
 - **Sorteio `1d20`:** usa `rng` injetável; por padrão não repete número já ativo. Com os 20 ativos, retorna esgotado sem loop e a UI oferece “Permitir repetir”.
 - As operações de adicionar, promover, alternar escopo, remover e encerrar **preservam** condições livres e condições reservadas de Ferimentos & Morte e Sanidade.
+
+### 9.4 Poderes paranormais (Transcender)
+
+- O catálogo tem **28 poderes**: 4 variantes de **Aprender Ritual**, 4 de **Resistir a um elemento** e 5 poderes de cada elemento (Conhecimento, Energia, Morte e Sangue).
+- Cada variante já carrega o elemento na própria chave (`aprender_ritual_morte`, `resistir_sangue`). Assim "Morte 2" pode ser contado sem criar um campo novo na ficha.
+- **Vaga:** cada ocorrência de **Transcender** na ficha — de Combatente, Especialista ou Ocultista — libera **um** poder paranormal. A UI mostra `Transcender usados/total`; adicionar sem vaga é bloqueado.
+- **Persistência:** o poder é uma `Habilidade` comum com id `poder_par:<chave>` (segunda ocorrência `:2`…). Nenhum campo novo, nenhuma migração e `versaoSchema` continua `"1.0.0"`.
+- **Pré-requisitos:** "Morte 2" exige **dois outros** poderes de Morte na ficha; o próprio poder não conta para o requisito. Aprender Ritual e Resistir contam como poderes do elemento da variante.
+- **Repetição:** cada poder só pode ser escolhido uma vez, exceto **Aprender Ritual**, que é repetível pelo material. Com Afinidade no elemento do poder, uma **segunda escolha** é permitida e recebe a linha "Afinidade" do material; essa cópia também ocupa uma vaga de Transcender e não pode ser repetida uma terceira vez.
+- **Bônus:** os efeitos numéricos (Defesa, PE, resistência, cura etc.) permanecem descritos no poder e são aplicados pelo jogador na ficha. O motor não altera atributos ou vitais automaticamente, como nas demais habilidades.
+- **UI:** a aba **Paranormais** do catálogo lista os 28 poderes, com elemento, pré-requisito e benefício de Afinidade; o cartão da habilidade recebe as badges `Paranormal`, elemento e `Afinidade`.
 
 ## 10. Overrides manuais (homebrew/poderes)
 

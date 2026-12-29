@@ -4,6 +4,7 @@ import { HABILIDADES_PRONTAS } from "@/lib/dados/habilidades";
 import { PODERES_COMBATE } from "@/lib/dados/habilidades/poderesCombate";
 import { PODERES_ESPECIALISTA } from "@/lib/dados/habilidades/poderesEspecialista";
 import { PODERES_OCULTISTA } from "@/lib/dados/habilidades/poderesOcultista";
+import { PODERES_PARANORMAIS } from "@/lib/dados/habilidades/poderesParanormais";
 import {
   CATALOGO_HABILIDADES,
   CLASSES_HABILIDADE,
@@ -25,7 +26,8 @@ describe("catálogo central de habilidades", () => {
         item.id === `classe:${item.arteId}` ||
         item.id === `poder:${item.arteId}` ||
         item.id === `poder_esp:${item.arteId}` ||
-        item.id === `poder_ocu:${item.arteId}`;
+        item.id === `poder_ocu:${item.arteId}` ||
+        item.id === `poder_par:${item.arteId}`;
       expect(prefixoValido).toBe(true);
       expect(item.classes.length).toBeGreaterThan(0);
       expect(item.nome.trim().length).toBeGreaterThan(0);
@@ -67,7 +69,12 @@ describe("catálogo central de habilidades", () => {
   });
 
   it("lista as classes nas abas com contagem", () => {
-    expect(CLASSES_HABILIDADE).toEqual(["combatente", "especialista", "ocultista"]);
+    expect(CLASSES_HABILIDADE).toEqual([
+      "combatente",
+      "especialista",
+      "ocultista",
+      "paranormais",
+    ]);
 
     const contagem = contarPorClasse();
     expect(contagem.combatente).toBe(PODERES_COMBATE.length + 1);
@@ -76,6 +83,7 @@ describe("catálogo central de habilidades", () => {
     // Escolhido pelo Outro Lado, Camuflar Ocultismo, Criar Selo, Envolto em
     // Mistério + os 13 poderes de ocultista.
     expect(contagem.ocultista).toBe(PODERES_OCULTISTA.length + 4);
+    expect(contagem.paranormais).toBe(PODERES_PARANORMAIS.length);
     expect(itensDaClasse("combatente").every((item) => item.classes.includes("combatente"))).toBe(
       true
     );
@@ -92,6 +100,7 @@ describe("catálogo central de habilidades", () => {
 
     expect(tiposDaClasse("combatente")).toEqual(["base", "poder"]);
     expect(tiposDaClasse("especialista")).toEqual(["base", "poder"]);
+    expect(tiposDaClasse("paranormais")).toEqual(["poder"]);
 
     const poderesEspecialista = filtrarCatalogo({ classe: "especialista", tipo: "poder" });
     expect(poderesEspecialista).toHaveLength(PODERES_ESPECIALISTA.length);
@@ -124,6 +133,19 @@ describe("catálogo central de habilidades", () => {
     expect(liberados.every((item) => (item.nexMinimo ?? 0) <= 15)).toBe(true);
     expect(liberados.map((item) => item.nome)).not.toContain("Segurar o Gatilho");
     expect(filtrarCatalogo({ classe: "combatente" })).toHaveLength(PODERES_COMBATE.length + 1);
+  });
+
+  it("mapeia os poderes paranormais na aba própria, com elemento e Afinidade", () => {
+    for (const poder of PODERES_PARANORMAIS) {
+      const item = itemCatalogoPorId(`poder_par:${poder.chave}`);
+      expect(item).not.toBeNull();
+      expect(item?.nome).toBe(poder.nome);
+      expect(item?.classes).toEqual(["paranormais"]);
+      expect(item?.elemento).toBeDefined();
+      expect(item?.referencia).toBe("Cap. 6 — Poderes paranormais");
+      if (poder.afinidade) expect(item?.afinidade).toBe(poder.afinidade);
+    }
+    expect(itensDaClasse("paranormais")).toHaveLength(PODERES_PARANORMAIS.length);
   });
 
   it("mantém o resumo curto e sem marcador interno do texto longo", () => {

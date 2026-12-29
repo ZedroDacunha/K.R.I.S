@@ -44,6 +44,7 @@ import { degrausAte, definicaoPorChave } from "@/lib/dados/habilidades";
 import { poderCombatePorChave } from "@/lib/dados/habilidades/poderesCombate";
 import { poderEspecialistaPorChave } from "@/lib/dados/habilidades/poderesEspecialista";
 import { poderOcultistaPorChave } from "@/lib/dados/habilidades/poderesOcultista";
+import { poderParanormalPorChave, ROTULO_ELEMENTO_PODER } from "@/lib/dados/habilidades/poderesParanormais";
 import { salvarHabilidadeNaBiblioteca } from "@/lib/db/homebrew";
 import { ehHabilidadeDeClasse, adicionarHabilidadeDaClasse, PREFIXO_HABILIDADE_CLASSE } from "@/lib/regras/habilidadesClasse";
 import {
@@ -75,6 +76,14 @@ import {
   vagaDaVersatilidadeOcultista,
   PREFIXO_PODER_OCULTISTA,
 } from "@/lib/regras/poderesOcultista";
+import {
+  adicionarPoderParanormal,
+  chaveDoPoderParanormal,
+  ehPoderParanormal,
+  poderesParanormaisEscolhidos,
+  resumoVagasParanormais,
+  PREFIXO_PODER_PARANORMAL,
+} from "@/lib/regras/poderesParanormais";
 import { SeletorTrilha } from "@/components/ficha/SeletorTrilha";
 import { itemCatalogoPorId } from "@/lib/regras/catalogoHabilidades";
 import type { HabilidadeCatalogo } from "@/lib/regras/catalogoHabilidades";
@@ -130,6 +139,10 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
   const poderesEspecialistaNaFicha = poderesEspecialistaEscolhidos(ficha);
   const vagasPoderOcultista = resumoVagasDePoderOcultista(ficha);
   const poderesOcultistaNaFicha = poderesOcultistaEscolhidos(ficha);
+  const vagasParanormais = resumoVagasParanormais(ficha);
+  const ocorrenciasParanormais = new Map(
+    poderesParanormaisEscolhidos(ficha).map((item) => [item.id, item])
+  );
 
   // Trilha da classe: escolhida aqui também (wizard e identidade têm o mesmo
   // seletor). Os poderes acompanham a escolha e o NEX na hora de trocar.
@@ -189,6 +202,31 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
    */
   const adicionarDoCatalogo = (item: HabilidadeCatalogo) => {
     setErroCatalogo(null);
+
+    if (item.id.startsWith(PREFIXO_PODER_PARANORMAL)) {
+      const poder = poderParanormalPorChave(item.id.slice(PREFIXO_PODER_PARANORMAL.length));
+      if (!poder) {
+        setErroCatalogo(`"${item.nome}" não está mais no catálogo de poderes paranormais.`);
+        return;
+      }
+
+      const resultado = adicionarPoderParanormal(ficha, poder);
+      if (resultado.erro) {
+        setErroCatalogo(resultado.erro);
+        setFeedback(null);
+        return;
+      }
+
+      onAtualizar((atual) => ({ ...atual, habilidades: resultado.ficha.habilidades }));
+      setFeedback({
+        titulo: "Poder paranormal adicionado",
+        texto:
+          resultado.ocorrencia > 1 && poder.repetivel !== true
+            ? `"${poder.nome}" recebeu o benefício de Afinidade e ocupou outra vaga de Transcender.`
+            : `"${poder.nome}" entrou na ficha e ocupou uma vaga de Transcender.`,
+      });
+      return;
+    }
 
     if (item.id.startsWith(PREFIXO_PODER_ESPECIALISTA)) {
       const poder = poderEspecialistaPorChave(item.id.slice(PREFIXO_PODER_ESPECIALISTA.length));
@@ -545,6 +583,14 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                 +1 Versatilidade
               </Badge>
             ) : null}
+            {vagasParanormais.total > 0 ? (
+              <Badge
+                variante={vagasParanormais.livres === 0 ? "destaque" : "neutro"}
+                title="Cada Transcender escolhido libera um poder paranormal; a conta soma Combatente, Especialista e Ocultista."
+              >
+                Transcender {vagasParanormais.usadas}/{vagasParanormais.total}
+              </Badge>
+            ) : null}
             <Badge variante="neutro">PE atual: {ficha.vitais.pe.atual}</Badge>
           </div>
         </div>
@@ -617,6 +663,8 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
               const custoMaximo =
                 degraus.length > 0 ? Math.max(...degraus.map((item) => item.custoPe)) : null;
               const doCatalogo = itemCatalogoPorId(habilidade.origemCatalogoId ?? habilidade.id);
+              const paranormalNaFicha = ocorrenciasParanormais.get(habilidade.id);
+              const poderParanormal = paranormalNaFicha?.poder ?? null;
 
               return (
                 <li
@@ -732,10 +780,29 @@ export function AbaHabilidades({ ficha, onAtualizar }: PropsAbaHabilidades) {
                           Poder
                         </Badge>
                       ) : null}
+                      {ehPoderParanormal(habilidade.id) ? (
+                        <Badge variante="destaque" title="Poder paranormal escolhido por Transcender">
+                          Paranormal
+                        </Badge>
+                      ) : null}
+                      {poderParanormal ? (
+                        <Badge
+                          variante="neutro"
+                          title={`Elemento do poder: ${ROTULO_ELEMENTO_PODER[poderParanormal.elemento]}`}
+                        >
+                          {ROTULO_ELEMENTO_PODER[poderParanormal.elemento]}
+                        </Badge>
+                      ) : null}
+                      {paranormalNaFicha?.afinidade ? (
+                        <Badge variante="sucesso" title={poderParanormal?.afinidade ?? undefined}>
+                          Afinidade
+                        </Badge>
+                      ) : null}
                       {!ehHabilidadeDeOrigem(habilidade.id) &&
                       !ehPoderCombate(habilidade.id) &&
                       !ehPoderEspecialista(habilidade.id) &&
                       !ehPoderOcultista(habilidade.id) &&
+                      !ehPoderParanormal(habilidade.id) &&
                       !ehHabilidadeDeClasse(habilidade.id) &&
                       !ehHabilidadeDeTrilha(habilidade.id) ? (
                         <Badge variante="neutro" title="Habilidade criada à mão (homebrew)">
