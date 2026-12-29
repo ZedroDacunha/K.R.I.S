@@ -135,7 +135,27 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     nome: "Aprimorar Físico",
     elemento: "sangue",
     circulo: 2,
-    resumo: "Bônus em Agilidade ou Força.",
+    resumo:
+      "Tonifica músculos e reforça ligamentos, dando +1 em Agilidade ou Força.",
+    simbolo: "/rituais/simbolos/aprimorar_fisico.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    descricao:
+      "O alvo tem seus músculos tonificados e seus ligamentos reforçados, recebendo +1 em Agilidade ou Força, à escolha dele.",
+    discente: {
+      custoExtraPe: 3,
+      descricao: "Muda o bônus para +2.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao: "Muda o bônus para +3.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "descarnar",

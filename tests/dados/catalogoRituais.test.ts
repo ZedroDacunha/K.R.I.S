@@ -373,6 +373,55 @@ describe("catálogo de rituais — Âncora Temporal", () => {
   });
 });
 
+describe("catálogo de rituais — Aprimorar Físico", () => {
+  it("preenche alvo, duração e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("aprimorar_fisico");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Aprimorar Físico",
+      elemento: "sangue",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/aprimorar_fisico.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("músculos tonificados");
+    expect(item!.descricao).toContain("ligamentos reforçados");
+    expect(item!.descricao).toContain("+1 em Agilidade ou Força");
+    expect(item!.descricao).not.toContain("liga mentos");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao: "Muda o bônus para +2.",
+      circuloMinimo: 3,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao: "Muda o bônus para +3.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/aprimorar_fisico.png");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toMatchObject({ custoExtraPe: 3, circuloMinimo: 3 });
+    expect(ritual.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao: "Muda o bônus para +3.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -444,6 +493,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "amaldicoar_tecnologia",
       "amaldicoar_arma_morte",
       "amaldicoar_arma_sangue",
+      "aprimorar_fisico",
       "alterar_memoria",
       "ancora_temporal",
       "alterar_destino",
