@@ -1039,6 +1039,63 @@ describe("catálogo de rituais — Contato Paranormal", () => {
   });
 });
 
+describe("catálogo de rituais — Contenção Fantasmagórica", () => {
+  it("preenche laços, resistência e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("contencao_fantasmagorica");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Contenção Fantasmagórica",
+      elemento: "energia",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "medio",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "cena",
+      resistencia: "reflexos",
+      efeitoResistencia: "anula",
+      simbolo: "/rituais/simbolos/contencao_fantasmagorica.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("Três laços de Energia");
+    expect(item!.descricao).toContain("teste de Atletismo");
+    expect(item!.descricao).toContain("Defesa 10, 10 PV, RD 5");
+    expect(item!.descricao).toContain("criaturas incorpóreas");
+    expect(item!.descricao).not.toContain("127");
+    for (const quebra of ["li vrar", "destruí dos", "cria turas"]) {
+      expect(item!.descricao).not.toContain(quebra);
+    }
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao:
+        "Aumenta o número de laços para 6, e você pode escolher o alvo de cada laço, com um mínimo de dois laços por alvo.",
+      circuloMinimo: 3,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Como discente, e cada laço destruído libera uma onda de choque que causa 2d6+2 pontos de dano de Energia no alvo agarrado.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+    expect(item!.verdadeira?.descricao).not.toContain("des truído");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe(
+      "/rituais/simbolos/contencao_fantasmagorica.png"
+    );
+    expect(ritual.alcance).toBe("medio");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("reflexos");
+    expect(ritual.efeitoResistencia).toBe("anula");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -1119,6 +1176,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "cineraria",
       "aprimorar_mente",
       "chamas_do_caos",
+      "contencao_fantasmagorica",
       "aprimorar_fisico",
       "alterar_memoria",
       "contato_paranormal",
