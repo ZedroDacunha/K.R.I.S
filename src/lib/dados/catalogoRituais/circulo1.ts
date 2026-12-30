@@ -280,8 +280,27 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Consumir Manancial",
     elemento: "morte",
     circulo: 1,
-    resumo:
-      "Suga o tempo de vida de seres próximos, recebendo PV temporários.",
+    resumo: "Suga vida ao redor e recebe 3d6 PV temporários.",
+    simbolo: "/rituais/simbolos/consumir_manancial.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "instantanea",
+    descricao:
+      "Você suga uma pequena porção do tempo de vida de plantas, insetos e até mesmo do solo ao redor, gerando Lodo e recebendo 3d6 pontos de vida temporários. Os PV temporários desaparecem ao final da cena.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda os PV temporários recebidos para 6d6.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alvo para “área: esfera com 6m de raio centrada em você” e a resistência para “Fortitude reduz à metade”. Em vez do normal, você suga energia de todos os seres vivos na área, causando 3d6 pontos de dano de Morte em cada um e recebendo PV temporários iguais ao dano total causado até o final da cena.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "decadencia",

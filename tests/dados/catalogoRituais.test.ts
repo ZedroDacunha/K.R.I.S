@@ -940,6 +940,55 @@ describe("catálogo de rituais — Conhecendo o Medo", () => {
   });
 });
 
+describe("catálogo de rituais — Consumir Manancial", () => {
+  it("preenche PV temporários e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("consumir_manancial");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Consumir Manancial",
+      elemento: "morte",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "Você",
+      duracaoTipo: "instantanea",
+      simbolo: "/rituais/simbolos/consumir_manancial.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("tempo de vida de plantas, insetos");
+    expect(item!.descricao).toContain("3d6 pontos de vida temporários");
+    expect(item!.descricao).toContain("desaparecem ao final da cena");
+    expect(item!.descricao).not.toContain("rece bendo");
+    expect(item!.descricao).not.toContain("temporá rios");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao: "Muda os PV temporários recebidos para 6d6.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alvo para “área: esfera com 6m de raio centrada em você” e a resistência para “Fortitude reduz à metade”. Em vez do normal, você suga energia de todos os seres vivos na área, causando 3d6 pontos de dano de Morte em cada um e recebendo PV temporários iguais ao dano total causado até o final da cena.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+    expect(item!.verdadeira?.descricao).not.toContain("Re quer");
+    expect(item!.verdadeira?.descricao).not.toContain("esfe ra");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/consumir_manancial.png");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.alvo).toBe("Você");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -1013,6 +1062,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "coincidencia_forcada",
       "amaldicoar_arma_morte",
       "cicatrizacao",
+      "consumir_manancial",
       "amaldicoar_arma_sangue",
       "arma_atroz",
       "armadura_de_sangue",
