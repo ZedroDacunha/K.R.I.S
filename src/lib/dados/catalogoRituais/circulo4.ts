@@ -161,9 +161,20 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     nome: "Conhecendo o Medo",
     elemento: "medo",
     circulo: 4,
-    resumo: "Manifesta o Medo absoluto na mente do alvo.",
+    resumo:
+      "Reduz a Sanidade do alvo a 0 ou causa dano mental e pavor.",
     requisitoTrilha: "Graduado",
     exigeComponentes: false,
+    simbolo: "/rituais/simbolos/conhecendo_o_medo.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "instantanea",
+    resistencia: "vontade",
+    efeitoResistencia: "parcial",
+    descricao:
+      "Você manifesta medo absoluto na mente do alvo. Se ele falhar no teste de resistência, a Sanidade dele é reduzida a 0 e ele fica enlouquecendo. Se ele passar, sofre 10d6 pontos de dano mental e fica apavorado por 1 rodada. Uma pessoa que fique insana pelo efeito deste ritual se transforma em uma criatura paranormal a critério do mestre.",
   },
   {
     id: "lamina_do_medo",
