@@ -844,6 +844,59 @@ describe("catálogo de rituais — Coincidência Forçada", () => {
   });
 });
 
+describe("catálogo de rituais — Compreensão Paranormal", () => {
+  it("preenche idiomas, resistência e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("compreensao_paranormal");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Compreensão Paranormal",
+      elemento: "conhecimento",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser ou objeto",
+      duracaoTipo: "cena",
+      resistencia: "vontade",
+      efeitoResistencia: "anula",
+      simbolo: "/rituais/simbolos/compreensao_paranormal.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("compreensão sobrenatural da linguagem");
+    expect(item!.descricao).toContain("idioma humano");
+    expect(item!.descricao).toContain("sentimentos básicos");
+    expect(item!.descricao).toContain("alvo involuntário");
+    expect(item!.descricao).not.toContain("126");
+    expect(item!.descricao).not.toContain("to car");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao:
+        "Muda o alcance para “curto” e o alvo para “alvos escolhidos”. Você pode entender todos os alvos afetados.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para “pessoal” e o alvo para “você”. Em vez do normal, você pode falar, entender e escrever qualquer idioma humano.",
+      circuloMinimo: 3,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe(
+      "/rituais/simbolos/compreensao_paranormal.png"
+    );
+    expect(ritual.alcance).toBe("toque");
+    expect(ritual.alvo).toBe("1 ser ou objeto");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("anula");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -911,6 +964,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       filtrarCatalogoRituais({ apenasCompletos: true }).map((r) => r.id)
     ).toEqual([
       "amaldicoar_arma_conhecimento",
+      "compreensao_paranormal",
       "amaldicoar_arma_energia",
       "amaldicoar_tecnologia",
       "coincidencia_forcada",
@@ -935,7 +989,11 @@ describe("catálogo de rituais — busca e filtros", () => {
   });
 
   it("marca como incompleto enquanto a descrição estiver vazia", () => {
-    const incompleto = obterRitualCatalogoPorId("compreensao_paranormal")!;
+    const encontrado = CATALOGO_RITUAIS.find(
+      (ritual) => !ritualCatalogoEstaCompleto(ritual)
+    );
+    expect(encontrado).toBeDefined();
+    const incompleto = encontrado!;
     expect(ritualCatalogoEstaCompleto(incompleto)).toBe(false);
     expect(
       ritualCatalogoEstaCompleto({
