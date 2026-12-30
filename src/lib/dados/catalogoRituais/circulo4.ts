@@ -22,6 +22,24 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     circulo: 4,
     resumo:
       "Faz com que a mente da vítima seja controlada por outra pessoa.",
+    execucao: "padrao",
+    alcance: "medio",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa ou animal",
+    duracaoTipo: "sustentada",
+    resistencia: "vontade",
+    efeitoResistencia: "parcial",
+    descricao:
+      "Você domina a mente do alvo, que obedece a todos os seus comandos, exceto ordens suicidas. Um alvo tem direito a um teste de Vontade no final de cada um de seus turnos para se livrar do efeito. Alvos que passarem no teste ficam pasmos por 1 rodada (apenas uma vez por cena).",
+    discente: {
+      custoExtraPe: 5,
+      descricao: "Muda o alvo para até cinco pessoas ou animais.",
+    },
+    verdadeira: {
+      custoExtraPe: 10,
+      descricao: "Muda o alvo para até dez pessoas ou animais.",
+      exigeAfinidade: true,
+    },
   },
   {
     id: "inexistir",

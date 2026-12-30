@@ -1096,6 +1096,56 @@ describe("catálogo de rituais — Contenção Fantasmagórica", () => {
   });
 });
 
+describe("catálogo de rituais — Controle Mental", () => {
+  it("preenche duração sustentada, resistência parcial e alvos das variantes", () => {
+    const item = obterRitualCatalogoPorId("controle_mental");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Controle Mental",
+      elemento: "conhecimento",
+      circulo: 4,
+      execucao: "padrao",
+      alcance: "medio",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 pessoa ou animal",
+      duracaoTipo: "sustentada",
+      resistencia: "vontade",
+      efeitoResistencia: "parcial",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("obedece a todos os seus comandos");
+    expect(item!.descricao).toContain("exceto ordens suicidas");
+    expect(item!.descricao).toContain(
+      "teste de Vontade no final de cada um de seus turnos"
+    );
+    expect(item!.descricao).toContain("pasmos por 1 rodada");
+    expect(item!.descricao).toContain("apenas uma vez por cena");
+    for (const quebra of ["Vonta de", "Dura ção", "co mandos", "or dens", "sui cidas"]) {
+      expect(item!.descricao).not.toContain(quebra);
+    }
+    expect(item!.discente).toEqual({
+      custoExtraPe: 5,
+      descricao: "Muda o alvo para até cinco pessoas ou animais.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 10,
+      descricao: "Muda o alvo para até dez pessoas ou animais.",
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.alcance).toBe("medio");
+    expect(ritual.alvo).toBe("1 pessoa ou animal");
+    expect(ritual.duracaoTipo).toBe("sustentada");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -1181,6 +1231,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "alterar_memoria",
       "contato_paranormal",
       "ancora_temporal",
+      "controle_mental",
       "alterar_destino",
       "capturar_o_coracao",
       "canalizar_o_medo",
