@@ -989,6 +989,56 @@ describe("catálogo de rituais — Consumir Manancial", () => {
   });
 });
 
+describe("catálogo de rituais — Contato Paranormal", () => {
+  it("preenche duração de um dia, dados de auxílio e variantes", () => {
+    const item = obterRitualCatalogoPorId("contato_paranormal");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Contato Paranormal",
+      elemento: "conhecimento",
+      circulo: 3,
+      execucao: "completa",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "Você",
+      duracaoTipo: "definida",
+      duracaoDetalhe: "1 dia",
+      simbolo: "/rituais/simbolos/contato_paranormal.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("seis d6");
+    expect(item!.descricao).toContain("rolar um 6 no dado");
+    expect(item!.descricao).toContain("2 pontos de Sanidade");
+    expect(item!.descricao).toContain("o ritual acaba");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 4,
+      descricao:
+        "Muda os dados de auxílio para d8. Sempre que rolar um 8 num desses dados, a entidade toma 3 pontos de sua Sanidade.",
+      circuloMinimo: 4,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 9,
+      descricao:
+        "Muda os dados de auxílio para d12. Sempre que rolar um 12 num desses dados, a entidade toma 5 pontos de sua Sanidade.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/contato_paranormal.png");
+    expect(ritual.execucao).toBe("completa");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.alvo).toBe("Você");
+    expect(ritual.duracaoTipo).toBe("definida");
+    expect(ritual.duracaoDetalhe).toBe("1 dia");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -1071,6 +1121,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "chamas_do_caos",
       "aprimorar_fisico",
       "alterar_memoria",
+      "contato_paranormal",
       "ancora_temporal",
       "alterar_destino",
       "capturar_o_coracao",
@@ -1205,10 +1256,13 @@ describe("catálogo de rituais — conversão para a ficha", () => {
   });
 
   it("respeita a origem escolhida e não inventa campos mecânicos", () => {
-    const item = obterRitualCatalogoPorId("contato_paranormal");
-    expect(item).toBeDefined();
+    const encontrado = CATALOGO_RITUAIS.find(
+      (ritual) => !ritualCatalogoEstaCompleto(ritual)
+    );
+    expect(encontrado).toBeDefined();
+    const item = encontrado!;
 
-    const ritual = converterCatalogoParaRitualFicha(item!, "classe");
+    const ritual = converterCatalogoParaRitualFicha(item, "classe");
     expect(ritual.origemAprendizado).toBe("classe");
     expect(ritual.tipoEfeito).toBeUndefined();
     expect(ritual.duracaoTipo).toBeUndefined();
