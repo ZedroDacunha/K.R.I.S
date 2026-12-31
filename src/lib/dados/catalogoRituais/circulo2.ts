@@ -156,7 +156,27 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     nome: "Dissonância Acústica",
     elemento: "energia",
     circulo: 2,
-    resumo: "Cria uma área em que é impossível ouvir sons.",
+    resumo: "Área de dissonância sonora surda e que impede a conjuração de rituais.",
+    simbolo: "/rituais/simbolos/dissonancia_acustica.png",
+    execucao: "padrao",
+    alcance: "medio",
+    tipoEfeito: "area",
+    formatoArea: "esfera",
+    alvoAreaEfeito: "esfera com 6m de raio",
+    duracaoTipo: "sustentada",
+    descricao:
+      "Você manipula a vibração do ar, criando uma área de dissonância sonora. Enquanto estiverem na área, todos os seres ficam surdos. Essa dissonância impede que seres dentro da área conjurem rituais.",
+    discente: {
+      custoExtraPe: 1,
+      descricao:
+        "Muda a área para “alvo: 1 objeto”. Em vez do normal, o alvo emana uma área de silêncio com 3m de raio. Se conjurar o ritual num objeto de um ser involuntário, ele tem direito a um teste de Vontade para anulá-lo.",
+    },
+    verdadeira: {
+      custoExtraPe: 3,
+      descricao:
+        "Muda a duração para cena. Em vez do normal, nenhum som pode deixar a área, mas seres dentro da área podem falar, ouvir e conjurar rituais normalmente.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "sopro_do_caos",

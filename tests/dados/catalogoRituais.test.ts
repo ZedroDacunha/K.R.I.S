@@ -1395,6 +1395,53 @@ describe("catálogo de rituais — Dissipar Ritual", () => {
     expect(ritual.duracaoTipo).toBe("instantanea");
   });
 });
+describe("catálogo de rituais — Dissonância Acústica", () => {
+  it("preenche área de esfera 6m, duração sustentada e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("dissonancia_acustica");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Dissonância Acústica",
+      elemento: "energia",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "medio",
+      tipoEfeito: "area",
+      formatoArea: "esfera",
+      alvoAreaEfeito: "esfera com 6m de raio",
+      duracaoTipo: "sustentada",
+      simbolo: "/rituais/simbolos/dissonancia_acustica.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("vibração do ar");
+    expect(item!.descricao).toContain("surdos");
+    expect(item!.descricao).toContain("conjurem rituais");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 1,
+      descricao:
+        "Muda a área para “alvo: 1 objeto”. Em vez do normal, o alvo emana uma área de silêncio com 3m de raio. Se conjurar o ritual num objeto de um ser involuntário, ele tem direito a um teste de Vontade para anulá-lo.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 3,
+      descricao:
+        "Muda a duração para cena. Em vez do normal, nenhum som pode deixar a área, mas seres dentro da área podem falar, ouvir e conjurar rituais normalmente.",
+      circuloMinimo: 3,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/dissonancia_acustica.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("medio");
+    expect(ritual.tipoEfeito).toBe("area");
+    expect(ritual.formatoArea).toBe("esfera");
+    expect(ritual.areaDetalhe).toBe("esfera com 6m de raio");
+    expect(ritual.duracaoTipo).toBe("sustentada");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Desacelerar Impacto", () => {
   it("preenche execução reação, duração definida e forma Verdadeira", () => {
     const item = obterRitualCatalogoPorId("desacelerar_impacto");
@@ -1655,6 +1702,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "deteccao_de_ameacas",
       "chamas_do_caos",
       "contencao_fantasmagorica",
+      "dissonancia_acustica",
       "desacelerar_impacto",
       "aprimorar_fisico",
       "descarnar",
