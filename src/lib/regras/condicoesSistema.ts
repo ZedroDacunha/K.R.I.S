@@ -4,8 +4,8 @@
  * O documento `1.0.0` não tem um campo separado para estados clínicos: eles
  * vivem em `ficha.condicoes` com ids determinísticos. Este módulo concentra o
  * prefixo reservado para que cada motor (Ferimentos & Morte, Sanidade &
- * Insanidade) saiba quais condições pode substituir sem apagar as do outro
- * sistema nem as condições livres do usuário.
+ * Insanidade, dano contínuo) saiba quais condições pode substituir sem apagar
+ * as do outro sistema nem as condições livres do usuário.
  *
  * Projeto de fã não oficial, gratuito e sem monetização;
  * contém material gerado/assistido por inteligência artificial.

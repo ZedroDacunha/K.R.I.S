@@ -125,7 +125,31 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     nome: "Contenção Fantasmagórica",
     elemento: "energia",
     circulo: 2,
-    resumo: "Laços de energia prendem o alvo.",
+    resumo:
+      "Três laços de Energia prendem o alvo; cada laço tem Defesa 10, 10 PV e RD 5.",
+    simbolo: "/rituais/simbolos/contencao_fantasmagorica.png",
+    execucao: "padrao",
+    alcance: "medio",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    resistencia: "reflexos",
+    efeitoResistencia: "anula",
+    descricao:
+      "Três laços de Energia surgem do chão e se enroscam no alvo, deixando-o agarrado. O alvo pode tentar se livrar, gastando uma ação padrão para fazer um teste de Atletismo (DT do ritual). Se passar, destrói um laço, mais um laço adicional para cada 5 pontos pelos quais superou a DT. Os laços também podem ser atacados e destruídos: cada um tem Defesa 10, 10 PV, RD 5 e imunidade a Energia. Se todos os laços forem destruídos, o ritual é dissipado. Por serem feitos de Energia, os laços afetam criaturas incorpóreas.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Aumenta o número de laços para 6, e você pode escolher o alvo de cada laço, com um mínimo de dois laços por alvo.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Como discente, e cada laço destruído libera uma onda de choque que causa 2d6+2 pontos de dano de Energia no alvo agarrado.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "dissonancia_acustica",
