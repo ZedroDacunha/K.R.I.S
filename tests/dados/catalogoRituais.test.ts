@@ -1573,6 +1573,42 @@ describe("catálogo de rituais — Convocar o Algoz", () => {
     expect(ritual.verdadeira).toBeUndefined();
   });
 });
+describe("catálogo de rituais — Distorção Temporal", () => {
+  it("preenche alcance pessoal, duração definida 3 rodadas e bolsão temporal", () => {
+    const item = obterRitualCatalogoPorId("distorcao_temporal");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Distorção Temporal",
+      elemento: "morte",
+      circulo: 4,
+      execucao: "padrao",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "Você",
+      duracaoTipo: "definida",
+      simbolo: "/rituais/simbolos/distorcao_temporal.png",
+    });
+    expect(item!.duracaoDetalhe).toBe("3 rodadas");
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("fluxo de tempo");
+    expect(item!.descricao).toContain("3 rodadas");
+    expect(item!.descricao).toContain("bolsão temporal");
+    expect(item!.descricao).toContain("não pode se deslocar");
+    expect(item!.descricao).toContain("efeitos contínuos não o afetam");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/distorcao_temporal.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("Você");
+    expect(ritual.duracaoTipo).toBe("definida");
+    expect(ritual.duracaoDetalhe).toBe("3 rodadas");
+  });
+});
+
 describe("catálogo de rituais — Controle Mental", () => {
   it("preenche alvo, duração sustentada, resistência e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("controle_mental");
@@ -1715,6 +1751,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "alterar_destino",
       "deflagracao_de_energia",
       "convocar_o_algoz",
+      "distorcao_temporal",
       "capturar_o_coracao",
       "canalizar_o_medo",
       "conhecendo_o_medo"]);

@@ -140,7 +140,17 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     nome: "Distorção Temporal",
     elemento: "morte",
     circulo: 4,
-    resumo: "Você age livremente por um curto período de tempo.",
+    resumo:
+      "Cria um bolsão temporal de 3 rodadas ao seu redor, isolando-o de deslocamento e interações.",
+    simbolo: "/rituais/simbolos/distorcao_temporal.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "definida",
+    duracaoDetalhe: "3 rodadas",
+    descricao:
+      "Este ritual distorce o fluxo de tempo em relação a você, criando um pequeno bolsão temporal que dura 3 rodadas. Durante este tempo, você pode agir, mas não pode se deslocar do lugar nem interagir com seres e objetos. Da mesma forma, efeitos contínuos não o afetam, e quaisquer efeitos que você iniciar não afetarão a área ao seu redor. Efeitos de área com duração maior que este efeito vão agir normalmente quando o bolsão temporal acabar.",
   },
   {
     id: "fim_inevitavel",
