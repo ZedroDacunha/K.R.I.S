@@ -47,6 +47,27 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     elemento: "conhecimento",
     circulo: 2,
     resumo: "Detecta seres hostis e armadilhas na área.",
+    simbolo: "/rituais/simbolos/deteccao_de_ameacas.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "area",
+    formatoArea: "esfera",
+    alvoAreaEfeito: "esfera de 18m de raio",
+    duracaoTipo: "cena",
+    descricao:
+      "Você recebe uma percepção aguçada sobre perigos à sua volta. Quando um ser hostil ou armadilha entra na área do efeito, você tem uma sensação de perigo e pode gastar uma ação de movimento para fazer um teste de Percepção (DT 20). Se passar, sabe a direção e distância do perigo.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Além do normal, você não fica desprevenido contra perigos detectados e recebe +5 em testes de resistência contra armadilhas.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda a duração para “1 dia” e concede os mesmos benefícios de discente.",
+      circuloMinimo: 4,
+    },
   },
   {
     id: "esconder_dos_olhos",
@@ -136,6 +157,20 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     circulo: 2,
     resumo:
       "Diminui dano de queda e reduz o dano de projéteis à metade.",
+    simbolo: "/rituais/simbolos/desacelerar_impacto.png",
+    execucao: "reacao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser ou objetos somando até 10 espaços",
+    duracaoTipo: "definida",
+    duracaoDetalhe: "até chegar ao solo ou cena, o que vier primeiro",
+    descricao:
+      "O alvo cai lentamente. A velocidade da queda é reduzida para 18m por rodada — o suficiente para não causar dano. Como conjurar este ritual é uma reação, você pode conjurá-lo rápido o bastante para salvar a si ou um aliado de quedas inesperadas. Se o alvo for um projétil — como um disparo de arma ou um objeto largado do alto de um prédio —, o ritual faz com que ele cause metade do dano normal, devido à lentidão. Este ritual só funciona em alvos em queda livre ou similar; não pode frear um golpe de faca ou o mergulho rasante de um atacante voador.",
+    verdadeira: {
+      custoExtraPe: 3,
+      descricao:
+        "Aumenta o total de alvos para seres ou objetos somando até 100 espaços.",
+    },
   },
   {
     id: "eco_espiral",
@@ -203,6 +238,31 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     circulo: 2,
     resumo:
       "A pele do alvo é dilacerada, abrindo cortes profundos.",
+    simbolo: "/rituais/simbolos/descarnar.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "instantanea",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    expressaoDano: "6d8",
+    descricao:
+      "Causa dano direto dividido entre corte e Sangue e impõe uma condição de dano contínuo. No início de cada turno afetado, um teste de Fortitude evita o dano do turno e avança o encerramento; falhar causa o dano contínuo e zera os sucessos consecutivos; dois sucessos seguidos encerram o efeito. Passar na resistência inicial reduz o dano direto pela metade e impede a condição.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Muda o dano direto para 10d8 (metade corte, metade Sangue) e o dano da condição contínua para 4d8 de Sangue por turno.",
+      circuloMinimo: 3,
+      exigeAfinidade: false,
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao:
+        "Muda o alcance para pessoal (você) e a duração para sustentada (1 PE como ação livre no início de cada turno do conjurador para manter ativo, com no máximo um ritual sustentado por vez e encerramento se o conjurador morrer). Enquanto ativo, os ataques corpo a corpo do conjurador recebem +4d8 de dano de Sangue adicional e aplicam automaticamente a condição contínua Hemorragia no nível básico (2d8 de Sangue por turno, com teste de Fortitude no início de cada turno do alvo e encerramento após 2 sucessos seguidos).",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "flagelo_de_sangue",

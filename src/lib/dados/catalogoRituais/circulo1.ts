@@ -248,6 +248,28 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     circulo: 1,
     resumo:
       "Acelera o envelhecimento dos órgãos internos do alvo, fazendo seu corpo definhar.",
+    simbolo: "/rituais/simbolos/decadencia.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "instantanea",
+    resistencia: "fortitude",
+    efeitoResistencia: "reduz_metade",
+    expressaoDano: "2d8+2",
+    descricao:
+      "Espirais de trevas envolvem sua mão e definham o alvo, que sofre 2d8+2 pontos de dano de Morte.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Muda a resistência para “nenhuma” e o dano para 3d8+3. Como parte da execução do ritual, você transfere as espirais para uma arma e faz um ataque corpo a corpo contra o alvo com esta arma. Se acertar, causa o dano da arma e do ritual, somados.",
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para “pessoal”, o alvo para “área: explosão com 6m de raio” e o dano para 8d8+8. As espirais afetam todos os seres na área.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "definhar",
@@ -255,6 +277,29 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     elemento: "morte",
     circulo: 1,
     resumo: "Alvo fica fatigado ou vulnerável.",
+    simbolo: "/rituais/simbolos/definhar.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    descricao:
+      "Você dispara uma lufada de cinzas que drena as forças do alvo. O alvo fica fatigado. Se passar no teste de resistência, em vez disso fica vulnerável.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Em vez do normal, o alvo fica exausto. Se passar na resistência, fica fatigado.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Como discente, mas muda o alvo para “até 5 seres”.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "espirais_da_perdicao",
@@ -362,6 +407,23 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     circulo: 1,
     resumo:
       "Ignora frio e calor, pode respirar debaixo d’água.",
+    simbolo: "/rituais/simbolos/corpo_adaptado.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa ou animal",
+    duracaoTipo: "cena",
+    descricao:
+      "Este ritual modifica a biologia do alvo para permitir a sobrevivência em ambientes hostis. O alvo fica imune a calor e frio extremos, pode respirar na água se respirar ar (ou vice-versa) e não sufoca em fumaça densa.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda a duração para 1 dia.",
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para “curto” e o alvo para “pessoas ou animais escolhidos”.",
+    },
   },
   {
     id: "distorcer_aparencia",

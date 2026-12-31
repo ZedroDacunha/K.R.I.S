@@ -20,9 +20,17 @@ export const PREFIXO_CONDICAO_FERIMENTOS = "sistema-ferimentos-";
 /** Prefixo das condições automáticas de Sanidade & Insanidade. */
 export const PREFIXO_CONDICAO_SANIDADE = "sistema-sanidade-";
 
+/** Prefixo das condições automáticas de dano contínuo (efeitos de desgaste por turno). */
+export const PREFIXO_CONDICAO_CONTINUA = "sistema-hemorragia-";
+
 /** `true` para qualquer condição automática, de qualquer motor. */
 export function ehCondicaoSistema(id: string): boolean {
   return typeof id === "string" && id.startsWith(PREFIXO_CONDICAO_SISTEMA);
+}
+
+/** `true` apenas para condições automáticas de dano contínuo. */
+export function ehCondicaoSistemaContinua(id: string): boolean {
+  return typeof id === "string" && id.startsWith(PREFIXO_CONDICAO_CONTINUA);
 }
 
 /** `true` apenas para condições automáticas de Ferimentos & Morte. */

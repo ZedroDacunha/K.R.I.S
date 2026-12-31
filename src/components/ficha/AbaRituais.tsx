@@ -68,6 +68,7 @@ import type {
   OrigemAprendizadoRitual,
 } from "@/lib/dados/rituais";
 import { avaliarExpressao } from "@/lib/regras/expressoes";
+import { resolverImpactoDescarnar } from "@/lib/regras/condicoesContinuas";
 import type { ResumoDerivados } from "@/lib/regras/motor";
 import {
   calcularCustoBasicoRitual,
@@ -331,6 +332,54 @@ export function AbaRituais({
     }
   };
 
+  /** Forma usada no rolamento rápido do Descarnar (card do ritual). */
+  const [descarnarForma, setDescarnarForma] = useState<"basica" | "discente" | "verdadeira">("basica");
+  const [descarnarPassouResistencia, setDescarnarPassouResistencia] = useState(false);
+
+  const rolarDescarnar = (ritual: Ritual) => {
+    if (ritual.id !== "descarnar") return;
+    try {
+      const expressaoBase =
+        descarnarForma === "discente" ? "10d8" : descarnarForma === "verdadeira" ? "4d8" : "6d8";
+      const avaliacao = avaliarExpressao(expressaoBase);
+      const impacto = resolverImpactoDescarnar({
+        forma: descarnarForma,
+        totalDano: avaliacao.total,
+        passouResistenciaInicial: descarnarPassouResistencia,
+      });
+      registrarRolagem({
+        tipo: "expressao",
+        titulo: `Descarnar (${descarnarForma === "basica" ? "básica" : descarnarForma === "discente" ? "discente" : "verdadeira"}) — ${ritual.nome}`,
+        expressaoOriginal: avaliacao.expressaoOriginal,
+        expressaoAvaliada: avaliacao.expressaoAvaliada,
+        multiplicadorCritico: 1,
+        termos: avaliacao.detalhes.map((detalhe) => ({
+          rotulo: detalhe.rotulo,
+          sinal: detalhe.sinal,
+          rolados: [...detalhe.rolados],
+          subtotal: detalhe.subtotal,
+        })),
+        total: impacto.danoAplicado,
+        parametrosRepeticao: {
+          titulo: `Descarnar (${descarnarForma}) — ${ritual.nome}`,
+          expressao: expressaoBase,
+          multiplicadorCritico: 1,
+        },
+      });
+      const divisaoTexto =
+        impacto.divisao.corte > 0 || impacto.divisao.sangue > 0
+          ? `dividida em ${impacto.divisao.corte} corte / ${impacto.divisao.sangue} Sangue`
+          : "";
+      setFeedback(
+        `Rolagem de "${ritual.nome}" registrada: ${impacto.danoAplicado} de dano ${divisaoTexto}. ` +
+          `${impacto.aplicouCondicaoContinua ? `Condição contínua Hemorragia imposta (${impacto.expressaoDanoContingente}).` : "Condição contínua não imposta."}`
+      );
+      setErro(null);
+    } catch (causa) {
+      setErro(causa instanceof Error ? causa.message : String(causa));
+    }
+  };
+
   const opcoesElemento = [
     { valor: "todos", rotulo: "Todos" },
     ...[...elementosPresentes].map((elemento) => ({
@@ -545,6 +594,11 @@ export function AbaRituais({
                   onExcluir={() => setExcluindo(ritual)}
                   onConjurar={() => setRitualConjurando(ritual)}
                   onRolarEfeito={() => rolarEfeito(ritual)}
+                  onRolarDescarnar={() => rolarDescarnar(ritual)}
+                  descarnarForma={descarnarForma}
+                  descarnarPassouResistencia={descarnarPassouResistencia}
+                  onDescarnarForma={setDescarnarForma}
+                  onDescarnarPassouResistencia={setDescarnarPassouResistencia}
                   onSustentar={() => {
                     if (ritual.duracaoTipo !== "sustentada") {
                       setErro("Este ritual não tem duração sustentada.");
@@ -672,6 +726,11 @@ function CartaoRitual({
   onRolarEfeito,
   onSustentar,
   onDissipar,
+  onRolarDescarnar,
+  descarnarForma,
+  descarnarPassouResistencia,
+  onDescarnarForma,
+  onDescarnarPassouResistencia,
 }: {
   ritual: Ritual;
   limitePe: number;
@@ -685,6 +744,11 @@ function CartaoRitual({
   onRolarEfeito: () => void;
   onSustentar: () => void;
   onDissipar: () => void;
+  onRolarDescarnar?: () => void;
+  descarnarForma?: "basica" | "discente" | "verdadeira";
+  descarnarPassouResistencia?: boolean;
+  onDescarnarForma?: (forma: "basica" | "discente" | "verdadeira") => void;
+  onDescarnarPassouResistencia?: (passou: boolean) => void;
 }) {
   const idDescricao = useId();
   const circulo = circuloDoRitual(ritual);
@@ -701,7 +765,11 @@ function CartaoRitual({
 
   // Não exibe “Não informado” em série: campos ausentes simplesmente não entram.
   const execucao = ritual.execucao ? rotuloOuValor(EXECUCOES_RITUAL, ritual.execucao) : null;
-  const alcance = ritual.alcance ? rotuloOuValor(ALCANCES_RITUAL, ritual.alcance) : null;
+  const alcance = ritual.alcance
+    ? ritual.alcanceDetalhe?.trim()
+      ? `${rotuloOuValor(ALCANCES_RITUAL, ritual.alcance)} (${ritual.alcanceDetalhe.trim()})`
+      : rotuloOuValor(ALCANCES_RITUAL, ritual.alcance)
+    : null;
   const duracaoBase = ritual.duracaoTipo
     ? rotuloOuValor(DURACOES_RITUAL, ritual.duracaoTipo)
     : null;
@@ -910,6 +978,42 @@ function CartaoRitual({
             <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
             Conjurar
           </Botao>
+          {ritual.id === "descarnar" && onRolarDescarnar ? (
+            <div className="flex w-full flex-col gap-2 rounded-lg border border-border/70 bg-card/40 px-2 py-1.5 sm:flex-row sm:items-center sm:gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="text-muted-foreground">Forma:</span>
+                {(["basica", "discente", "verdadeira"] as const).map((forma) => (
+                  <button
+                    key={forma}
+                    type="button"
+                    onClick={() => onDescarnarForma?.(forma)}
+                    aria-pressed={descarnarForma === forma}
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                      descarnarForma === forma
+                        ? "border-accent text-accent"
+                        : "border-border text-muted-foreground"
+                    )}
+                  >
+                    {forma === "basica" ? "Básica (6d8)" : forma === "discente" ? "Discente (10d8)" : "Verdadeira (+4d8)"}
+                  </button>
+                ))}
+              </div>
+              <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={descarnarPassouResistencia}
+                  onChange={(evento) => onDescarnarPassouResistencia?.(evento.target.checked)}
+                  className="h-4 w-4 accent-[hsl(var(--accent))]"
+                />
+                Resistência inicial passou
+              </label>
+              <Botao tamanho="sm" variante="fantasma" onClick={onRolarDescarnar} className="sm:ml-auto">
+                <Dices aria-hidden="true" className="h-3.5 w-3.5" />
+                Rolar dano
+              </Botao>
+            </div>
+          ) : null}
           {ritual.expressaoDano?.trim() ? (
             <Botao tamanho="sm" variante="fantasma" onClick={onRolarEfeito}>
               <Dices aria-hidden="true" className="h-3.5 w-3.5" />
