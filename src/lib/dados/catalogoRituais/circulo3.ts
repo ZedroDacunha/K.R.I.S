@@ -90,6 +90,25 @@ export const RITUAIS_CIRCULO_3: readonly RitualCatalogo[] = [
     elemento: "energia",
     circulo: 3,
     resumo: "Teletransporta um objeto marcado para suas mãos.",
+    simbolo: "/rituais/simbolos/convocacao_instantanea.png",
+    execucao: "padrao",
+    alcance: "ilimitado",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 objeto de até 2 espaços",
+    duracaoTipo: "instantanea",
+    resistencia: "vontade",
+    efeitoResistencia: "anula",
+    descricao:
+      "Você invoca um objeto de qualquer lugar para sua mão. O item deve ter sido previamente preparado com o símbolo do ritual e pode ocupar no máximo 2 espaços. Se o objeto estiver sendo empunhado por outra pessoa, ela pode fazer um teste de Vontade para negar o efeito, mas você saberá onde o objeto está e quem o está carregando (ou sua aparência, caso não conheça a pessoa). Por até 1h depois da convocação, você pode gastar uma ação de movimento para enviar o objeto de volta para o local em que ele estava antes.",
+    discente: {
+      custoExtraPe: 4,
+      descricao: "Muda o alvo para um objeto de até 10 espaços.",
+    },
+    verdadeira: {
+      custoExtraPe: 9,
+      descricao:
+        "Muda o alvo para “1 recipiente Médio (como uma mala ou caixote), com itens que somem até 10 espaços” e a duração para “permanente”. Em vez do normal, você encanta o recipiente para mantê-lo escondido no Outro Lado. Você pode convocar o recipiente para um espaço livre adjacente, ou de volta para o esconderijo paranormal, com uma ação padrão. Para isso, você deve ter em mãos uma miniatura do objeto, que funciona como um utensílio de categoria II. Quando conjura esta versão do ritual, você perde 1 PE permanentemente.",
+    },
   },
   {
     id: "salto_fantasma",
@@ -201,7 +220,17 @@ export const RITUAIS_CIRCULO_3: readonly RitualCatalogo[] = [
     nome: "Dissipar Ritual",
     elemento: "medo",
     circulo: 3,
-    resumo: "Cancela os efeitos de rituais em um alvo ou área.",
+    resumo: "Anula os efeitos de rituais ativos em um alvo ou área.",
+    simbolo: "/rituais/simbolos/dissipar_ritual.png",
+    execucao: "padrao",
+    alcance: "medio",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser ou objeto, ou esfera com 3m de raio",
+    duracaoTipo: "instantanea",
+    resistencia: "vontade",
+    efeitoResistencia: "anula",
     exigeComponentes: false,
+    descricao:
+      "Você dissipa rituais ativos dentro do alcance, como se a duração deles tivesse expirado, anulando seus efeitos atuais. Para isso, faz um teste de Ocultismo e anula quaisquer rituais ativos no alvo ou na área cujo DT seja igual ou menor ao resultado obtido. Efeitos de rituais instantâneos que já se concretizaram não podem ser dissipados. Você também pode conjurar o ritual sobre um item amaldiçoado, convertendo-o temporariamente em um item mundano, sem seus poderes, por um dia. Se o item estiver em posse de alguém, o usuário pode fazer um teste de Vontade para negar esse efeito.",
   },
 ];

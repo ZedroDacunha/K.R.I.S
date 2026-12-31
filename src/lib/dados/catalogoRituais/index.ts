@@ -111,6 +111,7 @@ export function converterCatalogoParaRitualFicha(
 ): Ritual {
   const descricao = (item.descricao ?? "").trim().length > 0 ? item.descricao! : item.resumo;
   const alvoAreaEfeito = item.alvoAreaEfeito?.trim();
+  const alcanceDetalhe = item.alcanceDetalhe?.trim();
   const simbolo = item.simbolo?.trim();
 
   const ritual: Ritual = {
@@ -127,6 +128,7 @@ export function converterCatalogoParaRitualFicha(
     ...(simbolo ? { simbolo } : {}),
     ...(item.execucao ? { execucao: item.execucao } : {}),
     ...(item.alcance ? { alcance: item.alcance } : {}),
+    ...(alcanceDetalhe ? { alcanceDetalhe } : {}),
     ...(item.tipoEfeito ? { tipoEfeito: item.tipoEfeito } : {}),
     ...(item.formatoArea ? { formatoArea: item.formatoArea } : {}),
     ...(alvoAreaEfeito

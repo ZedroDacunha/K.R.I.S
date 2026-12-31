@@ -57,6 +57,8 @@ export interface RitualCatalogo {
   simbolo?: string;
   execucao?: ExecucaoRitual;
   alcance?: AlcanceRitual;
+  /** Detalhe livre do alcance quando ele não corresponde a uma categoria. */
+  alcanceDetalhe?: string;
   tipoEfeito?: TipoEfeitoRitual;
   formatoArea?: FormatoAreaRitual;
   /** Texto do alvo, da área ou do efeito, conforme o tipo escolhido. */
