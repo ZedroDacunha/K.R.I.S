@@ -46,7 +46,30 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Compreensão Paranormal",
     elemento: "conhecimento",
     circulo: 1,
-    resumo: "Você entende qualquer linguagem escrita ou falada.",
+    resumo:
+      "Compreende qualquer idioma humano ao tocar um ser ou objeto.",
+    simbolo: "/rituais/simbolos/compreensao_paranormal.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser ou objeto",
+    duracaoTipo: "cena",
+    resistencia: "vontade",
+    efeitoResistencia: "anula",
+    descricao:
+      "O ritual confere a você compreensão sobrenatural da linguagem. Se tocar um objeto contendo informação (ou livro, um dispositivo com uma gravação…), você entende as palavras mesmo que não conheça seu idioma, contanto que se trate de um idioma humano (não funciona com símbolos ou sigilos paranormais). Se tocar uma pessoa, pode se comunicar com ela como se falassem um idioma em comum. Se tocar um ser não inteligente, como um animal, pode perceber seus sentimentos básicos, como medo ou felicidade. Um alvo involuntário tem direito a um teste de Vontade.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Muda o alcance para “curto” e o alvo para “alvos escolhidos”. Você pode entender todos os alvos afetados.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para “pessoal” e o alvo para “você”. Em vez do normal, você pode falar, entender e escrever qualquer idioma humano.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "enfeiticar",
@@ -145,7 +168,26 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Coincidência Forçada",
     elemento: "energia",
     circulo: 1,
-    resumo: "Recebe bônus em testes.",
+    resumo: "Concede +2 em testes de perícias ao alvo.",
+    simbolo: "/rituais/simbolos/coincidencia_forcada.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    descricao:
+      "Você manipula os caminhos do caos para que o alvo tenha mais sorte. O alvo recebe +2 em testes de perícias.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda o alvo para aliados à sua escolha.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao: "Muda o alvo para aliados à sua escolha e o bônus para +5.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "eletrocussao",
@@ -238,8 +280,27 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Consumir Manancial",
     elemento: "morte",
     circulo: 1,
-    resumo:
-      "Suga o tempo de vida de seres próximos, recebendo PV temporários.",
+    resumo: "Suga vida ao redor e recebe 3d6 PV temporários.",
+    simbolo: "/rituais/simbolos/consumir_manancial.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "instantanea",
+    descricao:
+      "Você suga uma pequena porção do tempo de vida de plantas, insetos e até mesmo do solo ao redor, gerando Lodo e recebendo 3d6 pontos de vida temporários. Os PV temporários desaparecem ao final da cena.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda os PV temporários recebidos para 6d6.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alvo para “área: esfera com 6m de raio centrada em você” e a resistência para “Fortitude reduz à metade”. Em vez do normal, você suga energia de todos os seres vivos na área, causando 3d6 pontos de dano de Morte em cada um e recebendo PV temporários iguais ao dano total causado até o final da cena.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "decadencia",

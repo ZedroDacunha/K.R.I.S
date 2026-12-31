@@ -42,7 +42,30 @@ export const RITUAIS_CIRCULO_3: readonly RitualCatalogo[] = [
     nome: "Contato Paranormal",
     elemento: "conhecimento",
     circulo: 3,
-    resumo: "Você barganha com o Outro Lado para obter ajuda.",
+    resumo:
+      "Barganha seis d6 de auxílio com a entidade de Conhecimento, ao custo de Sanidade.",
+    simbolo: "/rituais/simbolos/contato_paranormal.png",
+    execucao: "completa",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "definida",
+    duracaoDetalhe: "1 dia",
+    descricao:
+      "Você barganha com a entidade de Conhecimento para que o auxilie durante o dia, em troca de se alimentar de sua Sanidade. Quando o ritual é conjurado, você recebe seis d6. Sempre que fizer um teste de perícia, você pode gastar um desses d6, rolá-lo e adicionar o resultado no teste. No entanto, essa ajuda tem um preço: sempre que rolar um 6 no dado, a entidade toma 2 pontos de Sanidade de você. Se você ficar sem dados ou chegar a Sanidade 0, o ritual acaba.",
+    discente: {
+      custoExtraPe: 4,
+      descricao:
+        "Muda os dados de auxílio para d8. Sempre que rolar um 8 num desses dados, a entidade toma 3 pontos de sua Sanidade.",
+      circuloMinimo: 4,
+    },
+    verdadeira: {
+      custoExtraPe: 9,
+      descricao:
+        "Muda os dados de auxílio para d12. Sempre que rolar um 12 num desses dados, a entidade toma 5 pontos de sua Sanidade.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "mergulho_mental",
