@@ -1088,6 +1088,42 @@ describe("catálogo de rituais — Detecção de Ameaças", () => {
   });
 });
 
+describe("catálogo de rituais — Dissipar Ritual", () => {
+  it("preenche alcance médio, área de 3m e cancelamento de rituais ativos", () => {
+    const item = obterRitualCatalogoPorId("dissipar_ritual");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Dissipar Ritual",
+      elemento: "medo",
+      circulo: 3,
+      execucao: "padrao",
+      alcance: "medio",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser ou objeto, ou esfera com 3m de raio",
+      duracaoTipo: "instantanea",
+      resistencia: "vontade",
+      efeitoResistencia: "anula",
+      simbolo: "/rituais/simbolos/dissipar_ritual.png",
+      exigeComponentes: false,
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("teste de Ocultismo");
+    expect(item!.descricao).toContain("rituais ativos");
+    expect(item!.descricao).toContain("item amaldiçoado");
+    expect(item!.descricao).toContain("teste de Vontade");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/dissipar_ritual.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("medio");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 ser ou objeto, ou esfera com 3m de raio");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+  });
+});
+
 describe("catálogo de rituais — Desacelerar Impacto", () => {
   it("preenche execução reação, duração definida e forma Verdadeira", () => {
     const item = obterRitualCatalogoPorId("desacelerar_impacto");
@@ -1355,6 +1391,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "alterar_memoria",
       "convocacao_instantanea",
       "ancora_temporal",
+      "dissipar_ritual",
       "controle_mental",
       "alterar_destino",
       "deflagracao_de_energia",

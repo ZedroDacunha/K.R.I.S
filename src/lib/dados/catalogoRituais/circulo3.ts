@@ -197,7 +197,17 @@ export const RITUAIS_CIRCULO_3: readonly RitualCatalogo[] = [
     nome: "Dissipar Ritual",
     elemento: "medo",
     circulo: 3,
-    resumo: "Cancela os efeitos de rituais em um alvo ou área.",
+    resumo: "Anula os efeitos de rituais ativos em um alvo ou área.",
+    simbolo: "/rituais/simbolos/dissipar_ritual.png",
+    execucao: "padrao",
+    alcance: "medio",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser ou objeto, ou esfera com 3m de raio",
+    duracaoTipo: "instantanea",
+    resistencia: "vontade",
+    efeitoResistencia: "anula",
     exigeComponentes: false,
+    descricao:
+      "Você dissipa rituais ativos dentro do alcance, como se a duração deles tivesse expirado, anulando seus efeitos atuais. Para isso, faz um teste de Ocultismo e anula quaisquer rituais ativos no alvo ou na área cujo DT seja igual ou menor ao resultado obtido. Efeitos de rituais instantâneos que já se concretizaram não podem ser dissipados. Você também pode conjurar o ritual sobre um item amaldiçoado, convertendo-o temporariamente em um item mundano, sem seus poderes, por um dia. Se o item estiver em posse de alguém, o usuário pode fazer um teste de Vontade para negar esse efeito.",
   },
 ];
