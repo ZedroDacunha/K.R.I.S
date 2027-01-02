@@ -75,7 +75,31 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     elemento: "conhecimento",
     circulo: 2,
     resumo:
-      "Torna o usuário invisível aos olhos comuns por determinado tempo.",
+      "Torna o usuário invisível com camuflagem total e +15 em Furtividade.",
+    simbolo: "/rituais/simbolos/esconder_dos_olhos.png",
+    execucao: "livre",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "você",
+    duracaoTipo: "definida",
+    duracaoDetalhe: "1 rodada",
+    resistencia: "fortitude",
+    efeitoResistencia: "nenhum",
+    descricao:
+      "Você fica invisível, incluindo seu equipamento, recebendo camuflagem total e +15 em testes de Furtividade. Como o normal, seres que não possam vê-lo ficam desprevenidos contra seus ataques. O efeito termina se você faz um ataque ou usa uma habilidade hostil. Ações contra objetos livres não dissipam Esconder dos Olhos (você pode tocar ou apanhar objetos que não estejam sendo segurados por outros seres). Causar dano indiretamente — por exemplo, preparar explosivos para detonar mais tarde — não é considerado um ataque. Objetos soltos voltam a ser visíveis e objetos apanhados por você ficam invisíveis. Luz transportada nunca fica invisível (mesmo que sua fonte esteja). Qualquer parte de um item carregado que se estenda além de seu alcance corpo a corpo natural se torna visível.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Muda a duração para “sustentada”. Em vez do normal, você gera uma esfera de invisibilidade. Você e todos os aliados a até 3m de você se tornam invisíveis, como no efeito normal do ritual (ainda ficam visíveis caso façam uma ação hostil). A esfera se move junto com você; qualquer coisa que saia da esfera fica visível.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao:
+        "Muda a execução para “ação padrão”, o alcance para “toque”, o alvo para “1 ser” e a duração para “sustentada”. O efeito não é dissipado caso o alvo faça um ataque ou ação hostil.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "invadir_mente",
@@ -223,6 +247,28 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     circulo: 2,
     resumo:
       "Repete o dano que o alvo sofreu ao longo das rodadas concentrando.",
+    simbolo: "/rituais/simbolos/eco_espiral.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "definida",
+    duracaoDetalhe: "2 rodadas",
+    resistencia: "fortitude",
+    efeitoResistencia: "reduz_metade",
+    descricao:
+      "Você manifesta em suas mãos uma pequena cópia do alvo feita de cinzas. No início do próximo turno após conjurar este ritual, você precisa gastar uma ação padrão para se concentrar nele; caso contrário, ele se dissipa sem efeito. No início do segundo turno, você precisa gastar uma ação padrão para descarregá-lo. Se fizer isso, a cópia explode e o alvo sofre dano de Morte igual à quantidade de dano que sofreu na rodada em que você se concentrou (Fortitude reduz à metade). Se não fizer, o ritual se dissipa sem efeito.",
+    discente: {
+      custoExtraPe: 3,
+      descricao: "Muda o alvo para “até 5 seres”.",
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao:
+        "Muda a duração para “até 3 rodadas”, permitindo que você se concentre nas duas primeiras e descarregue na terceira.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "paradoxo",
@@ -313,7 +359,31 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     nome: "Flagelo de Sangue",
     elemento: "sangue",
     circulo: 2,
-    resumo: "Alvo precisa obedecer uma ordem.",
+    resumo: "Marca o alvo com uma ordem; desobediência causa dano e enjoo.",
+    simbolo: "/rituais/simbolos/flagelo_de_sangue.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "cena",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    expressaoDano: "10d6",
+    descricao:
+      "Você toca uma pessoa, gravando uma marca escarificada no corpo dela enquanto profere uma ordem, como “não ataque a mim ou meus aliados”, “siga-me” ou “não saia desta sala”. A cada rodada que o alvo desobedecer à ordem, a marca inflige uma dor excruciante, que causa 10d6 pontos de dano de Sangue e deixa o alvo enjoado pela rodada (Fortitude reduz o dano à metade e evita a condição). Se o alvo passar nesse teste dois turnos seguidos a marca desaparece.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Muda o alvo para “1 ser (exceto criaturas de Sangue)”.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao:
+        "Como Discente, e muda a duração para “1 dia”.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "hemofagia",
@@ -322,6 +392,29 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     circulo: 2,
     resumo:
       "Absorve o sangue do alvo, causando dano e recuperando seus pontos de vida.",
+    simbolo: "/rituais/simbolos/hemofagia.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "instantanea",
+    resistencia: "fortitude",
+    efeitoResistencia: "reduz_metade",
+    expressaoDano: "6d6",
+    descricao:
+      "Ao tocar o alvo, você drena parte de sua energia vital/sanguínea, causando 6d6 pontos de dano de Sangue e recuperando PV iguais à metade do dano causado.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Muda a resistência para “nenhuma”. Como parte da execução da habilidade, você realiza um ataque corpo a corpo contra o alvo. Se acertar, soma o dano do ataque ao dano da habilidade e recupera PV iguais à metade do dano total causado.",
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao:
+        "Muda o alcance para “pessoal”, o alvo para “você” e a duração para “cena”. Em vez do efeito normal, a cada rodada você pode gastar uma ação padrão para tocar 1 ser e causar 4d6 pontos de dano de Sangue, recuperando PV iguais à metade do dano causado.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "transfusao_vital",

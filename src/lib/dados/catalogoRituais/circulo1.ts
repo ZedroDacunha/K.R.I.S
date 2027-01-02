@@ -76,7 +76,29 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Enfeitiçar",
     elemento: "conhecimento",
     circulo: 1,
-    resumo: "Alvo se torna prestativo.",
+    resumo:
+      "Alvo se torna prestativo; com o Discente, executa uma sugestão.",
+    simbolo: "/rituais/simbolos/enfeiticar.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "cena",
+    resistencia: "vontade",
+    efeitoResistencia: "anula",
+    descricao:
+      "Este ritual torna o alvo prestativo. Ele não fica sob seu controle, mas percebe suas palavras e ações da maneira mais favorável possível. Você recebe um bônus de +10 em testes de Diplomacia com ele. Um alvo hostil ou que esteja envolvido em combate recebe +5 em seu teste de resistência. Se você ou seus aliados tomarem qualquer ação hostil contra o alvo, o efeito é dissipado e o alvo retorna à atitude que tinha antes (ou piora, de acordo com o mestre).",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Em vez do normal, você sugere uma ação para o alvo e ele obedece. A sugestão deve ser feita de modo que pareça aceitável, a critério do mestre. Pedir que o alvo atire em seu companheiro, por exemplo, dissipa o efeito. Já sugerir a um guarda que descanse um pouco, de modo que você e seus aliados passem por ele, é aceitável. Quando o alvo executa a ação, o efeito termina. Você pode determinar uma condição específica para a sugestão: por exemplo, que o policial prenda a próxima pessoa de casaco verde que ele encontrar.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao: "Afeta todos os alvos dentro do alcance.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "perturbacao",
@@ -194,7 +216,31 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Eletrocussão",
     elemento: "energia",
     circulo: 1,
-    resumo: "Corrente voltaica eletrocuta o alvo.",
+    resumo:
+      "Corrente elétrica causa dano e deixa o alvo vulnerável; vulnerável a objetos eletrônicos.",
+    simbolo: "/rituais/simbolos/eletrocussao.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser ou objeto",
+    duracaoTipo: "instantanea",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    expressaoDano: "3d6",
+    descricao:
+      "Você manifesta e dispara uma corrente elétrica contra o alvo, que sofre 3d6 pontos de dano de eletricidade e fica vulnerável por uma rodada. Se passar no teste de resistência, sofre apenas metade do dano e evita a condição. Se usado contra objetos eletrônicos, este ritual causa o dobro de dano e ignora resistência.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Muda o alvo para “área: linha de 30m”. Você dispara um poderoso raio que causa 6d6 pontos de dano de Energia em todos os seres e objetos livres na área.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alvo para “alvos escolhidos”. Em vez do normal, você dispara vários relâmpagos, um para cada alvo escolhido, causando 8d6 pontos de dano de Energia em cada.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "embaralhar",
@@ -202,7 +248,29 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     elemento: "energia",
     circulo: 1,
     resumo:
-      "Cria duplicatas para confundir os inimigos, oferecendo bônus na Defesa.",
+      "Cria três cópias ilusórias para confundir os inimigos, com bônus na Defesa.",
+    simbolo: "/rituais/simbolos/embaralhar.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "você",
+    duracaoTipo: "cena",
+    resistencia: "fortitude",
+    efeitoResistencia: "nenhum",
+    descricao:
+      "Você cria três cópias ilusórias suas, como hologramas extremamente realistas. As cópias ficam ao seu redor e imitam suas ações, tornando difícil para um inimigo saber quem é o verdadeiro. Você recebe +6 na Defesa. Cada vez que um ataque contra você erra, uma das imagens desaparece e o bônus na Defesa diminui em 2. Um oponente deve ver as cópias para ser confundido. Se você estiver invisível, ou o atacante fechar os olhos, você não recebe o bônus (mas o atacante sofre as penalidades normais por não enxergar).",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Muda o número de cópias para 5 (e o bônus na Defesa para +10).",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o número de cópias para 8 (e o bônus na Defesa para +16). Além do normal, toda vez que uma cópia é destruída, emite um clarão de luz. O ser que destruiu a cópia fica ofuscado por uma rodada.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "luz",
@@ -367,7 +435,29 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Espirais da Perdição",
     elemento: "morte",
     circulo: 1,
-    resumo: "Inimigos sofrem penalidade em ataque.",
+    resumo:
+      "Espirais surgem no corpo do alvo, tornando seus movimentos lentos.",
+    simbolo: "/rituais/simbolos/espirais_da_perdicao.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    resistencia: "fortitude",
+    efeitoResistencia: "nenhum",
+    descricao:
+      "Espirais surgem no corpo do alvo, tornando seus movimentos lentos. O alvo sofre –1d20 em testes de ataque.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda a penalidade para –2d20.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 8,
+      descricao:
+        "Muda a penalidade para –2d20 e o alvo para “seres escolhidos”.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "nuvem_de_cinzas",
@@ -491,14 +581,59 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Distorcer Aparência",
     elemento: "sangue",
     circulo: 1,
-    resumo: "Muda a aparência de um ou mais alvos.",
+    resumo:
+      "Modifica a aparência para parecer outra pessoa, com bônus em disfarces.",
+    simbolo: "/rituais/simbolos/distorcer_aparencia.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "cena",
+    resistencia: "vontade",
+    efeitoResistencia: "anula",
+    descricao:
+      "Você modifica sua aparência de modo a parecer com outra pessoa. Isso inclui altura, peso, tom de pele, cor de cabelo, timbre de voz, impressão digital, córnea etc. Você recebe +10 em testes de Enganação para disfarce, mas não recebe habilidades da nova forma nem modifica suas demais estatísticas.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Muda o alcance para “curto” e o alvo para “1 ser”. Um alvo involuntário pode anular o efeito com um teste de Vontade.",
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Como em Discente, mas muda o alvo para “seres escolhidos”.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "fortalecimento_sensorial",
     nome: "Fortalecimento Sensorial",
     elemento: "sangue",
     circulo: 1,
-    resumo: "Melhora seus sentidos e sua percepção.",
+    resumo: "Potencializa os sentidos, melhorando percepção e defesa.",
+    simbolo: "/rituais/simbolos/fortalecimento_sensorial.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "você",
+    duracaoTipo: "cena",
+    resistencia: "fortitude",
+    efeitoResistencia: "nenhum",
+    descricao:
+      "Você potencializa seus sentidos, recebendo +1d20 em Investigação, Luta, Percepção e Pontaria.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Além do normal, seus inimigos sofrem –1d20 em testes de ataque contra você.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Além do normal, você apura seus sentidos para perceber perigo. Você fica imune às condições surpreendido e desprevenido e recebe +10 em Defesa e Reflexos.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "odio_incontrolavel",

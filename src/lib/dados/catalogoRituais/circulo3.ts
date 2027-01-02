@@ -188,6 +188,23 @@ export const RITUAIS_CIRCULO_3: readonly RitualCatalogo[] = [
     circulo: 3,
     resumo:
       "Faz o sangue do alvo entrar em ebulição, causando dano e deixando-o fraco.",
+    simbolo: "/rituais/simbolos/ferver_sangue.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "sustentada",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    expressaoDano: "4d8",
+    descricao:
+      "O sangue do alvo aquece até entrar em ebulição. Quando o ritual é conjurado, e no início de cada turno do alvo, ele deve fazer um teste de Fortitude. Se falhar, sofre 4d8 pontos de dano de Sangue e fica fraco; se passar, sofre metade do dano e não fica fraco nesta rodada. Se o alvo passar nesse teste dois turnos seguidos o efeito termina.",
+    verdadeira: {
+      custoExtraPe: 4,
+      descricao: "Muda o alvo para “seres escolhidos”.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "forma_monstruosa",
@@ -195,7 +212,29 @@ export const RITUAIS_CIRCULO_3: readonly RitualCatalogo[] = [
     elemento: "sangue",
     circulo: 3,
     resumo:
-      "Você assume a aparência e forma de uma criatura monstruosa.",
+      "Corpo se transforma em criatura de Sangue, com +5 em ataque e 30 PV temporários.",
+    simbolo: "/rituais/simbolos/forma_monstruosa.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "você",
+    duracaoTipo: "cena",
+    resistencia: "fortitude",
+    efeitoResistencia: "nenhum",
+    descricao:
+      "Seu corpo se transforma, assumindo uma forma que combina suas características com as de uma criatura de Sangue; suas roupas e proteção se mesclam à sua carne, transformando-se em uma couraça, e quaisquer objetos em suas mãos se fundem aos seus braços, transformando-se em garras pontiagudas. Seu equipamento fica inacessível, mas seus bônus se mantém. Seu tamanho muda para Grande e você recebe +5 em testes de ataque e rolagens de dano corpo a corpo e 30 PV temporários. Enquanto estiver transformado, sua mente é tomada por fúria selvagem; você não pode falar nem conjurar rituais e a cada rodada deve atacar o ser mais próximo possível. Se não houver um ser que possa atacar, deve se deslocar em direção ao ser mais próximo da melhor forma possível. Se o ser mais próximo for um aliado, você pode fazer um teste de Vontade (DT do ritual). Se passar, neste turno você pode escolher qual ser atacar.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Além do normal, você recebe imunidade a atordoamento, fadiga, sangramento, sono e veneno.",
+    },
+    verdadeira: {
+      custoExtraPe: 9,
+      descricao:
+        "Muda os bônus em testes de ataque e rolagens de dano para +10 e os PV temporários para 50.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "purgatorio",

@@ -158,6 +158,31 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     elemento: "morte",
     circulo: 4,
     resumo: "Abre uma ruptura no espaço que suga tudo ao redor.",
+    simbolo: "/rituais/simbolos/fim_inevitavel.png",
+    execucao: "completa",
+    alcance: "extremo",
+    tipoEfeito: "area",
+    formatoArea: "esfera",
+    alvoAreaEfeito: "buraco negro com 1,5m de diâmetro",
+    duracaoTipo: "definida",
+    duracaoDetalhe: "4 rodadas",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    expressaoDano: "100",
+    descricao:
+      "Você cria um vácuo em um espaço desocupado à sua escolha. No início de cada um de seus quatro turnos seguintes, todos os seres a até 90m do vácuo, incluindo você, devem fazer um teste de Fortitude. Em caso de falha, ficam caídas e são puxados 30m na direção do vácuo. Objetos soltos também são puxados. Seres podem gastar uma ação de movimento para se segurar em algum objeto fixo, recebendo +5 em seus testes de resistência. Seres e objetos que iniciem seu turno tocando o vácuo temporal sofrem 100 pontos de dano de Morte por rodada.",
+    discente: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda a duração para “5 rodadas” e o efeito para que você não seja afetado.",
+      exigeAfinidade: true,
+    },
+    verdadeira: {
+      custoExtraPe: 10,
+      descricao:
+        "Muda a duração para “6 rodadas” e o efeito para que seres escolhidos dentro do alcance não sejam afetados.",
+      exigeAfinidade: true,
+    },
   },
 
   // Sangue (3)
