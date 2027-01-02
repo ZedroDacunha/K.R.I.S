@@ -610,7 +610,30 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Fortalecimento Sensorial",
     elemento: "sangue",
     circulo: 1,
-    resumo: "Melhora seus sentidos e sua percepção.",
+    resumo: "Potencializa os sentidos, melhorando percepção e defesa.",
+    simbolo: "/rituais/simbolos/fortalecimento_sensorial.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "você",
+    duracaoTipo: "cena",
+    resistencia: "fortitude",
+    efeitoResistencia: "nenhum",
+    descricao:
+      "Você potencializa seus sentidos, recebendo +O em Investigação, Luta, Percepção e Pontaria.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Além do normal, seus inimigos sofrem –O em testes de ataque contra você.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Além do normal, você apura seus sentidos para perceber perigo. Você fica imune às condições surpreendido e desprevenido e recebe +10 em Defesa e Reflexos.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "odio_incontrolavel",

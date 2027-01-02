@@ -1526,6 +1526,56 @@ describe("catálogo de rituais — Distorcer Aparência", () => {
   });
 });
 
+describe("catálogo de rituais — Fortalecimento Sensorial", () => {
+  it("preenche alcance pessoal, duração cena e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("fortalecimento_sensorial");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Fortalecimento Sensorial",
+      elemento: "sangue",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "você",
+      duracaoTipo: "cena",
+      resistencia: "fortitude",
+      efeitoResistencia: "nenhum",
+      simbolo: "/rituais/simbolos/fortalecimento_sensorial.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("potencializa seus sentidos");
+    expect(item!.descricao).toContain("+O em Investigação, Luta, Percepção e Pontaria");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao:
+        "Além do normal, seus inimigos sofrem –O em testes de ataque contra você.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Além do normal, você apura seus sentidos para perceber perigo. Você fica imune às condições surpreendido e desprevenido e recebe +10 em Defesa e Reflexos.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/fortalecimento_sensorial.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("você");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("nenhum");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Convocação Instantânea", () => {
   it("preenche alcance ilimitado, resistência e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("convocacao_instantanea");
@@ -2323,6 +2373,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "armadura_de_sangue",
       "corpo_adaptado",
       "distorcer_aparencia",
+      "fortalecimento_sensorial",
       "cineraria",
       "aprimorar_mente",
       "deteccao_de_ameacas",
