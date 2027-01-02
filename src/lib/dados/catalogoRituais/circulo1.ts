@@ -435,7 +435,29 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Espirais da Perdição",
     elemento: "morte",
     circulo: 1,
-    resumo: "Inimigos sofrem penalidade em ataque.",
+    resumo:
+      "Espirais surgem no corpo do alvo, tornando seus movimentos lentos.",
+    simbolo: "/rituais/simbolos/espirais_da_perdicao.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    resistencia: "fortitude",
+    efeitoResistencia: "nenhum",
+    descricao:
+      "Espirais surgem no corpo do alvo, tornando seus movimentos lentos. O alvo sofre –O em testes de ataque.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda a penalidade para –OO.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 8,
+      descricao:
+        "Muda a penalidade para –OO e o alvo para “seres escolhidos”.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "nuvem_de_cinzas",

@@ -1281,6 +1281,55 @@ describe("catálogo de rituais — Decadência", () => {
     expect(ritual.verdadeira).toEqual(item!.verdadeira);
   });
 });
+describe("catálogo de rituais — Espirais da Perdição", () => {
+  it("preenche duração cena, penalidade em ataque e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("espirais_da_perdicao");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Espirais da Perdição",
+      elemento: "morte",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "cena",
+      resistencia: "fortitude",
+      efeitoResistencia: "nenhum",
+      simbolo: "/rituais/simbolos/espirais_da_perdicao.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("Espirais surgem no corpo do alvo");
+    expect(item!.descricao).toContain("movimentos lentos");
+    expect(item!.descricao).toContain("–O em testes de ataque");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao: "Muda a penalidade para –OO.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 8,
+      descricao:
+        "Muda a penalidade para –OO e o alvo para “seres escolhidos”.",
+      circuloMinimo: 3,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/espirais_da_perdicao.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("nenhum");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Corpo Adaptado", () => {
   it("preenche alcance toque, duração cena e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("corpo_adaptado");
@@ -2050,6 +2099,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "consumir_manancial",
       "decadencia",
       "definhar",
+      "espirais_da_perdicao",
       "amaldicoar_arma_sangue",
       "arma_atroz",
       "armadura_de_sangue",
