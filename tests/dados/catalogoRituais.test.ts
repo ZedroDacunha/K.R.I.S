@@ -2025,6 +2025,64 @@ describe("catálogo de rituais — Distorção Temporal", () => {
   });
 });
 
+describe("catálogo de rituais — Fim Inevitável", () => {
+  it("preenche alcance extremo, área e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("fim_inevitavel");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Fim Inevitável",
+      elemento: "morte",
+      circulo: 4,
+      execucao: "completa",
+      alcance: "extremo",
+      tipoEfeito: "area",
+      formatoArea: "esfera",
+      alvoAreaEfeito: "buraco negro com 1,5m de diâmetro",
+      duracaoTipo: "definida",
+      duracaoDetalhe: "4 rodadas",
+      resistencia: "fortitude",
+      efeitoResistencia: "parcial",
+      expressaoDano: "100",
+      simbolo: "/rituais/simbolos/fim_inevitavel.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("vácuo em um espaço desocupado");
+    expect(item!.descricao).toContain("90m do vácuo");
+    expect(item!.descricao).toContain("teste de Fortitude");
+    expect(item!.descricao).toContain("puxados 30m");
+    expect(item!.descricao).toContain("ação de movimento");
+    expect(item!.descricao).toContain("+5 em seus testes de resistência");
+    expect(item!.descricao).toContain("100 pontos de dano de Morte");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda a duração para “5 rodadas” e o efeito para que você não seja afetado.",
+      exigeAfinidade: true,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 10,
+      descricao:
+        "Muda a duração para “6 rodadas” e o efeito para que seres escolhidos dentro do alcance não sejam afetados.",
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/fim_inevitavel.png");
+    expect(ritual.execucao).toBe("completa");
+    expect(ritual.alcance).toBe("extremo");
+    expect(ritual.tipoEfeito).toBe("area");
+    expect(ritual.areaDetalhe).toBe("buraco negro com 1,5m de diâmetro");
+    expect(ritual.duracaoTipo).toBe("definida");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.expressaoDano).toBe("100");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Controle Mental", () => {
   it("preenche alvo, duração sustentada, resistência e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("controle_mental");
@@ -2176,6 +2234,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "deflagracao_de_energia",
       "convocar_o_algoz",
       "distorcao_temporal",
+      "fim_inevitavel",
       "capturar_o_coracao",
       "canalizar_o_medo",
       "conhecendo_o_medo"]);
