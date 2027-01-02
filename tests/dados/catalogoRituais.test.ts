@@ -1514,6 +1514,63 @@ describe("catálogo de rituais — Detecção de Ameaças", () => {
     expect(ritual.verdadeira).toEqual(item!.verdadeira);
   });
 });
+describe("catálogo de rituais — Esconder dos Olhos", () => {
+  it("preenche execução livre, duração 1 rodada e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("esconder_dos_olhos");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Esconder dos Olhos",
+      elemento: "conhecimento",
+      circulo: 2,
+      execucao: "livre",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "você",
+      duracaoTipo: "definida",
+      duracaoDetalhe: "1 rodada",
+      resistencia: "fortitude",
+      efeitoResistencia: "nenhum",
+      simbolo: "/rituais/simbolos/esconder_dos_olhos.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("invisível");
+    expect(item!.descricao).toContain("camuflagem total");
+    expect(item!.descricao).toContain("+15 em testes de Furtividade");
+    expect(item!.descricao).toContain("desprevenidos");
+    expect(item!.descricao).toContain("habilidade hostil");
+    expect(item!.descricao).toContain("objetos livres");
+    expect(item!.descricao).toContain("dano indiretamente");
+    expect(item!.descricao).toContain("Luz transportada");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao:
+        "Muda a duração para “sustentada”. Em vez do normal, você gera uma esfera de invisibilidade. Você e todos os aliados a até 3m de você se tornam invisíveis, como no efeito normal do ritual (ainda ficam visíveis caso façam uma ação hostil). A esfera se move junto com você; qualquer coisa que saia da esfera fica visível.",
+      circuloMinimo: 3,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao:
+        "Muda a execução para “ação padrão”, o alcance para “toque”, o alvo para “1 ser” e a duração para “sustentada”. O efeito não é dissipado caso o alvo faça um ataque ou ação hostil.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/esconder_dos_olhos.png");
+    expect(ritual.execucao).toBe("livre");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("você");
+    expect(ritual.duracaoTipo).toBe("definida");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("nenhum");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Dissipar Ritual", () => {
   it("preenche alcance médio, área de 3m e cancelamento de rituais ativos", () => {
     const item = obterRitualCatalogoPorId("dissipar_ritual");
@@ -2001,6 +2058,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "cineraria",
       "aprimorar_mente",
       "deteccao_de_ameacas",
+      "esconder_dos_olhos",
       "chamas_do_caos",
       "contencao_fantasmagorica",
       "dissonancia_acustica",

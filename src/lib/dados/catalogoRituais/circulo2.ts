@@ -75,7 +75,31 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     elemento: "conhecimento",
     circulo: 2,
     resumo:
-      "Torna o usuário invisível aos olhos comuns por determinado tempo.",
+      "Torna o usuário invisível com camuflagem total e +15 em Furtividade.",
+    simbolo: "/rituais/simbolos/esconder_dos_olhos.png",
+    execucao: "livre",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "você",
+    duracaoTipo: "definida",
+    duracaoDetalhe: "1 rodada",
+    resistencia: "fortitude",
+    efeitoResistencia: "nenhum",
+    descricao:
+      "Você fica invisível, incluindo seu equipamento, recebendo camuflagem total e +15 em testes de Furtividade. Como o normal, seres que não possam vê-lo ficam desprevenidos contra seus ataques. O efeito termina se você faz um ataque ou usa uma habilidade hostil. Ações contra objetos livres não dissipam Esconder dos Olhos (você pode tocar ou apanhar objetos que não estejam sendo segurados por outros seres). Causar dano indiretamente — por exemplo, preparar explosivos para detonar mais tarde — não é considerado um ataque. Objetos soltos voltam a ser visíveis e objetos apanhados por você ficam invisíveis. Luz transportada nunca fica invisível (mesmo que sua fonte esteja). Qualquer parte de um item carregado que se estenda além de seu alcance corpo a corpo natural se torna visível.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Muda a duração para “sustentada”. Em vez do normal, você gera uma esfera de invisibilidade. Você e todos os aliados a até 3m de você se tornam invisíveis, como no efeito normal do ritual (ainda ficam visíveis caso façam uma ação hostil). A esfera se move junto com você; qualquer coisa que saia da esfera fica visível.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao:
+        "Muda a execução para “ação padrão”, o alcance para “toque”, o alvo para “1 ser” e a duração para “sustentada”. O efeito não é dissipado caso o alvo faça um ataque ou ação hostil.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "invadir_mente",
