@@ -620,11 +620,11 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     resistencia: "fortitude",
     efeitoResistencia: "nenhum",
     descricao:
-      "Você potencializa seus sentidos, recebendo +O em Investigação, Luta, Percepção e Pontaria.",
+      "Você potencializa seus sentidos, recebendo +1d20 em Investigação, Luta, Percepção e Pontaria.",
     discente: {
       custoExtraPe: 2,
       descricao:
-        "Além do normal, seus inimigos sofrem –O em testes de ataque contra você.",
+        "Além do normal, seus inimigos sofrem –1d20 em testes de ataque contra você.",
       circuloMinimo: 2,
     },
     verdadeira: {

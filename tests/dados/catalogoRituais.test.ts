@@ -1545,11 +1545,11 @@ describe("catálogo de rituais — Fortalecimento Sensorial", () => {
     });
     expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
     expect(item!.descricao).toContain("potencializa seus sentidos");
-    expect(item!.descricao).toContain("+O em Investigação, Luta, Percepção e Pontaria");
+    expect(item!.descricao).toContain("+1d20 em Investigação, Luta, Percepção e Pontaria");
     expect(item!.discente).toEqual({
       custoExtraPe: 2,
       descricao:
-        "Além do normal, seus inimigos sofrem –O em testes de ataque contra você.",
+        "Além do normal, seus inimigos sofrem –1d20 em testes de ataque contra você.",
       circuloMinimo: 2,
     });
     expect(item!.verdadeira).toEqual({
