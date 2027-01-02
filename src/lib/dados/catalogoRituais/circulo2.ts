@@ -392,6 +392,29 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     circulo: 2,
     resumo:
       "Absorve o sangue do alvo, causando dano e recuperando seus pontos de vida.",
+    simbolo: "/rituais/simbolos/hemofagia.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "instantanea",
+    resistencia: "fortitude",
+    efeitoResistencia: "reduz_metade",
+    expressaoDano: "6d6",
+    descricao:
+      "Ao tocar o alvo, você drena parte de sua energia vital/sanguínea, causando 6d6 pontos de dano de Sangue e recuperando PV iguais à metade do dano causado.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Muda a resistência para “nenhuma”. Como parte da execução da habilidade, você realiza um ataque corpo a corpo contra o alvo. Se acertar, soma o dano do ataque ao dano da habilidade e recupera PV iguais à metade do dano total causado.",
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao:
+        "Muda o alcance para “pessoal”, o alvo para “você” e a duração para “cena”. Em vez do efeito normal, a cada rodada você pode gastar uma ação padrão para tocar 1 ser e causar 4d6 pontos de dano de Sangue, recuperando PV iguais à metade do dano causado.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "transfusao_vital",

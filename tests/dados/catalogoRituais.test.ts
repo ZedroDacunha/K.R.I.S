@@ -1726,6 +1726,58 @@ describe("catálogo de rituais — Flagelo de Sangue", () => {
   });
 });
 
+describe("catálogo de rituais — Hemofagia", () => {
+  it("preenche toque, duração instantânea, dano 6d6 e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("hemofagia");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Hemofagia",
+      elemento: "sangue",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "instantanea",
+      resistencia: "fortitude",
+      efeitoResistencia: "reduz_metade",
+      expressaoDano: "6d6",
+      simbolo: "/rituais/simbolos/hemofagia.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("drena parte de sua energia vital");
+    expect(item!.descricao).toContain("6d6 pontos de dano de Sangue");
+    expect(item!.descricao).toContain("recuperando PV iguais à metade");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao:
+        "Muda a resistência para “nenhuma”. Como parte da execução da habilidade, você realiza um ataque corpo a corpo contra o alvo. Se acertar, soma o dano do ataque ao dano da habilidade e recupera PV iguais à metade do dano total causado.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao:
+        "Muda o alcance para “pessoal”, o alvo para “você” e a duração para “cena”. Em vez do efeito normal, a cada rodada você pode gastar uma ação padrão para tocar 1 ser e causar 4d6 pontos de dano de Sangue, recuperando PV iguais à metade do dano causado.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/hemofagia.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("toque");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("reduz_metade");
+    expect(ritual.expressaoDano).toBe("6d6");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Detecção de Ameaças", () => {
   it("preenche área de esfera 18m, duração cena e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("deteccao_de_ameacas");
@@ -2386,6 +2438,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "aprimorar_fisico",
       "descarnar",
       "flagelo_de_sangue",
+      "hemofagia",
       "alterar_memoria",
       "contato_paranormal",
       "convocacao_instantanea",
