@@ -359,7 +359,31 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     nome: "Flagelo de Sangue",
     elemento: "sangue",
     circulo: 2,
-    resumo: "Alvo precisa obedecer uma ordem.",
+    resumo: "Marca o alvo com uma ordem; desobediência causa dano e enjoo.",
+    simbolo: "/rituais/simbolos/flagelo_de_sangue.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "cena",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    expressaoDano: "10d6",
+    descricao:
+      "Você toca uma pessoa, gravando uma marca escarificada no corpo dela enquanto profere uma ordem, como “não ataque a mim ou meus aliados”, “siga-me” ou “não saia desta sala”. A cada rodada que o alvo desobedecer à ordem, a marca inflige uma dor excruciante, que causa 10d6 pontos de dano de Sangue e deixa o alvo enjoado pela rodada (Fortitude reduz o dano à metade e evita a condição). Se o alvo passar nesse teste dois turnos seguidos a marca desaparece.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Muda o alvo para “1 ser (exceto criaturas de Sangue)”.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao:
+        "Como Discente, e muda a duração para “1 dia”.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "hemofagia",

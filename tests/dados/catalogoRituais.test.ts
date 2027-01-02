@@ -1565,6 +1565,60 @@ describe("catálogo de rituais — Descarnar", () => {
     expect(ritual.verdadeira).toEqual(item!.verdadeira);
   });
 });
+describe("catálogo de rituais — Flagelo de Sangue", () => {
+  it("preenche toque, duração cena, dano 10d6 e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("flagelo_de_sangue");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Flagelo de Sangue",
+      elemento: "sangue",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 pessoa",
+      duracaoTipo: "cena",
+      resistencia: "fortitude",
+      efeitoResistencia: "parcial",
+      expressaoDano: "10d6",
+      simbolo: "/rituais/simbolos/flagelo_de_sangue.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("marca escarificada");
+    expect(item!.descricao).toContain("ordem");
+    expect(item!.descricao).toContain("10d6 pontos de dano de Sangue");
+    expect(item!.descricao).toContain("enjoado");
+    expect(item!.descricao).toContain("reduz o dano à metade");
+    expect(item!.descricao).toContain("dois turnos seguidos");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao: "Muda o alvo para “1 ser (exceto criaturas de Sangue)”.",
+      circuloMinimo: 3,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao: "Como Discente, e muda a duração para “1 dia”.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/flagelo_de_sangue.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("toque");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 pessoa");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.expressaoDano).toBe("10d6");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Detecção de Ameaças", () => {
   it("preenche área de esfera 18m, duração cena e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("deteccao_de_ameacas");
@@ -2223,6 +2277,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "eco_espiral",
       "aprimorar_fisico",
       "descarnar",
+      "flagelo_de_sangue",
       "alterar_memoria",
       "contato_paranormal",
       "convocacao_instantanea",
