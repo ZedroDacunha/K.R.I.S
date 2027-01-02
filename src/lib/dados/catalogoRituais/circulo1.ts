@@ -194,7 +194,31 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Eletrocussão",
     elemento: "energia",
     circulo: 1,
-    resumo: "Corrente voltaica eletrocuta o alvo.",
+    resumo:
+      "Corrente elétrica causa dano e deixa o alvo vulnerável; vulnerável a objetos eletrônicos.",
+    simbolo: "/rituais/simbolos/eletrocussao.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser ou objeto",
+    duracaoTipo: "instantanea",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    expressaoDano: "3d6",
+    descricao:
+      "Você manifesta e dispara uma corrente elétrica contra o alvo, que sofre 3d6 pontos de dano de eletricidade e fica vulnerável por uma rodada. Se passar no teste de resistência, sofre apenas metade do dano e evita a condição. Se usado contra objetos eletrônicos, este ritual causa o dobro de dano e ignora resistência.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Muda o alvo para “área: linha de 30m”. Você dispara um poderoso raio que causa 6d6 pontos de dano de Energia em todos os seres e objetos livres na área.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alvo para “alvos escolhidos”. Em vez do normal, você dispara vários relâmpagos, um para cada alvo escolhido, causando 8d6 pontos de dano de Energia em cada.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "embaralhar",

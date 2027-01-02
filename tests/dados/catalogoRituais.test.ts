@@ -829,6 +829,60 @@ describe("catálogo de rituais — Coincidência Forçada", () => {
     expect(ritual.verdadeira).toEqual(item!.verdadeira);
   });
 });
+describe("catálogo de rituais — Eletrocussão", () => {
+  it("preenche dano 3d6, duração instantânea e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("eletrocussao");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Eletrocussão",
+      elemento: "energia",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser ou objeto",
+      duracaoTipo: "instantanea",
+      resistencia: "fortitude",
+      efeitoResistencia: "parcial",
+      expressaoDano: "3d6",
+      simbolo: "/rituais/simbolos/eletrocussao.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("corrente elétrica");
+    expect(item!.descricao).toContain("3d6 pontos de dano de eletricidade");
+    expect(item!.descricao).toContain("vulnerável por uma rodada");
+    expect(item!.descricao).toContain("objetos eletrônicos");
+    expect(item!.descricao).toContain("ignora resistência");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao:
+        "Muda o alvo para “área: linha de 30m”. Você dispara um poderoso raio que causa 6d6 pontos de dano de Energia em todos os seres e objetos livres na área.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alvo para “alvos escolhidos”. Em vez do normal, você dispara vários relâmpagos, um para cada alvo escolhido, causando 8d6 pontos de dano de Energia em cada.",
+      circuloMinimo: 3,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/eletrocussao.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 ser ou objeto");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.expressaoDano).toBe("3d6");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Compreensão Paranormal", () => {
   it("preenche idiomas, resistência e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("compreensao_paranormal");
@@ -1825,6 +1879,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "amaldicoar_arma_energia",
       "amaldicoar_tecnologia",
       "coincidencia_forcada",
+      "eletrocussao",
       "amaldicoar_arma_morte",
       "cicatrizacao",
       "consumir_manancial",
