@@ -223,6 +223,28 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     circulo: 2,
     resumo:
       "Repete o dano que o alvo sofreu ao longo das rodadas concentrando.",
+    simbolo: "/rituais/simbolos/eco_espiral.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "definida",
+    duracaoDetalhe: "2 rodadas",
+    resistencia: "fortitude",
+    efeitoResistencia: "reduz_metade",
+    descricao:
+      "Você manifesta em suas mãos uma pequena cópia do alvo feita de cinzas. No início do próximo turno após conjurar este ritual, você precisa gastar uma ação padrão para se concentrar nele; caso contrário, ele se dissipa sem efeito. No início do segundo turno, você precisa gastar uma ação padrão para descarregá-lo. Se fizer isso, a cópia explode e o alvo sofre dano de Morte igual à quantidade de dano que sofreu na rodada em que você se concentrou (Fortitude reduz à metade). Se não fizer, o ritual se dissipa sem efeito.",
+    discente: {
+      custoExtraPe: 3,
+      descricao: "Muda o alvo para “até 5 seres”.",
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao:
+        "Muda a duração para “até 3 rodadas”, permitindo que você se concentre nas duas primeiras e descarregue na terceira.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "paradoxo",

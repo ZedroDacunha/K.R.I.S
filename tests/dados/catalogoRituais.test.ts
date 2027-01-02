@@ -1490,6 +1490,59 @@ describe("catálogo de rituais — Dissonância Acústica", () => {
   });
 });
 
+describe("catálogo de rituais — Eco Espiral", () => {
+  it("preenche alcance curto, duração 2 rodadas e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("eco_espiral");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Eco Espiral",
+      elemento: "morte",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "definida",
+      resistencia: "fortitude",
+      efeitoResistencia: "reduz_metade",
+      simbolo: "/rituais/simbolos/eco_espiral.png",
+    });
+    expect(item!.duracaoDetalhe).toBe("2 rodadas");
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("cópia do alvo feita de cinzas");
+    expect(item!.descricao).toContain("ação padrão para se concentrar");
+    expect(item!.descricao).toContain("ação padrão para descarregá-lo");
+    expect(item!.descricao).toContain("dano de Morte");
+    expect(item!.descricao).toContain("Fortitude reduz à metade");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao: "Muda o alvo para “até 5 seres”.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao:
+        "Muda a duração para “até 3 rodadas”, permitindo que você se concentre nas duas primeiras e descarregue na terceira.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/eco_espiral.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("definida");
+    expect(ritual.duracaoDetalhe).toBe("2 rodadas");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("reduz_metade");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Desacelerar Impacto", () => {
   it("preenche execução reação, duração definida e forma Verdadeira", () => {
     const item = obterRitualCatalogoPorId("desacelerar_impacto");
@@ -1789,6 +1842,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "contencao_fantasmagorica",
       "dissonancia_acustica",
       "desacelerar_impacto",
+      "eco_espiral",
       "aprimorar_fisico",
       "descarnar",
       "alterar_memoria",
