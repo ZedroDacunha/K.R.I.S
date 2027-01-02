@@ -1301,16 +1301,16 @@ describe("catálogo de rituais — Espirais da Perdição", () => {
     expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
     expect(item!.descricao).toContain("Espirais surgem no corpo do alvo");
     expect(item!.descricao).toContain("movimentos lentos");
-    expect(item!.descricao).toContain("–O em testes de ataque");
+    expect(item!.descricao).toContain("–1d20 em testes de ataque");
     expect(item!.discente).toEqual({
       custoExtraPe: 2,
-      descricao: "Muda a penalidade para –OO.",
+      descricao: "Muda a penalidade para –2d20.",
       circuloMinimo: 2,
     });
     expect(item!.verdadeira).toEqual({
       custoExtraPe: 8,
       descricao:
-        "Muda a penalidade para –OO e o alvo para “seres escolhidos”.",
+        "Muda a penalidade para –2d20 e o alvo para “seres escolhidos”.",
       circuloMinimo: 3,
     });
 

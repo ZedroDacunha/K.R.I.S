@@ -446,16 +446,16 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     resistencia: "fortitude",
     efeitoResistencia: "nenhum",
     descricao:
-      "Espirais surgem no corpo do alvo, tornando seus movimentos lentos. O alvo sofre –O em testes de ataque.",
+      "Espirais surgem no corpo do alvo, tornando seus movimentos lentos. O alvo sofre –1d20 em testes de ataque.",
     discente: {
       custoExtraPe: 2,
-      descricao: "Muda a penalidade para –OO.",
+      descricao: "Muda a penalidade para –2d20.",
       circuloMinimo: 2,
     },
     verdadeira: {
       custoExtraPe: 8,
       descricao:
-        "Muda a penalidade para –OO e o alvo para “seres escolhidos”.",
+        "Muda a penalidade para –2d20 e o alvo para “seres escolhidos”.",
       circuloMinimo: 3,
     },
   },
