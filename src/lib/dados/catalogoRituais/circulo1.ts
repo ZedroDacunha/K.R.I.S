@@ -226,7 +226,29 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     elemento: "energia",
     circulo: 1,
     resumo:
-      "Cria duplicatas para confundir os inimigos, oferecendo bônus na Defesa.",
+      "Cria três cópias ilusórias para confundir os inimigos, com bônus na Defesa.",
+    simbolo: "/rituais/simbolos/embaralhar.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "você",
+    duracaoTipo: "cena",
+    resistencia: "fortitude",
+    efeitoResistencia: "nenhum",
+    descricao:
+      "Você cria três cópias ilusórias suas, como hologramas extremamente realistas. As cópias ficam ao seu redor e imitam suas ações, tornando difícil para um inimigo saber quem é o verdadeiro. Você recebe +6 na Defesa. Cada vez que um ataque contra você erra, uma das imagens desaparece e o bônus na Defesa diminui em 2. Um oponente deve ver as cópias para ser confundido. Se você estiver invisível, ou o atacante fechar os olhos, você não recebe o bônus (mas o atacante sofre as penalidades normais por não enxergar).",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Muda o número de cópias para 5 (e o bônus na Defesa para +10).",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o número de cópias para 8 (e o bônus na Defesa para +16). Além do normal, toda vez que uma cópia é destruída, emite um clarão de luz. O ser que destruiu a cópia fica ofuscado por uma rodada.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "luz",

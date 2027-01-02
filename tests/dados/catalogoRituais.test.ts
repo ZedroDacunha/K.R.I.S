@@ -1544,6 +1544,60 @@ describe("catálogo de rituais — Dissonância Acústica", () => {
   });
 });
 
+describe("catálogo de rituais — Embaralhar", () => {
+  it("preenche alcance pessoal, duração cena e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("embaralhar");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Embaralhar",
+      elemento: "energia",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "você",
+      duracaoTipo: "cena",
+      resistencia: "fortitude",
+      efeitoResistencia: "nenhum",
+      simbolo: "/rituais/simbolos/embaralhar.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("três cópias ilusórias");
+    expect(item!.descricao).toContain("hologramas");
+    expect(item!.descricao).toContain("+6 na Defesa");
+    expect(item!.descricao).toContain("uma das imagens desaparece");
+    expect(item!.descricao).toContain("diminui em 2");
+    expect(item!.descricao).toContain("invisível");
+    expect(item!.descricao).toContain("penalidades normais");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao:
+        "Muda o número de cópias para 5 (e o bônus na Defesa para +10).",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o número de cópias para 8 (e o bônus na Defesa para +16). Além do normal, toda vez que uma cópia é destruída, emite um clarão de luz. O ser que destruiu a cópia fica ofuscado por uma rodada.",
+      circuloMinimo: 3,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/embaralhar.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("você");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("nenhum");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Eco Espiral", () => {
   it("preenche alcance curto, duração 2 rodadas e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("eco_espiral");
@@ -1880,6 +1934,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "amaldicoar_tecnologia",
       "coincidencia_forcada",
       "eletrocussao",
+      "embaralhar",
       "amaldicoar_arma_morte",
       "cicatrizacao",
       "consumir_manancial",
