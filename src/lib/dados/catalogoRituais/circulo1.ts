@@ -76,7 +76,29 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Enfeitiçar",
     elemento: "conhecimento",
     circulo: 1,
-    resumo: "Alvo se torna prestativo.",
+    resumo:
+      "Alvo se torna prestativo; com o Discente, executa uma sugestão.",
+    simbolo: "/rituais/simbolos/enfeiticar.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "cena",
+    resistencia: "vontade",
+    efeitoResistencia: "anula",
+    descricao:
+      "Este ritual torna o alvo prestativo. Ele não fica sob seu controle, mas percebe suas palavras e ações da maneira mais favorável possível. Você recebe um bônus de +10 em testes de Diplomacia com ele. Um alvo hostil ou que esteja envolvido em combate recebe +5 em seu teste de resistência. Se você ou seus aliados tomarem qualquer ação hostil contra o alvo, o efeito é dissipado e o alvo retorna à atitude que tinha antes (ou piora, de acordo com o mestre).",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Em vez do normal, você sugere uma ação para o alvo e ele obedece. A sugestão deve ser feita de modo que pareça aceitável, a critério do mestre. Pedir que o alvo atire em seu companheiro, por exemplo, dissipa o efeito. Já sugerir a um guarda que descanse um pouco, de modo que você e seus aliados passem por ele, é aceitável. Quando o alvo executa a ação, o efeito termina. Você pode determinar uma condição específica para a sugestão: por exemplo, que o policial prenda a próxima pessoa de casaco verde que ele encontrar.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao: "Afeta todos os alvos dentro do alcance.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "perturbacao",

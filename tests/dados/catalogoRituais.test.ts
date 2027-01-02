@@ -935,6 +935,58 @@ describe("catálogo de rituais — Compreensão Paranormal", () => {
     expect(ritual.verdadeira).toEqual(item!.verdadeira);
   });
 });
+describe("catálogo de rituais — Enfeitiçar", () => {
+  it("preenche duração cena, resistência vontade/anula e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("enfeiticar");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Enfeitiçar",
+      elemento: "conhecimento",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 pessoa",
+      duracaoTipo: "cena",
+      resistencia: "vontade",
+      efeitoResistencia: "anula",
+      simbolo: "/rituais/simbolos/enfeiticar.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("prestativo");
+    expect(item!.descricao).toContain("+10 em testes de Diplomacia");
+    expect(item!.descricao).toContain("+5 em seu teste de resistência");
+    expect(item!.descricao).toContain("ação hostil");
+    expect(item!.descricao).toContain("dissipa");
+    expect(item!.descricao).toContain("piora");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao:
+        "Em vez do normal, você sugere uma ação para o alvo e ele obedece. A sugestão deve ser feita de modo que pareça aceitável, a critério do mestre. Pedir que o alvo atire em seu companheiro, por exemplo, dissipa o efeito. Já sugerir a um guarda que descanse um pouco, de modo que você e seus aliados passem por ele, é aceitável. Quando o alvo executa a ação, o efeito termina. Você pode determinar uma condição específica para a sugestão: por exemplo, que o policial prenda a próxima pessoa de casaco verde que ele encontrar.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao: "Afeta todos os alvos dentro do alcance.",
+      circuloMinimo: 3,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/enfeiticar.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 pessoa");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("anula");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Conhecendo o Medo", () => {
   it("preenche resistência parcial, dano mental e requisito de trilha", () => {
     const item = obterRitualCatalogoPorId("conhecendo_o_medo");
@@ -1930,6 +1982,7 @@ describe("catálogo de rituais — busca e filtros", () => {
     ).toEqual([
       "amaldicoar_arma_conhecimento",
       "compreensao_paranormal",
+      "enfeiticar",
       "amaldicoar_arma_energia",
       "amaldicoar_tecnologia",
       "coincidencia_forcada",
