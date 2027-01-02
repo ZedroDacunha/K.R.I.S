@@ -368,6 +368,55 @@ describe("catálogo de rituais — Âncora Temporal", () => {
     expect(ritual.verdadeira?.circuloMinimo).toBe(4);
   });
 });
+describe("catálogo de rituais — Ferver Sangue", () => {
+  it("preenche duração sustentada, dano 4d8 e forma Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("ferver_sangue");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Ferver Sangue",
+      elemento: "sangue",
+      circulo: 3,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "sustentada",
+      resistencia: "fortitude",
+      efeitoResistencia: "parcial",
+      expressaoDano: "4d8",
+      simbolo: "/rituais/simbolos/ferver_sangue.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("sangue do alvo aquece");
+    expect(item!.descricao).toContain("ebulição");
+    expect(item!.descricao).toContain("teste de Fortitude");
+    expect(item!.descricao).toContain("4d8 pontos de dano de Sangue");
+    expect(item!.descricao).toContain("fica fraco");
+    expect(item!.descricao).toContain("metade do dano");
+    expect(item!.descricao).toContain("dois turnos seguidos");
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 4,
+      descricao: "Muda o alvo para “seres escolhidos”.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/ferver_sangue.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("sustentada");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.expressaoDano).toBe("4d8");
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Aprimorar Físico", () => {
   it("preenche alvo, duração e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("aprimorar_fisico");
@@ -2120,6 +2169,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "contato_paranormal",
       "convocacao_instantanea",
       "ancora_temporal",
+      "ferver_sangue",
       "dissipar_ritual",
       "controle_mental",
       "alterar_destino",

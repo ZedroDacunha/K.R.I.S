@@ -188,6 +188,23 @@ export const RITUAIS_CIRCULO_3: readonly RitualCatalogo[] = [
     circulo: 3,
     resumo:
       "Faz o sangue do alvo entrar em ebulição, causando dano e deixando-o fraco.",
+    simbolo: "/rituais/simbolos/ferver_sangue.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "sustentada",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    expressaoDano: "4d8",
+    descricao:
+      "O sangue do alvo aquece até entrar em ebulição. Quando o ritual é conjurado, e no início de cada turno do alvo, ele deve fazer um teste de Fortitude. Se falhar, sofre 4d8 pontos de dano de Sangue e fica fraco; se passar, sofre metade do dano e não fica fraco nesta rodada. Se o alvo passar nesse teste dois turnos seguidos o efeito termina.",
+    verdadeira: {
+      custoExtraPe: 4,
+      descricao: "Muda o alvo para “seres escolhidos”.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "forma_monstruosa",
