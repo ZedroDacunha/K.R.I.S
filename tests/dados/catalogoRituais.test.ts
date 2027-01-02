@@ -160,7 +160,6 @@ describe("catálogo de rituais — identidade", () => {
     expect(obterRitualCatalogoPorId("ritual_que_nao_existe")).toBeUndefined();
   });
 });
-
 describe("catálogo de rituais — distribuição por círculo", () => {
   it("distribui 29 / 22 / 17 / 17 entradas", () => {
     const porCirculo = Object.fromEntries(
@@ -204,7 +203,6 @@ describe("catálogo de rituais — distribuição por círculo", () => {
     });
   });
 });
-
 describe("catálogo de rituais — variantes de Amaldiçoar Arma", () => {
   it("tem as quatro variantes elementais no 1º círculo", () => {
     const variantes = CATALOGO_RITUAIS.filter(
@@ -282,7 +280,6 @@ describe("catálogo de rituais — variantes de Amaldiçoar Arma", () => {
     });
   });
 });
-
 describe("catálogo de rituais — Amaldiçoar Tecnologia", () => {
   it("preenche alvo, duração e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("amaldicoar_tecnologia");
@@ -332,7 +329,6 @@ describe("catálogo de rituais — Amaldiçoar Tecnologia", () => {
     });
   });
 });
-
 describe("catálogo de rituais — Âncora Temporal", () => {
   it("preenche alvo, resistência parcial e forma Verdadeira", () => {
     const item = obterRitualCatalogoPorId("ancora_temporal");
@@ -372,7 +368,6 @@ describe("catálogo de rituais — Âncora Temporal", () => {
     expect(ritual.verdadeira?.circuloMinimo).toBe(4);
   });
 });
-
 describe("catálogo de rituais — Aprimorar Físico", () => {
   it("preenche alvo, duração e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("aprimorar_fisico");
@@ -421,7 +416,6 @@ describe("catálogo de rituais — Aprimorar Físico", () => {
     });
   });
 });
-
 describe("catálogo de rituais — Aprimorar Mente", () => {
   it("preenche alvo, duração e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("aprimorar_mente");
@@ -471,7 +465,6 @@ describe("catálogo de rituais — Aprimorar Mente", () => {
     });
   });
 });
-
 describe("catálogo de rituais — Arma Atroz", () => {
   it("preenche arma, duração sustentada e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("arma_atroz");
@@ -518,7 +511,6 @@ describe("catálogo de rituais — Arma Atroz", () => {
     expect(ritual.verdadeira?.exigeAfinidade).toBe(true);
   });
 });
-
 describe("catálogo de rituais — Armadura de Sangue", () => {
   it("preenche defesa, duração e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("armadura_de_sangue");
@@ -565,7 +557,6 @@ describe("catálogo de rituais — Armadura de Sangue", () => {
     expect(ritual.verdadeira).toEqual(item!.verdadeira);
   });
 });
-
 describe("catálogo de rituais — Canalizar o Medo", () => {
   it("preenche transferência, duração e requisito de trilha", () => {
     const item = obterRitualCatalogoPorId("canalizar_o_medo");
@@ -608,7 +599,6 @@ describe("catálogo de rituais — Canalizar o Medo", () => {
     expect(ritual.verdadeira).toBeUndefined();
   });
 });
-
 describe("catálogo de rituais — Capturar o Coração", () => {
   it("preenche alvo, resistência parcial e encerramento", () => {
     const item = obterRitualCatalogoPorId("capturar_o_coracao");
@@ -647,7 +637,6 @@ describe("catálogo de rituais — Capturar o Coração", () => {
     expect(ritual.verdadeira).toBeUndefined();
   });
 });
-
 describe("catálogo de rituais — Chamas do Caos", () => {
   it("preenche os quatro efeitos e as formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("chamas_do_caos");
@@ -703,7 +692,6 @@ describe("catálogo de rituais — Chamas do Caos", () => {
     expect(ritual.verdadeira).toEqual(item!.verdadeira);
   });
 });
-
 describe("catálogo de rituais — Cicatrização", () => {
   it("preenche cura, envelhecimento e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("cicatrizacao");
@@ -748,7 +736,6 @@ describe("catálogo de rituais — Cicatrização", () => {
     expect(ritual.verdadeira).toEqual(item!.verdadeira);
   });
 });
-
 describe("catálogo de rituais — Cinerária", () => {
   it("preenche área, efeitos na névoa e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("cineraria");
@@ -797,7 +784,924 @@ describe("catálogo de rituais — Cinerária", () => {
     expect(ritual.verdadeira).toEqual(item!.verdadeira);
   });
 });
+describe("catálogo de rituais — Coincidência Forçada", () => {
+  it("preenche bônus, alvo e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("coincidencia_forcada");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Coincidência Forçada",
+      elemento: "energia",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/coincidencia_forcada.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("caminhos do caos");
+    expect(item!.descricao).toContain("+2 em testes de perícias");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao: "Muda o alvo para aliados à sua escolha.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao: "Muda o alvo para aliados à sua escolha e o bônus para +5.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+    expect(item!.verdadeira?.descricao).not.toContain("es colha");
 
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe(
+      "/rituais/simbolos/coincidencia_forcada.png"
+    );
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Compreensão Paranormal", () => {
+  it("preenche idiomas, resistência e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("compreensao_paranormal");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Compreensão Paranormal",
+      elemento: "conhecimento",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser ou objeto",
+      duracaoTipo: "cena",
+      resistencia: "vontade",
+      efeitoResistencia: "anula",
+      simbolo: "/rituais/simbolos/compreensao_paranormal.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("compreensão sobrenatural da linguagem");
+    expect(item!.descricao).toContain("idioma humano");
+    expect(item!.descricao).toContain("sentimentos básicos");
+    expect(item!.descricao).toContain("alvo involuntário");
+    expect(item!.descricao).not.toContain("126");
+    expect(item!.descricao).not.toContain("to car");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao:
+        "Muda o alcance para “curto” e o alvo para “alvos escolhidos”. Você pode entender todos os alvos afetados.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para “pessoal” e o alvo para “você”. Em vez do normal, você pode falar, entender e escrever qualquer idioma humano.",
+      circuloMinimo: 3,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe(
+      "/rituais/simbolos/compreensao_paranormal.png"
+    );
+    expect(ritual.alcance).toBe("toque");
+    expect(ritual.alvo).toBe("1 ser ou objeto");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("anula");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Conhecendo o Medo", () => {
+  it("preenche resistência parcial, dano mental e requisito de trilha", () => {
+    const item = obterRitualCatalogoPorId("conhecendo_o_medo");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Conhecendo o Medo",
+      elemento: "medo",
+      circulo: 4,
+      requisitoTrilha: "Graduado",
+      exigeComponentes: false,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 pessoa",
+      duracaoTipo: "instantanea",
+      resistencia: "vontade",
+      efeitoResistencia: "parcial",
+      simbolo: "/rituais/simbolos/conhecendo_o_medo.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("medo absoluto na mente do alvo");
+    expect(item!.descricao).toContain("Sanidade dele é reduzida a 0");
+    expect(item!.descricao).toContain("10d6 pontos de dano mental");
+    expect(item!.descricao).toContain("apavorado por 1 rodada");
+    expect(item!.descricao).toContain("criatura paranormal");
+    expect(item!.discente).toBeUndefined();
+    expect(item!.verdadeira).toBeUndefined();
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/conhecendo_o_medo.png");
+    expect(ritual.alcance).toBe("toque");
+    expect(ritual.alvo).toBe("1 pessoa");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.exigeComponentes).toBe(false);
+    expect(ritual.discente).toBeUndefined();
+    expect(ritual.verdadeira).toBeUndefined();
+  });
+});
+describe("catálogo de rituais — Consumir Manancial", () => {
+  it("preenche PV temporários e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("consumir_manancial");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Consumir Manancial",
+      elemento: "morte",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "Você",
+      duracaoTipo: "instantanea",
+      simbolo: "/rituais/simbolos/consumir_manancial.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("tempo de vida de plantas, insetos");
+    expect(item!.descricao).toContain("3d6 pontos de vida temporários");
+    expect(item!.descricao).toContain("desaparecem ao final da cena");
+    expect(item!.descricao).not.toContain("rece bendo");
+    expect(item!.descricao).not.toContain("temporá rios");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao: "Muda os PV temporários recebidos para 6d6.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alvo para “área: esfera com 6m de raio centrada em você” e a resistência para “Fortitude reduz à metade”. Em vez do normal, você suga energia de todos os seres vivos na área, causando 3d6 pontos de dano de Morte em cada um e recebendo PV temporários iguais ao dano total causado até o final da cena.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+    expect(item!.verdadeira?.descricao).not.toContain("Re quer");
+    expect(item!.verdadeira?.descricao).not.toContain("esfe ra");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/consumir_manancial.png");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.alvo).toBe("Você");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Contato Paranormal", () => {
+  it("preenche duração de um dia, dados de auxílio e variantes", () => {
+    const item = obterRitualCatalogoPorId("contato_paranormal");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Contato Paranormal",
+      elemento: "conhecimento",
+      circulo: 3,
+      execucao: "completa",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "Você",
+      duracaoTipo: "definida",
+      duracaoDetalhe: "1 dia",
+      simbolo: "/rituais/simbolos/contato_paranormal.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("seis d6");
+    expect(item!.descricao).toContain("rolar um 6 no dado");
+    expect(item!.descricao).toContain("2 pontos de Sanidade");
+    expect(item!.descricao).toContain("o ritual acaba");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 4,
+      descricao:
+        "Muda os dados de auxílio para d8. Sempre que rolar um 8 num desses dados, a entidade toma 3 pontos de sua Sanidade.",
+      circuloMinimo: 4,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 9,
+      descricao:
+        "Muda os dados de auxílio para d12. Sempre que rolar um 12 num desses dados, a entidade toma 5 pontos de sua Sanidade.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/contato_paranormal.png");
+    expect(ritual.execucao).toBe("completa");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.alvo).toBe("Você");
+    expect(ritual.duracaoTipo).toBe("definida");
+    expect(ritual.duracaoDetalhe).toBe("1 dia");
+    expect(ritual.periciaResistencia).toBeUndefined();
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Contenção Fantasmagórica", () => {
+  it("preenche laços, resistência e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("contencao_fantasmagorica");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Contenção Fantasmagórica",
+      elemento: "energia",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "medio",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "cena",
+      resistencia: "reflexos",
+      efeitoResistencia: "anula",
+      simbolo: "/rituais/simbolos/contencao_fantasmagorica.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("Três laços de Energia");
+    expect(item!.descricao).toContain("teste de Atletismo");
+    expect(item!.descricao).toContain("Defesa 10, 10 PV, RD 5");
+    expect(item!.descricao).toContain("criaturas incorpóreas");
+    expect(item!.descricao).not.toContain("127");
+    for (const quebra of ["li vrar", "destruí dos", "cria turas"]) {
+      expect(item!.descricao).not.toContain(quebra);
+    }
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao:
+        "Aumenta o número de laços para 6, e você pode escolher o alvo de cada laço, com um mínimo de dois laços por alvo.",
+      circuloMinimo: 3,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Como discente, e cada laço destruído libera uma onda de choque que causa 2d6+2 pontos de dano de Energia no alvo agarrado.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+    expect(item!.verdadeira?.descricao).not.toContain("des truído");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe(
+      "/rituais/simbolos/contencao_fantasmagorica.png"
+    );
+    expect(ritual.alcance).toBe("medio");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("reflexos");
+    expect(ritual.efeitoResistencia).toBe("anula");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Definhar", () => {
+  it("preenche alcance curto, duração cena, resistência Fortitude e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("definhar");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Definhar",
+      elemento: "morte",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "cena",
+      resistencia: "fortitude",
+      efeitoResistencia: "parcial",
+      simbolo: "/rituais/simbolos/definhar.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("lufada de cinzas");
+    expect(item!.descricao).toContain("fica fatigado");
+    expect(item!.descricao).toContain("fica vulnerável");
+    expect(item!.descricao).not.toContain("Re sistência");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao:
+        "Em vez do normal, o alvo fica exausto. Se passar na resistência, fica fatigado.",
+      circuloMinimo: 2,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao: "Como discente, mas muda o alvo para “até 5 seres”.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/definhar.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Decadência", () => {
+  it("preenche duração instantânea, resistência Fortitude e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("decadencia");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Decadência",
+      elemento: "morte",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "instantanea",
+      resistencia: "fortitude",
+      efeitoResistencia: "reduz_metade",
+      expressaoDano: "2d8+2",
+      simbolo: "/rituais/simbolos/decadencia.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("2d8+2 pontos de dano de Morte");
+    expect(item!.descricao).not.toContain("instantâ nea");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao:
+        "Muda a resistência para “nenhuma” e o dano para 3d8+3. Como parte da execução do ritual, você transfere as espirais para uma arma e faz um ataque corpo a corpo contra o alvo com esta arma. Se acertar, causa o dano da arma e do ritual, somados.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para “pessoal”, o alvo para “área: explosão com 6m de raio” e o dano para 8d8+8. As espirais afetam todos os seres na área.",
+      circuloMinimo: 3,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/decadencia.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("toque");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("reduz_metade");
+    expect(ritual.expressaoDano).toBe("2d8+2");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Corpo Adaptado", () => {
+  it("preenche alcance toque, duração cena e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("corpo_adaptado");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Corpo Adaptado",
+      elemento: "sangue",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 pessoa ou animal",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/corpo_adaptado.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("imune a calor e frio extremos");
+    expect(item!.descricao).toContain("não sufoca em fumaça densa");
+    expect(item!.descricao).not.toContain("imu ne");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao: "Muda a duração para 1 dia.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para “curto” e o alvo para “pessoas ou animais escolhidos”.",
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/corpo_adaptado.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("toque");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 pessoa ou animal");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Distorcer Aparência", () => {
+  it("preenche alcance pessoal, duração cena e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("distorcer_aparencia");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Distorcer Aparência",
+      elemento: "sangue",
+      circulo: 1,
+      execucao: "padrao",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "Você",
+      duracaoTipo: "cena",
+      resistencia: "vontade",
+      efeitoResistencia: "anula",
+      simbolo: "/rituais/simbolos/distorcer_aparencia.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("aparência");
+    expect(item!.descricao).toContain("+10 em testes de Enganação");
+    expect(item!.descricao).toContain("disfarce");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 2,
+      descricao:
+        "Muda o alcance para “curto” e o alvo para “1 ser”. Um alvo involuntário pode anular o efeito com um teste de Vontade.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao: "Como em Discente, mas muda o alvo para “seres escolhidos”.",
+      circuloMinimo: 3,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/distorcer_aparencia.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("Você");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("anula");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
+describe("catálogo de rituais — Convocação Instantânea", () => {
+  it("preenche alcance ilimitado, resistência e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("convocacao_instantanea");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Convocação Instantânea",
+      elemento: "energia",
+      circulo: 3,
+      execucao: "padrao",
+      alcance: "ilimitado",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 objeto de até 2 espaços",
+      duracaoTipo: "instantanea",
+      resistencia: "vontade",
+      efeitoResistencia: "anula",
+      simbolo: "/rituais/simbolos/convocacao_instantanea.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("previamente preparado com o símbolo do ritual");
+    expect(item!.descricao).toContain("ação de movimento para enviar o objeto de volta");
+    expect(item!.descricao).not.toContain("lu gar");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 4,
+      descricao: "Muda o alvo para um objeto de até 10 espaços.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 9,
+      descricao:
+        "Muda o alvo para “1 recipiente Médio (como uma mala ou caixote), com itens que somem até 10 espaços” e a duração para “permanente”. Em vez do normal, você encanta o recipiente para mantê-lo escondido no Outro Lado. Você pode convocar o recipiente para um espaço livre adjacente, ou de volta para o esconderijo paranormal, com uma ação padrão. Para isso, você deve ter em mãos uma miniatura do objeto, que funciona como um utensílio de categoria II. Quando conjura esta versão do ritual, você perde 1 PE permanentemente.",
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/convocacao_instantanea.png");
+    expect(ritual.alcance).toBe("ilimitado");
+    expect(ritual.alvo).toBe("1 objeto de até 2 espaços");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("anula");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Descarnar", () => {
+  it("preenche dano dividido, resistência Fortitude e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("descarnar");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Descarnar",
+      elemento: "sangue",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "toque",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser",
+      duracaoTipo: "instantanea",
+      resistencia: "fortitude",
+      efeitoResistencia: "parcial",
+      expressaoDano: "6d8",
+      simbolo: "/rituais/simbolos/descarnar.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("dano direto dividido entre corte e Sangue");
+    expect(item!.descricao).toContain("dois sucessos seguidos");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao:
+        "Muda o dano direto para 10d8 (metade corte, metade Sangue) e o dano da condição contínua para 4d8 de Sangue por turno.",
+      circuloMinimo: 3,
+      exigeAfinidade: false,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 7,
+      descricao:
+        "Muda o alcance para pessoal (você) e a duração para sustentada (1 PE como ação livre no início de cada turno do conjurador para manter ativo, com no máximo um ritual sustentado por vez e encerramento se o conjurador morrer). Enquanto ativo, os ataques corpo a corpo do conjurador recebem +4d8 de dano de Sangue adicional e aplicam automaticamente a condição contínua Hemorragia no nível básico (2d8 de Sangue por turno, com teste de Fortitude no início de cada turno do alvo e encerramento após 2 sucessos seguidos).",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/descarnar.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("toque");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 ser");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.expressaoDano).toBe("6d8");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Detecção de Ameaças", () => {
+  it("preenche área de esfera 18m, duração cena e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("deteccao_de_ameacas");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Detecção de Ameaças",
+      elemento: "conhecimento",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "pessoal",
+      tipoEfeito: "area",
+      formatoArea: "esfera",
+      alvoAreaEfeito: "esfera de 18m de raio",
+      duracaoTipo: "cena",
+      simbolo: "/rituais/simbolos/deteccao_de_ameacas.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("percepção aguçada");
+    expect(item!.descricao).toContain("teste de Percepção (DT 20)");
+    expect(item!.descricao).toContain("direção e distância do perigo");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao:
+        "Além do normal, você não fica desprevenido contra perigos detectados e recebe +5 em testes de resistência contra armadilhas.",
+      circuloMinimo: 3,
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao:
+        "Muda a duração para “1 dia” e concede os mesmos benefícios de discente.",
+      circuloMinimo: 4,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/deteccao_de_ameacas.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.tipoEfeito).toBe("area");
+    expect(ritual.formatoArea).toBe("esfera");
+    expect(ritual.areaDetalhe).toBe("esfera de 18m de raio");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Dissipar Ritual", () => {
+  it("preenche alcance médio, área de 3m e cancelamento de rituais ativos", () => {
+    const item = obterRitualCatalogoPorId("dissipar_ritual");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Dissipar Ritual",
+      elemento: "medo",
+      circulo: 3,
+      execucao: "padrao",
+      alcance: "medio",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser ou objeto, ou esfera com 3m de raio",
+      duracaoTipo: "instantanea",
+      resistencia: "vontade",
+      efeitoResistencia: "anula",
+      simbolo: "/rituais/simbolos/dissipar_ritual.png",
+      exigeComponentes: false,
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("teste de Ocultismo");
+    expect(item!.descricao).toContain("rituais ativos");
+    expect(item!.descricao).toContain("item amaldiçoado");
+    expect(item!.descricao).toContain("teste de Vontade");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/dissipar_ritual.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("medio");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 ser ou objeto, ou esfera com 3m de raio");
+    expect(ritual.duracaoTipo).toBe("instantanea");
+  });
+});
+describe("catálogo de rituais — Dissonância Acústica", () => {
+  it("preenche área de esfera 6m, duração sustentada e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("dissonancia_acustica");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Dissonância Acústica",
+      elemento: "energia",
+      circulo: 2,
+      execucao: "padrao",
+      alcance: "medio",
+      tipoEfeito: "area",
+      formatoArea: "esfera",
+      alvoAreaEfeito: "esfera com 6m de raio",
+      duracaoTipo: "sustentada",
+      simbolo: "/rituais/simbolos/dissonancia_acustica.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("vibração do ar");
+    expect(item!.descricao).toContain("surdos");
+    expect(item!.descricao).toContain("conjurem rituais");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 1,
+      descricao:
+        "Muda a área para “alvo: 1 objeto”. Em vez do normal, o alvo emana uma área de silêncio com 3m de raio. Se conjurar o ritual num objeto de um ser involuntário, ele tem direito a um teste de Vontade para anulá-lo.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 3,
+      descricao:
+        "Muda a duração para cena. Em vez do normal, nenhum som pode deixar a área, mas seres dentro da área podem falar, ouvir e conjurar rituais normalmente.",
+      circuloMinimo: 3,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/dissonancia_acustica.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("medio");
+    expect(ritual.tipoEfeito).toBe("area");
+    expect(ritual.formatoArea).toBe("esfera");
+    expect(ritual.areaDetalhe).toBe("esfera com 6m de raio");
+    expect(ritual.duracaoTipo).toBe("sustentada");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
+describe("catálogo de rituais — Desacelerar Impacto", () => {
+  it("preenche execução reação, duração definida e forma Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("desacelerar_impacto");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Desacelerar Impacto",
+      elemento: "morte",
+      circulo: 2,
+      execucao: "reacao",
+      alcance: "curto",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 ser ou objetos somando até 10 espaços",
+      duracaoTipo: "definida",
+      duracaoDetalhe: "até chegar ao solo ou cena, o que vier primeiro",
+      simbolo: "/rituais/simbolos/desacelerar_impacto.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("18m por rodada");
+    expect(item!.descricao).toContain("metade do dano normal");
+    expect(item!.descricao).toContain("mergulho rasante de um atacante voador");
+    expect(item!.descricao).not.toContain("re duzida");
+    expect(item!.descricao).not.toContain("mer gulho");
+    expect(item!.discente).toBeUndefined();
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 3,
+      descricao:
+        "Aumenta o total de alvos para seres ou objetos somando até 100 espaços.",
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/desacelerar_impacto.png");
+    expect(ritual.execucao).toBe("reacao");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 ser ou objetos somando até 10 espaços");
+    expect(ritual.duracaoTipo).toBe("definida");
+    expect(ritual.duracaoDetalhe).toBe("até chegar ao solo ou cena, o que vier primeiro");
+    expect(ritual.discente).toBeUndefined();
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Deflagração de Energia", () => {
+  it("preenche execução completa, área de explosão e resistência Fortitude parcial", () => {
+    const item = obterRitualCatalogoPorId("deflagracao_de_energia");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Deflagração de Energia",
+      elemento: "energia",
+      circulo: 4,
+      execucao: "completa",
+      alcance: "pessoal",
+      tipoEfeito: "area",
+      formatoArea: "esfera",
+      alvoAreaEfeito: "explosão de 15m de raio",
+      resistencia: "fortitude",
+      efeitoResistencia: "parcial",
+      expressaoDano: "3d10x10",
+      simbolo: "/rituais/simbolos/deflagracao_de_energia.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("3d10x10 pontos de dano de Energia");
+    expect(item!.descricao).toContain("1d4 rodadas");
+    expect(item!.descricao).not.toContain("pes soal");
+    expect(item!.descricao).not.toContain("tecno lógicos");
+    expect(item!.descricao).not.toContain("te s te");
+    expect(item!.discente).toBeUndefined();
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 5,
+      descricao: "Afeta apenas alvos à sua escolha.",
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/deflagracao_de_energia.png");
+    expect(ritual.execucao).toBe("completa");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.tipoEfeito).toBe("area");
+    expect(ritual.formatoArea).toBe("esfera");
+    expect(ritual.areaDetalhe).toBe("explosão de 15m de raio");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.expressaoDano).toBe("3d10x10");
+    expect(ritual.discente).toBeUndefined();
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+describe("catálogo de rituais — Convocar o Algoz", () => {
+  it("preenche alcance curto com detalhe, duração sustentada e expressão de dano", () => {
+    const item = obterRitualCatalogoPorId("convocar_o_algoz");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Convocar o Algoz",
+      elemento: "morte",
+      circulo: 4,
+      execucao: "padrao",
+      alcance: "curto",
+      alcanceDetalhe: "1,5m",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 pessoa",
+      duracaoTipo: "sustentada",
+      resistencia: "vontade",
+      efeitoResistencia: "parcial",
+      expressaoDano: "6d6",
+      simbolo: "/rituais/simbolos/convocar_o_algoz.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("vulto sombrio");
+    expect(item!.descricao).toContain("teste de Fortitude");
+    expect(item!.descricao).toContain("6d6 pontos de dano de Morte");
+    expect(item!.descricao).not.toContain("anula");
+    expect(item!.discente).toBeUndefined();
+    expect(item!.verdadeira).toBeUndefined();
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/convocar_o_algoz.png");
+    expect(ritual.alcance).toBe("curto");
+    expect(ritual.alcanceDetalhe).toBe("1,5m");
+    expect(ritual.alvo).toBe("1 pessoa");
+    expect(ritual.duracaoTipo).toBe("sustentada");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.expressaoDano).toBe("6d6");
+    expect(ritual.discente).toBeUndefined();
+    expect(ritual.verdadeira).toBeUndefined();
+  });
+});
+describe("catálogo de rituais — Distorção Temporal", () => {
+  it("preenche alcance pessoal, duração definida 3 rodadas e bolsão temporal", () => {
+    const item = obterRitualCatalogoPorId("distorcao_temporal");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Distorção Temporal",
+      elemento: "morte",
+      circulo: 4,
+      execucao: "padrao",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "Você",
+      duracaoTipo: "definida",
+      simbolo: "/rituais/simbolos/distorcao_temporal.png",
+    });
+    expect(item!.duracaoDetalhe).toBe("3 rodadas");
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("fluxo de tempo");
+    expect(item!.descricao).toContain("3 rodadas");
+    expect(item!.descricao).toContain("bolsão temporal");
+    expect(item!.descricao).toContain("não pode se deslocar");
+    expect(item!.descricao).toContain("efeitos contínuos não o afetam");
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/distorcao_temporal.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("Você");
+    expect(ritual.duracaoTipo).toBe("definida");
+    expect(ritual.duracaoDetalhe).toBe("3 rodadas");
+  });
+});
+
+describe("catálogo de rituais — Controle Mental", () => {
+  it("preenche alvo, duração sustentada, resistência e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("controle_mental");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Controle Mental",
+      elemento: "conhecimento",
+      circulo: 4,
+      execucao: "padrao",
+      alcance: "medio",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "1 pessoa ou animal",
+      duracaoTipo: "sustentada",
+      resistencia: "vontade",
+      efeitoResistencia: "parcial",
+      simbolo: "/rituais/simbolos/controle_mental.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("exceto ordens suicidas");
+    expect(item!.descricao).toContain("pasmos por 1 rodada");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 5,
+      descricao: "Muda o alvo para até cinco pessoas ou animais.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 10,
+      descricao: "Muda o alvo para até dez pessoas ou animais.",
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/controle_mental.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("medio");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("1 pessoa ou animal");
+    expect(ritual.duracaoTipo).toBe("sustentada");
+    expect(ritual.periciaResistencia).toBe("vontade");
+    expect(ritual.efeitoResistencia).toBe("parcial");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
 describe("catálogo de rituais — Medo do 4º círculo", () => {
   it("exige as cinco trilhas de Ocultista", () => {
     const medo4 = CATALOGO_RITUAIS.filter(
@@ -830,7 +1734,6 @@ describe("catálogo de rituais — Medo do 4º círculo", () => {
     );
   });
 });
-
 describe("catálogo de rituais — busca e filtros", () => {
   it("busca sem acentos e sem diferenciar maiúsculas", () => {
     expect(filtrarCatalogoRituais({ busca: "ancora" }).map((r) => r.id)).toContain(
@@ -865,30 +1768,53 @@ describe("catálogo de rituais — busca e filtros", () => {
       filtrarCatalogoRituais({ apenasCompletos: true }).map((r) => r.id)
     ).toEqual([
       "amaldicoar_arma_conhecimento",
+      "compreensao_paranormal",
       "amaldicoar_arma_energia",
       "amaldicoar_tecnologia",
+      "coincidencia_forcada",
       "amaldicoar_arma_morte",
       "cicatrizacao",
+      "consumir_manancial",
+      "decadencia",
+      "definhar",
       "amaldicoar_arma_sangue",
       "arma_atroz",
       "armadura_de_sangue",
+      "corpo_adaptado",
+      "distorcer_aparencia",
       "cineraria",
       "aprimorar_mente",
+      "deteccao_de_ameacas",
       "chamas_do_caos",
+      "contencao_fantasmagorica",
+      "dissonancia_acustica",
+      "desacelerar_impacto",
       "aprimorar_fisico",
+      "descarnar",
       "alterar_memoria",
+      "contato_paranormal",
+      "convocacao_instantanea",
       "ancora_temporal",
+      "dissipar_ritual",
+      "controle_mental",
       "alterar_destino",
+      "deflagracao_de_energia",
+      "convocar_o_algoz",
+      "distorcao_temporal",
       "capturar_o_coracao",
       "canalizar_o_medo",
-    ]);
+      "conhecendo_o_medo"]);
     expect(
       filtrarCatalogoRituais({ busca: "inexistente", circulo: 4 })
     ).toHaveLength(0);
   });
 
   it("marca como incompleto enquanto a descrição estiver vazia", () => {
-    const incompleto = obterRitualCatalogoPorId("compreensao_paranormal")!;
+    const encontrado = CATALOGO_RITUAIS.find(
+      (ritual) => !ritualCatalogoEstaCompleto(ritual)
+    );
+    expect(encontrado).toBeDefined();
+    const incompleto = encontrado!;
     expect(ritualCatalogoEstaCompleto(incompleto)).toBe(false);
     expect(
       ritualCatalogoEstaCompleto({
@@ -904,7 +1830,6 @@ describe("catálogo de rituais — busca e filtros", () => {
     ).toBe(true);
   });
 });
-
 describe("catálogo de rituais — conversão para a ficha", () => {
   it("converte as 85 entradas em rituais válidos e com id único", () => {
     const convertidos = CATALOGO_RITUAIS.map((ritual) =>
@@ -1006,7 +1931,7 @@ describe("catálogo de rituais — conversão para a ficha", () => {
   });
 
   it("respeita a origem escolhida e não inventa campos mecânicos", () => {
-    const item = obterRitualCatalogoPorId("contato_paranormal");
+    const item = CATALOGO_RITUAIS.find((ritual) => !ritualCatalogoEstaCompleto(ritual));
     expect(item).toBeDefined();
 
     const ritual = converterCatalogoParaRitualFicha(item!, "classe");
@@ -1075,7 +2000,6 @@ describe("catálogo de rituais — conversão para a ficha", () => {
     expect(ritual.verdadeira).toEqual(completo.verdadeira);
   });
 });
-
 describe("catálogo de rituais — retrocompatibilidade 1.0.0", () => {
   it("mantém a versão 1.0.0 e aceita ficha antiga sem catalogoId/simbolo", () => {
     const base = criarExemploFichaPadrao();

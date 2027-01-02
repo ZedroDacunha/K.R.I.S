@@ -47,6 +47,27 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     elemento: "conhecimento",
     circulo: 2,
     resumo: "Detecta seres hostis e armadilhas na área.",
+    simbolo: "/rituais/simbolos/deteccao_de_ameacas.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "area",
+    formatoArea: "esfera",
+    alvoAreaEfeito: "esfera de 18m de raio",
+    duracaoTipo: "cena",
+    descricao:
+      "Você recebe uma percepção aguçada sobre perigos à sua volta. Quando um ser hostil ou armadilha entra na área do efeito, você tem uma sensação de perigo e pode gastar uma ação de movimento para fazer um teste de Percepção (DT 20). Se passar, sabe a direção e distância do perigo.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Além do normal, você não fica desprevenido contra perigos detectados e recebe +5 em testes de resistência contra armadilhas.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda a duração para “1 dia” e concede os mesmos benefícios de discente.",
+      circuloMinimo: 4,
+    },
   },
   {
     id: "esconder_dos_olhos",
@@ -104,14 +125,58 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     nome: "Contenção Fantasmagórica",
     elemento: "energia",
     circulo: 2,
-    resumo: "Laços de energia prendem o alvo.",
+    resumo:
+      "Três laços de Energia prendem o alvo; cada laço tem Defesa 10, 10 PV e RD 5.",
+    simbolo: "/rituais/simbolos/contencao_fantasmagorica.png",
+    execucao: "padrao",
+    alcance: "medio",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    resistencia: "reflexos",
+    efeitoResistencia: "anula",
+    descricao:
+      "Três laços de Energia surgem do chão e se enroscam no alvo, deixando-o agarrado. O alvo pode tentar se livrar, gastando uma ação padrão para fazer um teste de Atletismo (DT do ritual). Se passar, destrói um laço, mais um laço adicional para cada 5 pontos pelos quais superou a DT. Os laços também podem ser atacados e destruídos: cada um tem Defesa 10, 10 PV, RD 5 e imunidade a Energia. Se todos os laços forem destruídos, o ritual é dissipado. Por serem feitos de Energia, os laços afetam criaturas incorpóreas.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Aumenta o número de laços para 6, e você pode escolher o alvo de cada laço, com um mínimo de dois laços por alvo.",
+      circuloMinimo: 3,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Como discente, e cada laço destruído libera uma onda de choque que causa 2d6+2 pontos de dano de Energia no alvo agarrado.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "dissonancia_acustica",
     nome: "Dissonância Acústica",
     elemento: "energia",
     circulo: 2,
-    resumo: "Cria uma área em que é impossível ouvir sons.",
+    resumo: "Área de dissonância sonora surda e que impede a conjuração de rituais.",
+    simbolo: "/rituais/simbolos/dissonancia_acustica.png",
+    execucao: "padrao",
+    alcance: "medio",
+    tipoEfeito: "area",
+    formatoArea: "esfera",
+    alvoAreaEfeito: "esfera com 6m de raio",
+    duracaoTipo: "sustentada",
+    descricao:
+      "Você manipula a vibração do ar, criando uma área de dissonância sonora. Enquanto estiverem na área, todos os seres ficam surdos. Essa dissonância impede que seres dentro da área conjurem rituais.",
+    discente: {
+      custoExtraPe: 1,
+      descricao:
+        "Muda a área para “alvo: 1 objeto”. Em vez do normal, o alvo emana uma área de silêncio com 3m de raio. Se conjurar o ritual num objeto de um ser involuntário, ele tem direito a um teste de Vontade para anulá-lo.",
+    },
+    verdadeira: {
+      custoExtraPe: 3,
+      descricao:
+        "Muda a duração para cena. Em vez do normal, nenhum som pode deixar a área, mas seres dentro da área podem falar, ouvir e conjurar rituais normalmente.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "sopro_do_caos",
@@ -136,6 +201,20 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     circulo: 2,
     resumo:
       "Diminui dano de queda e reduz o dano de projéteis à metade.",
+    simbolo: "/rituais/simbolos/desacelerar_impacto.png",
+    execucao: "reacao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser ou objetos somando até 10 espaços",
+    duracaoTipo: "definida",
+    duracaoDetalhe: "até chegar ao solo ou cena, o que vier primeiro",
+    descricao:
+      "O alvo cai lentamente. A velocidade da queda é reduzida para 18m por rodada — o suficiente para não causar dano. Como conjurar este ritual é uma reação, você pode conjurá-lo rápido o bastante para salvar a si ou um aliado de quedas inesperadas. Se o alvo for um projétil — como um disparo de arma ou um objeto largado do alto de um prédio —, o ritual faz com que ele cause metade do dano normal, devido à lentidão. Este ritual só funciona em alvos em queda livre ou similar; não pode frear um golpe de faca ou o mergulho rasante de um atacante voador.",
+    verdadeira: {
+      custoExtraPe: 3,
+      descricao:
+        "Aumenta o total de alvos para seres ou objetos somando até 100 espaços.",
+    },
   },
   {
     id: "eco_espiral",
@@ -203,6 +282,31 @@ export const RITUAIS_CIRCULO_2: readonly RitualCatalogo[] = [
     circulo: 2,
     resumo:
       "A pele do alvo é dilacerada, abrindo cortes profundos.",
+    simbolo: "/rituais/simbolos/descarnar.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "instantanea",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    expressaoDano: "6d8",
+    descricao:
+      "Causa dano direto dividido entre corte e Sangue e impõe uma condição de dano contínuo. No início de cada turno afetado, um teste de Fortitude evita o dano do turno e avança o encerramento; falhar causa o dano contínuo e zera os sucessos consecutivos; dois sucessos seguidos encerram o efeito. Passar na resistência inicial reduz o dano direto pela metade e impede a condição.",
+    discente: {
+      custoExtraPe: 3,
+      descricao:
+        "Muda o dano direto para 10d8 (metade corte, metade Sangue) e o dano da condição contínua para 4d8 de Sangue por turno.",
+      circuloMinimo: 3,
+      exigeAfinidade: false,
+    },
+    verdadeira: {
+      custoExtraPe: 7,
+      descricao:
+        "Muda o alcance para pessoal (você) e a duração para sustentada (1 PE como ação livre no início de cada turno do conjurador para manter ativo, com no máximo um ritual sustentado por vez e encerramento se o conjurador morrer). Enquanto ativo, os ataques corpo a corpo do conjurador recebem +4d8 de dano de Sangue adicional e aplicam automaticamente a condição contínua Hemorragia no nível básico (2d8 de Sangue por turno, com teste de Fortitude no início de cada turno do alvo e encerramento após 2 sucessos seguidos).",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "flagelo_de_sangue",

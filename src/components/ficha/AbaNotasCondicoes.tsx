@@ -40,6 +40,13 @@ import { ModalTabelaInsanidade } from "@/components/ficha/ModalTabelaInsanidade"
 import { gerarIdentificadorUnico } from "@/lib/db/fichas";
 import { ehCondicaoSistema } from "@/lib/regras/condicoesSistema";
 import {
+  aplicarCondicaoHemorragia,
+  lerCondicoesHemorragia,
+  processarTurnoHemorragia,
+  removerCondicaoHemorragia,
+  SUCESSOS_PARA_ENCERRAR_HEMORRAGIA,
+} from "@/lib/regras/condicoesContinuas";
+import {
   adicionarEfeitoInsanidade,
   alternarEscopoEfeitoInsanidade,
   ehCondicaoSistemaInsanidade,
@@ -144,6 +151,7 @@ export function AbaNotasCondicoes({
   const [confirmandoEncerrarCenaInsanidade, setConfirmandoEncerrarCenaInsanidade] =
     useState(false);
   const [confirmandoEncerrarInsanidade, setConfirmandoEncerrarInsanidade] = useState(false);
+  const [hemorragiaFeedback, setHemorragiaFeedback] = useState<string | null>(null);
 
   const pvMax = Math.max(0, pvMaxEfetivo ?? ficha.vitais.pv.sobrescreverMax ?? ficha.vitais.pv.max);
   const estadoFerimentos = lerEstadoFerimentos(ficha.condicoes, ficha.vitais.pv.atual, pvMax);
@@ -163,6 +171,10 @@ export function AbaNotasCondicoes({
   const condicoesLivres = ficha.condicoes.filter(
     (condicao) =>
       !ehCondicaoSistema(condicao.id) && !ehCondicaoSistemaInsanidade(condicao.id)
+  );
+  const hemorragias = useMemo(
+    () => lerCondicoesHemorragia(ficha.condicoes),
+    [ficha.condicoes]
   );
 
   /** Fallback local: a mesma regra pura, sem depender da página. */
@@ -435,6 +447,43 @@ export function AbaNotasCondicoes({
     }));
   };
 
+  const adicionarHemorragia = (expressaoDano: "2d8" | "4d8") => {
+    const { condicoes } = aplicarCondicaoHemorragia(ficha.condicoes, expressaoDano);
+    onAtualizar((atual) => ({ ...atual, condicoes: [...condicoes] }));
+    setHemorragiaFeedback(
+      `Hemorragia (${expressaoDano}) adicionada. No início de cada turno afetado, o alvo faz o teste de Fortitude.`
+    );
+  };
+
+  const registrarTurnoHemorragia = (id: string, passouFortitude: boolean) => {
+    const resultado = processarTurnoHemorragia(ficha.condicoes, id, {
+      passouFortitude,
+    });
+    onAtualizar((atual) => ({
+      ...atual,
+      condicoes: [...resultado.condicoes],
+    }));
+    if (resultado.encerrada) {
+      setHemorragiaFeedback("Hemorragia encerrada: 2 sucessos seguidos no teste de Fortitude.");
+    } else if (passouFortitude) {
+      setHemorragiaFeedback(
+        `Hemorragia: passou no Fortitude, ${resultado.expressaoDano ? "atualizando o contador de sucessos" : "contador atualizado"}.`
+      );
+    } else if (resultado.deveRolarDano) {
+      setHemorragiaFeedback(
+        `Hemorragia: falhou no Fortitude — role ${resultado.expressaoDano || "2d8"} de Sangue e os sucessos foram zerados.`
+      );
+    } else {
+      setHemorragiaFeedback(null);
+    }
+  };
+
+  const estancarHemorragia = (id: string) => {
+    const condicoes = removerCondicaoHemorragia(ficha.condicoes, id);
+    onAtualizar((atual) => ({ ...atual, condicoes }));
+    setHemorragiaFeedback("Hemorragia removida (estancada).");
+  };
+
   return (
     <div className="space-y-3">
       <Cartao
@@ -578,6 +627,103 @@ export function AbaNotasCondicoes({
           )}
         </div>
       </Cartao>
+
+      {hemorragiaFeedback ? (
+        <AvisoEstado variante="sucesso" titulo="Hemorragia">
+          {hemorragiaFeedback}
+        </AvisoEstado>
+      ) : null}
+
+      {!somenteLeitura && (hemorragias.length > 0 || true) ? (
+        <Cartao
+          titulo={
+            <span className="inline-flex items-center gap-1.5">
+              <Dices aria-hidden="true" className="h-4 w-4 text-vital-pv" />
+              Hemorragia (dano contínuo)
+            </span>
+          }
+          descricao="Condição de desgaste contínuo por turno. Botões registram o teste de Fortitude e o encerramento da condição."
+          espacamento="compacto"
+          acoes={
+            <div className="flex flex-wrap gap-1.5">
+              <Botao
+                tamanho="sm"
+                variante="contorno"
+                onClick={() => adicionarHemorragia("2d8")}
+              >
+                <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                Hemorragia (2d8)
+              </Botao>
+              <Botao
+                tamanho="sm"
+                variante="contorno"
+                onClick={() => adicionarHemorragia("4d8")}
+              >
+                <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                Hemorragia (4d8)
+              </Botao>
+            </div>
+          }
+        >
+          <div className="space-y-3">
+            {hemorragias.length === 0 ? (
+              <p className="text-[11px] text-muted-foreground">
+                Nenhuma hemorragia ativa. Adicione uma para gerenciar o dano contínuo por turno.
+              </p>
+            ) : (
+              <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+                {hemorragias.map((hemorragia) => (
+                  <li
+                    key={hemorragia.id}
+                    className="space-y-1.5 rounded-lg border border-border bg-background p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-medium text-foreground">
+                        {hemorragia.nome}
+                      </p>
+                      <Badge variante="alerta">
+                        Sucessos seguidos: {hemorragia.sucessosConsecutivos}/
+                        {SUCESSOS_PARA_ENCERRAR_HEMORRAGIA}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                      {hemorragia.expressaoDano} de Sangue por turno no início do turno do
+                      alvo. {hemorragia.dt !== null ? `Teste de Fortitude contra DT ${hemorragia.dt}.` : "Teste de Fortitude contra o DT de rituais do conjurador."}
+                      Falhar causa o dano e zera os sucessos; dois sucessos seguidos encerram.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Botao
+                        tamanho="sm"
+                        variante="fantasma"
+                        onClick={() => registrarTurnoHemorragia(hemorragia.id, false)}
+                      >
+                        <Dices aria-hidden="true" className="h-3.5 w-3.5" />
+                        Falhou (rolar dano e zerar)
+                      </Botao>
+                      <Botao
+                        tamanho="sm"
+                        variante="fantasma"
+                        onClick={() => registrarTurnoHemorragia(hemorragia.id, true)}
+                      >
+                        <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5" />
+                        Passou (+1 sucesso)
+                      </Botao>
+                      <Botao
+                        tamanho="sm"
+                        variante="fantasma"
+                        onClick={() => estancarHemorragia(hemorragia.id)}
+                      >
+                        <X aria-hidden="true" className="h-3.5 w-3.5" />
+                        Estancar / Remover
+                      </Botao>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Cartao>
+      ) : null}
 
       <Cartao
         titulo={

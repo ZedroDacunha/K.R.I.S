@@ -22,6 +22,25 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     circulo: 4,
     resumo:
       "Faz com que a mente da vítima seja controlada por outra pessoa.",
+    simbolo: "/rituais/simbolos/controle_mental.png",
+    execucao: "padrao",
+    alcance: "medio",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa ou animal",
+    duracaoTipo: "sustentada",
+    resistencia: "vontade",
+    efeitoResistencia: "parcial",
+    descricao:
+      "Você domina a mente do alvo, que obedece a todos os seus comandos, exceto ordens suicidas. Um alvo tem direito a um teste de Vontade no final de cada um de seus turnos para se livrar do efeito. Alvos que passarem no teste ficam pasmos por 1 rodada (apenas uma vez por cena).",
+    discente: {
+      custoExtraPe: 5,
+      descricao: "Muda o alvo para até cinco pessoas ou animais.",
+    },
+    verdadeira: {
+      custoExtraPe: 10,
+      descricao: "Muda o alvo para até dez pessoas ou animais.",
+      exigeAfinidade: true,
+    },
   },
   {
     id: "inexistir",
@@ -68,6 +87,21 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     circulo: 4,
     resumo:
       "Explosão de energia bruta causa dano e afeta itens amaldiçoados.",
+    simbolo: "/rituais/simbolos/deflagracao_de_energia.png",
+    execucao: "completa",
+    alcance: "pessoal",
+    tipoEfeito: "area",
+    formatoArea: "esfera",
+    alvoAreaEfeito: "explosão de 15m de raio",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    expressaoDano: "3d10x10",
+    descricao:
+      "Você acumula uma quantidade imensa de Energia e então a libera em uma explosão intensa, como uma estrela em plena terra. Todos na área sofrem 3d10x10 pontos de dano de Energia e todos os itens tecnológicos (armas de fogo, acessórios e utensílios) param de funcionar (em termos de regras, estão quebrados). Você não é afetado pela explosão. Alvos que passem no teste de Fortitude sofrem metade do dano e seus itens voltam a funcionar após 1d4 rodadas.",
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao: "Afeta apenas alvos à sua escolha.",
+    },
   },
   {
     id: "teletransporte",
@@ -85,13 +119,38 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     circulo: 4,
     resumo:
       "Conjura o maior medo do alvo, que irá persegui-lo e tentar matá-lo.",
+    simbolo: "/rituais/simbolos/convocar_o_algoz.png",
+    execucao: "padrao",
+    alcance: "curto",
+    alcanceDetalhe: "1,5m",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "sustentada",
+    resistencia: "vontade",
+    efeitoResistencia: "parcial",
+    // A Fortitude parcial só é aplicada quando o algoz termina o turno adjacente;
+    // o campo único de resistência do app registra a Vontade, e o texto do efeito
+    // preserva a segunda perícia.
+    expressaoDano: "6d6",
+    descricao:
+      "Usando os medos subconscientes do alvo, você manipula a espiral da Morte para criar uma imagem daquilo que ele mais teme. Apenas a própria vítima vê o algoz com nitidez; outros seres presentes (incluindo você) enxergam apenas um vulto sombrio. O algoz surge adjacente a você. No fim de cada turno seu, ele flutua 12m em direção à vítima. Se o algoz terminar o turno em alcance curto da vítima, ela deve fazer um teste de Vontade; se falhar, ficará abalada. Se o algoz terminar o turno adjacente à vítima, ela deve fazer um teste de Fortitude. Se falhar, sofre um colapso e fica com 0 PV. Se passar, sofre 6d6 pontos de dano de Morte (este dano não pode reduzir o alvo a menos de 1 PV). O algoz persegue o alvo implacavelmente, mesmo além do alcance do ritual. Ele é incorpóreo e imune a dano e só desaparece se deixar o alvo morrendo ou se for dissipado.",
   },
   {
     id: "distorcao_temporal",
     nome: "Distorção Temporal",
     elemento: "morte",
     circulo: 4,
-    resumo: "Você age livremente por um curto período de tempo.",
+    resumo:
+      "Cria um bolsão temporal de 3 rodadas ao seu redor, isolando-o de deslocamento e interações.",
+    simbolo: "/rituais/simbolos/distorcao_temporal.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "definida",
+    duracaoDetalhe: "3 rodadas",
+    descricao:
+      "Este ritual distorce o fluxo de tempo em relação a você, criando um pequeno bolsão temporal que dura 3 rodadas. Durante este tempo, você pode agir, mas não pode se deslocar do lugar nem interagir com seres e objetos. Da mesma forma, efeitos contínuos não o afetam, e quaisquer efeitos que você iniciar não afetarão a área ao seu redor. Efeitos de área com duração maior que este efeito vão agir normalmente quando o bolsão temporal acabar.",
   },
   {
     id: "fim_inevitavel",
@@ -161,9 +220,20 @@ export const RITUAIS_CIRCULO_4: readonly RitualCatalogo[] = [
     nome: "Conhecendo o Medo",
     elemento: "medo",
     circulo: 4,
-    resumo: "Manifesta o Medo absoluto na mente do alvo.",
+    resumo:
+      "Reduz a Sanidade do alvo a 0 ou causa dano mental e pavor.",
     requisitoTrilha: "Graduado",
     exigeComponentes: false,
+    simbolo: "/rituais/simbolos/conhecendo_o_medo.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa",
+    duracaoTipo: "instantanea",
+    resistencia: "vontade",
+    efeitoResistencia: "parcial",
+    descricao:
+      "Você manifesta medo absoluto na mente do alvo. Se ele falhar no teste de resistência, a Sanidade dele é reduzida a 0 e ele fica enlouquecendo. Se ele passar, sofre 10d6 pontos de dano mental e fica apavorado por 1 rodada. Uma pessoa que fique insana pelo efeito deste ritual se transforma em uma criatura paranormal a critério do mestre.",
   },
   {
     id: "lamina_do_medo",

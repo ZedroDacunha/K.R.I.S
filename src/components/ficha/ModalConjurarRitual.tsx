@@ -58,6 +58,8 @@ import {
   type ResultadoCustoParanormal,
 } from "@/lib/regras/rituais";
 import type { GeradorAleatorio } from "@/lib/regras/rng";
+import { avaliarExpressao } from "@/lib/regras/expressoes";
+import { resolverImpactoDescarnar } from "@/lib/regras/condicoesContinuas";
 import { calcularResultadoTeste } from "@/lib/regras/teste";
 import type { ResultadoTesteCompleto } from "@/lib/regras/teste";
 import { useRolagemStore } from "@/store/rolagemStore";
@@ -141,6 +143,15 @@ export function ModalConjurarRitual({
   const [rolagemConcentracao, setRolagemConcentracao] =
     useState<ResultadoRolagemModal | null>(null);
   const [rolagemCusto, setRolagemCusto] = useState<ResultadoTesteCompleto | null>(null);
+  const [rolagemDescarnar, setRolagemDescarnar] = useState<{
+    total: number;
+    expressao: string;
+    divisao: string;
+    impostaCondicao: boolean;
+    expressaoContingente: string;
+    bonusCorpoACorpo: string | null;
+  } | null>(null);
+  const [descarnarPassouResistencia, setDescarnarPassouResistencia] = useState(false);
   const [erroRolagem, setErroRolagem] = useState<string | null>(null);
   const [sustentar, setSustentar] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
@@ -325,6 +336,52 @@ export function ModalConjurarRitual({
     try {
       const resultado = rolarTeste("ocultismo", `Custo do Paranormal — ${ritual.nome}`);
       setRolagemCusto(resultado.teste);
+      setErroRolagem(null);
+    } catch (causa) {
+      setErroRolagem(causa instanceof Error ? causa.message : String(causa));
+    }
+  };
+
+  const rolarDescarnar = () => {
+    if (!ritual || ritual.id !== "descarnar") return;
+    try {
+      const expressaoBase =
+        forma === "discente" ? "10d8" : forma === "verdadeira" ? "4d8" : "6d8";
+      const avaliacao = avaliarExpressao(expressaoBase);
+      const formaDescarnar =
+        forma === "discente" ? "discente" : forma === "verdadeira" ? "verdadeira" : "basica";
+      const impacto = resolverImpactoDescarnar({
+        forma: formaDescarnar,
+        totalDano: avaliacao.total,
+        passouResistenciaInicial: descarnarPassouResistencia,
+      });
+      registrarRolagem({
+        tipo: "expressao",
+        titulo: `Descarnar (${formaDescarnar}) — ${ritual.nome}`,
+        expressaoOriginal: avaliacao.expressaoOriginal,
+        expressaoAvaliada: avaliacao.expressaoAvaliada,
+        multiplicadorCritico: 1,
+        termos: avaliacao.detalhes.map((detalhe) => ({
+          rotulo: detalhe.rotulo,
+          sinal: detalhe.sinal,
+          rolados: [...detalhe.rolados],
+          subtotal: detalhe.subtotal,
+        })),
+        total: impacto.danoAplicado,
+        parametrosRepeticao: {
+          titulo: `Descarnar (${formaDescarnar}) — ${ritual.nome}`,
+          expressao: expressaoBase,
+          multiplicadorCritico: 1,
+        },
+      });
+      setRolagemDescarnar({
+        total: impacto.danoAplicado,
+        expressao: avaliacao.expressaoOriginal,
+        divisao: `${impacto.divisao.corte} corte / ${impacto.divisao.sangue} Sangue`,
+        impostaCondicao: impacto.aplicouCondicaoContinua,
+        expressaoContingente: impacto.expressaoDanoContingente,
+        bonusCorpoACorpo: impacto.bonusAtaqueCorpoACorpo,
+      });
       setErroRolagem(null);
     } catch (causa) {
       setErroRolagem(causa instanceof Error ? causa.message : String(causa));
@@ -711,6 +768,69 @@ export function ModalConjurarRitual({
                   </div>
                 )}
               </section>
+
+              {ritual.id === "descarnar" ? (
+                <section
+                  className="space-y-2 rounded-lg border border-border bg-background/40 p-3"
+                  aria-label="Rolagem do dano do Descarnar"
+                >
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Dano do Descarnar
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        checked={descarnarPassouResistencia}
+                        onChange={(evento) => setDescarnarPassouResistencia(evento.target.checked)}
+                        className="h-4 w-4 accent-[hsl(var(--accent))]"
+                      />
+                      Resistência inicial (Fortitude parcial) passou
+                    </label>
+                    <Botao tamanho="sm" variante="contorno" onClick={rolarDescarnar}>
+                      <Dices aria-hidden="true" className="h-3.5 w-3.5" />
+                      Rolar dano
+                    </Botao>
+                  </div>
+                  {rolagemDescarnar ? (
+                    <div
+                      className={cn(
+                        "rounded-md border p-2 text-xs",
+                        rolagemDescarnar.impostaCondicao
+                          ? "border-accent/40 bg-accent/10 text-accent"
+                          : "border-border bg-background/40 text-foreground"
+                      )}
+                    >
+                      <p>
+                        {rolagemDescarnar.expressao}:{" "}
+                        <strong>{rolagemDescarnar.total}</strong> de dano (
+                        {rolagemDescarnar.divisao})
+                      </p>
+                      {rolagemDescarnar.impostaCondicao ? (
+                        <p className="mt-1">
+                          Condição contínua Hemorragia imposta:{" "}
+                          {rolagemDescarnar.expressaoContingente} de Sangue por turno.
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-muted-foreground">
+                          Resistência passou: condição contínua não imposta.
+                        </p>
+                      )}
+                      {rolagemDescarnar.bonusCorpoACorpo ? (
+                        <p className="mt-1 text-muted-foreground">
+                          Modo sustentado: ataques corpo a corpo recebem +
+                          {rolagemDescarnar.bonusCorpoACorpo} de Sangue e aplicam a condição
+                          contínua nos acertos.
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-muted-foreground">
+                      Role o dano para registrar a rolagem no histórico da sessão.
+                    </p>
+                  )}
+                </section>
+              ) : null}
 
               <section className="space-y-2" aria-label="Confirmação">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

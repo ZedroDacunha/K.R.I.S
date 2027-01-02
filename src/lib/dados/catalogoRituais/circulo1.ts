@@ -46,7 +46,30 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Compreensão Paranormal",
     elemento: "conhecimento",
     circulo: 1,
-    resumo: "Você entende qualquer linguagem escrita ou falada.",
+    resumo:
+      "Compreende qualquer idioma humano ao tocar um ser ou objeto.",
+    simbolo: "/rituais/simbolos/compreensao_paranormal.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser ou objeto",
+    duracaoTipo: "cena",
+    resistencia: "vontade",
+    efeitoResistencia: "anula",
+    descricao:
+      "O ritual confere a você compreensão sobrenatural da linguagem. Se tocar um objeto contendo informação (ou livro, um dispositivo com uma gravação…), você entende as palavras mesmo que não conheça seu idioma, contanto que se trate de um idioma humano (não funciona com símbolos ou sigilos paranormais). Se tocar uma pessoa, pode se comunicar com ela como se falassem um idioma em comum. Se tocar um ser não inteligente, como um animal, pode perceber seus sentimentos básicos, como medo ou felicidade. Um alvo involuntário tem direito a um teste de Vontade.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Muda o alcance para “curto” e o alvo para “alvos escolhidos”. Você pode entender todos os alvos afetados.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para “pessoal” e o alvo para “você”. Em vez do normal, você pode falar, entender e escrever qualquer idioma humano.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "enfeiticar",
@@ -145,7 +168,26 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Coincidência Forçada",
     elemento: "energia",
     circulo: 1,
-    resumo: "Recebe bônus em testes.",
+    resumo: "Concede +2 em testes de perícias ao alvo.",
+    simbolo: "/rituais/simbolos/coincidencia_forcada.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    descricao:
+      "Você manipula os caminhos do caos para que o alvo tenha mais sorte. O alvo recebe +2 em testes de perícias.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda o alvo para aliados à sua escolha.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao: "Muda o alvo para aliados à sua escolha e o bônus para +5.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "eletrocussao",
@@ -238,8 +280,27 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     nome: "Consumir Manancial",
     elemento: "morte",
     circulo: 1,
-    resumo:
-      "Suga o tempo de vida de seres próximos, recebendo PV temporários.",
+    resumo: "Suga vida ao redor e recebe 3d6 PV temporários.",
+    simbolo: "/rituais/simbolos/consumir_manancial.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "instantanea",
+    descricao:
+      "Você suga uma pequena porção do tempo de vida de plantas, insetos e até mesmo do solo ao redor, gerando Lodo e recebendo 3d6 pontos de vida temporários. Os PV temporários desaparecem ao final da cena.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda os PV temporários recebidos para 6d6.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alvo para “área: esfera com 6m de raio centrada em você” e a resistência para “Fortitude reduz à metade”. Em vez do normal, você suga energia de todos os seres vivos na área, causando 3d6 pontos de dano de Morte em cada um e recebendo PV temporários iguais ao dano total causado até o final da cena.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "decadencia",
@@ -248,6 +309,28 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     circulo: 1,
     resumo:
       "Acelera o envelhecimento dos órgãos internos do alvo, fazendo seu corpo definhar.",
+    simbolo: "/rituais/simbolos/decadencia.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "instantanea",
+    resistencia: "fortitude",
+    efeitoResistencia: "reduz_metade",
+    expressaoDano: "2d8+2",
+    descricao:
+      "Espirais de trevas envolvem sua mão e definham o alvo, que sofre 2d8+2 pontos de dano de Morte.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Muda a resistência para “nenhuma” e o dano para 3d8+3. Como parte da execução do ritual, você transfere as espirais para uma arma e faz um ataque corpo a corpo contra o alvo com esta arma. Se acertar, causa o dano da arma e do ritual, somados.",
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para “pessoal”, o alvo para “área: explosão com 6m de raio” e o dano para 8d8+8. As espirais afetam todos os seres na área.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "definhar",
@@ -255,6 +338,29 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     elemento: "morte",
     circulo: 1,
     resumo: "Alvo fica fatigado ou vulnerável.",
+    simbolo: "/rituais/simbolos/definhar.png",
+    execucao: "padrao",
+    alcance: "curto",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 ser",
+    duracaoTipo: "cena",
+    resistencia: "fortitude",
+    efeitoResistencia: "parcial",
+    descricao:
+      "Você dispara uma lufada de cinzas que drena as forças do alvo. O alvo fica fatigado. Se passar no teste de resistência, em vez disso fica vulnerável.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Em vez do normal, o alvo fica exausto. Se passar na resistência, fica fatigado.",
+      circuloMinimo: 2,
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Como discente, mas muda o alvo para “até 5 seres”.",
+      circuloMinimo: 3,
+      exigeAfinidade: true,
+    },
   },
   {
     id: "espirais_da_perdicao",
@@ -362,13 +468,52 @@ export const RITUAIS_CIRCULO_1: readonly RitualCatalogo[] = [
     circulo: 1,
     resumo:
       "Ignora frio e calor, pode respirar debaixo d’água.",
+    simbolo: "/rituais/simbolos/corpo_adaptado.png",
+    execucao: "padrao",
+    alcance: "toque",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "1 pessoa ou animal",
+    duracaoTipo: "cena",
+    descricao:
+      "Este ritual modifica a biologia do alvo para permitir a sobrevivência em ambientes hostis. O alvo fica imune a calor e frio extremos, pode respirar na água se respirar ar (ou vice-versa) e não sufoca em fumaça densa.",
+    discente: {
+      custoExtraPe: 2,
+      descricao: "Muda a duração para 1 dia.",
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Muda o alcance para “curto” e o alvo para “pessoas ou animais escolhidos”.",
+    },
   },
   {
     id: "distorcer_aparencia",
     nome: "Distorcer Aparência",
     elemento: "sangue",
     circulo: 1,
-    resumo: "Muda a aparência de um ou mais alvos.",
+    resumo:
+      "Modifica a aparência para parecer outra pessoa, com bônus em disfarces.",
+    simbolo: "/rituais/simbolos/distorcer_aparencia.png",
+    execucao: "padrao",
+    alcance: "pessoal",
+    tipoEfeito: "alvo",
+    alvoAreaEfeito: "Você",
+    duracaoTipo: "cena",
+    resistencia: "vontade",
+    efeitoResistencia: "anula",
+    descricao:
+      "Você modifica sua aparência de modo a parecer com outra pessoa. Isso inclui altura, peso, tom de pele, cor de cabelo, timbre de voz, impressão digital, córnea etc. Você recebe +10 em testes de Enganação para disfarce, mas não recebe habilidades da nova forma nem modifica suas demais estatísticas.",
+    discente: {
+      custoExtraPe: 2,
+      descricao:
+        "Muda o alcance para “curto” e o alvo para “1 ser”. Um alvo involuntário pode anular o efeito com um teste de Vontade.",
+    },
+    verdadeira: {
+      custoExtraPe: 5,
+      descricao:
+        "Como em Discente, mas muda o alvo para “seres escolhidos”.",
+      circuloMinimo: 3,
+    },
   },
   {
     id: "fortalecimento_sensorial",
