@@ -417,6 +417,63 @@ describe("catálogo de rituais — Ferver Sangue", () => {
   });
 });
 
+describe("catálogo de rituais — Forma Monstruosa", () => {
+  it("preenche alcance pessoal, duração cena e formas Discente e Verdadeira", () => {
+    const item = obterRitualCatalogoPorId("forma_monstruosa");
+    expect(item).toBeDefined();
+    expect(item!).toMatchObject({
+      nome: "Forma Monstruosa",
+      elemento: "sangue",
+      circulo: 3,
+      execucao: "padrao",
+      alcance: "pessoal",
+      tipoEfeito: "alvo",
+      alvoAreaEfeito: "você",
+      duracaoTipo: "cena",
+      resistencia: "fortitude",
+      efeitoResistencia: "nenhum",
+      simbolo: "/rituais/simbolos/forma_monstruosa.png",
+    });
+    expect(ritualCatalogoEstaCompleto(item!)).toBe(true);
+    expect(item!.descricao).toContain("forma que combina suas características");
+    expect(item!.descricao).toContain("couraça");
+    expect(item!.descricao).toContain("garras pontiagudas");
+    expect(item!.descricao).toContain("tamanho muda para Grande");
+    expect(item!.descricao).toContain("+5 em testes de ataque");
+    expect(item!.descricao).toContain("30 PV temporários");
+    expect(item!.descricao).toContain("fúria selvagem");
+    expect(item!.descricao).toContain("não pode falar nem conjurar rituais");
+    expect(item!.descricao).toContain("atacar o ser mais próximo");
+    expect(item!.descricao).toContain("teste de Vontade");
+    expect(item!.discente).toEqual({
+      custoExtraPe: 3,
+      descricao:
+        "Além do normal, você recebe imunidade a atordoamento, fadiga, sangramento, sono e veneno.",
+    });
+    expect(item!.verdadeira).toEqual({
+      custoExtraPe: 9,
+      descricao:
+        "Muda os bônus em testes de ataque e rolagens de dano para +10 e os PV temporários para 50.",
+      circuloMinimo: 4,
+      exigeAfinidade: true,
+    });
+
+    const ritual = converterCatalogoParaRitualFicha(item!);
+    expect(() => ritualSchema.parse(ritual)).not.toThrow();
+    expect(ritual.descricao).toBe(item!.descricao);
+    expect(ritual.simbolo).toBe("/rituais/simbolos/forma_monstruosa.png");
+    expect(ritual.execucao).toBe("padrao");
+    expect(ritual.alcance).toBe("pessoal");
+    expect(ritual.tipoEfeito).toBe("alvo");
+    expect(ritual.alvo).toBe("você");
+    expect(ritual.duracaoTipo).toBe("cena");
+    expect(ritual.periciaResistencia).toBe("fortitude");
+    expect(ritual.efeitoResistencia).toBe("nenhum");
+    expect(ritual.discente).toEqual(item!.discente);
+    expect(ritual.verdadeira).toEqual(item!.verdadeira);
+  });
+});
+
 describe("catálogo de rituais — Aprimorar Físico", () => {
   it("preenche alvo, duração e formas Discente e Verdadeira", () => {
     const item = obterRitualCatalogoPorId("aprimorar_fisico");
@@ -2283,6 +2340,7 @@ describe("catálogo de rituais — busca e filtros", () => {
       "convocacao_instantanea",
       "ancora_temporal",
       "ferver_sangue",
+      "forma_monstruosa",
       "dissipar_ritual",
       "controle_mental",
       "alterar_destino",
